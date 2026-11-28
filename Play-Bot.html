@@ -76,7 +76,7 @@
                     <div id="repSummary" style="display: flex; gap: 8px; margin-bottom: 10px;"></div>
                     <div id="repCounts" style="background: #2b2b36; border-radius: 6px; padding: 8px 10px; font-size: 12px; line-height: 1.6; margin-bottom: 10px;"></div>
                 </div>
-                    <div style="font-size: 11px; color: #aaa; border-top: 1px solid #3c4043; padding-top: 8px; display: flex; justify-content: space-between; align-items: center; gap: 6px;">
+                                   <div style="font-size: 11px; color: #aaa; border-top: 1px solid #3c4043; padding-top: 8px; display: flex; justify-content: space-between; align-items: center; gap: 6px;">
                     <a id="chessComBtn" href="https://chess.com" target="_blank" rel="noopener noreferrer" onclick="copyPgnOnly()" style="background: #81b64c; color: #fff; text-decoration: none; border-radius: 4px; padding: 5px 9px; font-size: 11px; font-weight: bold; display: inline-block;">♟ Analyze on Chess.com ↗</a>
                     <span id="repBadge" style="color: #7fffd4; font-weight: bold;"></span>
                 </div>
@@ -1262,9 +1262,10 @@ return score;
         var diffSetting = document.getElementById('diff').value;
         var is3200 = (diffSetting === "3200");
 
-               var maxDepth = is3200 ? 14 : (diffSetting === "1600" ? 5 : (diffSetting === "1200" ? 3 : 1));
-        var maxQDepth = is3200 ? 8 : (diffSetting === "1600" ? 6 : (diffSetting === "1200" ? 3 : 0));
-        var timeLimitMs = is3200 ? 2400 : (diffSetting === "1600" ? 350 : (diffSetting === "1200" ? 160 : 40));
+           var maxDepth = is3200 ? 14 : (diffSetting === "1600" ? 5 : (diffSetting === "1200" ? 3 : 1));
+        var maxQDepth = is3200 ? 8 : (diffSetting === "1600" ? 6 : (diffSetting === "1200" ? 3 : 2));
+        var timeLimitMs = is3200 ? 2400 : (diffSetting === "1600" ? 350 : (diffSetting === "1200" ? 160 : 50));
+
 
         var startTime = Date.now();
         var timeUp = false;
@@ -2054,20 +2055,21 @@ var candScore = bestEvaluatedMoves.at(idx).score;
 var drop = isBotBlack ? (bestScore - candScore) : (candScore - bestScore);
 return drop <= maxDrop;
 }
-if (is3200) {
-targetIndex = 0;
-} else if (diffSetting === "1600") {
-if (roll > 65 && isWithinMargin(1, 75)) targetIndex = 1;
-else if (roll > 88 && isWithinMargin(2, 95)) targetIndex = 2;
-} else if (diffSetting === "1200") {
-if (roll > 55 && isWithinMargin(1, 160)) targetIndex = 1;
-else if (roll > 82 && isWithinMargin(2, 200)) targetIndex = 2;
+        if (is3200) {
+            targetIndex = 0;
+        } else if (diffSetting === "1600") {
+            if (roll > 65 && isWithinMargin(1, 75)) targetIndex = 1;
+            else if (roll > 88 && isWithinMargin(2, 95)) targetIndex = 2;
+        } else if (diffSetting === "1200") {
+            if (roll > 55 && isWithinMargin(1, 160)) targetIndex = 1;
+            else if (roll > 82 && isWithinMargin(2, 200)) targetIndex = 2;
         } else if (diffSetting === "800") {
-            var maxCand = Math.min(5, bestEvaluatedMoves.length);
-            if (maxCand > 1 && roll > 30) {
+            var maxCand = Math.min(3, bestEvaluatedMoves.length);
+            if (maxCand > 1 && roll > 45) {
                 targetIndex = Math.floor(Math.random() * maxCand);
             }
         }
+
 
 var chosenEntry = bestEvaluatedMoves.at(targetIndex);
 var chosenCode = chosenEntry.code;
@@ -2604,28 +2606,30 @@ var harmMean = accs.length / harmSum;
 var caps2 = (arithMean * 0.65) + (harmMean * 0.35);
 return Math.max(0, Math.min(100, caps2)).toFixed(1);
 }
-function calcChessComGameRating(accStr, outcome, oppRating, blunderCount, mistakeCount, compMoves) {
-var acc = parseFloat(accStr);
-var accElo = 300 + Math.pow(acc / 100, 2.35) * 2450;
-var outcomeBonus = (outcome === 1 ? 220 : (outcome === 0.5 ? 0 : -220));
-var oppAnchor = oppRating + outcomeBonus;
-var denom = Math.max(compMoves, 10);
-var errorDrag = ((blunderCount * 460) + (mistakeCount * 150)) / denom;
-var blended = (accElo * 0.65) + (oppAnchor * 0.35) - errorDrag;
-var ceiling = Math.min(2950, oppRating + 750);
-return Math.max(400, Math.min(ceiling, Math.round(blended / 10) * 10));
-}
-var pAcc = calcCAPS2Weighted(pMoveAccs);
-var bAcc = calcCAPS2Weighted(bMoveAccs);
-var diffVal = document.getElementById('diff').value;
-var botNominalElo = diffVal === '3200' ? 2500 : (diffVal === '1600' ? 1600 : (diffVal === '1200' ? 1200 : 800));
-var playerAnchorElo = diffVal === '3200' ? 2100 : botNominalElo;
-var pOutcome = 0.5, bOutcome = 0.5;
-if (gameResult === '1-0') { pOutcome = pIsWhite ? 1 : 0; bOutcome = pIsWhite ? 0 : 1; }
-else if (gameResult === '0-1') { pOutcome = pIsWhite ? 0 : 1; bOutcome = pIsWhite ? 1 : 0; }
-var isTooShort = (moveHistory.length < 8 && titleText.indexOf('Checkmate') === -1);
-var pElo = isTooShort ? '—' : calcChessComGameRating(pAcc, pOutcome, botNominalElo, stats.p.blunder, stats.p.mistake, pMoveAccs.length);
-var bElo = isTooShort ? '—' : calcChessComGameRating(bAcc, bOutcome, playerAnchorElo, stats.b.blunder, stats.b.mistake, bMoveAccs.length);
+        function calcChessComGameRating(accStr, outcome, baseRating, oppRating, blunderCount, mistakeCount, compMoves) {
+            var acc = parseFloat(accStr);
+            var expectedAcc = 48 + (baseRating / 2500) * 45;
+            var accDiff = acc - expectedAcc;
+            var outcomeShift = (outcome === 1 ? 160 : (outcome === 0.5 ? 0 : -160));
+            var denom = Math.max(compMoves, 10);
+            var errorPenalty = ((blunderCount * 280) + (mistakeCount * 95)) / denom;
+            var rawRating = ((baseRating + oppRating) / 2) + (accDiff * 14) + outcomeShift - errorPenalty;
+            var floor = Math.max(300, baseRating - 350);
+            var ceiling = Math.min(2950, baseRating + 550);
+            return Math.max(floor, Math.min(ceiling, Math.round(rawRating / 10) * 10));
+        }
+        var pAcc = calcCAPS2Weighted(pMoveAccs);
+        var bAcc = calcCAPS2Weighted(bMoveAccs);
+        var diffVal = document.getElementById('diff').value;
+        var botNominalElo = diffVal === '3200' ? 2500 : (diffVal === '1600' ? 1600 : (diffVal === '1200' ? 1200 : 800));
+        var playerAnchorElo = diffVal === '3200' ? 2100 : botNominalElo;
+        var pOutcome = 0.5, bOutcome = 0.5;
+        if (gameResult === '1-0') { pOutcome = pIsWhite ? 1 : 0; bOutcome = pIsWhite ? 0 : 1; }
+        else if (gameResult === '0-1') { pOutcome = pIsWhite ? 0 : 1; bOutcome = pIsWhite ? 1 : 0; }
+        var isTooShort = (moveHistory.length < 8 && titleText.indexOf('Checkmate') === -1);
+        var pElo = isTooShort ? '—' : calcChessComGameRating(pAcc, pOutcome, botNominalElo, botNominalElo, stats.p.blunder, stats.p.mistake, pMoveAccs.length);
+        var bElo = isTooShort ? '—' : calcChessComGameRating(bAcc, bOutcome, botNominalElo, playerAnchorElo, stats.b.blunder, stats.b.mistake, bMoveAccs.length);
+
 document.getElementById('repTitle').innerText = titleText;
 var sumBox = document.getElementById('repSummary');
 sumBox.innerHTML = '';
