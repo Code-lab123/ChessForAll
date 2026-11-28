@@ -76,10 +76,11 @@
                     <div id="repSummary" style="display: flex; gap: 8px; margin-bottom: 10px;"></div>
                     <div id="repCounts" style="background: #2b2b36; border-radius: 6px; padding: 8px 10px; font-size: 12px; line-height: 1.6; margin-bottom: 10px;"></div>
                 </div>
-                                <div style="font-size: 11px; color: #aaa; border-top: 1px solid #3c4043; padding-top: 8px; display: flex; justify-content: space-between; align-items: center; gap: 6px;">
-                    <button id="chessComBtn" onclick="analyzeOnChessCom()" style="background: #81b64c; color: #fff; border: none; border-radius: 4px; padding: 5px 9px; font-size: 11px; font-weight: bold; cursor: pointer;">♟ Analyze on Chess.com ↗</button>
+                    <div style="font-size: 11px; color: #aaa; border-top: 1px solid #3c4043; padding-top: 8px; display: flex; justify-content: space-between; align-items: center; gap: 6px;">
+                    <a id="chessComBtn" href="https://chess.com" target="_blank" rel="noopener noreferrer" onclick="copyPgnOnly()" style="background: #81b64c; color: #fff; text-decoration: none; border-radius: 4px; padding: 5px 9px; font-size: 11px; font-weight: bold; display: inline-block;">♟ Analyze on Chess.com ↗</a>
                     <span id="repBadge" style="color: #7fffd4; font-weight: bold;"></span>
                 </div>
+
 
             </div>
         </div>
@@ -2387,7 +2388,7 @@ document.getElementById('msg').innerText = "Your Turn (White)";
         }
 
         var repNodes = 0;
-        function qFast(alpha, beta, isMax, qd) {
+               function qFast(alpha, beta, isMax, qd) {
             if ((++repNodes & 255) === 0 && (Date.now() - tStart) > timeBudgetMs) {
                 timedOut = true;
                 return 0;
@@ -2475,109 +2476,117 @@ document.getElementById('msg').innerText = "Your Turn (White)";
             var bestCode = 0;
             for (var i = 0; i < g.list.length; i++) {
                 var bi = i, bs = g.scs.at(i);
-for (var j = i + 1; j < g.list.length; j++) { if (g.scs.at(j) > bs) { bs = g.scs.at(j); bi = j; } }
-if (bi !== i) {
-var tm = g.list.at(i); g.list.splice(i, 1, g.list.at(bi)); g.list.splice(bi, 1, tm);
-var ts = g.scs.at(i); g.scs.splice(i, 1, g.scs.at(bi)); g.scs.splice(bi, 1, ts);
-}
-var code = g.list.at(i);
-var fr = (code >> 9) & 7, fc = (code >> 6) & 7, tr = (code >> 3) & 7, tc = code & 7;
-var op = sb.at(fr).at(fc), cap = sb.at(tr).at(tc);
-sb.at(tr).splice(tc, 1, (tr === 7 && op === 'p') ? 'q' : ((tr === 0 && op === 'P') ? 'Q' : op));
-sb.at(fr).splice(fc, 1, '');
-if (op === 'K') { wk.r = tr; wk.c = tc; } else if (op === 'k') { bk.r = tr; bk.c = tc; }
-if (isSquareAttacked(mk.r, mk.c, ecl, sb)) {
-sb.at(fr).splice(fc, 1, op); sb.at(tr).splice(tc, 1, cap);
-if (op === 'K') { wk.r = fr; wk.c = fc; } else if (op === 'k') { bk.r = fr; bk.c = fc; }
-continue;
-}
-leg++;
-var sc;
-if (leg === 1) {
-sc = abFast(depth - 1, alpha, beta, !isMax, true);
-} else {
-sc = isMax
-? abFast(depth - 1, alpha, alpha + 1, false, true)
-: abFast(depth - 1, beta - 1, beta, true, true);
-if (!timedOut && ((isMax && sc > alpha && sc < beta) || (!isMax && sc < beta && sc > alpha))) {
-sc = abFast(depth - 1, alpha, beta, !isMax, true);
-}
-}
-sb.at(fr).splice(fc, 1, op); sb.at(tr).splice(tc, 1, cap);
-if (op === 'K') { wk.r = fr; wk.c = fc; } else if (op === 'k') { bk.r = fr; bk.c = fc; }
-if (timedOut) return 0;
-if (isMax) {
-if (sc > best) { best = sc; bestCode = code; }
-if (sc > alpha) alpha = sc;
-} else {
-if (sc < best) { best = sc; bestCode = code; }
-if (sc < beta) beta = sc;
-}
-if (beta <= alpha) break;
-}
-if (leg === 0) return inC ? (isMax ? -999999 : 999999) : 0;
-if (!timedOut && repTTCount < 180000) {
-if (!hit) repTTCount++;
-repTT[key] = { d: depth, s: best, f: best <= aOrig ? 2 : (best >= bOrig ? 1 : 0), b: bestCode };
-}
-return best;
-}
-var isMaxRoot = (sideToMove === 'B');
-var finalScore = -evalBoard(sb);
-for (var d = 1; d <= 4; d++) {
-var iterSc = abFast(d, -999999, 999999, isMaxRoot, true);
-if (timedOut) break;
-finalScore = -iterSc;
-}
-return finalScore;
-}
-function showGameReport(titleText) {
-var ov = document.getElementById('reportOverlay');
-var btn = document.getElementById('toggleRepBtn');
-if (btn) btn.style.display = 'inline-block';
-if (!ov) return;
-var total = boardHistory.length;
-var perPosBudget = Math.max(2, Math.floor(240 / Math.max(1, total)));
-var deepEvals = [];
-for (var h = 0; h < total; h++) {
-var snap = JSON.parse(boardHistory.at(h));
-var snapBoard = Array.isArray(snap) ? snap : snap.bd;
-var side = (h % 2 === 0) ? 'W' : 'B';
-deepEvals.push(deepAnalyzeBoard(snapBoard, side, perPosBudget));
-}
-finalizeGameReport(titleText, deepEvals, ov);
-}
-function finalizeGameReport(titleText, deepEvals, ov) {
-var playerColor = document.getElementById('pColor').value;
-var pIsWhite = (playerColor === 'W');
-var pMoveAccs = [], bMoveAccs = [];
-var stats = {
-p: { best: 0, good: 0, inacc: 0, mistake: 0, blunder: 0 },
-b: { best: 0, good: 0, inacc: 0, mistake: 0, blunder: 0 }
-};
-function cpToWinPct(cp) {
-var clamped = Math.max(-1200, Math.min(1200, cp));
-return 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * clamped)) - 1);
-}
-for (var i = 0; i < moveHistory.length; i++) {
-var whiteMoved = (i % 2 === 0);
-var isPlayerMove = (whiteMoved === pIsWhite);
-var before = (i < deepEvals.length) ? deepEvals.at(i) : 0;
-var after = (i + 1 < deepEvals.length) ? deepEvals.at(i + 1) : before;
-if (Math.abs(before) > 700 && Math.abs(after) > 700 && ((before > 0) === (after > 0))) {
-var skipBucket = isPlayerMove ? stats.p : stats.b;
-skipBucket.best++;
-continue;
-}
-var winBefore = whiteMoved ? cpToWinPct(before) : (100 - cpToWinPct(before));
-var winAfter = whiteMoved ? cpToWinPct(after) : (100 - cpToWinPct(after));
-var winDrop = Math.max(0, winBefore - winAfter);
-var bucket = isPlayerMove ? stats.p : stats.b;
-if (winDrop <= 2.0) bucket.best++;
-else if (winDrop <= 5.0) bucket.good++;
-else if (winDrop <= 10.0) bucket.inacc++;
-else if (winDrop <= 20.0) bucket.mistake++;
-else bucket.blunder++;
+                for (var j = i + 1; j < g.list.length; j++) { if (g.scs.at(j) > bs) { bs = g.scs.at(j); bi = j; } }
+                if (bi !== i) {
+                    var tm = g.list.at(i); g.list.splice(i, 1, g.list.at(bi)); g.list.splice(bi, 1, tm);
+                    var ts = g.scs.at(i); g.scs.splice(i, 1, g.scs.at(bi)); g.scs.splice(bi, 1, ts);
+                }
+                var code = g.list.at(i);
+                var fr = (code >> 9) & 7, fc = (code >> 6) & 7, tr = (code >> 3) & 7, tc = code & 7;
+                var op = sb.at(fr).at(fc), cap = sb.at(tr).at(tc);
+                sb.at(tr).splice(tc, 1, (tr === 7 && op === 'p') ? 'q' : ((tr === 0 && op === 'P') ? 'Q' : op));
+                sb.at(fr).splice(fc, 1, '');
+                if (op === 'K') { wk.r = tr; wk.c = tc; } else if (op === 'k') { bk.r = tr; bk.c = tc; }
+                if (isSquareAttacked(mk.r, mk.c, ecl, sb)) {
+                    sb.at(fr).splice(fc, 1, op); sb.at(tr).splice(tc, 1, cap);
+                    if (op === 'K') { wk.r = fr; wk.c = fc; } else if (op === 'k') { bk.r = fr; bk.c = fc; }
+                    continue;
+                }
+                leg++;
+                var sc;
+                if (leg === 1) {
+                    sc = abFast(depth - 1, alpha, beta, !isMax, true);
+                } else {
+                    sc = isMax
+                        ? abFast(depth - 1, alpha, alpha + 1, false, true)
+                        : abFast(depth - 1, beta - 1, beta, true, true);
+                    if (!timedOut && ((isMax && sc > alpha && sc < beta) || (!isMax && sc < beta && sc > alpha))) {
+                        sc = abFast(depth - 1, alpha, beta, !isMax, true);
+                    }
+                }
+                sb.at(fr).splice(fc, 1, op); sb.at(tr).splice(tc, 1, cap);
+                if (op === 'K') { wk.r = fr; wk.c = fc; } else if (op === 'k') { bk.r = fr; bk.c = fc; }
+                if (timedOut) return 0;
+                if (isMax) {
+                    if (sc > best) { best = sc; bestCode = code; }
+                    if (sc > alpha) alpha = sc;
+                } else {
+                    if (sc < best) { best = sc; bestCode = code; }
+                    if (sc < beta) beta = sc;
+                }
+                if (beta <= alpha) break;
+            }
+            if (leg === 0) return inC ? (isMax ? -999999 : 999999) : 0;
+            if (!timedOut && repTTCount < 180000) {
+                if (!hit) repTTCount++;
+                repTT[key] = { d: depth, s: best, f: best <= aOrig ? 2 : (best >= bOrig ? 1 : 0), b: bestCode };
+            }
+            return best;
+        }
+
+        var isMaxRoot = (sideToMove === 'B');
+        var finalScore = -evalBoard(sb);
+        for (var d = 1; d <= 4; d++) {
+            var iterSc = abFast(d, -999999, 999999, isMaxRoot, true);
+            if (timedOut) break;
+            finalScore = -iterSc;
+        }
+        return finalScore;
+    }
+
+    function showGameReport(titleText) {
+        var ov = document.getElementById('reportOverlay');
+        var btn = document.getElementById('toggleRepBtn');
+        if (btn) btn.style.display = 'inline-block';
+        if (!ov) return;
+
+        var total = boardHistory.length;
+        var perPosBudget = Math.max(2, Math.floor(240 / Math.max(1, total)));
+        var deepEvals = [];
+        for (var h = 0; h < total; h++) {
+            var snap = JSON.parse(boardHistory.at(h));
+            var snapBoard = Array.isArray(snap) ? snap : snap.bd;
+            var side = (h % 2 === 0) ? 'W' : 'B';
+            deepEvals.push(deepAnalyzeBoard(snapBoard, side, perPosBudget));
+        }
+        finalizeGameReport(titleText, deepEvals, ov);
+    }
+
+    function finalizeGameReport(titleText, deepEvals, ov) {
+        var playerColor = document.getElementById('pColor').value;
+        var pIsWhite = (playerColor === 'W');
+        var pMoveAccs = [], bMoveAccs = [];
+        var stats = {
+            p: { best: 0, good: 0, inacc: 0, mistake: 0, blunder: 0 },
+            b: { best: 0, good: 0, inacc: 0, mistake: 0, blunder: 0 }
+        };
+        function cpToWinPct(cp) {
+            var clamped = Math.max(-1200, Math.min(1200, cp));
+            return 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * clamped)) - 1);
+        }
+        for (var i = 0; i < moveHistory.length; i++) {
+            var whiteMoved = (i % 2 === 0);
+            var isPlayerMove = (whiteMoved === pIsWhite);
+            var before = (i < deepEvals.length) ? deepEvals.at(i) : 0;
+            var after = (i + 1 < deepEvals.length) ? deepEvals.at(i + 1) : before;
+
+            if (Math.abs(before) > 1500 && Math.abs(after) > 1500 && ((before > 0) === (after > 0))) {
+                var winningSideIsWhite = (before > 0);
+                if (whiteMoved === winningSideIsWhite) {
+                    (isPlayerMove ? stats.p : stats.b).best++;
+                }
+                continue;
+            }
+
+            var winBefore = whiteMoved ? cpToWinPct(before) : (100 - cpToWinPct(before));
+            var winAfter = whiteMoved ? cpToWinPct(after) : (100 - cpToWinPct(after));
+            var winDrop = Math.max(0, winBefore - winAfter);
+            var bucket = isPlayerMove ? stats.p : stats.b;
+            if (winDrop <= 2.0) bucket.best++;
+            else if (winDrop <= 5.0) bucket.good++;
+            else if (winDrop <= 10.0) bucket.inacc++;
+            else if (winDrop <= 20.0) bucket.mistake++;
+            else bucket.blunder++;
 var moveAcc = Math.max(1, Math.min(100, 103.1668 * Math.exp(-0.04354 * winDrop) - 3.1669));
 if (isPlayerMove) pMoveAccs.push(moveAcc);
 else bMoveAccs.push(moveAcc);
@@ -2595,18 +2604,17 @@ var harmMean = accs.length / harmSum;
 var caps2 = (arithMean * 0.65) + (harmMean * 0.35);
 return Math.max(0, Math.min(100, caps2)).toFixed(1);
 }
-        function calcChessComGameRating(accStr, outcome, oppRating, blunderCount, mistakeCount, compMoves) {
-            var acc = parseFloat(accStr);
-            var accElo = 320 + Math.pow(acc / 100, 2.2) * 2380;
-            var outcomeBonus = (outcome === 1 ? 175 : (outcome === 0.5 ? 0 : -175));
-            var oppAnchor = oppRating + outcomeBonus;
-            var denom = Math.max(compMoves, 14);
-            var errorDrag = ((blunderCount * 380) + (mistakeCount * 120)) / denom;
-            var blended = (accElo * 0.45) + (oppAnchor * 0.55) - errorDrag;
-            var ceiling = Math.min(2950, oppRating + 550);
-            return Math.max(400, Math.min(ceiling, Math.round(blended / 10) * 10));
-        }
-
+function calcChessComGameRating(accStr, outcome, oppRating, blunderCount, mistakeCount, compMoves) {
+var acc = parseFloat(accStr);
+var accElo = 300 + Math.pow(acc / 100, 2.35) * 2450;
+var outcomeBonus = (outcome === 1 ? 220 : (outcome === 0.5 ? 0 : -220));
+var oppAnchor = oppRating + outcomeBonus;
+var denom = Math.max(compMoves, 10);
+var errorDrag = ((blunderCount * 460) + (mistakeCount * 150)) / denom;
+var blended = (accElo * 0.65) + (oppAnchor * 0.35) - errorDrag;
+var ceiling = Math.min(2950, oppRating + 750);
+return Math.max(400, Math.min(ceiling, Math.round(blended / 10) * 10));
+}
 var pAcc = calcCAPS2Weighted(pMoveAccs);
 var bAcc = calcCAPS2Weighted(bMoveAccs);
 var diffVal = document.getElementById('diff').value;
@@ -2665,10 +2673,13 @@ rowEl.appendChild(rightSpan);
 cntBox.appendChild(rowEl);
 }
 document.getElementById('repBadge').innerText = moveHistory.length + ' plies';
+var ccLink = document.getElementById('chessComBtn');
+if (ccLink) {
+ccLink.href = 'chess.com' + encodeURIComponent(getPGN());
+}
 ov.style.display = 'flex';
 }
-  
-       function endState(cl) {
+      function endState(cl) {
         var currentStr = JSON.stringify(bd);
         var repeatCount = 0;
         for (var i = 0; i < boardHistory.length; i++) {
@@ -2703,7 +2714,7 @@ ov.style.display = 'flex';
         var any = false;
         for (var r = 0; r < 8; r++) {
             for (var c = 0; c < 8; c++) {
-                if (bd[r][c] && getColor(bd[r][c]) === cl && getLegal(r, c, bd, false, null).length > 0) {
+                if (bd.at(r).at(c) && getColor(bd.at(r).at(c)) === cl && getLegal(r, c, bd, false, null).length > 0) {
                     any = true; break;
                 }
             }
@@ -2773,24 +2784,24 @@ ov.style.display = 'flex';
         for (var i = 0; i < boardHistory.length; i++) {
             var entry = JSON.parse(boardHistory.at(i));
             var hBoard = Array.isArray(entry) ? entry : entry.bd;
-            if (hBoard[7][4] !== 'K') hasMoved['W_K'] = true;
-            if (hBoard[7][0] !== 'R') hasMoved['W_R1'] = true;
-            if (hBoard[7][7] !== 'R') hasMoved['W_R8'] = true;
-            if (hBoard[0][4] !== 'k') hasMoved['B_K'] = true;
-            if (hBoard[0][0] !== 'r') hasMoved['B_R1'] = true;
-            if (hBoard[0][7] !== 'r') hasMoved['B_R8'] = true;
+            if (hBoard.at(7).at(4) !== 'K') hasMoved['W_K'] = true;
+            if (hBoard.at(7).at(0) !== 'R') hasMoved['W_R1'] = true;
+            if (hBoard.at(7).at(7) !== 'R') hasMoved['W_R8'] = true;
+            if (hBoard.at(0).at(4) !== 'k') hasMoved['B_K'] = true;
+            if (hBoard.at(0).at(0) !== 'r') hasMoved['B_R1'] = true;
+            if (hBoard.at(0).at(7) !== 'r') hasMoved['B_R8'] = true;
         }
-      
-                sel = null; moves = []; turn = playerColor;
+
+        sel = null; moves = []; turn = playerColor;
         if (document.getElementById('reportOverlay')) document.getElementById('reportOverlay').style.display = 'none';
         if (document.getElementById('toggleRepBtn')) document.getElementById('toggleRepBtn').style.display = 'none';
-              prevBotScore = 0;
+        prevBotScore = 0;
         updateTrashTalk(0, playerColor === 'W' ? 'B' : 'W', 'undo');
 
         renderMoveList(); endState(playerColor); draw();
     }
 
-            function updateActionBtn() {
+    function updateActionBtn() {
         var btn = document.getElementById('resignOrRestartBtn');
         if (!btn) return;
         var isOver = (typeof gameResult !== 'undefined' && gameResult !== '' && gameResult !== '*');
@@ -2803,7 +2814,7 @@ ov.style.display = 'flex';
         }
     }
 
-       function handleResignOrRestart() {
+    function handleResignOrRestart() {
         var isOver = (typeof gameResult !== 'undefined' && gameResult !== '' && gameResult !== '*');
         if (!isOver && moveHistory.length > 0) {
             var pColor = document.getElementById('pColor').value;
@@ -2822,14 +2833,25 @@ ov.style.display = 'flex';
         }
     }
 
+    function copyPgnOnly() {
+        var pgn = getPGN();
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(pgn).catch(function() { fallbackCopy(pgn, null); });
+        } else {
+            fallbackCopy(pgn, null);
+        }
+    }
+
     function rst() {
         bd = JSON.parse(JSON.stringify(start));
         sel = null; moves = []; turn = 'W';
         boardHistory = [];
-       evalHistory = Array.of(0);
+        evalHistory = Array.of(0);
+        repTT = Object.create(null);
+        repTTCount = 0;
 
-if (document.getElementById('reportOverlay')) document.getElementById('reportOverlay').style.display = 'none';
-if (document.getElementById('toggleRepBtn')) document.getElementById('toggleRepBtn').style.display = 'none';
+        if (document.getElementById('reportOverlay')) document.getElementById('reportOverlay').style.display = 'none';
+        if (document.getElementById('toggleRepBtn')) document.getElementById('toggleRepBtn').style.display = 'none';
 
         moveHistory = [];
         lastMove = null;
@@ -2843,7 +2865,6 @@ if (document.getElementById('toggleRepBtn')) document.getElementById('toggleRepB
         document.getElementById('pColor').value = 'W';
         document.getElementById('msg').innerText = "Your Turn (White)";
         prevBotScore = 0;
-        if (document.getElementById('reportOverlay')) document.getElementById('reportOverlay').style.display = 'none';
         if (document.getElementById('trashTalkBox')) {
             document.getElementById('trashTalkBox').innerText = '"Fresh board. Let\'s see how long you last this time."';
             document.getElementById('botAvatar').innerText = '🤖';
@@ -2852,7 +2873,7 @@ if (document.getElementById('toggleRepBtn')) document.getElementById('toggleRepB
         }
         renderMoveList();
         draw();
-      updateActionBtn();
+        updateActionBtn();
     }
 
     if (document.readyState === 'loading') {
@@ -2860,8 +2881,8 @@ if (document.getElementById('toggleRepBtn')) document.getElementById('toggleRepB
     } else {
         draw();
     }
-
 </script>
+
 <br>
   <hr>
   <h3 id="Subheading1"> ♟ Tools: ♟ </h3>
