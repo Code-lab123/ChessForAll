@@ -934,16 +934,17 @@ window.tacPrev = function() {
 quizMode = false;
 if (curStep > 0) { curStep--; renderTac(); }
 };
-window.tacStartQuiz = function() {
-var tac = tacticsData[curTac];
-quizMode = true; quizMoveIdx = 0; quizSel = null;
-quizBd = JSON.parse(JSON.stringify(tac.steps[0].bd));
-var first = tac.quizMoves[0];
-if (byId('tacSub')) byId('tacSub').innerText = 'Interactive Puzzle';
-if (byId('tacExplain')) byId('tacExplain').innerText = first.prompt;
-if (byId('tacStatus')) byId('tacStatus').innerText = 'Puzzle Mode: Move 1 of ' + tac.quizMoves.length;
-renderTac();
-};
+    window.tacStartQuiz = function() {
+        var tac = tacticsData[curTac];
+        quizMode = true; quizMoveIdx = 0; quizSel = null;
+        quizBd = JSON.parse(JSON.stringify(tac.steps[0].bd));
+        var first = tac.quizMoves[0];
+        if (byId('tacSub')) byId('tacSub').innerText = 'Interactive Puzzle';
+        if (byId('tacExplain')) byId('tacExplain').innerText = first.prompt;
+        if (byId('tacStatus')) byId('tacStatus').innerText = 'Puzzle Mode: Move 1 of ' + tac.quizMoves.length;
+        renderTac();
+    };
+
 window.jumpToTactic = function(idx, autoQuiz) {
 tacLoad(idx);
 if (autoQuiz) tacStartQuiz();
