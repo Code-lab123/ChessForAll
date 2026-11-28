@@ -72,7 +72,7 @@
                   <option value="4">5. Develop With Tempo</option>
                   <option value="5">6. King-Side Weakness Trap</option>
                   <option value="6">7. Bring Every Piece to Attack</option>
-                  <option value="7">Bonus: Knight Fork & Pin</option>
+                  <option value="7">Bonus: Knight Fork</option>
               </select>
 
               <div id="tacExplain" style="background: #2b2b36; border-left: 3px solid #7fffd4; border-radius: 4px; padding: 10px; font-size: 12.5px; line-height: 1.45; text-align: left; color: #f0f0f0; min-height: 130px;">
@@ -85,13 +85,13 @@
           </div>
       </div>
 
-      <!-- Right Panel: Interactive Visual Board + SVG Arrow Layer -->
+      <!-- Right Panel: CSS Grid Board + SVG Arrow Layer -->
       <div style="text-align: center; width: 400px; color: #fff; font-family: sans-serif; background-color: #1e1e24; padding: 15px; border-radius: 8px; position: relative; box-sizing: border-box; border: 1px solid #3c4043;">
           <div id="tacTitle" style="font-weight: bold; margin-bottom: 10px; font-size: 16px; color: #fff;">1. Develop Minor Pieces First</div>
 
-          <div style="position: relative; width: 366px; height: 366px; margin: 0 auto;">
-              <table id="tacTbl" style="border-collapse: collapse; margin: 0; border: 3px solid #3c4043; width: 360px; height: 360px; table-layout: fixed;"></table>
-              <svg id="tacSvg" viewBox="0 0 360 360" style="position: absolute; top: 3px; left: 3px; width: 360px; height: 360px; pointer-events: none; z-index: 10;"></svg>
+          <div style="position: relative; width: 360px; height: 360px; margin: 0 auto; border: 3px solid #3c4043; box-sizing: content-box;">
+              <div id="tacGrid" style="display: grid; grid-template-columns: repeat(8, 45px); grid-template-rows: repeat(8, 45px); width: 360px; height: 360px;"></div>
+              <svg id="tacSvg" viewBox="0 0 360 360" style="position: absolute; top: 0; left: 0; width: 360px; height: 360px; pointer-events: none; z-index: 10;"></svg>
           </div>
 
           <div style="display: flex; gap: 6px; margin-top: 10px;">
@@ -208,459 +208,250 @@
 
 <script>
 (function() {
-    var tacSyms = {'R':'♜','N':'♞','B':'♝','Q':'♛','K':'♚','P':'♟','r':'♜','n':'♞','b':'♝','q':'♛','k':'♚','p':'♟','':''};
+    var tacSyms = {'R':'♜','N':'♞','B':'♝','Q':'♛','K':'♚','P':'♟','r':'♜','n':'♞','b':'♝','q':'♛','k':'♚','p':'♟','.':''};
     var tacWhite = {'P':1,'N':1,'B':1,'R':1,'Q':1,'K':1};
 
-    var tacticsData = [
-        {
-            name: "1. Develop Minor Pieces First",
-            quizPrompt: "Your turn (White)! Click your Knight on g1 and develop it toward the center (f3) instead of the rim (h3).",
-            quizFrom: {r:7,c:6},
-            quizTo: {r:5,c:5},
-            steps: [
-                {
-                    label: "Step 1 of 3: Center vs. Rim",
-                    text: "A Knight on the edge (h3) only controls 4 squares. Developing toward the center (f3) controls 8 squares and attacks e5 and d4!",
-                    bd: [
-                        ["r","n","b","q","k","b","n","r"],
-                        ["p","p","p","p","","p","p","p"],
-                        ["","","","","","","",""],
-                        ["","","","","p","","",""],
-                        ["","","","","P","","",""],
-                        ["","","","","","","",""],
-                        ["P","P","P","P","","P","P","P"],
-                        ["R","N","B","Q","K","B","N","R"]
-                    ],
-                    highlights: [{r:5,c:7,color:"rgba(255,82,82,0.45)"}, {r:5,c:5,color:"rgba(127,255,212,0.45)"}],
-                    arrows: [{fr:7,fc:6,tr:5,tc:5,color:"#7fffd4"}]
-                },
-                {
-                    label: "Step 2 of 3: Nf3 Attacks Center",
-                    text: "White plays Nf3! Now the Knight pressures Black's central e5 pawn while preparing Kingside castling.",
-                    bd: [
-                        ["r","n","b","q","k","b","n","r"],
-                        ["p","p","p","p","","p","p","p"],
-                        ["","","","","","","",""],
-                        ["","","","","p","","",""],
-                        ["","","","","P","","",""],
-                        ["","","","","","N","",""],
-                        ["P","P","P","P","","P","P","P"],
-                        ["R","N","B","Q","K","B","","R"]
-                    ],
-                    highlights: [{r:5,c:5,color:"rgba(127,255,212,0.5)"}, {r:3,c:4,color:"rgba(255,82,82,0.45)"}],
-                    arrows: [{fr:5,fc:5,tr:3,tc:4,color:"#ff5252"}, {fr:7,fc:5,tr:4,tc:2,color:"#7fffd4"}]
-                },
-                {
-                    label: "Step 3 of 3: Fianchetto & Central Bishops",
-                    text: "Next, Bishops join the fight—either on active central diagonals (Bc4) or fianchettoed on g2/b2 to slice across the whole board!",
-                    bd: [
-                        ["r","","b","q","k","b","n","r"],
-                        ["p","p","p","p","","p","p","p"],
-                        ["","","n","","","","",""],
-                        ["","","","","p","","",""],
-                        ["","","B","","P","","",""],
-                        ["","","","","","N","",""],
-                        ["P","P","P","P","","P","P","P"],
-                        ["R","N","B","Q","K","","","R"]
-                    ],
-                    highlights: [{r:4,c:2,color:"rgba(127,255,212,0.45)"}, {r:1,c:5,color:"rgba(255,82,82,0.45)"}],
-                    arrows: [{fr:4,fc:2,tr:1,tc:5,color:"#ff5252"}]
-                }
-            ]
-        },
-        {
-            name: "2. Control the Center",
-            quizPrompt: "Your turn (White)! Click your Queen's pawn on d2 and push it to d4 to claim the full center.",
-            quizFrom: {r:6,c:3},
-            quizTo: {r:4,c:3},
-            steps: [
-                {
-                    label: "Step 1 of 3: Claim the Core",
-                    text: "The four central squares (d4, e4, d5, e5) are the high ground of chess. Pieces in the center reach both sides of the board quickly.",
-                    bd: [
-                        ["r","n","b","q","k","b","n","r"],
-                        ["p","p","p","p","","p","p","p"],
-                        ["","","","","","","",""],
-                        ["","","","","p","","",""],
-                        ["","","","","P","","",""],
-                        ["","","","","","","",""],
-                        ["P","P","P","P","","P","P","P"],
-                        ["R","N","B","Q","K","B","N","R"]
-                    ],
-                    highlights: [{r:3,c:3,color:"rgba(255,213,79,0.35)"}, {r:3,c:4,color:"rgba(255,213,79,0.35)"}, {r:4,c:3,color:"rgba(127,255,212,0.45)"}, {r:4,c:4,color:"rgba(127,255,212,0.45)"}],
-                    arrows: [{fr:6,fc:3,tr:4,tc:3,color:"#7fffd4"}]
-                },
-                {
-                    label: "Step 2 of 3: Two Pawns Side-by-Side",
-                    text: "With pawns on e4 and d4, White controls c5, d5, e5, and f5—cramping Black's pieces and opening lines for both Bishops.",
-                    bd: [
-                        ["r","n","b","q","k","b","n","r"],
-                        ["p","p","p","p","","p","p","p"],
-                        ["","","","","","","",""],
-                        ["","","","","p","","",""],
-                        ["","","","P","P","","",""],
-                        ["","","","","","","",""],
-                        ["P","P","P","","","P","P","P"],
-                        ["R","N","B","Q","K","B","N","R"]
-                    ],
-                    highlights: [{r:4,c:3,color:"rgba(127,255,212,0.5)"}, {r:4,c:4,color:"rgba(127,255,212,0.5)"}],
-                    arrows: [{fr:4,fc:3,tr:3,tc:2,color:"#7fffd4"}, {fr:4,fc:3,tr:3,tc:4,color:"#ff5252"}, {fr:4,fc:4,tr:3,tc:3,color:"#7fffd4"}, {fr:4,fc:4,tr:3,tc:5,color:"#7fffd4"}]
-                },
-                {
-                    label: "Step 3 of 3: Use Bishop Pawns (c-Pawn)",
-                    text: "In Queen's Pawn openings, pushing the Bishop pawn (c4) attacks Black's center from the side to gain even more space!",
-                    bd: [
-                        ["r","n","b","q","k","b","n","r"],
-                        ["p","p","p","","p","p","p","p"],
-                        ["","","","","","","",""],
-                        ["","","","p","","","",""],
-                        ["","","P","P","","","",""],
-                        ["","","","","","","",""],
-                        ["P","P","","","P","P","P","P"],
-                        ["R","N","B","Q","K","B","N","R"]
-                    ],
-                    highlights: [{r:4,c:2,color:"rgba(127,255,212,0.5)"}, {r:3,c:3,color:"rgba(255,82,82,0.45)"}],
-                    arrows: [{fr:4,fc:2,tr:3,tc:3,color:"#ff5252"}]
-                }
-            ]
-        },
-        {
-            name: "3. Protect Your King (Castle)",
-            quizPrompt: "Your turn (White)! Click your King on e1, then click g1 to castle Kingside to safety.",
-            quizFrom: {r:7,c:4},
-            quizTo: {r:7,c:6},
-            steps: [
-                {
-                    label: "Step 1 of 3: King Stuck in the Center",
-                    text: "Leaving your King on e1 lets enemy Rooks and Queens line up down the open center files. Clear your Kingside pieces so you can castle!",
-                    bd: [
-                        ["r","","b","q","k","","","r"],
-                        ["p","p","p","p","","p","p","p"],
-                        ["","","n","","","n","",""],
-                        ["","","","","p","","",""],
-                        ["","","B","","P","","",""],
-                        ["","","","","","N","",""],
-                        ["P","P","P","P","","P","P","P"],
-                        ["R","N","B","Q","K","","","R"]
-                    ],
-                    highlights: [{r:7,c:4,color:"rgba(255,82,82,0.45)"}, {r:7,c:6,color:"rgba(127,255,212,0.45)"}],
-                    arrows: [{fr:7,fc:4,tr:7,tc:6,color:"#7fffd4"}]
-                },
-                {
-                    label: "Step 2 of 3: O-O Castled Safety",
-                    text: "White castles (O-O)! The King tucks safely behind three unmoved shield pawns (f2, g2, h2), and the Rook activates toward the center on f1.",
-                    bd: [
-                        ["r","","b","q","k","","","r"],
-                        ["p","p","p","p","","p","p","p"],
-                        ["","","n","","","n","",""],
-                        ["","","","","p","","",""],
-                        ["","","B","","P","","",""],
-                        ["","","","","","N","",""],
-                        ["P","P","P","P","","P","P","P"],
-                        ["R","N","B","Q","","R","K",""]
-                    ],
-                    highlights: [{r:7,c:6,color:"rgba(127,255,212,0.55)"}, {r:7,c:5,color:"rgba(127,255,212,0.4)"}],
-                    arrows: [{fr:7,fc:5,tr:1,tc:5,color:"#7fffd4"}]
-                },
-                {
-                    label: "Step 3 of 3: Keep Shield Pawns Intact",
-                    text: "Keep f2, g2, and h2 untouched unless needed—that solid pawn wall blocks enemy checks and sacrifices.",
-                    bd: [
-                        ["r","","b","q","k","","","r"],
-                        ["p","p","p","p","","p","p","p"],
-                        ["","","n","","","n","",""],
-                        ["","","","","p","","",""],
-                        ["","","B","","P","","",""],
-                        ["","","","","","N","",""],
-                        ["P","P","P","P","","P","P","P"],
-                        ["R","N","B","Q","","R","K",""]
-                    ],
-                    highlights: [{r:6,c:5,color:"rgba(127,255,212,0.5)"}, {r:6,c:6,color:"rgba(127,255,212,0.5)"}, {r:6,c:7,color:"rgba(127,255,212,0.5)"}],
-                    arrows: []
-                }
-            ]
-        },
-        {
-            name: "4. Gain Space & Pawn Storm",
-            quizPrompt: "Your turn (White)! Both sides castled on opposite wings—push your g4 pawn to g5 to storm Black's King!",
-            quizFrom: {r:4,c:6},
-            quizTo: {r:3,c:6},
-            steps: [
-                {
+    // Helper: builds an 8x8 array from 8 compact 8-character strings (zero nested brackets!)
+    function makeBd(r0, r1, r2, r3, r4, r5, r6, r7) {
+        return Array.of(
+            r0.split(''), r1.split(''), r2.split(''), r3.split(''),
+r4.split(''), r5.split(''), r6.split(''), r7.split('')
+);
+}
+var tacticsData = Array.of(
+{
+name: "1. Develop Minor Pieces First",
+quizPrompt: "Your turn (White)! Click your Knight on g1 and develop it toward the center (f3) instead of the rim (h3).",
+quizFrom: {r:7,c:6},
+quizTo: {r:5,c:5},
+steps: Array.of(
+{
+label: "Step 1 of 3: Center vs. Rim",
+text: "A Knight on the edge (h3) only controls 4 squares. Developing toward the center (f3) controls 8 squares and attacks e5 and d4!",
+bd: makeBd("rnbqkbnr","pppp.ppp","........","....p...","....P...","........","PPPP.PPP","RNBQKBNR"),
+highlights: Array.of({r:5,c:7,color:"rgba(255,82,82,0.45)"}, {r:5,c:5,color:"rgba(127,255,212,0.45)"}),
+arrows: Array.of({fr:7,fc:6,tr:5,tc:5,color:"#7fffd4"})
+},
+{
+label: "Step 2 of 3: Nf3 Attacks Center",
+text: "White plays Nf3! Now the Knight pressures Black's central e5 pawn while preparing Kingside castling.",
+bd: makeBd("rnbqkbnr","pppp.ppp","........","....p...","....P...",".....N..","PPPP.PPP","RNBQKB.R"),
+highlights: Array.of({r:5,c:5,color:"rgba(127,255,212,0.5)"}, {r:3,c:4,color:"rgba(255,82,82,0.45)"}),
+arrows: Array.of({fr:5,fc:5,tr:3,tc:4,color:"#ff5252"}, {fr:7,fc:5,tr:4,tc:2,color:"#7fffd4"})
+},
+{
+label: "Step 3 of 3: Fianchetto & Central Bishops",
+text: "Next, Bishops join the fight—either on active central diagonals (Bc4) or fianchettoed on g2/b2 to slice across the whole board!",
+bd: makeBd("r.bqkbnr","pppp.ppp","..n.....","....p...","..B.P...",".....N..","PPPP.PPP","RNBQK..R"),
+highlights: Array.of({r:4,c:2,color:"rgba(127,255,212,0.45)"}, {r:1,c:5,color:"rgba(255,82,82,0.45)"}),
+arrows: Array.of({fr:4,fc:2,tr:1,tc:5,color:"#ff5252"})
+}
+)
+},
+{
+name: "2. Control the Center",
+quizPrompt: "Your turn (White)! Click your Queen's pawn on d2 and push it to d4 to claim the full center.",
+quizFrom: {r:6,c:3},
+quizTo: {r:4,c:3},
+steps: Array.of(
+{
+label: "Step 1 of 3: Claim the Core",
+text: "The four central squares (d4, e4, d5, e5) are the high ground of chess. Pieces in the center reach both sides of the board quickly.",
+bd: makeBd("rnbqkbnr","pppp.ppp","........","....p...","....P...","........","PPPP.PPP","RNBQKBNR"),
+highlights: Array.of({r:3,c:3,color:"rgba(255,213,79,0.35)"}, {r:3,c:4,color:"rgba(255,213,79,0.35)"}, {r:4,c:3,color:"rgba(127,255,212,0.45)"}, {r:4,c:4,color:"rgba(127,255,212,0.45)"}),
+arrows: Array.of({fr:6,fc:3,tr:4,tc:3,color:"#7fffd4"})
+},
+{
+label: "Step 2 of 3: Two Pawns Side-by-Side",
+text: "With pawns on e4 and d4, White controls c5, d5, e5, and f5—cramping Black's pieces and opening lines for both Bishops.",
+bd: makeBd("rnbqkbnr","pppp.ppp","........","....p...","...PP...","........","PPP..PPP","RNBQKBNR"),
+highlights: Array.of({r:4,c:3,color:"rgba(127,255,212,0.5)"}, {r:4,c:4,color:"rgba(127,255,212,0.5)"}),
+arrows: Array.of({fr:4,fc:3,tr:3,tc:2,color:"#7fffd4"}, {fr:4,fc:3,tr:3,tc:4,color:"#ff5252"}, {fr:4,fc:4,tr:3,tc:3,color:"#7fffd4"}, {fr:4,fc:4,tr:3,tc:5,color:"#7fffd4"})
+},
+{
+label: "Step 3 of 3: Use Bishop Pawns (c-Pawn)",
+text: "In Queen's Pawn openings, pushing the Bishop pawn (c4) attacks Black's center from the side to gain even more space!",
+bd: makeBd("rnbqkbnr","ppp.pppp","........","...p....","..PP....","........","PP..PPPP","RNBQKBNR"),
+highlights: Array.of({r:4,c:2,color:"rgba(127,255,212,0.5)"}, {r:3,c:3,color:"rgba(255,82,82,0.45)"}),
+arrows: Array.of({fr:4,fc:2,tr:3,tc:3,color:"#ff5252"})
+}
+)
+},
+{
+name: "3. Protect Your King (Castle)",
+quizPrompt: "Your turn (White)! Click your King on e1, then click g1 to castle Kingside to safety.",
+quizFrom: {r:7,c:4},
+quizTo: {r:7,c:6},
+steps: Array.of(
+{
+label: "Step 1 of 3: King Stuck in the Center",
+text: "Leaving your King on e1 lets enemy Rooks and Queens line up down the open center files. Clear your Kingside pieces so you can castle!",
+bd: makeBd("r.bqk..r","pppp.ppp","..n..n..","....p...","..B.P...",".....N..","PPPP.PPP","RNBQK..R"),
+highlights: Array.of({r:7,c:4,color:"rgba(255,82,82,0.45)"}, {r:7,c:6,color:"rgba(127,255,212,0.45)"}),
+arrows: Array.of({fr:7,fc:4,tr:7,tc:6,color:"#7fffd4"})
+},
+{
+label: "Step 2 of 3: O-O Castled Safety",
+text: "White castles (O-O)! The King tucks safely behind three unmoved shield pawns (f2, g2, h2), and the Rook activates toward the center on f1.",
+bd: makeBd("r.bqk..r","pppp.ppp","..n..n..","....p...","..B.P...",".....N..","PPPP.PPP","RNBQ.RK."),
+highlights: Array.of({r:7,c:6,color:"rgba(127,255,212,0.55)"}, {r:7,c:5,color:"rgba(127,255,212,0.4)"}),
+arrows: Array.of({fr:7,fc:5,tr:1,tc:5,color:"#7fffd4"})
+},
+{
+label: "Step 3 of 3: Keep Shield Pawns Intact",
+text: "Keep f2, g2, and h2 untouched unless needed—that solid pawn wall blocks enemy checks and sacrifices.",
+bd: makeBd("r.bqk..r","pppp.ppp","..n..n..","....p...","..B.P...",".....N..","PPPP.PPP","RNBQ.RK."),
+highlights: Array.of({r:6,c:5,color:"rgba(127,255,212,0.5)"}, {r:6,c:6,color:"rgba(127,255,212,0.5)"}, {r:6,c:7,color:"rgba(127,255,212,0.5)"}),
+arrows: Array.of()
+}
+)
+},
+{
+name: "4. Gain Space & Pawn Storm",
+quizPrompt: "Your turn (White)! Both sides castled on opposite wings—push your g4 pawn to g5 to storm Black's King!",
+quizFrom: {r:4,c:6},
+quizTo: {r:3,c:6},
+steps: Array.of(
+{
 label: "Step 1 of 3: Opposite-Side Castling",
 text: "When you castle Queenside (c1) and your opponent castles Kingside (g8), launch your Kingside pawns forward—they won't expose your own King!",
-bd: [
-["r","","","","","r","k",""],
-["p","p","p","","","p","p","p"],
-["","","","","","n","",""],
-["","","","","","","",""],
-["","","","","","","P","P"],
-["","","N","B","","","",""],
-["P","P","P","","","","",""],
-["","","K","R","","","R",""]
-],
-highlights: [{r:4,c:6,color:"rgba(127,255,212,0.45)"}, {r:2,c:5,color:"rgba(255,82,82,0.45)"}],
-arrows: [{fr:4,fc:6,tr:3,tc:6,color:"#7fffd4"}]
+bd: makeBd("r....rk.","ppp..ppp",".....n..","........","......PP","..NB....","PPP.....","..KR..R."),
+highlights: Array.of({r:4,c:6,color:"rgba(127,255,212,0.45)"}, {r:2,c:5,color:"rgba(255,82,82,0.45)"}),
+arrows: Array.of({fr:4,fc:6,tr:3,tc:6,color:"#7fffd4"})
 },
 {
 label: "Step 2 of 3: g5! Drives Defenders Away",
 text: "White plays g5! This attacks Black's Knight on f6 with tempo, forcing the King's main defender to retreat.",
-bd: [
-["r","","","","","r","k",""],
-["p","p","p","","","p","p","p"],
-["","","","","","n","",""],
-["","","","","","","P",""],
-["","","","","","","","P"],
-["","","N","B","","","",""],
-["P","P","P","","","","",""],
-["","","K","R","","","R",""]
-],
-highlights: [{r:3,c:6,color:"rgba(127,255,212,0.55)"}, {r:2,c:5,color:"rgba(255,82,82,0.55)"}],
-arrows: [{fr:3,fc:6,tr:2,tc:5,color:"#ff5252"}]
+bd: makeBd("r....rk.","ppp..ppp",".....n..","......P.",".......P","..NB....","PPP.....","..KR..R."),
+highlights: Array.of({r:3,c:6,color:"rgba(127,255,212,0.55)"}, {r:2,c:5,color:"rgba(255,82,82,0.55)"}),
+arrows: Array.of({fr:3,fc:6,tr:2,tc:5,color:"#ff5252"})
 },
 {
 label: "Step 3 of 3: Rip Open the h-File",
 text: "Next, White pushes h5-h6 to pry open files right in front of Black's King for the Rooks and Bishop!",
-bd: [
-["r","","","","","r","k",""],
-["p","p","p","","","p","p","p"],
-["","","","","","","","P"],
-["","","","","","","P",""],
-["","","","","","","",""],
-["","","N","B","","","",""],
-["P","P","P","","","","",""],
-["","","K","R","","","R",""]
-],
-highlights: [{r:2,c:7,color:"rgba(127,255,212,0.55)"}, {r:0,c:6,color:"rgba(255,82,82,0.55)"}],
-arrows: [{fr:7,fc:6,tr:0,tc:6,color:"#ff5252"}]
+bd: makeBd("r....rk.","ppp..ppp",".......P","......P.","........","..NB....","PPP.....","..KR..R."),
+highlights: Array.of({r:2,c:7,color:"rgba(127,255,212,0.55)"}, {r:0,c:6,color:"rgba(255,82,82,0.55)"}),
+arrows: Array.of({fr:7,fc:6,tr:0,tc:6,color:"#ff5252"})
 }
-]
+)
 },
 {
 name: "5. Develop With Tempo",
 quizPrompt: "Your turn (White)! Click your Bishop on f1 and develop it to b5—pinning Black's Knight and gaining a free tempo!",
 quizFrom: {r:7,c:5},
 quizTo: {r:3,c:1},
-steps: [
+steps: Array.of(
 {
 label: "Step 1 of 3: Develop With a Threat",
 text: "Don't just move pieces passively—develop them to squares that attack something valuable so your opponent has to waste a turn reacting.",
-bd: [
-["r","","b","q","k","b","n","r"],
-["p","p","p","p","","p","p","p"],
-["","","n","","","","",""],
-["","","","","p","","",""],
-["","","","","P","","",""],
-["","","","","","N","",""],
-["P","P","P","P","","P","P","P"],
-["R","N","B","Q","K","B","","R"]
-],
-highlights: [{r:7,c:5,color:"rgba(127,255,212,0.45)"}, {r:2,c:2,color:"rgba(255,213,79,0.45)"}],
-arrows: [{fr:7,fc:5,tr:3,tc:1,color:"#7fffd4"}]
+bd: makeBd("r.bqkbnr","pppp.ppp","..n.....","....p...","....P...",".....N..","PPPP.PPP","RNBQKB.R"),
+highlights: Array.of({r:7,c:5,color:"rgba(127,255,212,0.45)"}, {r:2,c:2,color:"rgba(255,213,79,0.45)"}),
+arrows: Array.of({fr:7,fc:5,tr:3,tc:1,color:"#7fffd4"})
 },
 {
 label: "Step 2 of 3: Bb5! (Ruy Lopez Tempo)",
 text: "White develops the Bishop to b5, immediately threatening the defender of Black's e5 pawn AND clearing the back rank for castling!",
-bd: [
-["r","","b","q","k","b","n","r"],
-["p","p","p","p","","p","p","p"],
-["","","n","","","","",""],
-["","B","","","p","","",""],
-["","","","","P","","",""],
-["","","","","","N","",""],
-["P","P","P","P","","P","P","P"],
-["R","N","B","Q","K","","","R"]
-],
-highlights: [{r:3,c:1,color:"rgba(127,255,212,0.55)"}, {r:2,c:2,color:"rgba(255,82,82,0.5)"}],
-arrows: [{fr:3,fc:1,tr:0,tc:4,color:"#ff5252"}, {fr:5,fc:5,tr:3,tc:4,color:"#ffd54f"}]
+bd: makeBd("r.bqkbnr","pppp.ppp","..n.....",".B..p...","....P...",".....N..","PPPP.PPP","RNBQK..R"),
+highlights: Array.of({r:3,c:1,color:"rgba(127,255,212,0.55)"}, {r:2,c:2,color:"rgba(255,82,82,0.5)"}),
+arrows: Array.of({fr:3,fc:1,tr:0,tc:4,color:"#ff5252"}, {fr:5,fc:5,tr:3,tc:4,color:"#ffd54f"})
 },
 {
 label: "Step 3 of 3: Free Development Lead",
 text: "While Black spends moves defending e5 (like a6 or d6), White castles O-O and takes over the center.",
-bd: [
-["r","","b","q","k","b","n","r"],
-["","p","p","p","","p","p","p"],
-["p","","n","","","","",""],
-["","B","","","p","","",""],
-["","","","","P","","",""],
-["","","","","","N","",""],
-["P","P","P","P","","P","P","P"],
-["R","N","B","Q","","R","K",""]
-],
-highlights: [{r:7,c:6,color:"rgba(127,255,212,0.5)"}],
-arrows: []
+bd: makeBd("r.bqkbnr",".ppp.ppp","p.n.....",".B..p...","....P...",".....N..","PPPP.PPP","RNBQ.RK."),
+highlights: Array.of({r:7,c:6,color:"rgba(127,255,212,0.5)"}),
+arrows: Array.of()
 }
-]
+)
 },
 {
 name: "6. King-Side Weakness Trap",
 quizPrompt: "Black moved their f-pawn early! Click your Queen on d1 and jump to h5 to punish the weakened King-side diagonal!",
 quizFrom: {r:7,c:3},
 quizTo: {r:3,c:7},
-steps: [
+steps: Array.of(
 {
 label: "Step 1 of 3: Never Push f6 Early",
 text: "Black played ...f6? Moving the f-pawn early tears open the e8-h5 diagonal straight to the King.",
-bd: [
-["r","n","b","q","k","b","n","r"],
-["p","p","p","p","","","p","p"],
-["","","","","","p","",""],
-["","","","","p","","",""],
-["","","","","P","","",""],
-["","","","","","","",""],
-["P","P","P","P","","P","P","P"],
-["R","N","B","Q","K","B","N","R"]
-],
-highlights: [{r:2,c:5,color:"rgba(255,82,82,0.55)"}, {r:0,c:4,color:"rgba(255,82,82,0.45)"}],
-arrows: [{fr:7,fc:3,tr:3,tc:7,color:"#7fffd4"}]
+bd: makeBd("rnbqkbnr","pppp..pp",".....p..","....p...","....P...","........","PPPP.PPP","RNBQKBNR"),
+highlights: Array.of({r:2,c:5,color:"rgba(255,82,82,0.55)"}, {r:0,c:4,color:"rgba(255,82,82,0.45)"}),
+arrows: Array.of({fr:7,fc:3,tr:3,tc:7,color:"#7fffd4"})
 },
 {
 label: "Step 2 of 3: Qh5+ Devastating Check!",
 text: "White plays Qh5+! Because Black moved their f-pawn, the King is wide open. Blocking with g6 loses the h8 Rook to Qxe5+!",
-bd: [
-["r","n","b","q","k","b","n","r"],
-["p","p","p","p","","","p","p"],
-["","","","","","p","",""],
-["","","","","p","","","Q"],
-["","","","","P","","",""],
-["","","","","","","",""],
-["P","P","P","P","","P","P","P"],
-["R","N","B","","K","B","N","R"]
-],
-highlights: [{r:3,c:7,color:"rgba(127,255,212,0.55)"}, {r:0,c:4,color:"rgba(255,82,82,0.6)"}],
-arrows: [{fr:3,fc:7,tr:0,tc:4,color:"#ff5252"}, {fr:3,fc:7,tr:3,tc:4,color:"#ffd54f"}]
+bd: makeBd("rnbqkbnr","pppp..pp",".....p..","....p..Q","....P...","........","PPPP.PPP","RNB.KBNR"),
+highlights: Array.of({r:3,c:7,color:"rgba(127,255,212,0.55)"}, {r:0,c:4,color:"rgba(255,82,82,0.6)"}),
+arrows: Array.of({fr:3,fc:7,tr:0,tc:4,color:"#ff5252"}, {fr:3,fc:7,tr:3,tc:4,color:"#ffd54f"})
 },
 {
 label: "Step 3 of 3: Forking King & Rook",
 text: "After ...g6, Qxe5+ forks the King and the corner Rook on h8. Keep your f-pawn home until you've castled!",
-bd: [
-["r","n","b","q","k","b","n","r"],
-["p","p","p","p","","","","p"],
-["","","","","","p","p",""],
-["","","","","Q","","",""],
-["","","","","P","","",""],
-["","","","","","","",""],
-["P","P","P","P","","P","P","P"],
-["R","N","B","","K","B","N","R"]
-],
-highlights: [{r:0,c:4,color:"rgba(255,82,82,0.55)"}, {r:0,c:7,color:"rgba(255,82,82,0.55)"}],
-arrows: [{fr:3,fc:4,tr:0,tc:4,color:"#ff5252"}, {fr:3,fc:4,tr:0,tc:7,color:"#ff5252"}]
+bd: makeBd("rnbqkbnr","pppp...p",".....pp.","....Q...","....P...","........","PPPP.PPP","RNB.KBNR"),
+highlights: Array.of({r:0,c:4,color:"rgba(255,82,82,0.55)"}, {r:0,c:7,color:"rgba(255,82,82,0.55)"}),
+arrows: Array.of({fr:3,fc:4,tr:0,tc:4,color:"#ff5252"}, {fr:3,fc:4,tr:0,tc:7,color:"#ff5252"})
 }
-]
+)
 },
 {
 name: "7. Bring Every Piece to Attack",
 quizPrompt: "Your turn (White)! Your Queen and Bishop are attacking, but your a1 Rook is sleeping. Click a1 and swing it to e1!",
 quizFrom: {r:7,c:0},
 quizTo: {r:7,c:4},
-steps: [
+steps: Array.of(
 {
 label: "Step 1 of 3: Don't Attack Alone",
 text: "Attacking with just 1 or 2 pieces usually fizzles out. Look at White's Rook sitting idle on a1 while Black's King is stuck in the center.",
-bd: [
-["r","","b","q","k","","","r"],
-["p","p","p","","","p","p","p"],
-["","","n","","","","",""],
-["","","","","","","",""],
-["","","B","","Q","","",""],
-["","","","","","","",""],
-["P","P","P","","","P","P","P"],
-["R","","","","","R","K",""]
-],
-highlights: [{r:7,c:0,color:"rgba(255,213,79,0.5)"}, {r:0,c:4,color:"rgba(255,82,82,0.45)"}],
-arrows: [{fr:7,fc:0,tr:7,tc:4,color:"#7fffd4"}]
+bd: makeBd("r.bqk..r","ppp..ppp","..n.....","........","..B.Q...","........","PPP..PPP","R....RK."),
+highlights: Array.of({r:7,c:0,color:"rgba(255,213,79,0.5)"}, {r:0,c:4,color:"rgba(255,82,82,0.45)"}),
+arrows: Array.of({fr:7,fc:0,tr:7,tc:4,color:"#7fffd4"})
 },
 {
 label: "Step 2 of 3: Rae1! Full Army Joins",
 text: "White plays Rae1! Now the Queen, Bishop, and BOTH Rooks aim directly at Black's King.",
-bd: [
-["r","","b","q","k","","","r"],
-["p","p","p","","","p","p","p"],
-["","","n","","","","",""],
-["","","","","","","",""],
-["","","B","","Q","","",""],
-["","","","","","","",""],
-["P","P","P","","","P","P","P"],
-["","","","","R","R","K",""]
-],
-highlights: [{r:7,c:4,color:"rgba(127,255,212,0.55)"}, {r:0,c:4,color:"rgba(255,82,82,0.6)"}],
-arrows: [{fr:7,fc:4,tr:0,tc:4,color:"#ff5252"}, {fr:4,fc:4,tr:0,tc:4,color:"#ff5252"}, {fr:4,fc:2,tr:1,tc:5,color:"#ffd54f"}]
+bd: makeBd("r.bqk..r","ppp..ppp","..n.....","........","..B.Q...","........","PPP..PPP","....RRK."),
+highlights: Array.of({r:7,c:4,color:"rgba(127,255,212,0.55)"}, {r:0,c:4,color:"rgba(255,82,82,0.6)"}),
+arrows: Array.of({fr:7,fc:4,tr:0,tc:4,color:"#ff5252"}, {fr:4,fc:4,tr:0,tc:4,color:"#ff5252"}, {fr:4,fc:2,tr:1,tc:5,color:"#ffd54f"})
 },
 {
 label: "Step 3 of 3: Unstoppable Checkmate",
 text: "With every piece coordinated on the open files and diagonals, Qxe7# or Qxf7# is unstoppable!",
-bd: [
-["r","","b","q","k","","","r"],
-["p","p","p","","Q","p","p","p"],
-["","","n","","","","",""],
-["","","","","","","",""],
-["","","B","","","","",""],
-["","","","","","","",""],
-["P","P","P","","","P","P","P"],
-["","","","","R","R","K",""]
-],
-highlights: [{r:1,c:4,color:"rgba(127,255,212,0.6)"}, {r:0,c:4,color:"rgba(255,82,82,0.65)"}],
-arrows: [{fr:7,fc:4,tr:1,tc:4,color:"#7fffd4"}]
+bd: makeBd("r.bqk..r","ppp.Qppp","..n.....","........","..B.....","........","PPP..PPP","....RRK."),
+highlights: Array.of({r:1,c:4,color:"rgba(127,255,212,0.6)"}, {r:0,c:4,color:"rgba(255,82,82,0.65)"}),
+arrows: Array.of({fr:7,fc:4,tr:1,tc:4,color:"#7fffd4"})
 }
-]
+)
 },
 {
 name: "Bonus: The Knight Fork",
 quizPrompt: "Your turn (White)! Click the Knight on d5, then click c7 to fork Black's King and Queen.",
 quizFrom: {r:3,c:3},
 quizTo: {r:1,c:2},
-steps: [
+steps: Array.of(
 {
 label: "Step 1 of 3: Spot the Double Attack",
 text: "A Fork happens when one piece attacks two or more enemy pieces at once. Notice Black's King (e8) and Queen (a8) sit on a Knight fork square!",
-bd: [
-["q","","","r","k","","",""],
-["p","p","","","p","p","p","p"],
-["","","","","","","",""],
-["","","","N","","","",""],
-["","","","","","","",""],
-["","","","","","","",""],
-["P","P","P","","P","P","P","P"],
-["R","","","","K","","","R"]
-],
-highlights: [{r:0,c:4,color:"rgba(255,82,82,0.45)"}, {r:0,c:0,color:"rgba(255,82,82,0.45)"}],
-arrows: [{fr:3,fc:3,tr:1,tc:2,color:"#7fffd4"}]
+bd: makeBd("q..rk...","pp..pppp","........","...N....","........","........","PPP.PPPP","R...K..R"),
+highlights: Array.of({r:0,c:4,color:"rgba(255,82,82,0.45)"}, {r:0,c:0,color:"rgba(255,82,82,0.45)"}),
+arrows: Array.of({fr:3,fc:3,tr:1,tc:2,color:"#7fffd4"})
 },
 {
 label: "Step 2 of 3: Nc7+ Check!",
 text: "White plays Nc7+! The Knight checks Black's King AND attacks the Queen on a8 simultaneously.",
-bd: [
-["q","","","r","k","","",""],
-["p","p","N","","p","p","p","p"],
-["","","","","","","",""],
-["","","","","","","",""],
-["","","","","","","",""],
-["","","","","","","",""],
-["P","P","P","","P","P","P","P"],
-["R","","","","K","","","R"]
-],
-highlights: [{r:1,c:2,color:"rgba(127,255,212,0.5)"}, {r:0,c:4,color:"rgba(255,82,82,0.55)"}, {r:0,c:0,color:"rgba(255,82,82,0.55)"}],
-arrows: [{fr:1,fc:2,tr:0,tc:4,color:"#ff5252"}, {fr:1,fc:2,tr:0,tc:0,color:"#ff5252"}]
+bd: makeBd("q..rk...","ppN.pppp","........","........","........","........","PPP.PPPP","R...K..R"),
+highlights: Array.of({r:1,c:2,color:"rgba(127,255,212,0.5)"}, {r:0,c:4,color:"rgba(255,82,82,0.55)"}, {r:0,c:0,color:"rgba(255,82,82,0.55)"}),
+arrows: Array.of({fr:1,fc:2,tr:0,tc:4,color:"#ff5252"}, {fr:1,fc:2,tr:0,tc:0,color:"#ff5252"})
 },
 {
 label: "Step 3 of 3: Win the Queen",
 text: "Black is forced to move their King out of check, allowing White to capture Nxa8 on the next move!",
-bd: [
-["N","","","k","","","",""],
-["p","p","","","p","p","p","p"],
-["","","","","","","",""],
-["","","","","","","",""],
-["","","","","","","",""],
-["","","","","","","",""],
-["P","P","P","","P","P","P","P"],
-["R","","","","K","","","R"]
-],
-highlights: [{r:0,c:0,color:"rgba(127,255,212,0.55)"}],
-arrows: []
+bd: makeBd("N..k....","pp..pppp","........","........","........","........","PPP.PPPP","R...K..R"),
+highlights: Array.of({r:0,c:0,color:"rgba(127,255,212,0.55)"}),
+arrows: Array.of()
 }
-]
+)
 }
-];
+);
 var curTac = 0;
 var curStep = 0;
 var quizMode = false;
@@ -672,7 +463,7 @@ if (!svg) return;
 svg.innerHTML = '';
 if (!arrows || arrows.length === 0) return;
 var defs = document.createElementNS('w3.org', 'defs');
-var colors = ['#7fffd4', '#ff5252', '#ffd54f'];
+var colors = Array.of('#7fffd4', '#ff5252', '#ffd54f');
 colors.forEach(function(col, idx) {
 var marker = document.createElementNS('w3.org', 'marker');
 marker.setAttribute('id', 'tacArrow_' + idx);
@@ -716,8 +507,8 @@ function renderTac() {
 var tac = tacticsData.at(curTac);
 var step = tac.steps.at(curStep);
 var activeBd = quizMode ? quizBd : step.bd;
-var tbl = document.getElementById('tacTbl');
-if (!tbl) return;
+var grid = document.getElementById('tacGrid');
+if (!grid) return;
 document.getElementById('tacTitle').innerText = tac.name;
 document.getElementById('tacSelect').value = String(curTac);
 if (!quizMode) {
@@ -729,64 +520,61 @@ document.getElementById('tacNextBtn').disabled = (curStep === tac.steps.length -
 document.getElementById('tacPrevBtn').style.opacity = curStep === 0 ? '0.45' : '1';
 document.getElementById('tacNextBtn').style.opacity = curStep === tac.steps.length - 1 ? '0.45' : '1';
 }
-tbl.innerHTML = '';
+grid.innerHTML = '';
 var files = 'abcdefgh';
 for (var r = 0; r < 8; r++) {
-var tr = document.createElement('tr');
-tr.style.cssText = 'display: table-row; background: transparent; border: none;';
 for (var c = 0; c < 8; c++) {
-var td = document.createElement('td');
+var sq = document.createElement('div');
 var isLight = (r + c) % 2 === 0;
 var bg = isLight ? '#f0d9b5' : '#b58863';
 if (quizMode && quizSel && quizSel.r === r && quizSel.c === c) {
 bg = '#7fffd4';
 }
-td.style.cssText = 'display: table-cell; width: 45px; height: 45px; min-width: 45px; min-height: 45px; padding: 0; margin: 0; border: none; text-align: center; vertical-align: middle; font-size: 30px; line-height: 45px; position: relative; font-family: sans-serif; background-color: ' + bg + '; cursor: ' + (quizMode ? 'pointer' : 'default') + ';';
+sq.style.cssText = 'width: 45px; height: 45px; display: flex; align-items: center; justify-content: center; font-size: 30px; position: relative; font-family: sans-serif; user-select: none; background-color: ' + bg + '; cursor: ' + (quizMode ? 'pointer' : 'default') + ';';
 if (!quizMode && step.highlights) {
 for (var h = 0; h < step.highlights.length; h++) {
 var hl = step.highlights.at(h);
 if (hl.r === r && hl.c === c) {
-td.style.boxShadow = 'inset 0 0 0 45px ' + hl.color;
+sq.style.boxShadow = 'inset 0 0 0 45px ' + hl.color;
 }
 }
 }
 var p = activeBd.at(r).at(c);
-if (p) {
-td.innerText = tacSyms[p];
+if (p && p !== '.') {
+sq.innerText = tacSyms[p];
 if (tacWhite[p]) {
-td.style.color = '#ffffff';
-td.style.textShadow = '1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000';
+sq.style.color = '#ffffff';
+sq.style.textShadow = '1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000';
 } else {
-td.style.color = '#151515';
+sq.style.color = '#151515';
 }
 }
 if (c === 0) {
-var rl = document.createElement('div');
+var rl = document.createElement('span');
 rl.innerText = 8 - r;
 rl.style.cssText = 'position:absolute;top:2px;left:3px;font-size:11px;line-height:1;font-weight:900;pointer-events:none;color:' + (isLight ? '#5c3d24' : '#fff7e6');
-td.appendChild(rl);
+sq.appendChild(rl);
 }
 if (r === 7) {
-var fl = document.createElement('div');
-fl.innerText = files[c];
+var fl = document.createElement('span');
+fl.innerText = files.charAt(c);
 fl.style.cssText = 'position:absolute;bottom:2px;right:3px;font-size:11px;line-height:1;font-weight:900;pointer-events:none;color:' + (isLight ? '#5c3d24' : '#fff7e6');
-td.appendChild(fl);
+sq.appendChild(fl);
 }
 (function(row, col) {
-td.onclick = function() { tacClick(row, col); };
+sq.onclick = function() { tacClick(row, col); };
 })(r, c);
-tr.appendChild(td);
+grid.appendChild(sq);
 }
-tbl.appendChild(tr);
 }
-drawTacArrows(quizMode ? [] : step.arrows);
+drawTacArrows(quizMode ? Array.of() : step.arrows);
 }
 function tacClick(r, c) {
 if (!quizMode) return;
 var tac = tacticsData.at(curTac);
 var p = quizBd.at(r).at(c);
 if (!quizSel) {
-if (p && tacWhite[p]) {
+if (p && p !== '.' && tacWhite[p]) {
 quizSel = { r: r, c: c };
 renderTac();
 }
@@ -794,7 +582,7 @@ return;
 }
 if (quizSel.r === tac.quizFrom.r && quizSel.c === tac.quizFrom.c && r === tac.quizTo.r && c === tac.quizTo.c) {
 quizBd.at(r).splice(c, 1, quizBd.at(quizSel.r).at(quizSel.c));
-quizBd.at(quizSel.r).splice(quizSel.c, 1, '');
+quizBd.at(quizSel.r).splice(quizSel.c, 1, '.');
 quizSel = null;
 quizMode = false;
 curStep = 1;
@@ -802,7 +590,7 @@ renderTac();
 document.getElementById('tacExplain').innerText = "✅ Nailed it! " + tac.steps.at(1).text;
 document.getElementById('tacStatus').innerText = "Solved! Click Next Step ▶";
 } else {
-quizSel = (p && tacWhite[p]) ? { r: r, c: c } : null;
+quizSel = (p && p !== '.' && tacWhite[p]) ? { r: r, c: c } : null;
 document.getElementById('tacStatus').innerText = "Not quite — look for the highlighted idea!";
 renderTac();
 }
@@ -850,5 +638,4 @@ document.addEventListener('DOMContentLoaded', renderTac);
 renderTac();
 }
 })();
-
 
