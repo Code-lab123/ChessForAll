@@ -614,16 +614,17 @@ return score;
             fallbackCopy(text, showCopied);
         }
     }
-    function analyzeOnChessCom() {
+        function analyzeOnChessCom() {
         var pgn = getPGN();
         var btn = document.getElementById('chessComBtn');
+        var analysisUrl = 'https://chess.com' + encodeURIComponent(pgn);
 
         function openAnalysis() {
             if (btn) {
-                btn.innerText = 'PGN Copied! Paste on Chess.com';
-                setTimeout(function() { btn.innerText = '♟ Analyze on Chess.com ↗'; }, 3000);
+                btn.innerText = 'Opening Analysis...';
+                setTimeout(function() { btn.innerText = '♟ Analyze on Chess.com ↗'; }, 2500);
             }
-            window.open('https://chess.com', '_blank', 'noopener,noreferrer');
+            window.open(analysisUrl, '_blank', 'noopener,noreferrer');
         }
 
         if (navigator.clipboard && navigator.clipboard.writeText) {
