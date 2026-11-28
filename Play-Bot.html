@@ -76,10 +76,11 @@
                     <div id="repSummary" style="display: flex; gap: 8px; margin-bottom: 10px;"></div>
                     <div id="repCounts" style="background: #2b2b36; border-radius: 6px; padding: 8px 10px; font-size: 12px; line-height: 1.6; margin-bottom: 10px;"></div>
                 </div>
-                <div style="font-size: 11px; color: #aaa; border-top: 1px solid #3c4043; padding-top: 8px; display: flex; justify-content: space-between; align-items: center;">
-                    <span>Click <b>Restart Game</b> below to play again.</span>
+                                <div style="font-size: 11px; color: #aaa; border-top: 1px solid #3c4043; padding-top: 8px; display: flex; justify-content: space-between; align-items: center; gap: 6px;">
+                    <button id="chessComBtn" onclick="analyzeOnChessCom()" style="background: #81b64c; color: #fff; border: none; border-radius: 4px; padding: 5px 9px; font-size: 11px; font-weight: bold; cursor: pointer;">♟ Analyze on Chess.com ↗</button>
                     <span id="repBadge" style="color: #7fffd4; font-weight: bold;"></span>
                 </div>
+
             </div>
         </div>
 
@@ -611,6 +612,26 @@ return score;
             });
         } else {
             fallbackCopy(text, showCopied);
+        }
+    }
+    function analyzeOnChessCom() {
+        var pgn = getPGN();
+        var btn = document.getElementById('chessComBtn');
+
+        function openAnalysis() {
+            if (btn) {
+                btn.innerText = 'PGN Copied! Paste on Chess.com';
+                setTimeout(function() { btn.innerText = '♟ Analyze on Chess.com ↗'; }, 3000);
+            }
+            window.open('https://chess.com', '_blank', 'noopener,noreferrer');
+        }
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(pgn).then(openAnalysis).catch(function() {
+                fallbackCopy(pgn, openAnalysis);
+            });
+        } else {
+            fallbackCopy(pgn, openAnalysis);
         }
     }
 
@@ -1239,9 +1260,10 @@ return score;
         var diffSetting = document.getElementById('diff').value;
         var is3200 = (diffSetting === "3200");
 
-        var maxDepth = is3200 ? 14 : (diffSetting === "1600" ? 5 : (diffSetting === "1200" ? 4 : 2));
-        var maxQDepth = is3200 ? 8 : (diffSetting === "1600" ? 6 : (diffSetting === "1200" ? 4 : 2));
-        var timeLimitMs = is3200 ? 2400 : (diffSetting === "1600" ? 350 : (diffSetting === "1200" ? 180 : 60));
+               var maxDepth = is3200 ? 14 : (diffSetting === "1600" ? 5 : (diffSetting === "1200" ? 3 : 1));
+        var maxQDepth = is3200 ? 8 : (diffSetting === "1600" ? 6 : (diffSetting === "1200" ? 3 : 0));
+        var timeLimitMs = is3200 ? 2400 : (diffSetting === "1600" ? 350 : (diffSetting === "1200" ? 160 : 40));
+
         var startTime = Date.now();
         var timeUp = false;
 
@@ -2038,10 +2060,13 @@ else if (roll > 88 && isWithinMargin(2, 95)) targetIndex = 2;
 } else if (diffSetting === "1200") {
 if (roll > 55 && isWithinMargin(1, 160)) targetIndex = 1;
 else if (roll > 82 && isWithinMargin(2, 200)) targetIndex = 2;
-} else if (diffSetting === "800") {
-if (roll > 45 && isWithinMargin(1, 350)) targetIndex = 1;
-else if (roll > 75 && isWithinMargin(2, 450)) targetIndex = 2;
-}
+        } else if (diffSetting === "800") {
+            var maxCand = Math.min(5, bestEvaluatedMoves.length);
+            if (maxCand > 1 && roll > 30) {
+                targetIndex = Math.floor(Math.random() * maxCand);
+            }
+        }
+
 var chosenEntry = bestEvaluatedMoves.at(targetIndex);
 var chosenCode = chosenEntry.code;
 var rawBotScore = chosenEntry.score;
@@ -2569,17 +2594,18 @@ var harmMean = accs.length / harmSum;
 var caps2 = (arithMean * 0.65) + (harmMean * 0.35);
 return Math.max(0, Math.min(100, caps2)).toFixed(1);
 }
-function calcChessComGameRating(accStr, outcome, oppRating, blunderCount, mistakeCount, compMoves) {
-var acc = parseFloat(accStr);
-var accElo = 320 + Math.pow(acc / 100, 2.2) * 2380;
-var outcomeBonus = (outcome === 1 ? 175 : (outcome === 0.5 ? 0 : -175));
-var oppAnchor = oppRating + outcomeBonus;
-var denom = Math.max(compMoves, 14);
-var errorDrag = ((blunderCount * 380) + (mistakeCount * 120)) / denom;
-var blended = (accElo * 0.72) + (oppAnchor * 0.28) - errorDrag;
-var ceiling = Math.min(2950, oppRating + 850);
-return Math.max(400, Math.min(ceiling, Math.round(blended / 10) * 10));
-}
+        function calcChessComGameRating(accStr, outcome, oppRating, blunderCount, mistakeCount, compMoves) {
+            var acc = parseFloat(accStr);
+            var accElo = 320 + Math.pow(acc / 100, 2.2) * 2380;
+            var outcomeBonus = (outcome === 1 ? 175 : (outcome === 0.5 ? 0 : -175));
+            var oppAnchor = oppRating + outcomeBonus;
+            var denom = Math.max(compMoves, 14);
+            var errorDrag = ((blunderCount * 380) + (mistakeCount * 120)) / denom;
+            var blended = (accElo * 0.45) + (oppAnchor * 0.55) - errorDrag;
+            var ceiling = Math.min(2950, oppRating + 550);
+            return Math.max(400, Math.min(ceiling, Math.round(blended / 10) * 10));
+        }
+
 var pAcc = calcCAPS2Weighted(pMoveAccs);
 var bAcc = calcCAPS2Weighted(bMoveAccs);
 var diffVal = document.getElementById('diff').value;
