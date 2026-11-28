@@ -614,25 +614,25 @@ return score;
             fallbackCopy(text, showCopied);
         }
     }
-        function analyzeOnChessCom() {
+           function analyzeOnChessCom() {
         var pgn = getPGN();
         var btn = document.getElementById('chessComBtn');
         var analysisUrl = 'https://chess.com' + encodeURIComponent(pgn);
 
-        function openAnalysis() {
-            if (btn) {
-                btn.innerText = 'Opening Analysis...';
-                setTimeout(function() { btn.innerText = '♟ Analyze on Chess.com ↗'; }, 2500);
-            }
-            window.open(analysisUrl, '_blank', 'noopener,noreferrer');
+        // Open synchronously inside the click handler so popup blockers never block it
+        window.open(analysisUrl, '_blank', 'noopener,noreferrer');
+
+        if (btn) {
+            btn.innerText = 'PGN Copied! Opening...';
+            setTimeout(function() { btn.innerText = '♟ Analyze on Chess.com ↗'; }, 2500);
         }
 
         if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(pgn).then(openAnalysis).catch(function() {
-                fallbackCopy(pgn, openAnalysis);
+            navigator.clipboard.writeText(pgn).catch(function() {
+                fallbackCopy(pgn, null);
             });
         } else {
-            fallbackCopy(pgn, openAnalysis);
+            fallbackCopy(pgn, null);
         }
     }
 
