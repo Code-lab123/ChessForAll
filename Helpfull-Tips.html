@@ -35,12 +35,12 @@
               </select>
 
               <div id="tacExplain" style="background: #2b2b36; border-left: 3px solid #7fffd4; border-radius: 4px; padding: 10px; font-size: 12.5px; line-height: 1.45; text-align: left; color: #f0f0f0; min-height: 130px;">
-                  A Knight on the edge (h3) only controls 4 squares. Developing toward the center (f3) controls 8 squares and attacks e5 and d4!
+                  Loading lesson...
               </div>
           </div>
 
           <div id="tacStatus" style="margin-top: 12px; font-size: 11px; color: #7fffd4; text-align: left; background: #16161b; padding: 6px 8px; border-radius: 4px; font-family: monospace;">
-              Step 1 of 3: Center vs. Rim
+              Step 1 of 3
           </div>
       </div>
 
@@ -48,10 +48,8 @@
           <div id="tacTitle" style="font-weight: bold; margin-bottom: 10px; font-size: 16px; color: #fff;">1. Develop Minor Pieces First</div>
 
           <div style="position: relative; width: 366px; height: 366px; margin: 0 auto;">
-             <div id="tacBoardBox" style="width: 360px; height: 360px; border: 3px solid #3c4043; display: flex; flex-wrap: wrap;"></div>
-
-              <svg id="tacSvg" viewBox="0 0 360 360" style="position: absolute; top: 3px; left: 3px; width: 360px; height: 360px; pointer-events: none; z-index: 10; background: transparent !important; background-color: transparent !important;"></svg>
-
+              <div id="tacBoardBox" style="width: 360px; height: 360px; border: 3px solid #3c4043; display: flex; flex-wrap: wrap;"></div>
+              <svg id="tacSvg" viewBox="0 0 360 360" style="position: absolute; top: 3px; left: 3px; width: 360px; height: 360px; pointer-events: none; z-index: 20; background: transparent !important;"></svg>
           </div>
 
           <div style="display: flex; gap: 6px; margin-top: 10px;">
@@ -168,18 +166,16 @@
     var tacWhite = {'P':1,'N':1,'B':1,'R':1,'Q':1,'K':1};
 
     function makeBd(r0, r1, r2, r3, r4, r5, r6, r7) {
-        return Array.of(
-            r0.split(''), r1.split(''), r2.split(''), r3.split(''),
-            r4.split(''), r5.split(''), r6.split(''), r7.split('')
-        );
+        return Array.of(r0.split(''), r1.split(''), r2.split(''), r3.split(''), r4.split(''), r5.split(''), r6.split(''), r7.split(''));
     }
 
     var tacticsData = Array.of(
         {
             name: "1. Develop Minor Pieces First",
-            quizPrompt: "Your turn (White)! Click your Knight on g1 and develop it toward the center (f3) instead of the rim (h3).",
-            quizFrom: {r:7,c:6},
-            quizTo: {r:5,c:5},
+            quizMoves: Array.of(
+                { prompt: "Move 1 of 2: Click your Knight on g1 and develop it toward the center (f3)!", fr:7, fc:6, tr:5, tc:5, reply: {fr:0, fc:1, tr:2, tc:2} },
+                { prompt: "Move 2 of 2: Great! Black played Nc6. Now develop your Light-Squared Bishop from f1 to c4!", fr:7, fc:5, tr:4, tc:2 }
+            ),
             steps: Array.of(
                 {
                     label: "Step 1 of 3: Center vs. Rim",
@@ -196,8 +192,8 @@
                     arrows: Array.of({fr:5,fc:5,tr:3,tc:4,color:"#ff5252"}, {fr:7,fc:5,tr:4,tc:2,color:"#7fffd4"})
                 },
                 {
-                    label: "Step 3 of 3: Fianchetto & Central Bishops",
-                    text: "Next, Bishops join the fight—either on active central diagonals (Bc4) or fianchettoed on g2/b2 to slice across the whole board!",
+                    label: "Step 3 of 3: Active Central Bishops",
+                    text: "Next, Bishops join the fight on active central diagonals (Bc4)—aiming straight at Black's weakest square, f7!",
                     bd: makeBd("r.bqkbnr","pppp.ppp","..n.....","....p...","..B.P...",".....N..","PPPP.PPP","RNBQK..R"),
                     highlights: Array.of({r:4,c:2,color:"rgba(127,255,212,0.45)"}, {r:1,c:5,color:"rgba(255,82,82,0.45)"}),
                     arrows: Array.of({fr:4,fc:2,tr:1,tc:5,color:"#ff5252"})
@@ -206,9 +202,10 @@
         },
         {
             name: "2. Control the Center",
-            quizPrompt: "Your turn (White)! Click your Queen's pawn on d2 and push it to d4 to claim the full center.",
-            quizFrom: {r:6,c:3},
-            quizTo: {r:4,c:3},
+            quizMoves: Array.of(
+                { prompt: "Move 1 of 2: Click your Queen's pawn on d2 and push it to d4 to claim the full center!", fr:6, fc:3, tr:4, tc:3, reply: {fr:1, fc:3, tr:3, tc:3} },
+                { prompt: "Move 2 of 2: Black challenged with ...d5! Push your Bishop pawn (c2 to c4) to attack their center from the side!", fr:6, fc:2, tr:4, tc:2 }
+            ),
             steps: Array.of(
                 {
                     label: "Step 1 of 3: Claim the Core",
@@ -226,7 +223,7 @@
                 },
                 {
                     label: "Step 3 of 3: Use Bishop Pawns (c-Pawn)",
-                    text: "In Queen's Pawn openings, pushing the Bishop pawn (c4) attacks Black's center from the side to gain even more space!",
+                    text: "When Black plays ...d5, pushing the Bishop pawn (c4) attacks Black's center from the side to gain even more space!",
                     bd: makeBd("rnbqkbnr","ppp.pppp","........","...p....","..PP....","........","PP..PPPP","RNBQKBNR"),
                     highlights: Array.of({r:4,c:2,color:"rgba(127,255,212,0.5)"}, {r:3,c:3,color:"rgba(255,82,82,0.45)"}),
                     arrows: Array.of({fr:4,fc:2,tr:3,tc:3,color:"#ff5252"})
@@ -235,9 +232,10 @@
         },
         {
             name: "3. Protect Your King (Castle)",
-            quizPrompt: "Your turn (White)! Click your King on e1, then click g1 to castle Kingside to safety.",
-            quizFrom: {r:7,c:4},
-            quizTo: {r:7,c:6},
+            quizMoves: Array.of(
+                { prompt: "Move 1 of 2: Click your King on e1, then click g1 to castle Kingside (O-O) to safety!", fr:7, fc:4, tr:7, tc:6, extra: {fr:7, fc:7, tr:7, tc:5}, reply: {fr:0, fc:5, tr:3, tc:2} },
+                { prompt: "Move 2 of 2: Nice! Now bring your Rook from f1 to e1 to control the open center file while your King stays safe!", fr:7, fc:5, tr:7, tc:4 }
+            ),
             steps: Array.of(
                 {
                     label: "Step 1 of 3: King Stuck in the Center",
@@ -250,41 +248,42 @@
                     label: "Step 2 of 3: O-O Castled Safety",
                     text: "White castles (O-O)! The King tucks safely behind three unmoved shield pawns (f2, g2, h2), and the Rook activates toward the center on f1.",
                     bd: makeBd("r.bqk..r","pppp.ppp","..n..n..","....p...","..B.P...",".....N..","PPPP.PPP","RNBQ.RK."),
-highlights: Array.of({r:7,c:6,color:"rgba(127,255,212,0.55)"}, {r:7,c:5,color:"rgba(127,255,212,0.4)"}),
-arrows: Array.of({fr:7,fc:5,tr:1,tc:5,color:"#7fffd4"})
-},
-{
-label: "Step 3 of 3: Keep Shield Pawns Intact",
-text: "Keep f2, g2, and h2 untouched unless needed—that solid pawn wall blocks enemy checks and sacrifices.",
-bd: makeBd("r.bqk..r","pppp.ppp","..n..n..","....p...","..B.P...",".....N..","PPPP.PPP","RNBQ.RK."),
-highlights: Array.of({r:6,c:5,color:"rgba(127,255,212,0.5)"}, {r:6,c:6,color:"rgba(127,255,212,0.5)"}, {r:6,c:7,color:"rgba(127,255,212,0.5)"}),
-arrows: Array.of()
-}
-)
-},
-{
-name: "4. Gain Space & Pawn Storm",
-quizPrompt: "Your turn (White)! Both sides castled on opposite wings—push your g4 pawn to g5 to storm Black's King!",
-quizFrom: {r:4,c:6},
-quizTo: {r:3,c:6},
-steps: Array.of(
-{
-label: "Step 1 of 3: Opposite-Side Castling",
-text: "When you castle Queenside (c1) and your opponent castles Kingside (g8), launch your Kingside pawns forward—they won't expose your own King!",
-bd: makeBd("r....rk.","ppp..ppp",".....n..","........","......PP","..NB....","PPP.....","..KR..R."),
-highlights: Array.of({r:4,c:6,color:"rgba(127,255,212,0.45)"}, {r:2,c:5,color:"rgba(255,82,82,0.45)"}),
-arrows: Array.of({fr:4,fc:6,tr:3,tc:6,color:"#7fffd4"})
-},
-{
-label: "Step 2 of 3: g5! Drives Defenders Away",
-text: "White plays g5! This attacks Black's Knight on f6 with tempo, forcing the King's main defender to retreat.",
-bd: makeBd("r....rk.","ppp..ppp",".....n..","......P.",".......P","..NB....","PPP.....","..KR..R."),
-highlights: Array.of({r:3,c:6,color:"rgba(127,255,212,0.55)"}, {r:2,c:5,color:"rgba(255,82,82,0.55)"}),
-arrows: Array.of({fr:3,fc:6,tr:2,tc:5,color:"#ff5252"})
-},
-{
-label: "Step 3 of 3: Rip Open the h-File",
-text: "Next, White pushes h5-h6 to pry open files right in front of Black's King for the Rooks and Bishop!",
+                    highlights: Array.of({r:7,c:6,color:"rgba(127,255,212,0.55)"}, {r:7,c:5,color:"rgba(127,255,212,0.4)"}),
+                    arrows: Array.of({fr:7,fc:5,tr:1,tc:5,color:"#7fffd4"})
+                },
+                {
+                    label: "Step 3 of 3: Keep Shield Pawns Intact",
+                    text: "Keep f2, g2, and h2 untouched unless needed—that solid pawn wall blocks enemy checks and sacrifices.",
+                    bd: makeBd("r.bqk..r","pppp.ppp","..n..n..","....p...","..B.P...",".....N..","PPPP.PPP","RNBQ.RK."),
+                    highlights: Array.of({r:6,c:5,color:"rgba(127,255,212,0.5)"}, {r:6,c:6,color:"rgba(127,255,212,0.5)"}, {r:6,c:7,color:"rgba(127,255,212,0.5)"}),
+                    arrows: Array.of()
+                }
+            )
+        },
+        {
+            name: "4. Gain Space & Pawn Storm",
+            quizMoves: Array.of(
+                { prompt: "Move 1 of 2: Both sides castled on opposite wings—push your g4 pawn to g5 to drive Black's Knight away!", fr:4, fc:6, tr:3, tc:6, reply: {fr:2, fc:5, tr:0, tc:4} },
+                { prompt: "Move 2 of 2: Black's Knight retreated! Now push h4 to h5 to rip open files in front of Black's King!", fr:4, fc:7, tr:3, tc:7 }
+            ),
+            steps: Array.of(
+                {
+                    label: "Step 1 of 3: Opposite-Side Castling",
+                    text: "When you castle Queenside (c1) and your opponent castles Kingside (g8), launch your Kingside pawns forward—they won't expose your own King!",
+                    bd: makeBd("r....rk.","ppp..ppp",".....n..","........","......PP","..NB....","PPP.....","..KR..R."),
+                    highlights: Array.of({r:4,c:6,color:"rgba(127,255,212,0.45)"}, {r:2,c:5,color:"rgba(255,82,82,0.45)"}),
+                    arrows: Array.of({fr:4,fc:6,tr:3,tc:6,color:"#7fffd4"})
+                },
+                {
+                    label: "Step 2 of 3: g5! Drives Defenders Away",
+                    text: "White plays g5! This attacks Black's Knight on f6 with tempo, forcing the King's main defender to retreat.",
+                    bd: makeBd("r....rk.","ppp..ppp",".....n..","......P.",".......P","..NB....","PPP.....","..KR..R."),
+                    highlights: Array.of({r:3,c:6,color:"rgba(127,255,212,0.55)"}, {r:2,c:5,color:"rgba(255,82,82,0.55)"}),
+                    arrows: Array.of({fr:3,fc:6,tr:2,tc:5,color:"#ff5252"})
+                },
+                {
+                    label: "Step 3 of 3: Rip Open the h-File",
+                    text: "Next, White pushes h5-h6 to pry open files right in front of Black's King for the Rooks and Bishop!",
 bd: makeBd("r....rk.","ppp..ppp",".......P","......P.","........","..NB....","PPP.....","..KR..R."),
 highlights: Array.of({r:2,c:7,color:"rgba(127,255,212,0.55)"}, {r:0,c:6,color:"rgba(255,82,82,0.55)"}),
 arrows: Array.of({fr:7,fc:6,tr:0,tc:6,color:"#ff5252"})
@@ -293,9 +292,10 @@ arrows: Array.of({fr:7,fc:6,tr:0,tc:6,color:"#ff5252"})
 },
 {
 name: "5. Develop With Tempo",
-quizPrompt: "Your turn (White)! Click your Bishop on f1 and develop it to b5—pinning Black's Knight and gaining a free tempo!",
-quizFrom: {r:7,c:5},
-quizTo: {r:3,c:1},
+quizMoves: Array.of(
+{ prompt: "Move 1 of 2: Click your Bishop on f1 and develop it to b5—pinning Black's Knight with tempo!", fr:7, fc:5, tr:3, tc:1, reply: {fr:1, fc:0, tr:2, tc:0} },
+{ prompt: "Move 2 of 2: Black spent a turn playing ...a6! Now tuck your King to safety by castling Kingside (e1 to g1)!", fr:7, fc:4, tr:7, tc:6, extra: {fr:7, fc:7, tr:7, tc:5} }
+),
 steps: Array.of(
 {
 label: "Step 1 of 3: Develop With a Threat",
@@ -322,9 +322,10 @@ arrows: Array.of()
 },
 {
 name: "6. King-Side Weakness Trap",
-quizPrompt: "Black moved their f-pawn early! Click your Queen on d1 and jump to h5 to punish the weakened King-side diagonal!",
-quizFrom: {r:7,c:3},
-quizTo: {r:3,c:7},
+quizMoves: Array.of(
+{ prompt: "Move 1 of 2: Black weakened their King-side with ...f6! Jump your Queen from d1 to h5 for a devastating check!", fr:7, fc:3, tr:3, tc:7, reply: {fr:1, fc:6, tr:2, tc:6} },
+{ prompt: "Move 2 of 2: Black blocked with ...g6! Now capture Qxe5+ (h5 to e5) to fork the King and corner Rook!", fr:3, fc:7, tr:3, tc:4 }
+),
 steps: Array.of(
 {
 label: "Step 1 of 3: Never Push f6 Early",
@@ -351,9 +352,10 @@ arrows: Array.of({fr:3,fc:4,tr:0,tc:4,color:"#ff5252"}, {fr:3,fc:4,tr:0,tc:7,col
 },
 {
 name: "7. Bring Every Piece to Attack",
-quizPrompt: "Your turn (White)! Your Queen and Bishop are attacking, but your a1 Rook is sleeping. Click a1 and swing it to e1!",
-quizFrom: {r:7,c:0},
-quizTo: {r:7,c:4},
+quizMoves: Array.of(
+{ prompt: "Move 1 of 2: Your a1 Rook is sleeping! Swing it from a1 to e1 to join the attack on Black's King!", fr:7, fc:0, tr:7, tc:4, reply: {fr:0, fc:2, tr:1, tc:3} },
+{ prompt: "Move 2 of 2: Full army assembled! Capture Qxe7# (e4 to e7) for checkmate!", fr:4, fc:4, tr:1, tc:4 }
+),
 steps: Array.of(
 {
 label: "Step 1 of 3: Don't Attack Alone",
@@ -371,7 +373,7 @@ arrows: Array.of({fr:7,fc:4,tr:0,tc:4,color:"#ff5252"}, {fr:4,fc:4,tr:0,tc:4,col
 },
 {
 label: "Step 3 of 3: Unstoppable Checkmate",
-text: "With every piece coordinated on the open files and diagonals, Qxe7# or Qxf7# is unstoppable!",
+text: "With every piece coordinated on the open files and diagonals, Qxe7# is unstoppable!",
 bd: makeBd("r.bqk..r","ppp.Qppp","..n.....","........","..B.....","........","PPP..PPP","....RRK."),
 highlights: Array.of({r:1,c:4,color:"rgba(127,255,212,0.6)"}, {r:0,c:4,color:"rgba(255,82,82,0.65)"}),
 arrows: Array.of({fr:7,fc:4,tr:1,tc:4,color:"#7fffd4"})
@@ -380,9 +382,10 @@ arrows: Array.of({fr:7,fc:4,tr:1,tc:4,color:"#7fffd4"})
 },
 {
 name: "Bonus: The Knight Fork",
-quizPrompt: "Your turn (White)! Click the Knight on d5, then click c7 to fork Black's King and Queen.",
-quizFrom: {r:3,c:3},
-quizTo: {r:1,c:2},
+quizMoves: Array.of(
+{ prompt: "Move 1 of 2: Click your Knight on d5 and jump to c7 to fork Black's King and Queen!", fr:3, fc:3, tr:1, tc:2, reply: {fr:0, fc:4, tr:1, tc:4} },
+{ prompt: "Move 2 of 2: Black's King stepped out of check to e7! Now capture the Queen with Nxa8 (c7 to a8)!", fr:1, fc:2, tr:0, tc:0 }
+),
 steps: Array.of(
 {
 label: "Step 1 of 3: Spot the Double Attack",
@@ -400,27 +403,23 @@ arrows: Array.of({fr:1,fc:2,tr:0,tc:4,color:"#ff5252"}, {fr:1,fc:2,tr:0,tc:0,col
 },
 {
 label: "Step 3 of 3: Win the Queen",
-text: "Black is forced to move their King out of check, allowing White to capture Nxa8 on the next move!",
-bd: makeBd("N..k....","pp..pppp","........","........","........","........","PPP.PPPP","R...K..R"),
+text: "After Black's King steps to e7 out of check, White captures Nxa8 and wins a full Queen!",
+bd: makeBd("N..r....","pp..kppp","........","........","........","........","PPP.PPPP","R...K..R"),
 highlights: Array.of({r:0,c:0,color:"rgba(127,255,212,0.55)"}),
 arrows: Array.of()
 }
 )
 }
 );
-var curTac = 0;
-var curStep = 0;
-var quizMode = false;
-var quizSel = null;
-var quizBd = null;
+var curTac = 0, curStep = 0, quizMode = false, quizMoveIdx = 0, quizSel = null, quizBd = null;
 function drawTacArrows(arrows) {
 var svg = document.getElementById('tacSvg');
 if (!svg) return;
+svg.style.cssText = 'position:absolute !important; top:3px !important; left:3px !important; width:360px !important; height:360px !important; pointer-events:none !important; z-index:20 !important; display:block !important; visibility:visible !important; opacity:1 !important; background:transparent !important;';
 svg.innerHTML = '';
 if (!arrows || arrows.length === 0) return;
 var defs = document.createElementNS('w3.org', 'defs');
-var colors = Array.of('#7fffd4', '#ff5252', '#ffd54f');
-colors.forEach(function(col, idx) {
+Array.of('#7fffd4', '#ff5252', '#ffd54f').forEach(function(col, idx) {
 var marker = document.createElementNS('w3.org', 'marker');
 marker.setAttribute('id', 'tacArrow_' + idx);
 marker.setAttribute('markerWidth', '4');
@@ -431,31 +430,27 @@ marker.setAttribute('orient', 'auto');
 var path = document.createElementNS('w3.org', 'path');
 path.setAttribute('d', 'M0,0 L4,2 L0,4 Z');
 path.setAttribute('fill', col);
+path.style.cssText = 'fill:' + col + ' !important; stroke:none !important;';
 marker.appendChild(path);
 defs.appendChild(marker);
 });
 svg.appendChild(defs);
 arrows.forEach(function(a) {
-var x1 = a.fc * 45 + 22.5;
-var y1 = a.fr * 45 + 22.5;
-var x2 = a.tc * 45 + 22.5;
-var y2 = a.tr * 45 + 22.5;
-var dx = x2 - x1, dy = y2 - y1;
-var len = Math.sqrt(dx * dx + dy * dy);
+var x1 = a.fc * 45 + 22.5, y1 = a.fr * 45 + 22.5;
+var x2 = a.tc * 45 + 22.5, y2 = a.tr * 45 + 22.5;
+var dx = x2 - x1, dy = y2 - y1, len = Math.sqrt(dx * dx + dy * dy);
 if (len < 1) return;
-var ex = x2 - (dx / len) * 12;
-var ey = y2 - (dy / len) * 12;
+var ex = x2 - (dx / len) * 12, ey = y2 - (dy / len) * 12;
 var mIdx = a.color === '#ff5252' ? 1 : (a.color === '#ffd54f' ? 2 : 0);
+var col = a.color || '#7fffd4';
 var line = document.createElementNS('w3.org', 'line');
-line.setAttribute('x1', x1);
-line.setAttribute('y1', y1);
-line.setAttribute('x2', ex);
-line.setAttribute('y2', ey);
-line.setAttribute('stroke', a.color || '#7fffd4');
+line.setAttribute('x1', x1); line.setAttribute('y1', y1);
+line.setAttribute('x2', ex); line.setAttribute('y2', ey);
+line.setAttribute('stroke', col);
 line.setAttribute('stroke-width', '7');
 line.setAttribute('stroke-linecap', 'round');
-line.setAttribute('opacity', '0.88');
 line.setAttribute('marker-end', 'url(#tacArrow_' + mIdx + ')');
+line.style.cssText = 'stroke:' + col + ' !important; stroke-width:7px !important; opacity:0.9 !important; display:inline !important; visibility:visible !important;';
 svg.appendChild(line);
 });
 }
@@ -474,97 +469,101 @@ document.getElementById('tacNextBtn').disabled = (curStep === tac.steps.length -
 document.getElementById('tacPrevBtn').style.opacity = curStep === 0 ? '0.45' : '1';
 document.getElementById('tacNextBtn').style.opacity = curStep === tac.steps.length - 1 ? '0.45' : '1';
 }
-        var box = document.getElementById('tacBoardBox');
-        if (box) {
-            box.innerHTML = '';
-            for (var r = 0; r < 8; r++) {
-                for (var c = 0; c < 8; c++) {
-                    var sq = document.createElement('div');
-                    var isLight = (r + c) % 2 === 0;
-                    var bg = isLight ? '#f0d9b5' : '#b58863';
-                    if (quizMode && quizSel && quizSel.r === r && quizSel.c === c) bg = '#7fffd4';
-
-                    var p = activeBd.at(r).at(c);
-                    var col = (p && tacWhite[p]) ? '#ffffff' : '#151515';
-                    var shd = (p && tacWhite[p]) ? '1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000' : 'none';
-                    var hlShadow = 'none';
-                    if (!quizMode && step.highlights) {
-                        for (var h = 0; h < step.highlights.length; h++) {
-                            var hl = step.highlights.at(h);
-                            if (hl.r === r && hl.c === c) hlShadow = 'inset 0 0 0 45px ' + hl.color;
-                        }
-                    }
-
-                    sq.style.cssText = 'display:flex !important; visibility:visible !important; opacity:1 !important; width:45px !important; height:45px !important; margin:0 !important; padding:0 !important; align-items:center !important; justify-content:center !important; font-size:30px !important; line-height:45px !important; box-sizing:border-box !important; background-color:' + bg + ' !important; color:' + col + ' !important; text-shadow:' + shd + '; box-shadow:' + hlShadow + '; cursor:' + (quizMode ? 'pointer' : 'default') + ';';
-
-                    if (p && p !== '.') sq.innerText = tacSyms[p];
-
-                    (function(row, col) {
-                        sq.onclick = function() { tacClick(row, col); };
-                    })(r, c);
-
-                    box.appendChild(sq);
-                }
-            }
-        }
-
+var box = document.getElementById('tacBoardBox');
+if (box) {
+box.innerHTML = '';
+for (var r = 0; r < 8; r++) {
+for (var c = 0; c < 8; c++) {
+var sq = document.createElement('div');
+var isLight = (r + c) % 2 === 0;
+var bg = isLight ? '#f0d9b5' : '#b58863';
+if (quizMode && quizSel && quizSel.r === r && quizSel.c === c) bg = '#7fffd4';
+var p = activeBd.at(r).at(c);
+var col = (p && tacWhite[p]) ? '#ffffff' : '#151515';
+var shd = (p && tacWhite[p]) ? '1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000' : 'none';
+var hlShadow = 'none';
+if (!quizMode && step.highlights) {
+for (var h = 0; h < step.highlights.length; h++) {
+var hl = step.highlights.at(h);
+if (hl.r === r && hl.c === c) hlShadow = 'inset 0 0 0 45px ' + hl.color;
+}
+}
+sq.style.cssText = 'display:flex !important; visibility:visible !important; opacity:1 !important; width:45px !important; height:45px !important; margin:0 !important; padding:0 !important; align-items:center !important; justify-content:center !important; font-size:30px !important; line-height:45px !important; box-sizing:border-box !important; background-color:' + bg + ' !important; color:' + col + ' !important; text-shadow:' + shd + '; box-shadow:' + hlShadow + '; cursor:' + (quizMode ? 'pointer' : 'default') + ';';
+if (p && p !== '.') sq.innerText = tacSyms[p];
+(function(row, col) {
+sq.onclick = function() { tacClick(row, col); };
+})(r, c);
+box.appendChild(sq);
+}
+}
+}
 drawTacArrows(quizMode ? Array.of() : step.arrows);
+}
+function applyMove(bd, fr, fc, tr, tc) {
+var piece = bd.at(fr).at(fc);
+bd.at(tr).splice(tc, 1, piece);
+bd.at(fr).splice(fc, 1, '.');
 }
 function tacClick(r, c) {
 if (!quizMode) return;
 var tac = tacticsData.at(curTac);
+var target = tac.quizMoves.at(quizMoveIdx);
 var p = quizBd.at(r).at(c);
 if (!quizSel) {
-if (p && p !== '.' && tacWhite[p]) {
-quizSel = { r: r, c: c };
-renderTac();
-}
+if (p && p !== '.' && tacWhite[p]) { quizSel = { r: r, c: c }; renderTac(); }
 return;
 }
-if (quizSel.r === tac.quizFrom.r && quizSel.c === tac.quizFrom.c && r === tac.quizTo.r && c === tac.quizTo.c) {
-quizBd.at(r).splice(c, 1, quizBd.at(quizSel.r).at(quizSel.c));
-quizBd.at(quizSel.r).splice(quizSel.c, 1, '.');
+if (quizSel.r === target.fr && quizSel.c === target.fc && r === target.tr && c === target.tc) {
+applyMove(quizBd, target.fr, target.fc, target.tr, target.tc);
+if (target.extra) applyMove(quizBd, target.extra.fr, target.extra.fc, target.extra.tr, target.extra.tc);
 quizSel = null;
-quizMode = false;
-curStep = 1;
+if (quizMoveIdx + 1 < tac.quizMoves.length) {
+var reply = target.reply;
+quizMoveIdx++;
+var nextMove = tac.quizMoves.at(quizMoveIdx);
+document.getElementById('tacStatus').innerText = "Good move! Black is responding...";
 renderTac();
-document.getElementById('tacExplain').innerText = "✅ Nailed it! " + tac.steps.at(1).text;
-document.getElementById('tacStatus').innerText = "Solved! Click Next Step ▶";
+setTimeout(function() {
+if (!quizMode) return;
+if (reply) applyMove(quizBd, reply.fr, reply.fc, reply.tr, reply.tc);
+document.getElementById('tacExplain').innerText = nextMove.prompt;
+document.getElementById('tacStatus').innerText = "Your turn — Move " + (quizMoveIdx + 1) + " of " + tac.quizMoves.length;
+renderTac();
+}, 450);
+} else {
+quizMode = false;
+curStep = tac.steps.length - 1;
+renderTac();
+document.getElementById('tacExplain').innerText = "✅ Tactic complete! " + tac.steps.at(curStep).text;
+document.getElementById('tacStatus').innerText = "Solved! Pick another lesson or click Prev ◀";
+}
 } else {
 quizSel = (p && p !== '.' && tacWhite[p]) ? { r: r, c: c } : null;
-document.getElementById('tacStatus').innerText = "Not quite — look for the highlighted idea!";
+document.getElementById('tacStatus').innerText = "Not quite — try a different piece or square!";
 renderTac();
 }
 }
 window.tacLoad = function(idx) {
-curTac = parseInt(idx, 10);
-curStep = 0;
-quizMode = false;
-quizSel = null;
+curTac = parseInt(idx, 10) % tacticsData.length;
+curStep = 0; quizMode = false; quizMoveIdx = 0; quizSel = null;
 renderTac();
 };
 window.tacNext = function() {
 quizMode = false;
-if (curStep < tacticsData.at(curTac).steps.length - 1) {
-curStep++;
-renderTac();
-}
+if (curStep < tacticsData.at(curTac).steps.length - 1) { curStep++; renderTac(); }
 };
 window.tacPrev = function() {
 quizMode = false;
-if (curStep > 0) {
-curStep--;
-renderTac();
-}
+if (curStep > 0) { curStep--; renderTac(); }
 };
 window.tacStartQuiz = function() {
 var tac = tacticsData.at(curTac);
-quizMode = true;
-quizSel = null;
+quizMode = true; quizMoveIdx = 0; quizSel = null;
 quizBd = JSON.parse(JSON.stringify(tac.steps.at(0).bd));
+var first = tac.quizMoves.at(0);
 document.getElementById('tacSub').innerText = 'Interactive Puzzle';
-document.getElementById('tacExplain').innerText = tac.quizPrompt;
-document.getElementById('tacStatus').innerText = 'Puzzle Mode: Find the best move!';
+document.getElementById('tacExplain').innerText = first.prompt;
+document.getElementById('tacStatus').innerText = 'Puzzle Mode: Move 1 of ' + tac.quizMoves.length;
 renderTac();
 };
 window.jumpToTactic = function(idx, autoQuiz) {
@@ -579,6 +578,8 @@ document.addEventListener('DOMContentLoaded', renderTac);
 renderTac();
 }
 })();
+
+
 </script>
 </body>
 </html>
