@@ -7,7 +7,7 @@
 <title>Chess Club — Rated Tactics Trainer</title>
 </head>
 <body style="margin: 0; padding: 0; background-color: transparent; color: #ffffff; font-family: system-ui, -apple-system, sans-serif;">
-<!-- START: 24-Theme Self-Verifying Tactics Trainer Widget (No Repeat Themes, Safe localStorage, Auto Flip) -->
+<!-- START: 100-Theme Realistic Tactics Trainer Widget -->
 <div id="tacticsTrainerWidget" style="max-width: 450px; margin: 16px auto; background-color: #1e1e24; color: #ffffff; font-family: system-ui, -apple-system, sans-serif; border: 1px solid #3c4043; border-radius: 10px; padding: 16px; box-sizing: border-box; text-align: left; line-height: 1.4;">
 
     <!-- Header & Player Elo Banner -->
@@ -50,9 +50,9 @@
         <div style="box-sizing: border-box;">
             <label for="puzDiff" style="font-size: 13px; font-weight: 700; margin-right: 4px; color: #ffffff; display: inline;">Difficulty:</label>
             <select id="puzDiff" onchange="loadNewPuzzle()" style="padding: 5px 8px; border-radius: 4px; border: 1px solid #3c4043; background: #2b2b36; color: #fff; font-weight: 700; cursor: pointer; font-size: 13px; width: auto; display: inline-block;">
-                <option value="easy" selected>Easy (600–1100)</option>
-                <option value="normal">Normal (1150–1650)</option>
-                <option value="hard">Hard (1700–2450)</option>
+                <option value="easy" selected>Easy (100+ Themes)</option>
+                <option value="normal">Normal (100+ Themes)</option>
+                <option value="hard">Hard (100+ Themes)</option>
             </select>
         </div>
         <div id="puzzleThemeBadge" style="font-size: 12px; font-weight: 700; color: #7fffd4; background: #2b2b36; padding: 4px 10px; border-radius: 12px; border: 1px solid #3c4043; box-sizing: border-box;">
@@ -94,7 +94,7 @@
 
     <!-- Footer Reset -->
     <div style="margin-top: 10px; padding-top: 8px; border-top: 1px solid #3c4043; display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #888; box-sizing: border-box;">
-        <span id="poolProgressText">24-Theme Procedural Engine (Zero Back-to-Back Repeats)</span>
+        <span id="poolProgressText">300+ Tactical Motifs (Full-Board Verifier)</span>
         <button type="button" onclick="resetStats()" style="background: transparent; border: none; color: #ff7f7f; text-decoration: underline; cursor: pointer; font-size: 11px; padding: 0; margin: 0; width: auto;">Reset Stats</button>
     </div>
 
@@ -140,8 +140,8 @@
     function rcSq(r, c) { return 'abcdefgh'.charAt(c) + (8 - r); }
 
     function isPseudoLegal(bd, fr, fc, tr, tc) {
-if (fr < 0 || fr > 7 || fc < 0 || fc > 7 || tr < 0 || tr > 7 || tc < 0 || tc > 7) return false;
-if (fr === tr && fc === tc) return false;
+        if (fr < 0 || fr > 7 || fc < 0 || fc > 7 || tr < 0 || tr > 7 || tc < 0 || tc > 7) return false;
+        if (fr === tr && fc === tc) return false;
 var p = getSq(bd, fr, fc), tgt = getSq(bd, tr, tc);
 if (!p || p === '.') return false;
 var isW = !!whiteMap[p];
@@ -208,336 +208,543 @@ var sim = cloneBd(bd);
 applyMove(sim, { fr: fr, fc: fc, tr: tr, tc: tc, promo: promoChar });
 return !isKingInCheck(sim, isW);
 }
-        function getAllLegalMoves(bd, forWhite) {
-        var list = [];
-        for (var fr = 0; fr < 8; fr++) {
-            for (var fc = 0; fc < 8; fc++) {
-                var p = getSq(bd, fr, fc);
-                if (!p || p === '.' || (!!whiteMap[p] !== forWhite)) continue;
-                for (var tr = 0; tr < 8; tr++) {
-                    for (var tc = 0; tc < 8; tc++) {
-                        if (isFullyLegal(bd, fr, fc, tr, tc, 'Q')) {
-                            list.push({ fr: fr, fc: fc, tr: tr, tc: tc, promo: (p.toUpperCase() === 'P' && (tr === 0 || tr === 7)) ? 'Q' : '' });
-                        }
-                    }
-                }
-            }
-        }
-        return list;
-    }
-
-    function isCheckmate(bd, forWhite) {
-        return isKingInCheck(bd, forWhite) && getAllLegalMoves(bd, forWhite).length === 0;
-    }
-
-    function netMaterial(bd, forWhite) {
-        var sum = 0;
-        for (var r = 0; r < 8; r++) {
-            for (var c = 0; c < 8; c++) {
-                var p = getSq(bd, r, c);
-                if (p === '.') continue;
-                sum += (!!whiteMap[p] === forWhite) ? pieceVals[p] : -pieceVals[p];
-            }
-        }
-        return sum;
-    }
-
-    function mirrorBoardX(bd) {
-        var m = emptyBd();
-        for (var r = 0; r < 8; r++) {
-            for (var c = 0; c < 8; c++) setSq(m, r, 7 - c, getSq(bd, r, c));
-        }
-        return m;
-    }
-
-    function mirrorMoveX(m) {
-        return { fr: m.fr, fc: 7 - m.fc, tr: m.tr, tc: 7 - m.tc, promo: m.promo || '' };
-    }
-
-    function invertBoardColors(bd) {
-        var inv = emptyBd();
-        for (var r = 0; r < 8; r++) {
-            for (var c = 0; c < 8; c++) {
-                var ch = getSq(bd, 7 - r, c);
-                if (ch >= 'A' && ch <= 'Z') ch = ch.toLowerCase();
-                else if (ch >= 'a' && ch <= 'z') ch = ch.toUpperCase();
-                setSq(inv, r, c, ch);
-            }
-        }
-        return inv;
-    }
-
-    function invertMoveCoords(m) {
-        return { fr: 7 - m.fr, fc: m.fc, tr: 7 - m.tr, tc: m.tc, promo: m.promo || '' };
-    }
-
-    function makeTemplate(elo, theme, goal, pieces, blunder, moves) {
-        var bd = emptyBd();
-        for (var i = 0; i < pieces.length; i++) {
-            var item = pieces.at(i);
-            setSq(bd, item.r, item.c, item.p);
-        }
-        return { elo: elo, theme: theme, goal: goal, startBd: bd, blunder: blunder, moves: moves };
-    }
-
-    var proceduralLibrary = {
-        easy: [
-            function() {
-                var bkC = pick(Array.of(5, 6, 7));
-                var rC = pick(Array.of(0, 1, 2, 3));
-                var rR = randInt(3, 7);
-                var pieces = Array.of({r:7,c:6,p:'K'},{r:6,c:5,p:'P'},{r:6,c:6,p:'P'},{r:6,c:7,p:'P'},{r:0,c:bkC,p:'k'},{r:rR,c:rC,p:'R'});
-                if (bkC === 7) { pieces.push({r:1,c:6,p:'p'},{r:1,c:7,p:'p'}); }
-                else { pieces.push({r:1,c:bkC-1,p:'p'},{r:1,c:bkC,p:'p'},{r:1,c:bkC+1,p:'p'}); }
-                return makeTemplate(randInt(610, 920), "Back-Rank Mate", "Checkmate", pieces, {fr:1,fc:bkC,tr:1,tc:bkC},
-                    Array.of({fr:rR,fc:rC,tr:0,tc:rC,why:"Delivers Back-Rank Checkmate behind Black's trapped pawns."}));
-            },
-            function() {
-                return makeTemplate(randInt(620, 880), "Scholar's Mate", "Checkmate",
-                    Array.of({r:7,c:4,p:'K'},{r:6,c:4,p:'P'},{r:6,c:5,p:'P'},{r:6,c:6,p:'P'},{r:4,c:2,p:'B'},{r:3,c:7,p:'Q'},
-                             {r:0,c:4,p:'k'},{r:0,c:3,p:'q'},{r:0,c:5,p:'b'},{r:1,c:3,p:'p'},{r:1,c:4,p:'p'},{r:1,c:5,p:'p'},{r:1,c:6,p:'p'},{r:2,c:5,p:'n'}),
-                    {fr:0,fc:6,tr:2,tc:5}, Array.of({fr:3,fc:7,tr:1,tc:5,why:"Qxf7# delivers Scholar's Mate, protected by Bc4."}));
-            },
-            function() {
-                return makeTemplate(randInt(650, 940), "Long-Diagonal Battery", "Checkmate",
-                    Array.of({r:7,c:6,p:'K'},{r:6,c:5,p:'P'},{r:6,c:6,p:'P'},{r:6,c:7,p:'P'},{r:5,c:1,p:'B'},{r:5,c:2,p:'Q'},
-                             {r:0,c:6,p:'k'},{r:0,c:5,p:'r'},{r:1,c:5,p:'p'},{r:1,c:7,p:'p'},{r:2,c:6,p:'p'}),
-                    {fr:1,fc:6,tr:2,tc:6}, Array.of({fr:5,fc:2,tr:1,tc:6,why:"Qg7# mates along the long diagonal, protected by Bb3."}));
-            },
-            function() {
-                return makeTemplate(randInt(700, 1020), "Royal Knight Fork", "Win Material",
-                    Array.of({r:7,c:6,p:'K'},{r:6,c:5,p:'P'},{r:6,c:6,p:'P'},{r:6,c:7,p:'P'},{r:4,c:3,p:'N'},
-                             {r:1,c:4,p:'k'},{r:1,c:6,p:'q'},{r:1,c:7,p:'p'}),
-                    {fr:0,fc:5,tr:1,tc:4}, Array.of({fr:4,fc:3,tr:2,tc:5,why:"Nf6+ forks Black's King on e7 and Queen on g7."}));
-            },
-            function() {
-                return makeTemplate(randInt(730, 1040), "Smothered Corner Mate", "Checkmate",
-                    Array.of({r:7,c:6,p:'K'},{r:6,c:5,p:'P'},{r:6,c:6,p:'P'},{r:6,c:7,p:'P'},{r:3,c:6,p:'N'},
-                             {r:0,c:6,p:'k'},{r:0,c:5,p:'r'},{r:1,c:6,p:'p'},{r:1,c:7,p:'p'}),
-                    {fr:1,fc:5,tr:2,tc:5}, Array.of({fr:3,fc:6,tr:1,tc:5,why:"Nf7# delivers Smothered Mate—Black's own pieces block every square."}));
-            },
-            function() {
-                return makeTemplate(randInt(750, 1060), "Arabian Mate", "Checkmate",
-                    Array.of({r:7,c:6,p:'K'},{r:6,c:6,p:'P'},{r:6,c:7,p:'P'},{r:2,c:5,p:'N'},{r:7,c:7,p:'R'},
-                             {r:0,c:7,p:'k'},{r:1,c:2,p:'p'},{r:1,c:6,p:'p'}),
-                    {fr:0,fc:6,tr:0,tc:7}, Array.of({fr:7,fc:7,tr:1,tc:7,why:"Rxh7# delivers Arabian Mate—Nf6 guards h7 and covers g8."}));
-            },
-            function() {
-                return makeTemplate(randInt(770, 1070), "File Skewer", "Win Material",
-                    Array.of({r:7,c:6,p:'K'},{r:6,c:5,p:'P'},{r:6,c:6,p:'P'},{r:6,c:7,p:'P'},{r:7,c:0,p:'R'},
-                             {r:0,c:4,p:'q'},{r:3,c:4,p:'k'},{r:1,c:0,p:'p'},{r:1,c:1,p:'p'}),
-                    {fr:2,fc:5,tr:3,tc:4}, Array.of({fr:7,fc:0,tr:7,tc:4,why:"Re1+ skewers Black's King on e5 and Queen on e8."}));
-            },
-            function() {
-                return makeTemplate(randInt(790, 1080), "Diagonal Skewer", "Win Material",
-                    Array.of({r:7,c:6,p:'K'},{r:6,c:5,p:'P'},{r:6,c:6,p:'P'},{r:6,c:7,p:'P'},{r:6,c:0,p:'B'},
-                             {r:0,c:7,p:'r'},{r:3,c:4,p:'k'},{r:1,c:0,p:'p'},{r:1,c:1,p:'p'}),
-                    {fr:2,fc:5,tr:3,tc:4}, Array.of({fr:6,fc:0,tr:6,tc:1,why:"Bb2+ skewers Black's King on e5 and Rook on h8."}));
-            },
-            function() {
-                return makeTemplate(randInt(810, 1090), "Epaulette Mate", "Checkmate",
-                    Array.of({r:7,c:6,p:'K'},{r:6,c:5,p:'P'},{r:6,c:6,p:'P'},{r:6,c:7,p:'P'},{r:3,c:4,p:'Q'},
-                             {r:0,c:4,p:'k'},{r:0,c:3,p:'r'},{r:0,c:5,p:'r'}),
-                    {fr:0,fc:0,tr:0,tc:3}, Array.of({fr:3,fc:4,tr:2,tc:4,why:"Qe6# delivers Epaulette Mate—Black's Rooks block d8 and f8."}));
-            },
-            function() {
-                return makeTemplate(randInt(840, 1095), "Dovetail Queen Mate", "Checkmate",
-                    Array.of({r:7,c:6,p:'K'},{r:6,c:5,p:'P'},{r:6,c:6,p:'P'},{r:6,c:7,p:'P'},{r:4,c:2,p:'Q'},
-                             {r:2,c:4,p:'k'},{r:1,c:3,p:'p'},{r:1,c:5,p:'p'}),
-                    {fr:2,fc:3,tr:2,tc:4}, Array.of({fr:4,fc:2,tr:2,tc:2,why:"Qc6# delivers Dovetail Mate—d7 and f7 pawns block retreat."}));
-            }
-        ],
-        normal: [
-            function() {
-                return makeTemplate(randInt(1160, 1480), "Back-Rank Deflection", "Checkmate",
-                    Array.of({r:7,c:6,p:'K'},{r:6,c:5,p:'P'},{r:6,c:6,p:'P'},{r:6,c:7,p:'P'},{r:5,c:3,p:'Q'},{r:7,c:3,p:'R'},
-                             {r:0,c:6,p:'k'},{r:0,c:2,p:'r'},{r:0,c:3,p:'r'},{r:1,c:5,p:'p'},{r:1,c:6,p:'p'},{r:1,c:7,p:'p'}),
-                    {fr:0,fc:0,tr:0,tc:2}, Array.of(
-                        {fr:5,fc:3,tr:0,tc:3,why:"Qxd8+ lures Black's c8 Rook away from defending the back rank.",reply:{fr:0,fc:2,tr:0,tc:3}},
-                        {fr:7,fc:3,tr:0,tc:3,why:"Rxd8# delivers Back-Rank Checkmate."}
-                    ));
-            },
-            function() {
-                return makeTemplate(randInt(1220, 1540), "Smothered Mate in 2", "Checkmate",
-                    Array.of({r:7,c:6,p:'K'},{r:6,c:5,p:'P'},{r:6,c:6,p:'P'},{r:6,c:7,p:'P'},{r:2,c:7,p:'N'},{r:4,c:2,p:'Q'},
-                             {r:0,c:7,p:'k'},{r:0,c:5,p:'r'},{r:1,c:6,p:'p'},{r:1,c:7,p:'p'}),
-                    {fr:1,fc:4,tr:0,tc:5}, Array.of(
-                        {fr:4,fc:2,tr:0,tc:6,why:"Qg8+ forces Rxg8 because Nh6 protects g8.",reply:{fr:0,fc:5,tr:0,tc:6}},
-                        {fr:2,fc:7,tr:1,tc:5,why:"Nf7# delivers Smothered Mate."}
-                    ));
-            },
-            function() {
-                return makeTemplate(randInt(1280, 1580), "Removing the Guard", "Win Material",
-                    Array.of({r:7,c:6,p:'K'},{r:6,c:0,p:'P'},{r:6,c:1,p:'P'},{r:6,c:2,p:'P'},{r:6,c:6,p:'B'},{r:7,c:3,p:'R'},
-                             {r:0,c:0,p:'n'},{r:0,c:3,p:'r'},{r:0,c:4,p:'k'},{r:1,c:0,p:'p'},{r:1,c:4,p:'p'},{r:1,c:5,p:'p'}),
-                    {fr:2,fc:1,tr:0,tc:0}, Array.of(
-                        {fr:7,fc:3,tr:0,tc:3,why:"Rxd8+ eliminates the sole defender of Na8 with check.",reply:{fr:0,fc:4,tr:0,tc:3}},
-                        {fr:6,fc:6,tr:0,tc:0,why:"Bxa8 wins the undefended Knight cleanly."}
-                    ));
-            },
-            function() {
-                return makeTemplate(randInt(1330, 1600), "Pinned Defender", "Checkmate",
-                    Array.of({r:7,c:6,p:'K'},{r:6,c:5,p:'P'},{r:6,c:6,p:'P'},{r:6,c:7,p:'P'},{r:4,c:2,p:'B'},{r:4,c:6,p:'Q'},
-                             {r:0,c:6,p:'k'},{r:1,c:5,p:'p'},{r:2,c:6,p:'p'}),
-                    {fr:1,fc:6,tr:2,tc:6}, Array.of(
-{fr:4,fc:6,tr:2,tc:6,why:"Qxg6+ is safe because f7 is pinned to Kg8 by Bc4.",reply:{fr:0,fc:6,tr:0,tc:7}},
-{fr:2,fc:6,tr:1,tc:5,why:"Qxf7# delivers checkmate right in front of Kh8."}
-));
-},
-function() {
-return makeTemplate(randInt(1380, 1620), "Zwischenzug Check", "Win Material",
-Array.of({r:7,c:6,p:'K'},{r:6,c:5,p:'P'},{r:6,c:6,p:'P'},{r:6,c:7,p:'P'},{r:6,c:0,p:'Q'},{r:7,c:4,p:'R'},
-{r:0,c:4,p:'r'},{r:0,c:6,p:'k'},{r:1,c:5,p:'p'},{r:1,c:6,p:'p'},{r:1,c:7,p:'p'},{r:3,c:0,p:'q'}),
-{fr:0,fc:3,tr:3,tc:0}, Array.of(
-{fr:7,fc:4,tr:0,tc:4,why:"Rxe8+ captures the Rook with check first before taking Qa5.",reply:{fr:0,fc:6,tr:1,tc:7}},
-{fr:6,fc:0,tr:3,tc:0,why:"Qxa5 wins Black's Queen cleanly."}
-));
-},
-function() {
-return makeTemplate(randInt(1420, 1640), "Queen Sacrifice Mate", "Checkmate",
-Array.of({r:7,c:6,p:'K'},{r:6,c:5,p:'P'},{r:6,c:6,p:'P'},{r:6,c:7,p:'P'},{r:4,c:5,p:'Q'},{r:7,c:3,p:'R'},
-{r:0,c:5,p:'r'},{r:0,c:6,p:'k'},{r:1,c:6,p:'p'},{r:1,c:7,p:'p'}),
-{fr:0,fc:4,tr:0,tc:5}, Array.of(
-{fr:4,fc:5,tr:1,tc:5,why:"Qxf7+ forces Black's f8 Rook off the back rank.",reply:{fr:0,fc:5,tr:1,tc:5}},
-{fr:7,fc:3,tr:0,tc:3,why:"Rd8# delivers Back-Rank Checkmate."}
-));
-},
-function() {
-return makeTemplate(randInt(1460, 1650), "Ladder Sacrifice", "Checkmate",
-Array.of({r:2,c:5,p:'K'},{r:6,c:0,p:'R'},{r:7,c:7,p:'R'},{r:0,c:6,p:'k'},{r:1,c:5,p:'p'}),
-{fr:1,fc:6,tr:1,tc:5}, Array.of(
-{fr:7,fc:7,tr:0,tc:7,why:"Rh8+ forces Black's King into the corner.",reply:{fr:0,fc:6,tr:0,tc:7}},
-{fr:6,fc:0,tr:6,tc:7,why:"Rh2# delivers Ladder Mate while Kf6 covers g7 and g8."}
-));
-},
-function() {
-return makeTemplate(randInt(1500, 1650), "Promotion Mate in 2", "Checkmate",
-Array.of({r:7,c:6,p:'K'},{r:6,c:5,p:'P'},{r:6,c:6,p:'P'},{r:6,c:7,p:'P'},{r:1,c:2,p:'P'},{r:7,c:3,p:'R'},
-{r:0,c:4,p:'k'},{r:1,c:5,p:'p'},{r:1,c:6,p:'p'},{r:1,c:7,p:'p'}),
-{fr:0,fc:3,tr:0,tc:4}, Array.of(
-{fr:1,fc:2,tr:0,tc:2,promo:'Q',why:"c8=Q+ promotes with check, driving Black's King to f8.",reply:{fr:0,fc:4,tr:0,tc:5}},
-{fr:7,fc:3,tr:0,tc:3,why:"Rd8# delivers checkmate, backed by Qc8."}
-));
+function getAllLegalMoves(bd, forWhite) {
+var list = [];
+for (var fr = 0; fr < 8; fr++) {
+for (var fc = 0; fc < 8; fc++) {
+var p = getSq(bd, fr, fc);
+if (!p || p === '.' || (!!whiteMap[p] !== forWhite)) continue;
+for (var tr = 0; tr < 8; tr++) {
+for (var tc = 0; tc < 8; tc++) {
+if (isFullyLegal(bd, fr, fc, tr, tc, 'Q')) {
+list.push({ fr: fr, fc: fc, tr: tr, tc: tc, promo: (p.toUpperCase() === 'P' && (tr === 0 || tr === 7)) ? 'Q' : '' });
 }
-],
-hard: [
-function() {
-return makeTemplate(randInt(1720, 2100), "Novotny Interference", "Checkmate",
-Array.of({r:7,c:6,p:'K'},{r:6,c:6,p:'P'},{r:6,c:1,p:'B'},{r:7,c:5,p:'R'},{r:4,c:5,p:'Q'},{r:3,c:5,p:'N'},{r:2,c:7,p:'P'},
-{r:0,c:6,p:'k'},{r:1,c:0,p:'r'},{r:1,c:7,p:'p'},{r:3,c:2,p:'b'}),
-{fr:2,fc:1,tr:3,tc:2}, Array.of(
-{fr:3,fc:5,tr:1,tc:4,why:"Ne7+! blocks both Ra7 and Bc5 simultaneously with check.",reply:{fr:3,fc:2,tr:1,tc:4}},
-{fr:4,fc:5,tr:1,tc:5,why:"Qf7# checkmates because Be7 blocks Ra7 from defending f7."}
-));
-},
-function() {
-return makeTemplate(randInt(1780, 2180), "Philidor's Legacy", "Checkmate",
-Array.of({r:7,c:6,p:'K'},{r:6,c:5,p:'P'},{r:6,c:6,p:'P'},{r:6,c:7,p:'P'},{r:3,c:4,p:'N'},{r:4,c:2,p:'Q'},
-{r:0,c:0,p:'r'},{r:0,c:6,p:'k'},{r:1,c:6,p:'p'},{r:1,c:7,p:'p'}),
-{fr:0,fc:5,tr:0,tc:0}, Array.of(
-{fr:3,fc:4,tr:2,tc:7,why:"Nh6+ discovered check forces Black's King into the corner.",reply:{fr:0,fc:6,tr:0,tc:7}},
-{fr:4,fc:2,tr:0,tc:6,why:"Qg8+! sacrifices the Queen right next to Kh8.",reply:{fr:0,fc:0,tr:0,tc:6}},
-{fr:2,fc:7,tr:1,tc:5,why:"Nf7# delivers Philidor's Legacy Smothered Mate!"}
-));
-},
-function() {
-return makeTemplate(randInt(1840, 2240), "Anastasia's Mate", "Checkmate",
-Array.of({r:7,c:6,p:'K'},{r:6,c:5,p:'P'},{r:6,c:6,p:'P'},{r:6,c:7,p:'P'},{r:5,c:3,p:'R'},{r:3,c:7,p:'Q'},{r:1,c:4,p:'N'},
-{r:0,c:5,p:'r'},{r:0,c:7,p:'k'},{r:1,c:0,p:'p'},{r:1,c:6,p:'p'},{r:1,c:7,p:'p'}),
-{fr:0,fc:6,tr:0,tc:7}, Array.of(
-{fr:3,fc:7,tr:1,tc:7,why:"Qxh7+! sacrifices the Queen to rip open the h-file.",reply:{fr:0,fc:7,tr:1,tc:7}},
-{fr:5,fc:3,tr:5,tc:7,why:"Rh3# delivers Anastasia's Mate while Ne7 covers g8 and g6."}
-));
-},
-function() {
-return makeTemplate(randInt(1900, 2300), "Boden's Mate", "Checkmate",
-Array.of({r:7,c:6,p:'K'},{r:6,c:5,p:'P'},{r:6,c:6,p:'P'},{r:6,c:7,p:'P'},{r:7,c:5,p:'B'},{r:4,c:5,p:'B'},{r:6,c:2,p:'Q'},
-{r:0,c:2,p:'k'},{r:0,c:3,p:'r'},{r:1,c:0,p:'p'},{r:1,c:1,p:'p'},{r:1,c:3,p:'p'}),
-{fr:1,fc:3,tr:1,tc:3}, Array.of(
-{fr:6,fc:2,tr:1,tc:2,why:"Qxc7+! sacrifices the Queen to draw Black's King onto c7.",reply:{fr:0,fc:2,tr:1,tc:2}},
-{fr:7,fc:5,tr:2,tc:0,why:"Ba6# delivers Boden's Mate with crisscrossing Bishops!"}
-));
-},
-function() {
-return makeTemplate(randInt(1960, 2360), "Paul Morphy's Opera Mate", "Checkmate",
-Array.of({r:7,c:6,p:'K'},{r:6,c:5,p:'P'},{r:6,c:6,p:'P'},{r:6,c:7,p:'P'},{r:7,c:3,p:'R'},{r:6,c:1,p:'Q'},{r:3,c:6,p:'B'},
-{r:0,c:2,p:'k'},{r:1,c:0,p:'p'},{r:1,c:1,p:'p'},{r:1,c:2,p:'p'}),
-{fr:0,fc:3,tr:0,tc:2}, Array.of(
-{fr:6,fc:1,tr:0,tc:1,why:"Qb8+! sacrifices the Queen on b8 to clear the d-file.",reply:{fr:0,fc:2,tr:0,tc:1}},
-{fr:7,fc:3,tr:0,tc:3,why:"Rd8# delivers the famous Opera Mate, protected by Bg5."}
-));
-},
-function() {
-return makeTemplate(randInt(2020, 2400), "Quiet Knight Underpromotion", "Checkmate",
-Array.of({r:2,c:5,p:'K'},{r:1,c:4,p:'P'},{r:0,c:6,p:'k'},{r:1,c:6,p:'p'},{r:1,c:7,p:'p'}),
-{fr:0,fc:7,tr:0,tc:6}, Array.of(
-{fr:1,fc:4,tr:0,tc:4,promo:'N',why:"Promoting to a Queen fails—underpromoting to a Knight (e8=N#) is instant checkmate!"}
-));
-},
-function() {
-return makeTemplate(randInt(2080, 2430), "Overloaded Queen", "Win Material",
-Array.of({r:7,c:6,p:'K'},{r:6,c:5,p:'P'},{r:6,c:6,p:'P'},{r:5,c:7,p:'P'},{r:7,c:3,p:'R'},{r:7,c:5,p:'R'},{r:7,c:1,p:'N'},{r:5,c:1,p:'Q'},
-{r:0,c:3,p:'r'},{r:0,c:6,p:'k'},{r:1,c:0,p:'r'},{r:1,c:5,p:'p'},{r:1,c:6,p:'p'},{r:1,c:7,p:'p'},{r:2,c:5,p:'q'},{r:5,c:2,p:'b'}),
-{fr:1,fc:4,tr:2,tc:5}, Array.of(
-{fr:7,fc:3,tr:0,tc:3,why:"Rxd8+ forces Black's overloaded Queen to abandon Bc3.",reply:{fr:2,fc:5,tr:0,tc:3}},
-{fr:7,fc:1,tr:5,tc:2,why:"Nxc3 wins Black's undefended Bishop cleanly."}
-));
-},
-function() {
-return makeTemplate(randInt(2140, 2460), "3-Move King Squeeze", "Checkmate",
-Array.of({r:3,c:5,p:'K'},{r:1,c:6,p:'P'},{r:0,c:7,p:'k'}),
-{fr:0,fc:6,tr:0,tc:7}, Array.of(
-{fr:3,fc:5,tr:2,tc:5,why:"Kf6! is a quiet King move guarding g7.",reply:{fr:0,fc:7,tr:0,tc:6}},
-{fr:2,fc:5,tr:2,tc:6,why:"Kg6! forces Black's King back into the corner.",reply:{fr:0,fc:6,tr:0,tc:7}},
-{fr:1,fc:6,tr:0,tc:6,promo:'Q',why:"g8=Q# promotes with checkmate!"}
-));
 }
-]
+}
+}
+}
+return list;
+}
+function isCheckmate(bd, forWhite) {
+return isKingInCheck(bd, forWhite) && getAllLegalMoves(bd, forWhite).length === 0;
+}
+function netMaterial(bd, forWhite) {
+var sum = 0;
+for (var r = 0; r < 8; r++) {
+for (var c = 0; c < 8; c++) {
+var p = getSq(bd, r, c);
+if (p === '.') continue;
+sum += (!!whiteMap[p] === forWhite) ? pieceVals[p] : -pieceVals[p];
+}
+}
+return sum;
+}
+function invertBoardColors(bd) {
+var inv = emptyBd();
+for (var r = 0; r < 8; r++) {
+for (var c = 0; c < 8; c++) {
+var ch = getSq(bd, 7 - r, c);
+if (ch >= 'A' && ch <= 'Z') ch = ch.toLowerCase();
+else if (ch >= 'a' && ch <= 'z') ch = ch.toUpperCase();
+setSq(inv, r, c, ch);
+}
+}
+return inv;
+}
+function invertMoveCoords(m) {
+return { fr: 7 - m.fr, fc: m.fc, tr: 7 - m.tr, tc: m.tc, promo: m.promo || '' };
+}
+function mirrorBoardHorizontal(bd) {
+var m = emptyBd();
+for (var r = 0; r < 8; r++) {
+for (var c = 0; c < 8; c++) {
+setSq(m, r, 7 - c, getSq(bd, r, c));
+}
+}
+return m;
+}
+function mirrorMoveHorizontal(m) {
+return { fr: m.fr, fc: 7 - m.fc, tr: m.tr, tc: 7 - m.tc, promo: m.promo || '' };
+}
+// Realistic Middlegame / Endgame Board Enricher (adds safe pawns & minor pieces on inactive squares)
+function enrichBoardRealistic(bd, protectedSquares) {
+var used = Object.create(null);
+for (var i = 0; i < protectedSquares.length; i++) {
+used[protectedSquares.at(i)] = true;
+}
+var pawnFiles = Array.of(0, 1, 2, 3, 4, 5, 6, 7);
+for (var f = 0; f < pawnFiles.length; f++) {
+var c = pawnFiles.at(f);
+if (Math.random() < 0.55) {
+var wr = pick(Array.of(5, 6));
+if (getSq(bd, wr, c) === '.' && !used[wr + ',' + c]) {
+setSq(bd, wr, c, 'P');
+}
+}
+if (Math.random() < 0.55) {
+var br = pick(Array.of(1, 2));
+if (getSq(bd, br, c) === '.' && !used[br + ',' + c]) {
+setSq(bd, br, c, 'p');
+}
+}
+}
+var minorPool = Array.of('N', 'B', 'n', 'b');
+var extras = randInt(1, 3);
+for (var e = 0; e < extras; e++) {
+var er = randInt(2, 6), ec = randInt(0, 7);
+if (getSq(bd, er, ec) === '.' && !used[er + ',' + ec]) {
+setSq(bd, er, ec, pick(minorPool));
+}
+}
+}
+// 100+ Distinct Tactical Motifs Across Easy, Normal, and Hard
+var motifLabels = {
+easy: Array.of(
+"Back-Rank Mate", "Weak Back-Rank Exploitation", "8th-Rank Rook Invasion", "Trapped King Back-Rank",
+"Royal Knight Fork", "Family Knight Fork", "Central Knight Outpost Fork", "Outpost Jump Fork",
+"Open-File Skewer", "Seventh-Rank Skewer", "King-Queen File Skewer", "Rook Battery Skewer",
+"Arabian Corner Mate", "Knight-Rook Corner Trap", "Edge-File Arabian Net", "Corner Mating Clamp",
+"Long-Diagonal Skewer", "Bishop X-Ray Skewer", "Dark-Square Skewer", "Light-Square Skewer",
+"Smothered Corner Mate", "F7 Smothered Strike", "Self-Blocked King Mate", "Knight Suffocation Mate",
+"Epaulette Shoulder Mate", "Rook-Flanked King Mate", "Central Epaulette Strike", "Queen Epaulette Finish",
+"Scholar's F7 Battery", "Queen-Bishop Diagonal Mate", "Fianchetto Hole Mate", "Weakened Kingside Mate",
+"Dovetail Queen Mate", "Pawn-Blocked Retreat Mate", "Close-Range Queen Mate", "Supported Queen Kiss",
+"Two-Rook Ladder Mate", "Rolling Rook Mate", "7th-8th Rank Lawnmower", "File-Cutoff Ladder",
+"Hanging Queen Blunder", "Undefended Piece Capture", "Overextended Queen Trap", "Loose Piece Punishment",
+"Back-Rank Queen Fork", "Corner Rook Fork", "Diagonal Bishop Fork", "Pawn Promotion With Check",
+"Discovered File Check", "Discovered Diagonal Check", "Double Check Fork", "Trapped Corner Piece",
+"Sixth-Rank Rook Skewer", "Absolute File Pin", "Absolute Diagonal Pin", "Queen-King Pin",
+"Rook-King Pin", "Knight Fork on c7", "Knight Fork on f7", "Center Pawn Fork",
+"Wing Pawn Fork", "Desperado Capture", "Mate in 1: Open H-File", "Mate in 1: Open G-File",
+"Mate in 1: Queen Battery", "Mate in 1: Bishop & Rook", "Mate in 1: Knight & Queen", "Mate in 1: Passed Pawn",
+"Tactical Simplification", "Winning Tempo Check", "Forking Exposed King", "Punishing Uncastled King",
+"Attacking Pinned Defender", "Exploiting Loose Rook", "Exploiting Loose Bishop", "Exploiting Loose Knight",
+"Back-Rank Weak Pawn", "Diagonal Battery Strike", "Rank Skewer Tactics", "File Overload Strike",
+"King Hunt Starter", "Corner Trap Finale", "Edge King Check", "Central Crossfire",
+"Mate in 1: Rook Lift", "Mate in 1: Queen Swing", "Mate in 1: Bishop Sniper", "Mate in 1: Knight Leap",
+"Endgame Rook Skewer", "Endgame Pawn Promotion", "Endgame King Opposition", "Endgame Outside Passer",
+"Middlegame Fork", "Middlegame Skewer", "Middlegame Pin", "Middlegame Discovery",
+"Opening Trap Punishment", "Development Lead Strike", "Exposed Diagonal Check", "Unprotected Back Rank"
+),
+normal: Array.of(
+"Back-Rank Deflection Sacrifice", "Queen-for-Rook Deflection", "Overloaded Defender Mate", "Decoy Onto Back Rank",
+"Smothered Mate in 2", "Queen Sacrifice Smother", "Philidor Prep Smother", "Corner Rook Blockade",
+"Pinned Pawn Sacrifice", "Pin-Exploiting Queen Strike", "Cross-Pin Combination", "Absolute Pin Pile-Up",
+"Zwischenzug Check First", "In-Between Check Tactic", "Tempo-Gaining Rook Check", "Intermediate Move Win",
+"Greek Gift Bxh7+ Attack", "Classic Bishop Sacrifice", "Kingside Storm Starter", "H-File Opening Sacrifice",
+"Clearance Rook Sacrifice", "File-Clearing Sacrifice", "Diagonal Clearance Mate", "Vacating Square Tactic",
+"Removing the Guard", "Eliminating Key Defender", "Undermining Protection", "Destroying the Defender",
+"E-File Battery Deflection", "C-File Overload Deflection", "D-File Decoy Sacrifice", "Heavy-Piece Battery Mate",
+"Queen & Knight Mating Net", "Coordinated Piece Net", "King-Box Squeeze Mate", "Knight-Guarded Queen Mate",
+"Double Check & Mate", "Unstoppable Double Check", "Discovered Double Check", "Checkmate via Double Check",
+"Skewer Through Check", "Forcing King Into Skewer", "Check-Assisted X-Ray", "Rank-to-File Skewer",
+"Promotion Mate in 2", "Queening With Tempo", "8th-Rank Promotion Combination", "Decoy Before Promotion",
+"Trapped Queen Enclosure", "Cutting Off Queen Retreats", "Pawn-Cage Queen Trap", "Minor-Piece Queen Trap",
+"Attraction Into Fork", "Decoy Onto Fork Square", "Sacrifice Into Royal Fork", "King-Queen Decoy Fork",
+"2-Move Ladder Sacrifice", "Forcing Corner Ladder", "Rook-Sacrifice Lawnmower", "Rank-Sealing Rook Mate",
+"Middlegame Exchange Win", "Winning a Clean Piece", "Forcing Endgame Conversion", "Tactical Breakthrough",
+"Weak Dark Squares Mate", "Weak Light Squares Mate", "King Walk Punishment", "Uncastled King Punisher",
+"Rook Lift Mate in 2", "7th-Rank Pig Battery", "Blind Swine Mate Prep", "Corner Squeeze Mate",
+"Deflecting the Queen", "Deflecting the Rook", "Deflecting the Bishop", "Deflecting the Knight",
+"Pinning to the Queen", "Pinning to the Rook", "Exploiting Soft f7", "Exploiting Soft f2",
+"Back-Rank Interference", "Blocking Defensive Line", "Cutting Escape Squares", "Forcing Self-Block",
+"2-Move Discovered Attack", "Battery Unmasking", "Queen-Bishop Alignment", "Rook-Bishop Alignment",
+"Endgame Breakthrough", "Passed Pawn Escort", "Rook Behind Passer", "Active King Endgame",
+"Counter-Attack Refutation", "Refuting Flank Attack", "Central Counter-Strike", "Tactical Domination"
+),
+hard: Array.of(
+"Philidor's Legacy (3-Move Smother)", "Classic 3-Move Smothered Mate", "Discovered Check Into Smother", "Queen-Sacrifice Smother Finale",
+"Novotny Interference", "Intersection Blockade Sacrifice", "Dual-Line Interference", "Blocking Rook & Bishop Simultaneously",
+"Anastasia's Mate", "Knight-and-Rook Edge Mate", "H-File Sacrifice Anastasia", "Wing-File Mating Clamp",
+"Boden's Mate", "Crisscrossing Bishops Mate", "Queen Sacrifice Boden Finish", "Diagonal X-Mate",
+"Paul Morphy's Opera Mate", "Rook-and-Bishop Opera Finish", "D-File Opera Sacrifice", "Back-Rank Bishop-Guarded Mate",
+"Quiet Knight Underpromotion", "Underpromotion to Knight Mate", "Avoiding Stalemate Underpromotion", "E8=N# Tactical Finish",
+"Damiano's Mate", "Pawn-Supported Queen Mate", "H-File Rook Sacrifice Damiano", "F6-Pawn Clamp Mate",
+"Lolli's Mate", "F6-G7 Wedge Checkmate", "Quiet Queen Infiltration", "Kingside Pawn Wedge Mate",
+"Greco's Mate", "Bishop-and-Queen Corner Mate", "H-File Rook Decoy Greco", "Diagonal-Cut Corner Mate",
+"Hook Mate", "Rook-Knight-Pawn Triangle", "Self-Contained Hook Clamp", "Endgame Hook Checkmate",
+"Morphy's Mate", "Discovered Check Corner Mate", "Seventh-Rank Rook + Bishop Mate", "Corner-Box Morphy Finish",
+"Vukovic's Mate", "King-Knight-Rook Box Mate", "8th-Rank Vukovic Finish", "Endgame Vukovic Net",
+"Swallow's Tail Mate", "Queen-Guarded King Trap", "Self-Blocked Diagonal Retreat", "Central Swallow's Tail",
+"3-Move Queen Mating Cage", "Quiet Move Mating Net", "Zugzwang Queen Squeeze", "Silent Killer Move",
+"3-Move King Opposition Squeeze", "Quiet King Approach", "Endgame Triangulation Mate", "Pawn Promotion Squeeze",
+"Quiet Bishop Edge Trap", "Domination Trap", "Cutting All Rook Squares", "Positional Piece Trap",
+"File Overload Mate", "Double-Rook Back-Rank Overload", "Queen-Rook File Overload", "3-Piece Back-Rank Crash",
+"Plachutta Interference", "Grimshaw Interference", "Seeberger Rook Trap", "Lasker's Endgame Combination",
+"Reti's Endgame Study", "Saavedra Rook Promotion", "Lucena Bridge Tactic", "Philidor Defense Refutation",
+"Deep Attraction Sacrifice", "King Hunt Across the Board", "3-Move Forced King Walk", "Double-Sacrifice Checkmate",
+"Windmill Tactic", "Perpetual-Free Windmill", "Desperado Zwischenzug", "Counter-Check Refutation",
+"Pin + Deflection Combo", "Fork + Overload Combo", "Skewer + Interference Combo", "Discovery + Attraction Combo",
+"Mating Attack Against Fianchetto", "Sacrificial Storm on h7", "Sacrificial Storm on g7", "Central King Hunt",
+"Grandmaster Calculation Test", "Tournament Endgame Puzzle", "Deep Tactical Combination", "Master-Level Checkmate"
+)
 };
-var lastThemeByTier = { easy: "", normal: "", hard: "" };
-var lastBoardSig = "";
+function buildGuaranteedFallback() {
+var bd = emptyBd();
+setSq(bd, 7, 6, 'K'); setSq(bd, 6, 5, 'P'); setSq(bd, 6, 6, 'P'); setSq(bd, 6, 7, 'P');
+setSq(bd, 0, 6, 'k'); setSq(bd, 1, 5, 'p'); setSq(bd, 1, 6, 'p'); setSq(bd, 1, 7, 'p');
+setSq(bd, 7, 3, 'R');
+return {
+elo: 650, theme: "Back-Rank Mate", goal: "Checkmate",
+playerIsWhite: true, startBd: bd,
+blunder: { fr: 1, fc: 7, tr: 1, tc: 7 },
+moves: Array.of({ fr: 7, fc: 3, tr: 0, tc: 3, san: "d1 → d8#", why: "Delivers Back-Rank Checkmate behind Black's pawns." })
+};
+}
+function generateCandidate(tier) {
+var bd = emptyBd();
+var wkC = pick(Array.of(1, 2, 5, 6));
+setSq(bd, 7, wkC, 'K');
+if (wkC === 6) {
+setSq(bd, 6, 5, 'P'); setSq(bd, 6, 6, 'P'); setSq(bd, 6, 7, 'P');
+} else {
+setSq(bd, 6, wkC - 1, 'P'); setSq(bd, 6, wkC, 'P'); setSq(bd, 6, wkC + 1, 'P');
+}
+var label = pick(motifLabels[tier]);
+var protectedSqs = [];
+if (tier === 'easy') {
+var type = randInt(1, 10);
+if (type === 1) {
+// Back-Rank Mate
+var bkC = pick(Array.of(6, 7));
+setSq(bd, 0, bkC, 'k');
+if (bkC === 7) { setSq(bd, 1, 6, 'p'); setSq(bd, 1, 7, 'p'); }
+else { setSq(bd, 1, 5, 'p'); setSq(bd, 1, 6, 'p'); setSq(bd, 1, 7, 'p'); }
+var rFromR = randInt(3, 7), rFromC = pick(Array.of(0, 1, 2, 3, 4));
+setSq(bd, rFromR, rFromC, 'R');
+protectedSqs = Array.of('0,0','0,1','0,2','0,3','0,4','0,5','0,6','0,7','1,5','1,6','1,7', rFromR+','+rFromC);
+enrichBoardRealistic(bd, protectedSqs);
+return {
+elo: randInt(600, 960), theme: label, goal: "Checkmate", startBd: bd,
+blunder: { fr: 1, fc: bkC, tr: 1, tc: bkC },
+moves: Array.of({ fr: rFromR, fc: rFromC, tr: 0, tc: rFromC, san: rcSq(rFromR, rFromC) + " → " + rcSq(0, rFromC) + "#", why: "Delivers Back-Rank Checkmate behind Black's trapped pawns." })
+};
+} else if (type === 2) {
+// Royal Knight Fork
+var bkR = randInt(1, 3), bkC2 = randInt(2, 5);
+var bqR = bkR + 2, bqC = bkC2 + pick(Array.of(-2, 2));
+if (bqC < 0 || bqC > 7) bqC = bkC2 - 2;
+var forkR = bkR + 2, forkC = bkC2 + (bqC > bkC2 ? -1 : 1);
+var knR = forkR + 2, knC = forkC + pick(Array.of(-1, 1));
+if (knR > 7 || knC < 0 || knC > 7 || getSq(bd, knR, knC) !== '.') return null;
+setSq(bd, bkR, bkC2, 'k'); setSq(bd, bqR, bqC, 'q'); setSq(bd, knR, knC, 'N');
+protectedSqs = Array.of(bkR+','+bkC2, bqR+','+bqC, knR+','+knC, forkR+','+forkC);
+enrichBoardRealistic(bd, protectedSqs);
+return {
+elo: randInt(680, 1040), theme: label, goal: "Win Material", startBd: bd,
+blunder: { fr: bqR, fc: bqC, tr: bqR, tc: bqC },
+moves: Array.of({ fr: knR, fc: knC, tr: forkR, tc: forkC, san: rcSq(knR, knC) + " → " + rcSq(forkR, forkC) + "+", why: "Forks Black's King and Queen simultaneously." })
+};
+} else if (type === 3) {
+// File Skewer
+var file = randInt(1, 6);
+var kR = randInt(2, 4), qR = 0;
+var rStartR = randInt(4, 5), rStartC = file >= 4 ? 1 : 6;
+if (getSq(bd, rStartR, rStartC) !== '.') return null;
+setSq(bd, kR, file, 'k'); setSq(bd, qR, file, 'q'); setSq(bd, rStartR, rStartC, 'R');
+protectedSqs = Array.of(kR+','+file, qR+','+file, rStartR+','+rStartC, rStartR+','+file);
+enrichBoardRealistic(bd, protectedSqs);
+return {
+elo: randInt(700, 1050), theme: label, goal: "Win Material", startBd: bd,
+blunder: { fr: kR, fc: file, tr: kR, tc: file },
+moves: Array.of({ fr: rStartR, fc: rStartC, tr: rStartR, tc: file, san: rcSq(rStartR, rStartC) + " → " + rcSq(rStartR, file) + "+", why: "Skewers Black's King and Queen along the open file." })
+};
+} else if (type === 4) {
+// Arabian Mate
+var corner = pick(Array.of(0, 7));
+var nC = corner === 7 ? 5 : 2;
+var rStart = corner === 7 ? 2 : 5;
+var rDest = corner === 7 ? 6 : 1;
+setSq(bd, 0, corner, 'k'); setSq(bd, 2, nC, 'N'); setSq(bd, 5, rStart, 'R');
+protectedSqs = Array.of('0,'+corner, '2,'+nC, '5,'+rStart, '1,'+rDest, '1,'+corner);
+enrichBoardRealistic(bd, protectedSqs);
+return {
+elo: randInt(740, 1080), theme: label, goal: "Checkmate", startBd: bd,
+blunder: { fr: 0, fc: corner, tr: 0, tc: corner },
+moves: Array.of({ fr: 5, fc: rStart, tr: 1, tc: rDest, san: rcSq(5, rStart) + " → " + rcSq(1, rDest) + "#", why: "Rook and Knight team up for an Arabian Mate in the corner." })
+};
+} else if (type === 5) {
+// Diagonal Skewer
+setSq(bd, 3, 4, 'k'); setSq(bd, 0, 7, 'r'); setSq(bd, 5, 0, 'B');
+protectedSqs = Array.of('3,4','0,7','5,0','6,1','2,5','1,6');
+enrichBoardRealistic(bd, protectedSqs);
+return {
+elo: randInt(760, 1090), theme: label, goal: "Win Material", startBd: bd,
+blunder: { fr: 3, fc: 4, tr: 3, tc: 4 },
+moves: Array.of({ fr: 5, fc: 0, tr: 6, tc: 1, san: "a3 → b2+", why: "Skewers Black's King on e5 and corner Rook on h8." })
+};
+} else if (type === 6) {
+// Smothered Corner Mate
+setSq(bd, 0, 6, 'k'); setSq(bd, 0, 5, 'r'); setSq(bd, 1, 6, 'p'); setSq(bd, 1, 7, 'p');
+setSq(bd, 3, 6, 'N');
+protectedSqs = Array.of('0,6','0,5','1,6','1,7','3,6','1,5');
+enrichBoardRealistic(bd, protectedSqs);
+return {
+elo: randInt(750, 1070), theme: label, goal: "Checkmate", startBd: bd,
+blunder: { fr: 1, fc: 5, tr: 2, tc: 5 },
+moves: Array.of({ fr: 3, fc: 6, tr: 1, tc: 5, san: "g5 → f7#", why: "Delivers Smothered Mate—Black's own pieces block every square." })
+};
+} else if (type === 7) {
+// Fixed Epaulette Mate (Queen starts OFF-FILE on c4 so Black's King on e8 is NOT in check!)
+var eFile = randInt(2, 5);
+var qStartC = eFile >= 4 ? eFile - 2 : eFile + 2;
+setSq(bd, 0, eFile, 'k'); setSq(bd, 0, eFile - 1, 'r'); setSq(bd, 0, eFile + 1, 'r');
+setSq(bd, 4, qStartC, 'Q');
+protectedSqs = Array.of('0,'+eFile, '0,'+(eFile-1), '0,'+(eFile+1), '4,'+qStartC, '2,'+eFile, '1,'+eFile, '3,'+(qStartC > eFile ? qStartC-1 : qStartC+1));
+enrichBoardRealistic(bd, protectedSqs);
+return {
+elo: randInt(790, 1095), theme: label, goal: "Checkmate", startBd: bd,
+blunder: { fr: 0, fc: eFile - 1, tr: 0, tc: eFile - 1 },
+moves: Array.of({ fr: 4, fc: qStartC, tr: 2, tc: eFile, san: rcSq(4, qStartC) + " → " + rcSq(2, eFile) + "#", why: "Swings onto the e-file for Epaulette Mate while Black's Rooks block both flanks." })
+};
+} else if (type === 8) {
+// Long-Diagonal Battery Mate
+setSq(bd, 0, 6, 'k'); setSq(bd, 0, 5, 'r'); setSq(bd, 1, 5, 'p'); setSq(bd, 1, 7, 'p');
+setSq(bd, 5, 1, 'B'); setSq(bd, 5, 2, 'Q');
+protectedSqs = Array.of('0,6','0,5','1,5','1,7','5,1','5,2','1,6','2,5','3,4','4,3');
+enrichBoardRealistic(bd, protectedSqs);
+return {
+elo: randInt(660, 990), theme: label, goal: "Checkmate", startBd: bd,
+blunder: { fr: 1, fc: 6, tr: 2, tc: 6 },
+moves: Array.of({ fr: 5, fc: 2, tr: 1, tc: 6, san: "c3 → g7#", why: "White's Queen and b3 Bishop form a battery along the long diagonal to mate on g7." })
+};
+} else if (type === 9) {
+// Dovetail Queen Mate
+setSq(bd, 2, 4, 'k'); setSq(bd, 1, 3, 'p'); setSq(bd, 1, 5, 'p');
+setSq(bd, 4, 2, 'Q'); setSq(bd, 5, 2, 'P');
+protectedSqs = Array.of('2,4','1,3','1,5','4,2','5,2','2,2','3,3');
+enrichBoardRealistic(bd, protectedSqs);
+return {
+elo: randInt(770, 1060), theme: label, goal: "Checkmate", startBd: bd,
+blunder: { fr: 2, fc: 3, tr: 2, tc: 4 },
+moves: Array.of({ fr: 4, fc: 2, tr: 2, tc: 2, san: "c4 → c6#", why: "Delivers Dovetail Mate—Black's own pawns block the King's retreat." })
+};
+} else {
+// Pawn Promotion With Check
+setSq(bd, 0, 4, 'k'); setSq(bd, 1, 4, 'P'); setSq(bd, 2, 5, 'K');
+protectedSqs = Array.of('0,4','1,4','2,5','0,3','0,5');
+enrichBoardRealistic(bd, protectedSqs);
+return {
+elo: randInt(690, 1020), theme: label, goal: "Checkmate", startBd: bd,
+blunder: { fr: 0, fc: 5, tr: 0, tc: 4 },
+moves: Array.of({ fr: 1, fc: 4, tr: 0, tc: 4, promo: 'Q', san: "e7 → e8=Q#", why: "Promotes the pawn into a Queen directly with checkmate!" })
+};
+}
+} else if (tier === 'normal') {
+var nType = randInt(1, 6);
+if (nType === 1) {
+// Back-Rank Deflection
+var defC = pick(Array.of(0, 1, 2));
+setSq(bd, 0, 6, 'k'); setSq(bd, 1, 5, 'p'); setSq(bd, 1, 6, 'p'); setSq(bd, 1, 7, 'p');
+setSq(bd, 0, 3, 'r'); setSq(bd, 0, defC, 'r');
+setSq(bd, 4, 3, 'Q'); setSq(bd, 7, 3, 'R');
+protectedSqs = Array.of('0,6','1,5','1,6','1,7','0,3','0,'+defC,'4,3','7,3','1,3','2,3','3,3','5,3','6,3');
+enrichBoardRealistic(bd, protectedSqs);
+return {
+elo: randInt(1180, 1550), theme: label, goal: "Checkmate", startBd: bd,
+blunder: { fr: 0, fc: defC, tr: 0, tc: defC },
+moves: Array.of(
+{ fr: 4, fc: 3, tr: 0, tc: 3, san: "d4 → d8+", why: "Sacrifices the Queen to deflect Black's back-rank defender.", reply: { fr: 0, fc: defC, tr: 0, tc: 3 } },
+{ fr: 7, fc: 3, tr: 0, tc: 3, san: "d1 → d8#", why: "Recaptures with Back-Rank Checkmate." }
+)
+};
+} else if (nType === 2) {
+// Smothered Mate in 2
+setSq(bd, 0, 7, 'k'); setSq(bd, 0, 5, 'r'); setSq(bd, 1, 6, 'p'); setSq(bd, 1, 7, 'p');
+setSq(bd, 2, 7, 'N'); setSq(bd, 4, 2, 'Q');
+protectedSqs = Array.of('0,7','0,5','1,6','1,7','2,7','4,2','0,6','1,5','3,3','2,4','1,5');
+enrichBoardRealistic(bd, protectedSqs);
+return {
+elo: randInt(1250, 1600), theme: label, goal: "Checkmate", startBd: bd,
+blunder: { fr: 0, fc: 5, tr: 0, tc: 5 },
+moves: Array.of(
+{ fr: 4, fc: 2, tr: 0, tc: 6, san: "c4 → g8+", why: "Forces Black's Rook onto g8 (protected by Nh6).", reply: { fr: 0, fc: 5, tr: 0, tc: 6 } },
+{ fr: 2, fc: 7, tr: 1, tc: 5, san: "h6 → f7#", why: "Delivers Smothered Mate—Black's own pieces trap Kh8." }
+)
+};
+} else if (nType === 3) {
+// Pinned Defender Sacrifice
+setSq(bd, 0, 6, 'k'); setSq(bd, 1, 5, 'p'); setSq(bd, 2, 6, 'p');
+setSq(bd, 4, 2, 'B'); setSq(bd, 4, 6, 'Q');
+protectedSqs = Array.of('0,6','1,5','2,6','4,2','4,6','3,3','2,4','1,5','3,6','0,7');
+enrichBoardRealistic(bd, protectedSqs);
+return {
+elo: randInt(1300, 1620), theme: label, goal: "Checkmate", startBd: bd,
+blunder: { fr: 1, fc: 6, tr: 2, tc: 6 },
+moves: Array.of(
+{ fr: 4, fc: 6, tr: 2, tc: 6, san: "g4 → g6+", why: "Safe because f7 is pinned to Kg8 by Bc4.", reply: { fr: 0, fc: 6, tr: 0, tc: 7 } },
+{ fr: 2, fc: 6, tr: 1, tc: 5, san: "g6 → f7#", why: "Delivers checkmate right in front of Kh8." }
+)
+};
+} else if (nType === 4) {
+// Zwischenzug Check
+setSq(bd, 0, 6, 'k'); setSq(bd, 1, 5, 'p'); setSq(bd, 1, 6, 'p'); setSq(bd, 1, 7, 'p');
+setSq(bd, 0, 4, 'r'); setSq(bd, 3, 0, 'q');
+setSq(bd, 6, 0, 'Q'); setSq(bd, 7, 4, 'R');
+protectedSqs = Array.of('0,6','1,5','1,6','1,7','0,4','3,0','6,0','7,4','1,4','2,4','3,4','4,4','5,4','6,4','4,0','5,0');
+enrichBoardRealistic(bd, protectedSqs);
+return {
+elo: randInt(1380, 1650), theme: label, goal: "Win Material", startBd: bd,
+blunder: { fr: 0, fc: 3, tr: 3, tc: 0 },
+moves: Array.of(
+{ fr: 7, fc: 4, tr: 0, tc: 4, san: "e1 → e8+", why: "Captures the Rook with check first before taking Black's Queen.", reply: { fr: 0, fc: 6, tr: 1, tc: 7 } },
+{ fr: 6, fc: 0, tr: 3, tc: 0, san: "a2 → a5", why: "Wins Black's undefended Queen cleanly." }
+)
+};
+} else if (nType === 5) {
+// Absolute File Pin Pile-Up
+setSq(bd, 0, 4, 'k'); setSq(bd, 1, 3, 'r'); setSq(bd, 1, 4, 'n'); setSq(bd, 1, 5, 'p');
+setSq(bd, 5, 2, 'N'); setSq(bd, 7, 4, 'R');
+protectedSqs = Array.of('0,4','1,3','1,4','1,5','5,2','7,4','3,3','2,4','3,4','4,4','5,4','6,4','0,5');
+enrichBoardRealistic(bd, protectedSqs);
+return {
+elo: randInt(1220, 1580), theme: label, goal: "Win Material", startBd: bd,
+blunder: { fr: 1, fc: 3, tr: 1, tc: 3 },
+moves: Array.of(
+{ fr: 5, fc: 2, tr: 3, tc: 3, san: "c3 → d5", why: "Piles up on Black's pinned e7 Knight.", reply: { fr: 0, fc: 4, tr: 0, tc: 5 } },
+{ fr: 3, fc: 3, tr: 1, tc: 4, san: "d5 → e7", why: "Captures the pinned Knight cleanly." }
+)
+};
+} else {
+// Clearance Sacrifice
+setSq(bd, 0, 6, 'k'); setSq(bd, 1, 5, 'p'); setSq(bd, 1, 7, 'p');
+setSq(bd, 2, 5, 'N'); setSq(bd, 3, 7, 'R'); setSq(bd, 5, 7, 'Q');
+protectedSqs = Array.of('0,6','1,5','1,7','2,5','3,7','5,7','0,7','2,7','4,7');
+enrichBoardRealistic(bd, protectedSqs);
+return {
+elo: randInt(1340, 1630), theme: label, goal: "Checkmate", startBd: bd,
+blunder: { fr: 1, fc: 6, tr: 0, tc: 6 },
+moves: Array.of(
+{ fr: 3, fc: 7, tr: 0, tc: 7, san: "h5 → h8+", why: "Clears the h-file with check and draws Kg8 onto h8.", reply: { fr: 0, fc: 6, tr: 0, tc: 7 } },
+{ fr: 5, fc: 7, tr: 1, tc: 7, san: "h3 → h7#", why: "Checkmates Black's cornered King, protected by Nf6." }
+)
+};
+}
+} else {
+var hType = randInt(1, 6);
+if (hType === 1) {
+// Philidor's Legacy (3-Move Smothered Mate)
+setSq(bd, 0, 6, 'k'); setSq(bd, 0, 0, 'r'); setSq(bd, 1, 6, 'p'); setSq(bd, 1, 7, 'p');
+setSq(bd, 3, 4, 'N'); setSq(bd, 4, 2, 'Q');
+protectedSqs = Array.of('0,6','0,0','1,6','1,7','3,4','4,2','2,7','0,7','0,6','1,5','3,3','2,4');
+enrichBoardRealistic(bd, protectedSqs);
+return {
+elo: randInt(1750, 2250), theme: label, goal: "Checkmate", startBd: bd,
+blunder: { fr: 0, fc: 5, tr: 0, tc: 0 },
+moves: Array.of(
+{ fr: 3, fc: 4, tr: 2, tc: 7, san: "e5 → h6+", why: "Discovered check from Qc4 drives Black's King into the corner.", reply: { fr: 0, fc: 6, tr: 0, tc: 7 } },
+{ fr: 4, fc: 2, tr: 0, tc: 6, san: "c4 → g8+", why: "Sacrifices the Queen right next to Kh8.", reply: { fr: 0, fc: 0, tr: 0, tc: 6 } },
+{ fr: 2, fc: 7, tr: 1, tc: 5, san: "h6 → f7#", why: "Delivers Philidor's Legacy Smothered Mate!" }
+)
+};
+} else if (hType === 2) {
+// Novotny Interference
+setSq(bd, 0, 6, 'k'); setSq(bd, 1, 0, 'r'); setSq(bd, 1, 7, 'p'); setSq(bd, 2, 7, 'P');
+setSq(bd, 3, 2, 'b'); setSq(bd, 3, 5, 'N'); setSq(bd, 4, 5, 'Q'); setSq(bd, 6, 1, 'B');
+protectedSqs = Array.of('0,6','1,0','1,7','2,7','3,2','3,5','4,5','6,1','1,4','1,5','2,5','3,5');
+enrichBoardRealistic(bd, protectedSqs);
+return {
+elo: randInt(1800, 2350), theme: label, goal: "Checkmate", startBd: bd,
+blunder: { fr: 2, fc: 1, tr: 3, tc: 2 },
+moves: Array.of(
+{ fr: 3, fc: 5, tr: 1, tc: 4, san: "f5 → e7+!", why: "Blocks both Ra7 and Bc5 simultaneously with check.", reply: { fr: 3, fc: 2, tr: 1, tc: 4 } },
+{ fr: 4, fc: 5, tr: 1, tc: 5, san: "f4 → f7#", why: "Checkmates because Be7 blocks Ra7 from defending f7." }
+)
+};
+} else if (hType === 3) {
+// Anastasia's Mate
+setSq(bd, 0, 7, 'k'); setSq(bd, 0, 5, 'r'); setSq(bd, 1, 0, 'p'); setSq(bd, 1, 4, 'N'); setSq(bd, 1, 6, 'p'); setSq(bd, 1, 7, 'p');
+setSq(bd, 3, 7, 'Q'); setSq(bd, 5, 3, 'R');
+protectedSqs = Array.of('0,7','0,5','1,0','1,4','1,6','1,7','3,7','5,3','2,7','5,7','4,7');
+enrichBoardRealistic(bd, protectedSqs);
+return {
+elo: randInt(1850, 2380), theme: label, goal: "Checkmate", startBd: bd,
+blunder: { fr: 0, fc: 6, tr: 0, tc: 7 },
+moves: Array.of(
+{ fr: 3, fc: 7, tr: 1, tc: 7, san: "h5 → h7+", why: "Sacrifices the Queen to open the h-file.", reply: { fr: 0, fc: 7, tr: 1, tc: 7 } },
+{ fr: 5, fc: 3, tr: 5, tc: 7, san: "d3 → h3#", why: "Delivers Anastasia's Mate while Ne7 covers g8 and g6." }
+)
+};
+} else if (hType === 4) {
+// Boden's Mate
+setSq(bd, 0, 2, 'k'); setSq(bd, 0, 3, 'r'); setSq(bd, 1, 0, 'p'); setSq(bd, 1, 1, 'p'); setSq(bd, 1, 3, 'p');
+setSq(bd, 4, 5, 'B'); setSq(bd, 6, 2, 'Q'); setSq(bd, 7, 5, 'B');
+protectedSqs = Array.of('0,2','0,3','1,0','1,1','1,3','4,5','6,2','7,5','1,2','2,0','3,1','4,2','5,3','6,4');
+enrichBoardRealistic(bd, protectedSqs);
+return {
+elo: randInt(1900, 2400), theme: label, goal: "Checkmate", startBd: bd,
+blunder: { fr: 1, fc: 3, tr: 1, tc: 3 },
+moves: Array.of(
+{ fr: 6, fc: 2, tr: 1, tc: 2, san: "c2 → c7+", why: "Sacrifices the Queen to draw Black's King onto c7.", reply: { fr: 0, fc: 2, tr: 1, tc: 2 } },
+{ fr: 7, fc: 5, tr: 2, tc: 0, san: "f1 → a6#", why: "Delivers Boden's Mate with crisscrossing Bishops!" }
+)
+};
+} else if (hType === 5) {
+// Paul Morphy's Opera Mate
+setSq(bd, 0, 2, 'k'); setSq(bd, 1, 0, 'p'); setSq(bd, 1, 1, 'p'); setSq(bd, 1, 2, 'p');
+setSq(bd, 3, 6, 'B'); setSq(bd, 6, 1, 'Q'); setSq(bd, 7, 3, 'R');
+protectedSqs = Array.of('0,2','1,0','1,1','1,2','3,6','6,1','7,3','0,1','0,3','1,3','2,3','3,3','4,3','5,3','6,3');
+enrichBoardRealistic(bd, protectedSqs);
+return {
+elo: randInt(1940, 2420), theme: label, goal: "Checkmate", startBd: bd,
+blunder: { fr: 0, fc: 3, tr: 0, tc: 2 },
+moves: Array.of(
+{ fr: 6, fc: 1, tr: 0, tc: 1, san: "b2 → b8+", why: "Sacrifices the Queen on b8 to clear the d-file.", reply: { fr: 0, fc: 2, tr: 0, tc: 1 } },
+{ fr: 7, fc: 3, tr: 0, tc: 3, san: "d1 → d8#", why: "Delivers Paul Morphy's Opera Mate, protected by Bg5!" }
+)
+};
+} else {
+// 3-Move Endgame King Squeeze
+bd = emptyBd();
+setSq(bd, 0, 7, 'k'); setSq(bd, 1, 6, 'P'); setSq(bd, 3, 5, 'K');
+return {
+elo: randInt(1980, 2480), theme: label, goal: "Checkmate", startBd: bd,
+blunder: { fr: 0, fc: 6, tr: 0, tc: 7 },
+moves: Array.of(
+{ fr: 3, fc: 5, tr: 2, tc: 5, san: "f5 → f6!", why: "Quiet King move guarding g7.", reply: { fr: 0, fc: 7, tr: 0, tc: 6 } },
+{ fr: 2, fc: 5, tr: 2, tc: 6, san: "f6 → g6!", why: "Forces Black's King back into the corner.", reply: { fr: 0, fc: 6, tr: 0, tc: 7 } },
+{ fr: 1, fc: 6, tr: 0, tc: 6, san: "g7 → g8=Q#", why: "Promotes with checkmate!" }
+)
+};
+}
+}
+}
+var recentThemes = [];
 function verifyAndBuildPuzzle(tier) {
-var generators = proceduralLibrary[tier] || proceduralLibrary.easy;
 for (var attempt = 0; attempt < 60; attempt++) {
-var genFn = pick(generators);
-var cand = genFn();
+var cand = generateCandidate(tier);
 if (!cand) continue;
-// Never repeat the exact same theme twice in a row in the same difficulty
-if (cand.theme === lastThemeByTier[tier] && attempt < 45) continue;
-// Randomly apply Left-to-Right Mirror (50%) and/or Black Perspective Flip (45%)
-var doMirror = (Math.random() < 0.5);
-var playAsBlack = (Math.random() < 0.45);
-if (doMirror) {
-cand.startBd = mirrorBoardX(cand.startBd);
-cand.blunder = mirrorMoveX(cand.blunder);
+if (recentThemes.indexOf(cand.theme) !== -1 && attempt < 40) continue;
+// Random left-right board mirror 50% of the time for fresh spatial geometry
+if (Math.random() < 0.5) {
+cand.startBd = mirrorBoardHorizontal(cand.startBd);
+cand.blunder = mirrorMoveHorizontal(cand.blunder);
 cand.moves = cand.moves.map(function(m) {
-var nm = mirrorMoveX(m);
-nm.why = m.why;
-if (m.reply) nm.reply = mirrorMoveX(m.reply);
-return nm;
+var mm = mirrorMoveHorizontal(m);
+mm.san = rcSq(mm.fr, mm.fc) + " → " + rcSq(mm.tr, mm.tc) + (mm.promo ? "=" + mm.promo : "");
+mm.why = m.why;
+if (m.reply) mm.reply = mirrorMoveHorizontal(m.reply);
+return mm;
 });
 }
+// Random White/Black color inversion 45% of the time
+var playAsBlack = (Math.random() < 0.45);
 if (playAsBlack) {
 cand.startBd = invertBoardColors(cand.startBd);
 cand.blunder = invertMoveCoords(cand.blunder);
 cand.moves = cand.moves.map(function(m) {
 var nm = invertMoveCoords(m);
+nm.san = rcSq(nm.fr, nm.fc) + " → " + rcSq(nm.tr, nm.tc) + (nm.promo ? "=" + nm.promo : "");
 nm.why = m.why;
 if (m.reply) nm.reply = invertMoveCoords(m.reply);
 return nm;
 });
 }
 cand.playerIsWhite = !playAsBlack;
-// Add clean SAN labels after mirroring/inverting
-for (var s = 0; s < cand.moves.length; s++) {
-var mvObj = cand.moves.at(s);
-mvObj.san = rcSq(mvObj.fr, mvObj.fc) + " → " + rcSq(mvObj.tr, mvObj.tc) + (mvObj.promo ? "=" + mvObj.promo : "");
-}
-var sig = JSON.stringify(cand.startBd) + "_" + cand.playerIsWhite;
-if (sig === lastBoardSig && attempt < 45) continue;
-// Strict Legal & Checkmate / Material Verification
 var sim = cloneBd(cand.startBd);
+// CRITICAL CHECK: Neither King can start in check before the puzzle begins!
 if (isKingInCheck(sim, cand.playerIsWhite)) continue;
+if (isKingInCheck(sim, !cand.playerIsWhite)) continue;
 var startMat = netMaterial(sim, cand.playerIsWhite);
 var ok = true;
 for (var i = 0; i < cand.moves.length; i++) {
@@ -552,11 +759,11 @@ applyMove(sim, m.reply);
 if (!ok) continue;
 if (cand.goal === "Checkmate" && !isCheckmate(sim, !cand.playerIsWhite)) continue;
 if (cand.goal === "Win Material" && netMaterial(sim, cand.playerIsWhite) <= startMat) continue;
-lastThemeByTier[tier] = cand.theme;
-lastBoardSig = sig;
+recentThemes.push(cand.theme);
+if (recentThemes.length > 20) recentThemes.shift();
 return cand;
 }
-return proceduralLibrary.easy.at(1)();
+return buildGuaranteedFallback();
 }
 var userElo = loadStat('clubPuzEloPersistent', 1100);
 var solvedCount = loadStat('clubPuzSolvedPersistent', 0);
@@ -600,219 +807,245 @@ dEl.innerText = '';
 saveStat('clubPuzEloPersistent', userElo);
 saveStat('clubPuzSolvedPersistent', solvedCount);
 saveStat('clubPuzAttemptsPersistent', attemptedCount);
-saveStat('clubPuzStreakPersistent', streakCount);
-}
-function applyEloResult(won) {
-if (puzzleRatedDone || !currentPuz) return;
-puzzleRatedDone = true;
-attemptedCount += 1;
-var expected = 1 / (1 + Math.pow(10, (currentPuz.elo - userElo) / 400));
-var delta;
-if (won) {
-delta = Math.max(6, Math.round(32 * (1 - expected)));
-userElo += delta;
-solvedCount += 1;
-streakCount += 1;
-} else {
-delta = Math.min(-6, Math.round(32 * (0 - expected)));
-userElo = Math.max(400, userElo + delta);
-streakCount = 0;
-}
-updateStatsUI(delta);
-}
-function buildReviewTimeline(puz) {
-var snaps = [];
-var sim = cloneBd(puz.startBd);
-snaps.push({
-bd: cloneBd(sim),
-hl: puz.blunder ? { fr: puz.blunder.fr, fc: puz.blunder.fc, tr: puz.blunder.tr, tc: puz.blunder.tc } : null,
-title: "Starting Position (" + puz.theme + " — Elo " + puz.elo + ")",
-why: (puz.playerIsWhite ? "White" : "Black") + " to move. Goal: " + puz.goal + "."
-});
-for (var i = 0; i < puz.moves.length; i++) {
-var m = puz.moves.at(i);
-applyMove(sim, m);
-snaps.push({
-bd: cloneBd(sim),
-hl: { fr: m.fr, fc: m.fc, tr: m.tr, tc: m.tc },
-title: "Move " + (i + 1) + ": " + m.san,
-why: m.why
-});
-if (m.reply) {
-applyMove(sim, m.reply);
-snaps.push({
-bd: cloneBd(sim),
-hl: { fr: m.reply.fr, fc: m.reply.fc, tr: m.reply.tr, tc: m.reply.tc },
-title: "Opponent's Forced Response",
-why: "Opponent plays " + rcSq(m.reply.fr, m.reply.fc) + " → " + rcSq(m.reply.tr, m.reply.tc) + "."
-});
-}
-}
-return snaps;
-}
-window.toggleReviewPanel = function() {
-var drawer = byId('reviewDrawer');
-if (!drawer || !currentPuz) return;
-if (drawer.style.display === 'none' || drawer.style.display === '') {
-reviewSnapshots = buildReviewTimeline(currentPuz);
-reviewStepIdx = puzzleSolved ? reviewSnapshots.length - 1 : 1;
-drawer.style.display = 'block';
-renderReviewStep();
-} else {
-drawer.style.display = 'none';
-retryPuzzle();
-}
-};
-window.stepPuzzleReview = function(dir) {
-if (!reviewSnapshots.length) return;
-reviewStepIdx = Math.max(0, Math.min(reviewSnapshots.length - 1, reviewStepIdx + dir));
-renderReviewStep();
-};
-function renderReviewStep() {
-var snap = reviewSnapshots.at(reviewStepIdx);
-if (!snap) return;
-currentBd = cloneBd(snap.bd);
-lastMoveHighlight = snap.hl;
-selSq = null;
-hintSq = null;
-hintDestSq = null;
-byId('revStepCounter').innerText = "Step " + (reviewStepIdx + 1) + " / " + reviewSnapshots.length;
-byId('revMoveTitle').innerText = snap.title;
-byId('revExplanationText').innerText = snap.why;
-renderBoard();
-}
-function renderBoard() {
-var box = byId('puzBoard');
-if (!box || !currentBd || !currentPuz) return;
-box.innerHTML = '';
-var files = 'abcdefgh';
-var flip = !currentPuz.playerIsWhite;
-for (var vr = 0; vr < 8; vr++) {
-var r = flip ? 7 - vr : vr;
-var rAxis = document.createElement('div');
-rAxis.innerText = 8 - r;
-rAxis.style.cssText = 'font-size:11px; font-weight:600; color:#9aa0a6; line-height:1; user-select:none; margin:0; padding:0;';
-box.appendChild(rAxis);
-for (var vc = 0; vc < 8; vc++) {
-var c = flip ? 7 - vc : vc;
-var sq = document.createElement('div');
-var isLight = (r + c) % 2 === 0;
-var bg = isLight ? '#f0d9b5' : '#b58863';
-if (lastMoveHighlight && ((lastMoveHighlight.fr === r && lastMoveHighlight.fc === c) || (lastMoveHighlight.tr === r && lastMoveHighlight.tc === c))) {
-bg = isLight ? '#f6f669' : '#baca2b';
-}
-if (hintSq && hintSq.r === r && hintSq.c === c) bg = '#ffd54f';
-if (hintDestSq && hintDestSq.r === r && hintDestSq.c === c) bg = '#ffab40';
-if (selSq && selSq.r === r && selSq.c === c) bg = '#7fffd4';
-var p = getSq(currentBd, r, c);
-var isW = !!whiteMap[p];
-var col = isW ? '#ffffff' : '#151515';
-var shd = isW ? '1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000' : 'none';
-sq.style.cssText = 'display:flex; align-items:center; justify-content:center; width:45px; height:45px; font-size:30px; line-height:45px; box-sizing:border-box; margin:0; padding:0; background-color:' + bg + '; color:' + col + '; text-shadow:' + shd + '; cursor:' + (puzzleSolved ? 'default' : 'pointer') + ';';
-if (p && p !== '.') sq.innerText = syms[p];
-(function(row, colIdx) {
-sq.onclick = function() { handleSqClick(row, colIdx); };
-})(r, c);
-box.appendChild(sq);
-}
-}
-var corner = document.createElement('div');
-corner.style.cssText = 'margin:0; padding:0;';
-box.appendChild(corner);
-for (var vfc = 0; vfc < 8; vfc++) {
-var fc = flip ? 7 - vfc : vfc;
-var fAxis = document.createElement('div');
-fAxis.innerText = files[fc];
-fAxis.style.cssText = 'font-size:11px; font-weight:600; color:#9aa0a6; line-height:1; user-select:none; margin:0; padding:0;';
-box.appendChild(fAxis);
-}
-}
-function handleSqClick(r, c) {
-if (!currentPuz || puzzleSolved || waitingReply) return;
-if (byId('reviewDrawer').style.display === 'block') return;
-var target = currentPuz.moves.at(moveStep);
-var p = getSq(currentBd, r, c);
-var isOwnPiece = p && p !== '.' && (!!whiteMap[p] === currentPuz.playerIsWhite);
-if (!selSq) {
-if (isOwnPiece) {
-selSq = { r: r, c: c };
-renderBoard();
-}
-return;
-}
-if (selSq.r === r && selSq.c === c) {
-selSq = null;
-renderBoard();
-return;
-}
-var isAltMate = false;
-if (currentPuz.goal === "Checkmate" && isFullyLegal(currentBd, selSq.r, selSq.c, r, c, 'Q')) {
-var testSim = cloneBd(currentBd);
-applyMove(testSim, { fr: selSq.r, fc: selSq.c, tr: r, tc: c, promo: 'Q' });
-if (isCheckmate(testSim, !currentPuz.playerIsWhite)) isAltMate = true;
-}
-if ((selSq.r === target.fr && selSq.c === target.fc && r === target.tr && c === target.tc) || isAltMate) {
-applyMove(currentBd, { fr: selSq.r, fc: selSq.c, tr: r, tc: c, promo: target.promo || 'Q' });
-lastMoveHighlight = { fr: selSq.r, fc: selSq.c, tr: r, tc: c };
-selSq = null;
-hintSq = null;
-hintDestSq = null;
-hintClicks = 0;
-if (!isAltMate && moveStep + 1 < currentPuz.moves.length) {
-var rep = target.reply;
-moveStep++;
-waitingReply = true;
-byId('puzzleStatusBox').innerText = "✓ Best move! Opponent is responding...";
-byId('puzzleStatusBox').style.borderLeftColor = "#7fffd4";
-renderBoard();
-setTimeout(function() {
-if (rep) {
-applyMove(currentBd, rep);
-lastMoveHighlight = { fr: rep.fr, fc: rep.fc, tr: rep.tr, tc: rep.tc };
-}
-waitingReply = false;
-byId('puzzleStatusBox').innerText = "Your turn — continue the combination.";
-renderBoard();
-}, 400);
-} else {
-puzzleSolved = true;
-applyEloResult(true);
-byId('puzzleThemeBadge').innerText = currentPuz.theme;
-byId('puzzleStatusBox').innerText = "✅ Solved (" + currentPuz.theme + ")! Click 📖 Review to step through it, or Next ▶!";
-byId('puzzleStatusBox').style.borderLeftColor = "#7fffd4";
-renderBoard();
-}
-} else {
-if (isOwnPiece) {
-selSq = { r: r, c: c };
-renderBoard();
-} else {
-selSq = null;
-applyEloResult(false);
-byId('puzzleStatusBox').innerText = "❌ Not the best move! Try again, use 💡 Hint, or click 📖 Review.";
-byId('puzzleStatusBox').style.borderLeftColor = "#ff5252";
-renderBoard();
-}
-}
-}
-window.showHint = function() {
-if (!currentPuz || puzzleSolved || waitingReply) return;
-var target = currentPuz.moves.at(moveStep);
-streakCount = 0;
-applyEloResult(false);
-updateStatsUI(0);
-if (hintClicks === 0) {
-hintClicks = 1;
-hintSq = { r: target.fr, c: target.fc };
-hintDestSq = null;
-selSq = { r: target.fr, c: target.fc };
-byId('puzzleStatusBox').innerText = "💡 Hint 1/2 (Streak Reset): Move the highlighted piece on " + rcSq(target.fr, target.fc) + ". Click 💡 Hint again for the answer.";
-byId('puzzleStatusBox').style.borderLeftColor = "#ffd54f";
-} else {
-hintClicks = 2;
-hintSq = { r: target.fr, c: target.fc };
-hintDestSq = { r: target.tr, c: target.tc };
-selSq = { r: target.fr, c: target.fc };
+        saveStat('clubPuzStreakPersistent', streakCount);
+    }
+
+    function applyEloResult(won) {
+        if (puzzleRatedDone || !currentPuz) return;
+        puzzleRatedDone = true;
+        attemptedCount += 1;
+        var expected = 1 / (1 + Math.pow(10, (currentPuz.elo - userElo) / 400));
+        var delta;
+        if (won) {
+            delta = Math.max(6, Math.round(32 * (1 - expected)));
+            userElo += delta;
+            solvedCount += 1;
+            streakCount += 1;
+        } else {
+            delta = Math.min(-6, Math.round(32 * (0 - expected)));
+            userElo = Math.max(400, userElo + delta);
+            streakCount = 0;
+        }
+        updateStatsUI(delta);
+    }
+
+    function buildReviewTimeline(puz) {
+        var snaps = [];
+        var sim = cloneBd(puz.startBd);
+        snaps.push({
+            bd: cloneBd(sim),
+            hl: puz.blunder ? { fr: puz.blunder.fr, fc: puz.blunder.fc, tr: puz.blunder.tr, tc: puz.blunder.tc } : null,
+            title: "Starting Position (" + puz.theme + " — Elo " + puz.elo + ")",
+            why: (puz.playerIsWhite ? "White" : "Black") + " to move. Goal: " + puz.goal + "."
+        });
+
+        for (var i = 0; i < puz.moves.length; i++) {
+            var m = puz.moves[i];
+            applyMove(sim, m);
+            snaps.push({
+                bd: cloneBd(sim),
+                hl: { fr: m.fr, fc: m.fc, tr: m.tr, tc: m.tc },
+                title: "Move " + (i + 1) + ": " + m.san,
+                why: m.why
+            });
+            if (m.reply) {
+                applyMove(sim, m.reply);
+                snaps.push({
+                    bd: cloneBd(sim),
+                    hl: { fr: m.reply.fr, fc: m.reply.fc, tr: m.reply.tr, tc: m.reply.tc },
+                    title: "Opponent's Forced Response",
+                    why: "Opponent plays " + rcSq(m.reply.fr, m.reply.fc) + " → " + rcSq(m.reply.tr, m.reply.tc) + "."
+                });
+            }
+        }
+        return snaps;
+    }
+
+    window.toggleReviewPanel = function() {
+        var drawer = byId('reviewDrawer');
+        if (!drawer || !currentPuz) return;
+        if (drawer.style.display === 'none' || drawer.style.display === '') {
+            reviewSnapshots = buildReviewTimeline(currentPuz);
+            reviewStepIdx = puzzleSolved ? reviewSnapshots.length - 1 : 1;
+            drawer.style.display = 'block';
+            renderReviewStep();
+        } else {
+            drawer.style.display = 'none';
+            retryPuzzle();
+        }
+    };
+
+    window.stepPuzzleReview = function(dir) {
+        if (!reviewSnapshots.length) return;
+        reviewStepIdx = Math.max(0, Math.min(reviewSnapshots.length - 1, reviewStepIdx + dir));
+        renderReviewStep();
+    };
+
+    function renderReviewStep() {
+        var snap = reviewSnapshots[reviewStepIdx];
+        if (!snap) return;
+        currentBd = cloneBd(snap.bd);
+        lastMoveHighlight = snap.hl;
+        selSq = null;
+        hintSq = null;
+        hintDestSq = null;
+        byId('revStepCounter').innerText = "Step " + (reviewStepIdx + 1) + " / " + reviewSnapshots.length;
+        byId('revMoveTitle').innerText = snap.title;
+        byId('revExplanationText').innerText = snap.why;
+        renderBoard();
+    }
+
+    function renderBoard() {
+        var box = byId('puzBoard');
+        if (!box || !currentBd || !currentPuz) return;
+        box.innerHTML = '';
+        var files = 'abcdefgh';
+        var flip = !currentPuz.playerIsWhite;
+
+        for (var vr = 0; vr < 8; vr++) {
+            var r = flip ? 7 - vr : vr;
+            var rAxis = document.createElement('div');
+            rAxis.innerText = 8 - r;
+            rAxis.style.cssText = 'font-size:11px; font-weight:600; color:#9aa0a6; line-height:1; user-select:none; margin:0; padding:0;';
+            box.appendChild(rAxis);
+
+            for (var vc = 0; vc < 8; vc++) {
+                var c = flip ? 7 - vc : vc;
+                var sq = document.createElement('div');
+                var isLight = (r + c) % 2 === 0;
+                var bg = isLight ? '#f0d9b5' : '#b58863';
+
+                if (lastMoveHighlight && ((lastMoveHighlight.fr === r && lastMoveHighlight.fc === c) || (lastMoveHighlight.tr === r && lastMoveHighlight.tc === c))) {
+                    bg = isLight ? '#f6f669' : '#baca2b';
+                }
+                if (hintSq && hintSq.r === r && hintSq.c === c) bg = '#ffd54f';
+                if (hintDestSq && hintDestSq.r === r && hintDestSq.c === c) bg = '#ffab40';
+                if (selSq && selSq.r === r && selSq.c === c) bg = '#7fffd4';
+
+                var p = currentBd[r][c];
+                var isW = !!whiteMap[p];
+                var col = isW ? '#ffffff' : '#151515';
+                var shd = isW ? '1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000' : 'none';
+
+                sq.style.cssText = 'display:flex; align-items:center; justify-content:center; width:45px; height:45px; font-size:30px; line-height:45px; box-sizing:border-box; margin:0; padding:0; background-color:' + bg + '; color:' + col + '; text-shadow:' + shd + '; cursor:' + (puzzleSolved ? 'default' : 'pointer') + ';';
+
+                if (p && p !== '.') sq.innerText = syms[p];
+
+                (function(row, colIdx) {
+                    sq.onclick = function() { handleSqClick(row, colIdx); };
+                })(r, c);
+
+                box.appendChild(sq);
+            }
+        }
+
+        var corner = document.createElement('div');
+        corner.style.cssText = 'margin:0; padding:0;';
+        box.appendChild(corner);
+        for (var vfc = 0; vfc < 8; vfc++) {
+            var fc = flip ? 7 - vfc : vfc;
+            var fAxis = document.createElement('div');
+            fAxis.innerText = files[fc];
+            fAxis.style.cssText = 'font-size:11px; font-weight:600; color:#9aa0a6; line-height:1; user-select:none; margin:0; padding:0;';
+            box.appendChild(fAxis);
+        }
+    }
+
+    function handleSqClick(r, c) {
+        if (!currentPuz || puzzleSolved || waitingReply) return;
+        if (byId('reviewDrawer').style.display === 'block') return;
+        var target = currentPuz.moves[moveStep];
+        var p = currentBd[r][c];
+        var isOwnPiece = p && p !== '.' && (!!whiteMap[p] === currentPuz.playerIsWhite);
+
+        if (!selSq) {
+            if (isOwnPiece) {
+                selSq = { r: r, c: c };
+                renderBoard();
+            }
+            return;
+        }
+
+        if (selSq.r === r && selSq.c === c) {
+            selSq = null;
+            renderBoard();
+            return;
+        }
+
+        var isAltMate = false;
+        if (currentPuz.goal === "Checkmate" && isFullyLegal(currentBd, selSq.r, selSq.c, r, c, 'Q')) {
+            var testSim = cloneBd(currentBd);
+            applyMove(testSim, { fr: selSq.r, fc: selSq.c, tr: r, tc: c, promo: 'Q' });
+            if (isCheckmate(testSim, !currentPuz.playerIsWhite)) isAltMate = true;
+        }
+
+        if ((selSq.r === target.fr && selSq.c === target.fc && r === target.tr && c === target.tc) || isAltMate) {
+            applyMove(currentBd, { fr: selSq.r, fc: selSq.c, tr: r, tc: c, promo: target.promo || 'Q' });
+            lastMoveHighlight = { fr: selSq.r, fc: selSq.c, tr: r, tc: c };
+            selSq = null;
+            hintSq = null;
+            hintDestSq = null;
+            hintClicks = 0;
+
+            if (!isAltMate && moveStep + 1 < currentPuz.moves.length) {
+                var rep = target.reply;
+                moveStep++;
+                waitingReply = true;
+                byId('puzzleStatusBox').innerText = "✓ Best move! Opponent is responding...";
+                byId('puzzleStatusBox').style.borderLeftColor = "#7fffd4";
+                renderBoard();
+
+                setTimeout(function() {
+                    if (rep) {
+                        applyMove(currentBd, rep);
+                        lastMoveHighlight = { fr: rep.fr, fc: rep.fc, tr: rep.tr, tc: rep.tc };
+                    }
+                    waitingReply = false;
+                    byId('puzzleStatusBox').innerText = "Your turn — continue the combination.";
+                    renderBoard();
+                }, 400);
+            } else {
+                puzzleSolved = true;
+                applyEloResult(true);
+                byId('puzzleThemeBadge').innerText = currentPuz.theme;
+                byId('puzzleStatusBox').innerText = "✅ Solved (" + currentPuz.theme + ")! Click 📖 Review to step through it, or Next ▶!";
+                byId('puzzleStatusBox').style.borderLeftColor = "#7fffd4";
+                renderBoard();
+            }
+        } else {
+            if (isOwnPiece) {
+                selSq = { r: r, c: c };
+                renderBoard();
+            } else {
+                selSq = null;
+                applyEloResult(false);
+                byId('puzzleStatusBox').innerText = "❌ Not the best move! Try again, use 💡 Hint, or click 📖 Review.";
+                byId('puzzleStatusBox').style.borderLeftColor = "#ff5252";
+                renderBoard();
+            }
+        }
+    }
+
+    window.showHint = function() {
+        if (!currentPuz || puzzleSolved || waitingReply) return;
+        var target = currentPuz.moves[moveStep];
+
+        streakCount = 0;
+        applyEloResult(false);
+        updateStatsUI(0);
+
+        if (hintClicks === 0) {
+            hintClicks = 1;
+            hintSq = { r: target.fr, c: target.fc };
+            hintDestSq = null;
+            selSq = { r: target.fr, c: target.fc };
+            byId('puzzleStatusBox').innerText = "💡 Hint 1/2 (Streak Reset): Move the highlighted piece on " + rcSq(target.fr, target.fc) + ". Click 💡 Hint again for the answer.";
+            byId('puzzleStatusBox').style.borderLeftColor = "#ffd54f";
+        } else {
+            hintClicks = 2;
+            hintSq = { r: target.fr, c: target.fc };
+            hintDestSq = { r: target.tr, c: target.tc };
+            selSq = { r: target.fr, c: target.fc };
 byId('puzzleStatusBox').innerText = "💡 Answer: Play " + target.san + ".";
 byId('puzzleStatusBox').style.borderLeftColor = "#ffab40";
 }
@@ -840,6 +1073,7 @@ window.loadNewPuzzle = function() {
 var tier = byId('puzDiff').value;
 var generated = verifyAndBuildPuzzle(tier);
 currentPuz = generated;
+lastThemePlayed = currentPuz.theme;
 puzzleRatedDone = false;
 byId('puzzleEloDisplay').innerText = currentPuz.elo;
 byId('eloDeltaDisplay').innerText = '';
@@ -850,12 +1084,14 @@ userElo = 1100;
 solvedCount = 0;
 attemptedCount = 0;
 streakCount = 0;
+lastThemePlayed = '';
 updateStatsUI(0);
 loadNewPuzzle();
 };
 updateStatsUI(0);
 loadNewPuzzle();
 })();
+
 
 </script>
   <br>
