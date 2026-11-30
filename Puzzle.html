@@ -253,131 +253,171 @@ return inv;
 function invertMoveCoords(m) {
 return { fr: 7 - m.fr, fc: m.fc, tr: 7 - m.tr, tc: m.tc, promo: m.promo || '' };
 }
-function buildGuaranteedFallback() {
-var bd = emptyBd();
-bd[7][6] = 'K'; bd[6][5] = 'P'; bd[6][6] = 'P'; bd[6][7] = 'P';
-bd[0][6] = 'k'; bd[1][5] = 'p'; bd[1][6] = 'p'; bd[1][7] = 'p';
-bd[7][3] = 'R';
-return {
-elo: 650, theme: "Back-Rank Mate", goal: "Checkmate",
-playerIsWhite: true, startBd: bd,
-blunder: { fr: 1, fc: 7, tr: 1, tc: 7 },
-moves: [{ fr: 7, fc: 3, tr: 0, tc: 3, san: "d1 → d8#", why: "Delivers Back-Rank Checkmate behind Black's pawns." }]
+    function setSq(bd, r, c, ch) { bd[r][c] = ch; }
+    function getSq(bd, r, c) { return bd[r][c]; }
+
+    function buildGuaranteedFallback() {
+        var bd = emptyBd();
+        setSq(bd, 7, 6, 'K'); setSq(bd, 6, 5, 'P'); setSq(bd, 6, 6, 'P'); setSq(bd, 6, 7, 'P');
+        setSq(bd, 0, 6, 'k'); setSq(bd, 1, 5, 'p'); setSq(bd, 1, 6, 'p'); setSq(bd, 1, 7, 'p');
+        setSq(bd, 7, 3, 'R');
+        return {
+            elo: 650, theme: "Back-Rank Mate", goal: "Checkmate",
+            playerIsWhite: true, startBd: bd,
+            blunder: { fr: 1, fc: 7, tr: 1, tc: 7 },
+            moves: [{ fr: 7, fc: 3, tr: 0, tc: 3, san: "d1 → d8#", why: "Delivers Back-Rank Checkmate behind Black's pawns." }]
+        };
+    }
+
+    function generateCandidate(tier) {
+        var bd = emptyBd();
+        var wkC = pick([1, 2, 6]);
+        setSq(bd, 7, wkC, 'K');
+        if (wkC === 6) {
+            setSq(bd, 6, 5, 'P'); setSq(bd, 6, 6, 'P'); setSq(bd, 6, 7, 'P');
+        } else {
+            setSq(bd, 6, wkC - 1, 'P'); setSq(bd, 6, wkC, 'P'); setSq(bd, 6, wkC + 1, 'P');
+        }
+
+        if (tier === 'easy') {
+            var type = randInt(1, 7);
+            if (type === 1) {
+                var bkC = pick([1, 2, 6, 7]);
+                setSq(bd, 0, bkC, 'k');
+                if (bkC === 7) { setSq(bd, 1, 6, 'p'); setSq(bd, 1, 7, 'p'); }
+                else if (bkC === 6) { setSq(bd, 1, 5, 'p'); setSq(bd, 1, 6, 'p'); setSq(bd, 1, 7, 'p'); }
+                else { setSq(bd, 1, bkC - 1, 'p'); setSq(bd, 1, bkC, 'p'); setSq(bd, 1, bkC + 1, 'p'); }
+                var rFromR = randInt(3, 7);
+                var rFromC = pick([0, 3, 4]);
+                if (getSq(bd, rFromR, rFromC) !== '.') return null;
+                setSq(bd, rFromR, rFromC, 'R');
+                return {
+                    elo: randInt(600, 950), theme: "Back-Rank Mate", goal: "Checkmate",
+                    startBd: bd, blunder: { fr: 1, fc: bkC, tr: 1, tc: bkC },
+                    moves: [{ fr: rFromR, fc: rFromC, tr: 0, tc: rFromC, san: rcSq(rFromR, rFromC) + " → " + rcSq(0, rFromC) + "#", why: "Delivers Back-Rank Checkmate behind Black's trapped pawns." }]
+                };
+            } else if (type === 2) {
+                var bkR = randInt(1, 3), bkC2 = randInt(2, 5);
+                var bqR = bkR + 2, bqC = bkC2 + pick([-2, 2]);
+                if (bqC < 0 || bqC > 7) bqC = bkC2 - 2;
+                var forkR = bkR + 2, forkC = bkC2 + (bqC > bkC2 ? -1 : 1);
+                var knR = forkR + 2, knC = forkC + pick([-1, 1]);
+                if (knR > 7 || knC < 0 || knC > 7 || getSq(bd, knR, knC) !== '.') return null;
+                setSq(bd, bkR, bkC2, 'k'); setSq(bd, bqR, bqC, 'q'); setSq(bd, knR, knC, 'N');
+                return {
+                    elo: randInt(700, 1050), theme: "Royal Knight Fork", goal: "Win Material",
+                    startBd: bd, blunder: { fr: bqR, fc: bqC, tr: bqR, tc: bqC },
+                    moves: [{ fr: knR, fc: knC, tr: forkR, tc: forkC, san: rcSq(knR, knC) + " → " + rcSq(forkR, forkC) + "+", why: "Forks Black's King and Queen simultaneously." }]
+                };
+            } else if (type === 3) {
+                var file = randInt(1, 6);
+                var kR = randInt(2, 4), qR = 0;
+                var rStartR = randInt(4, 5), rStartC = file >= 4 ? 1 : 6;
+                if (getSq(bd, rStartR, rStartC) !== '.') return null;
+                setSq(bd, kR, file, 'k'); setSq(bd, qR, file, 'q'); setSq(bd, rStartR, rStartC, 'R');
+                return {
+                    elo: randInt(720, 1050), theme: "File Skewer", goal: "Win Material",
+                    startBd: bd, blunder: { fr: kR, fc: file, tr: kR, tc: file },
+                    moves: [{ fr: rStartR, fc: rStartC, tr: rStartR, tc: file, san: rcSq(rStartR, rStartC) + " → " + rcSq(rStartR, file) + "+", why: "Skewers Black's King and Queen along the open file." }]
+                };
+            } else if (type === 4) {
+                var corner = pick([0, 7]);
+                var nC = corner === 7 ? 5 : 2;
+                var rStart = corner === 7 ? 2 : 5;
+                var rDest = corner === 7 ? 6 : 1;
+                setSq(bd, 0, corner, 'k'); setSq(bd, 2, nC, 'N'); setSq(bd, 5, rStart, 'R');
+                return {
+                    elo: randInt(750, 1080), theme: "Arabian Mate", goal: "Checkmate",
+                    startBd: bd, blunder: { fr: 0, fc: corner, tr: 0, tc: corner },
+                    moves: [{ fr: 5, fc: rStart, tr: 1, tc: rDest, san: rcSq(5, rStart) + " → " + rcSq(1, rDest) + "#", why: "Rook and Knight team up for an Arabian Mate in the corner." }]
+                };
+            } else if (type === 5) {
+                var diag = pick([0, 1]);
+                if (diag === 0) {
+                    setSq(bd, 3, 4, 'k'); setSq(bd, 0, 7, 'r'); setSq(bd, 5, 0, 'B');
+                    return {
+                        elo: randInt(780, 1090), theme: "Diagonal Skewer", goal: "Win Material",
+                        startBd: bd, blunder: { fr: 3, fc: 4, tr: 3, tc: 4 },
+                        moves: [{ fr: 5, fc: 0, tr: 6, tc: 1, san: "a3 → b2+", why: "Skewers Black's King on e5 and corner Rook on h8." }]
+                    };
+                } else {
+                    setSq(bd, 3, 3, 'k'); setSq(bd, 0, 0, 'r'); setSq(bd, 5, 7, 'B');
+                    return {
+                        elo: randInt(780, 1090), theme: "Diagonal Skewer", goal: "Win Material",
+                        startBd: bd, blunder: { fr: 3, fc: 3, tr: 3, tc: 3 },
+                        moves: [{ fr: 5, fc: 7, tr: 6, tc: 6, san: "h3 → g2+", why: "Skewers Black's King on d5 and corner Rook on a8." }]
+                    };
+                }
+            } else if (type === 6) {
+                var smSide = pick([0, 1]);
+                if (smSide === 0) {
+                    setSq(bd, 0, 6, 'k'); setSq(bd, 0, 5, 'r'); setSq(bd, 1, 6, 'p'); setSq(bd, 1, 7, 'p');
+                    setSq(bd, 3, 6, 'N');
+                    return {
+                        elo: randInt(760, 1070), theme: "Smothered Corner Mate", goal: "Checkmate",
+                        startBd: bd, blunder: { fr: 1, fc: 5, tr: 2, tc: 5 },
+                        moves: [{ fr: 3, fc: 6, tr: 1, tc: 5, san: "g5 → f7#", why: "Delivers Smothered Mate—Black's own pieces block every square." }]
+                    };
+                } else {
+                    setSq(bd, 0, 1, 'k'); setSq(bd, 0, 2, 'r'); setSq(bd, 1, 0, 'p'); setSq(bd, 1, 1, 'p');
+                    setSq(bd, 3, 1, 'N');
+                    return {
+                        elo: randInt(760, 1070), theme: "Smothered Corner Mate", goal: "Checkmate",
+                        startBd: bd, blunder: { fr: 1, fc: 2, tr: 2, tc: 2 },
+                        moves: [{ fr: 3, fc: 1, tr: 1, tc: 2, san: "b5 → c7#", why: "Delivers Smothered Mate—Black's own pieces block every square." }]
+                    };
+                }
+            } else {
+                var eFile = randInt(2, 5);
+                setSq(bd, 0, eFile, 'k'); setSq(bd, 0, eFile - 1, 'r'); setSq(bd, 0, eFile + 1, 'r');
+                setSq(bd, 4, eFile, 'Q');
+                return {
+                    elo: randInt(800, 1095), theme: "Epaulette Mate", goal: "Checkmate",
+                    startBd: bd, blunder: { fr: 0, fc: eFile - 1, tr: 0, tc: eFile - 1 },
+                    moves: [{ fr: 4, fc: eFile, tr: 2, tc: eFile, san: rcSq(4, eFile) + " → " + rcSq(2, eFile) + "#", why: "Black's own Rooks block the King's side escapes." }]
+                };
+            }
+        } else if (tier === 'normal') {
+            var nType = randInt(1, 5);
+            if (nType === 1) {
+                var defC = pick([0, 1, 2]);
+                setSq(bd, 0, 6, 'k'); setSq(bd, 1, 5, 'p'); setSq(bd, 1, 6, 'p'); setSq(bd, 1, 7, 'p');
+                setSq(bd, 0, 3, 'r'); setSq(bd, 0, defC, 'r');
+                setSq(bd, 4, 3, 'Q'); setSq(bd, 7, 3, 'R');
+                return {
+                    elo: randInt(1180, 1550), theme: "Back-Rank Deflection", goal: "Checkmate",
+                    startBd: bd, blunder: { fr: 0, fc: defC, tr: 0, tc: defC },
+                    moves: [
+                        { fr: 4, fc: 3, tr: 0, tc: 3, san: "d4 → d8+", why: "Sacrifices the Queen to deflect Black's back-rank defender.", reply: { fr: 0, fc: defC, tr: 0, tc: 3 } },
+                        { fr: 7, fc: 3, tr: 0, tc: 3, san: "d1 → d8#", why: "Recaptures with Back-Rank Checkmate." }
+                    ]
+                };
+            } else if (nType === 2) {
+                setSq(bd, 0, 7, 'k'); setSq(bd, 0, 5, 'r'); setSq(bd, 1, 6, 'p'); setSq(bd, 1, 7, 'p');
+                setSq(bd, 2, 7, 'N'); setSq(bd, 4, 2, 'Q');
+                return {
+                    elo: randInt(1250, 1600), theme: "Smothered Mate in 2", goal: "Checkmate",
+                    startBd: bd, blunder: { fr: 0, fc: 5, tr: 0, tc: 5 },
+                    moves: [
+                        { fr: 4, fc: 2, tr: 0, tc: 6, san: "c4 → g8+", why: "Forces Black's Rook onto g8 (protected by Nh6).", reply: { fr: 0, fc: 5, tr: 0, tc: 6 } },
+                        { fr: 2, fc: 7, tr: 1, tc: 5, san: "h6 → f7#", why: "Delivers Smothered Mate—Black's own pieces trap Kh8." }
+                    ]
+                };
+            } else if (nType === 3) {
+                setSq(bd, 0, 6, 'k'); setSq(bd, 1, 5, 'p'); setSq(bd, 2, 6, 'p');
+                setSq(bd, 4, 2, 'B'); setSq(bd, 4, 6, 'Q');
+                return {
+                    elo: randInt(1300, 1620), theme: "Pinned Defender", goal: "Checkmate",
+                    startBd: bd, blunder: { fr: 1, fc: 6, tr: 2, tc: 6 },
+                    moves: [
+                        { fr: 4, fc: 6, tr: 2, tc: 6, san: "g4 → g6+", why: "Safe because f7 is pinned to Kg8 by Bc4.", reply: { fr: 0, fc: 6, tr: 0, tc: 7 } },
+                        { fr: 2, fc: 6, tr: 1, tc: 5, san: "g6 → f7#", why: "Delivers checkmate right in front of Kh8." }
+                    ]
 };
-}
-function generateCandidate(tier) {
-var bd = emptyBd();
-var wkC = pick([1, 6]);
-bd[7][wkC] = 'K';
-if (wkC === 6) { bd[6][5] = 'P'; bd[6][6] = 'P'; bd[6][7] = 'P'; }
-else { bd[6][0] = 'P'; bd[6][1] = 'P'; bd[6][2] = 'P'; }
-if (tier === 'easy') {
-var type = randInt(1, 5);
-if (type === 1) {
-var bkC = pick([5, 6, 7]);
-bd[0][bkC] = 'k';
-bd[1][5] = 'p'; bd[1][6] = 'p'; bd[1][7] = 'p';
-var rFromR = randInt(4, 7);
-var rFromC = pick([0, 1, 2, 3]);
-bd[rFromR][rFromC] = 'R';
-return {
-elo: randInt(600, 950), theme: "Back-Rank Mate", goal: "Checkmate",
-startBd: bd, blunder: { fr: 1, fc: 7, tr: 1, tc: 7 },
-moves: [{ fr: rFromR, fc: rFromC, tr: 0, tc: rFromC, san: rcSq(rFromR, rFromC) + " → " + rcSq(0, rFromC) + "#", why: "Delivers Back-Rank Checkmate behind Black's trapped pawns." }]
-};
-} else if (type === 2) {
-var bkR = randInt(1, 3), bkC2 = randInt(2, 5);
-var bqR = bkR + 2, bqC = bkC2 + pick([-2, 2]);
-if (bqC < 0 || bqC > 7) bqC = bkC2 - 2;
-var forkR = bkR + 2, forkC = bkC2 + (bqC > bkC2 ? -1 : 1);
-var knR = forkR + 2, knC = forkC + pick([-1, 1]);
-if (knR > 7 || knC < 0 || knC > 7 || bd[knR][knC] !== '.') return null;
-bd[bkR][bkC2] = 'k'; bd[bqR][bqC] = 'q'; bd[knR][knC] = 'N';
-return {
-elo: randInt(700, 1050), theme: "Royal Knight Fork", goal: "Win Material",
-startBd: bd, blunder: { fr: bqR, fc: bqC, tr: bqR, tc: bqC },
-moves: [{ fr: knR, fc: knC, tr: forkR, tc: forkC, san: rcSq(knR, knC) + " → " + rcSq(forkR, forkC) + "+", why: "Forks Black's King and Queen simultaneously." }]
-};
-} else if (type === 3) {
-var file = randInt(2, 6);
-var kR = randInt(2, 4), qR = 0;
-var rStartR = randInt(4, 5), rStartC = file === 4 ? 2 : 4;
-bd[kR][file] = 'k'; bd[qR][file] = 'q'; bd[rStartR][rStartC] = 'R';
-return {
-elo: randInt(720, 1050), theme: "File Skewer", goal: "Win Material",
-startBd: bd, blunder: { fr: kR, fc: file, tr: kR, tc: file },
-moves: [{ fr: rStartR, fc: rStartC, tr: rStartR, tc: file, san: rcSq(rStartR, rStartC) + " → " + rcSq(rStartR, file) + "+", why: "Skewers Black's King and Queen along the open file." }]
-};
-} else if (type === 4) {
-var corner = pick([0, 7]);
-var nC = corner === 7 ? 5 : 2;
-var rStart = corner === 7 ? 2 : 5;
-var rDest = corner === 7 ? 6 : 1;
-bd[0][corner] = 'k'; bd[2][nC] = 'N'; bd[5][rStart] = 'R';
-return {
-elo: randInt(750, 1080), theme: "Arabian Mate", goal: "Checkmate",
-startBd: bd, blunder: { fr: 0, fc: corner, tr: 0, tc: corner },
-moves: [{ fr: 5, fc: rStart, tr: 1, tc: rDest, san: rcSq(5, rStart) + " → " + rcSq(1, rDest) + "#", why: "Rook and Knight team up for an Arabian Mate in the corner." }]
-};
-} else {
-var diag = pick([0, 1]);
-if (diag === 0) {
-bd[3][4] = 'k'; bd[0][7] = 'r'; bd[5][0] = 'B';
-return {
-elo: randInt(780, 1090), theme: "Diagonal Skewer", goal: "Win Material",
-startBd: bd, blunder: { fr: 3, fc: 4, tr: 3, tc: 4 },
-moves: [{ fr: 5, fc: 0, tr: 6, tc: 1, san: "a3 → b2+", why: "Skewers Black's King on e5 and corner Rook on h8." }]
-};
-} else {
-bd[3][3] = 'k'; bd[0][0] = 'r'; bd[5][7] = 'B';
-return {
-elo: randInt(780, 1090), theme: "Diagonal Skewer", goal: "Win Material",
-startBd: bd, blunder: { fr: 3, fc: 3, tr: 3, tc: 3 },
-moves: [{ fr: 5, fc: 7, tr: 6, tc: 6, san: "h3 → g2+", why: "Skewers Black's King on d5 and corner Rook on a8." }]
-};
-}
-}
-} else if (tier === 'normal') {
-var nType = randInt(1, 4);
-if (nType === 1) {
-var defC = pick([0, 1, 2]);
-bd[0][6] = 'k'; bd[1][5] = 'p'; bd[1][6] = 'p'; bd[1][7] = 'p';
-bd[0][3] = 'r'; bd[0][defC] = 'r';
-bd[4][3] = 'Q'; bd[7][3] = 'R';
-return {
-elo: randInt(1180, 1550), theme: "Back-Rank Deflection", goal: "Checkmate",
-startBd: bd, blunder: { fr: 0, fc: defC, tr: 0, tc: defC },
-moves: [
-{ fr: 4, fc: 3, tr: 0, tc: 3, san: "d4 → d8+", why: "Sacrifices the Queen to deflect Black's back-rank defender.", reply: { fr: 0, fc: defC, tr: 0, tc: 3 } },
-{ fr: 7, fc: 3, tr: 0, tc: 3, san: "d1 → d8#", why: "Recaptures with Back-Rank Checkmate." }
-]
-};
-} else if (nType === 2) {
-bd[0][7] = 'k'; bd[0][5] = 'r'; bd[1][6] = 'p'; bd[1][7] = 'p';
-bd[2][7] = 'N'; bd[4][2] = 'Q';
-return {
-elo: randInt(1250, 1600), theme: "Smothered Mate in 2", goal: "Checkmate",
-startBd: bd, blunder: { fr: 0, fc: 5, tr: 0, tc: 5 },
-moves: [
-{ fr: 4, fc: 2, tr: 0, tc: 6, san: "c4 → g8+", why: "Forces Black's Rook onto g8 (protected by Nh6).", reply: { fr: 0, fc: 5, tr: 0, tc: 6 } },
-{ fr: 2, fc: 7, tr: 1, tc: 5, san: "h6 → f7#", why: "Delivers Smothered Mate—Black's own pieces trap Kh8." }
-]
-};
-} else if (nType === 3) {
-bd[0][6] = 'k'; bd[1][5] = 'p'; bd[2][6] = 'p';
-bd[4][2] = 'B'; bd[4][6] = 'Q';
-return {
-elo: randInt(1300, 1620), theme: "Pinned Defender", goal: "Checkmate",
-startBd: bd, blunder: { fr: 1, fc: 6, tr: 2, tc: 6 },
-moves: [
-{ fr: 4, fc: 6, tr: 2, tc: 6, san: "g4 → g6+", why: "Safe because f7 is pinned to Kg8 by Bc4.", reply: { fr: 0, fc: 6, tr: 0, tc: 7 } },
-{ fr: 2, fc: 6, tr: 1, tc: 5, san: "g6 → f7#", why: "Delivers checkmate right in front of Kh8." }
-]
-};
-} else {
-bd[0][6] = 'k'; bd[1][5] = 'p'; bd[1][6] = 'p'; bd[1][7] = 'p';
-bd[0][4] = 'r'; bd[3][0] = 'q';
-bd[6][0] = 'Q'; bd[7][4] = 'R';
+} else if (nType === 4) {
+setSq(bd, 0, 6, 'k'); setSq(bd, 1, 5, 'p'); setSq(bd, 1, 6, 'p'); setSq(bd, 1, 7, 'p');
+setSq(bd, 0, 4, 'r'); setSq(bd, 3, 0, 'q');
+setSq(bd, 6, 0, 'Q'); setSq(bd, 7, 4, 'R');
 return {
 elo: randInt(1380, 1650), theme: "Zwischenzug Check", goal: "Win Material",
 startBd: bd, blunder: { fr: 0, fc: 3, tr: 3, tc: 0 },
@@ -386,12 +426,23 @@ moves: [
 { fr: 6, fc: 0, tr: 3, tc: 0, san: "a2 → a5", why: "Wins Black's undefended Queen cleanly." }
 ]
 };
+} else {
+setSq(bd, 0, 4, 'k'); setSq(bd, 1, 3, 'r'); setSq(bd, 1, 4, 'n'); setSq(bd, 1, 5, 'p');
+setSq(bd, 5, 2, 'N'); setSq(bd, 7, 4, 'R');
+return {
+elo: randInt(1220, 1580), theme: "Absolute File Pin", goal: "Win Material",
+startBd: bd, blunder: { fr: 1, fc: 3, tr: 1, tc: 3 },
+moves: [
+{ fr: 5, fc: 2, tr: 3, tc: 3, san: "c3 → d5", why: "Piles up on Black's pinned e7 Knight.", reply: { fr: 0, fc: 4, tr: 0, tc: 5 } },
+{ fr: 3, fc: 3, tr: 1, tc: 4, san: "d5 → e7", why: "Captures the pinned Knight cleanly." }
+]
+};
 }
 } else {
-var hType = randInt(1, 4);
+var hType = randInt(1, 5);
 if (hType === 1) {
-bd[0][6] = 'k'; bd[0][0] = 'r'; bd[1][6] = 'p'; bd[1][7] = 'p';
-bd[3][4] = 'N'; bd[4][2] = 'Q';
+setSq(bd, 0, 6, 'k'); setSq(bd, 0, 0, 'r'); setSq(bd, 1, 6, 'p'); setSq(bd, 1, 7, 'p');
+setSq(bd, 3, 4, 'N'); setSq(bd, 4, 2, 'Q');
 return {
 elo: randInt(1750, 2250), theme: "Philidor's Legacy", goal: "Checkmate",
 startBd: bd, blunder: { fr: 0, fc: 5, tr: 0, tc: 0 },
@@ -402,8 +453,8 @@ moves: [
 ]
 };
 } else if (hType === 2) {
-bd[0][6] = 'k'; bd[1][0] = 'r'; bd[1][7] = 'p'; bd[2][7] = 'P';
-bd[3][2] = 'b'; bd[3][5] = 'N'; bd[4][5] = 'Q'; bd[6][1] = 'B';
+setSq(bd, 0, 6, 'k'); setSq(bd, 1, 0, 'r'); setSq(bd, 1, 7, 'p'); setSq(bd, 2, 7, 'P');
+setSq(bd, 3, 2, 'b'); setSq(bd, 3, 5, 'N'); setSq(bd, 4, 5, 'Q'); setSq(bd, 6, 1, 'B');
 return {
 elo: randInt(1800, 2350), theme: "Novotny Interference", goal: "Checkmate",
 startBd: bd, blunder: { fr: 2, fc: 1, tr: 3, tc: 2 },
@@ -413,8 +464,8 @@ moves: [
 ]
 };
 } else if (hType === 3) {
-bd[0][7] = 'k'; bd[0][5] = 'r'; bd[1][0] = 'p'; bd[1][4] = 'N'; bd[1][6] = 'p'; bd[1][7] = 'p';
-bd[3][7] = 'Q'; bd[5][3] = 'R';
+setSq(bd, 0, 7, 'k'); setSq(bd, 0, 5, 'r'); setSq(bd, 1, 0, 'p'); setSq(bd, 1, 4, 'N'); setSq(bd, 1, 6, 'p'); setSq(bd, 1, 7, 'p');
+setSq(bd, 3, 7, 'Q'); setSq(bd, 5, 3, 'R');
 return {
 elo: randInt(1850, 2380), theme: "Anastasia's Mate", goal: "Checkmate",
 startBd: bd, blunder: { fr: 0, fc: 6, tr: 0, tc: 7 },
@@ -423,9 +474,20 @@ moves: [
 { fr: 5, fc: 3, tr: 5, tc: 7, san: "d3 → h3#", why: "Delivers Anastasia's Mate while Ne7 covers g8 and g6." }
 ]
 };
+} else if (hType === 4) {
+setSq(bd, 0, 2, 'k'); setSq(bd, 0, 3, 'r'); setSq(bd, 1, 0, 'p'); setSq(bd, 1, 1, 'p'); setSq(bd, 1, 3, 'p');
+setSq(bd, 4, 5, 'B'); setSq(bd, 6, 2, 'Q'); setSq(bd, 7, 5, 'B');
+return {
+elo: randInt(1900, 2400), theme: "Boden's Mate", goal: "Checkmate",
+startBd: bd, blunder: { fr: 1, fc: 3, tr: 1, tc: 3 },
+moves: [
+{ fr: 6, fc: 2, tr: 1, tc: 2, san: "c2 → c7+", why: "Sacrifices the Queen to draw Black's King onto c7.", reply: { fr: 0, fc: 2, tr: 1, tc: 2 } },
+{ fr: 7, fc: 5, tr: 2, tc: 0, san: "f1 → a6#", why: "Delivers Boden's Mate with crisscrossing Bishops!" }
+]
+};
 } else {
 bd = emptyBd();
-bd[0][7] = 'k'; bd[1][6] = 'P'; bd[3][5] = 'K';
+setSq(bd, 0, 7, 'k'); setSq(bd, 1, 6, 'P'); setSq(bd, 3, 5, 'K');
 return {
 elo: randInt(1950, 2450), theme: "3-Move King Squeeze", goal: "Checkmate",
 startBd: bd, blunder: { fr: 0, fc: 6, tr: 0, tc: 7 },
