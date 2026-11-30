@@ -7,15 +7,16 @@
 </head>
 <body style="margin: 0; padding: 0; background-color: transparent; color: #ffffff; font-family: system-ui, -apple-system, sans-serif;">
 
-<div style="max-width: 450px; margin: 0 auto; background-color: #1e1e24; border: 1px solid #3c4043; border-radius: 10px; padding: 16px; box-sizing: border-box;">
+<!-- START: Audited Tactics Trainer Widget (Balanced <div> & <script> tags, Safe localStorage, Auto Board Flip) -->
+<div id="tacticsTrainerWidget" style="max-width: 450px; margin: 16px auto; background-color: #1e1e24; color: #ffffff; font-family: system-ui, -apple-system, sans-serif; border: 1px solid #3c4043; border-radius: 10px; padding: 16px; box-sizing: border-box; text-align: left; line-height: 1.4;">
 
     <!-- Header & Player Elo Banner -->
-    <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #3c4043; padding-bottom: 10px; margin-bottom: 10px;">
-        <div>
-            <div style="font-size: 18px; font-weight: 800; color: #7fffd4;">🧩 Tactics Trainer</div>
-            <div id="playerRankTitle" style="font-size: 12px; color: #aaa;">Club Tactician</div>
+    <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #3c4043; padding-bottom: 10px; margin-bottom: 10px; box-sizing: border-box;">
+        <div style="box-sizing: border-box;">
+            <div style="font-size: 18px; font-weight: 800; color: #7fffd4; margin: 0;">🧩 Tactics Trainer</div>
+            <div id="playerRankTitle" style="font-size: 12px; color: #aaa; margin: 0;">Club Tactician</div>
         </div>
-        <div style="text-align: right; background: #16161b; border: 1px solid #3c4043; border-radius: 6px; padding: 6px 12px;">
+        <div style="text-align: right; background: #16161b; border: 1px solid #3c4043; border-radius: 6px; padding: 6px 12px; box-sizing: border-box;">
             <div style="font-size: 10px; color: #aaa; text-transform: uppercase; letter-spacing: 0.5px;">Your Puzzle Elo</div>
             <div style="display: flex; align-items: baseline; justify-content: flex-end; gap: 6px;">
                 <span id="userEloDisplay" style="font-size: 22px; font-weight: 800; color: #7fffd4;">1100</span>
@@ -25,60 +26,60 @@
     </div>
 
     <!-- 4-Card Stats Row -->
-    <div style="display: flex; gap: 6px; margin-bottom: 10px; text-align: center;">
-        <div style="flex: 1; background: #2b2b36; border-radius: 6px; padding: 6px 4px;">
+    <div style="display: flex; gap: 6px; margin-bottom: 10px; text-align: center; box-sizing: border-box;">
+        <div style="flex: 1; background: #2b2b36; border-radius: 6px; padding: 6px 4px; box-sizing: border-box;">
             <div style="font-size: 10px; color: #aaa; text-transform: uppercase;">Puzzle Elo</div>
             <div id="puzzleEloDisplay" style="font-size: 15px; font-weight: 800; color: #ffd54f;">610</div>
         </div>
-        <div style="flex: 1; background: #2b2b36; border-radius: 6px; padding: 6px 4px;">
+        <div style="flex: 1; background: #2b2b36; border-radius: 6px; padding: 6px 4px; box-sizing: border-box;">
             <div style="font-size: 10px; color: #aaa; text-transform: uppercase;">Solved</div>
             <div id="solvedDisplay" style="font-size: 15px; font-weight: 800; color: #ffffff;">0/0</div>
         </div>
-        <div style="flex: 1; background: #2b2b36; border-radius: 6px; padding: 6px 4px;">
+        <div style="flex: 1; background: #2b2b36; border-radius: 6px; padding: 6px 4px; box-sizing: border-box;">
             <div style="font-size: 10px; color: #aaa; text-transform: uppercase;">Accuracy</div>
             <div id="accuracyDisplay" style="font-size: 15px; font-weight: 800; color: #7fffd4;">100%</div>
         </div>
-        <div style="flex: 1; background: #2b2b36; border-radius: 6px; padding: 6px 4px;">
+        <div style="flex: 1; background: #2b2b36; border-radius: 6px; padding: 6px 4px; box-sizing: border-box;">
             <div style="font-size: 10px; color: #aaa; text-transform: uppercase;">Streak</div>
             <div id="streakDisplay" style="font-size: 15px; font-weight: 800; color: #a8e6cf;">0 🔥</div>
         </div>
     </div>
 
     <!-- Difficulty Selector & Goal Tag -->
-    <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap;">
-        <div>
-            <label for="puzDiff" style="font-size: 13px; font-weight: 700; margin-right: 4px;">Difficulty:</label>
-            <select id="puzDiff" onchange="loadNewPuzzle()" style="padding: 5px 8px; border-radius: 4px; border: 1px solid #3c4043; background: #2b2b36; color: #fff; font-weight: 700; cursor: pointer; font-size: 13px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; box-sizing: border-box;">
+        <div style="box-sizing: border-box;">
+            <label for="puzDiff" style="font-size: 13px; font-weight: 700; margin-right: 4px; color: #ffffff; display: inline;">Difficulty:</label>
+            <select id="puzDiff" onchange="loadNewPuzzle()" style="padding: 5px 8px; border-radius: 4px; border: 1px solid #3c4043; background: #2b2b36; color: #fff; font-weight: 700; cursor: pointer; font-size: 13px; width: auto; display: inline-block;">
                 <option value="easy" selected>Easy</option>
                 <option value="normal">Normal</option>
                 <option value="hard">Hard</option>
             </select>
         </div>
-        <div id="puzzleThemeBadge" style="font-size: 12px; font-weight: 700; color: #7fffd4; background: #2b2b36; padding: 4px 10px; border-radius: 12px; border: 1px solid #3c4043;">
+        <div id="puzzleThemeBadge" style="font-size: 12px; font-weight: 700; color: #7fffd4; background: #2b2b36; padding: 4px 10px; border-radius: 12px; border: 1px solid #3c4043; box-sizing: border-box;">
             Goal: Find Best Move
         </div>
     </div>
 
     <!-- Spoiler-Free Prompt / Feedback Box -->
-    <div id="puzzleStatusBox" style="background: #2b2b36; border-left: 3px solid #7fffd4; border-radius: 4px; padding: 9px 11px; font-size: 13px; line-height: 1.4; margin-bottom: 10px; min-height: 36px;">
+    <div id="puzzleStatusBox" style="background: #2b2b36; border-left: 3px solid #7fffd4; border-radius: 4px; padding: 9px 11px; font-size: 13px; line-height: 1.4; margin-bottom: 10px; min-height: 36px; color: #ffffff; box-sizing: border-box;">
         Find the best move!
     </div>
 
-    <!-- Chess Board with Clean Outside Rim Coordinates -->
-    <div style="display: flex; justify-content: center; margin: 0 auto 10px auto;">
-        <div id="puzBoard" style="display: inline-grid; grid-template-columns: 18px repeat(8, 45px); grid-template-rows: repeat(8, 45px) 18px; width: 378px; height: 378px; user-select: none; align-items: center; justify-items: center;"></div>
+    <!-- Chess Board with Clean Outside Rim Coordinates & Auto Flip -->
+    <div style="display: flex; justify-content: center; margin: 0 auto 10px auto; box-sizing: border-box;">
+        <div id="puzBoard" style="display: inline-grid; grid-template-columns: 18px repeat(8, 45px); grid-template-rows: repeat(8, 45px) 18px; width: 378px; height: 378px; user-select: none; align-items: center; justify-items: center; box-sizing: border-box;"></div>
     </div>
 
     <!-- Action Controls -->
-    <div style="display: flex; gap: 5px;">
-        <button type="button" id="hintBtn" onclick="showHint()" style="flex: 0.9; padding: 8px 4px; font-weight: 700; font-size: 12px; cursor: pointer; background-color: #2b2b36; color: #ffd54f; border: 1px solid #3c4043; border-radius: 4px;">💡 Hint</button>
-        <button type="button" onclick="retryPuzzle()" style="flex: 0.9; padding: 8px 4px; font-weight: 700; font-size: 12px; cursor: pointer; background-color: #555555; color: #ffffff; border: none; border-radius: 4px;">↺ Retry</button>
-        <button type="button" id="reviewToggleBtn" onclick="toggleReviewPanel()" style="flex: 1.1; padding: 8px 4px; font-weight: 700; font-size: 12px; cursor: pointer; background-color: #2b2b36; color: #7fffd4; border: 1px solid #7fffd4; border-radius: 4px;">📖 Review</button>
-        <button type="button" id="nextPuzBtn" onclick="loadNewPuzzle()" style="flex: 1.3; padding: 8px 4px; font-weight: 700; font-size: 12px; cursor: pointer; background-color: #007acc; color: #ffffff; border: none; border-radius: 4px;">Next ▶</button>
+    <div style="display: flex; gap: 5px; box-sizing: border-box;">
+        <button type="button" id="hintBtn" onclick="showHint()" style="flex: 0.9; padding: 8px 4px; font-weight: 700; font-size: 12px; cursor: pointer; background-color: #2b2b36; color: #ffd54f; border: 1px solid #3c4043; border-radius: 4px; margin: 0; box-sizing: border-box;">💡 Hint</button>
+        <button type="button" onclick="retryPuzzle()" style="flex: 0.9; padding: 8px 4px; font-weight: 700; font-size: 12px; cursor: pointer; background-color: #555555; color: #ffffff; border: none; border-radius: 4px; margin: 0; box-sizing: border-box;">↺ Retry</button>
+        <button type="button" id="reviewToggleBtn" onclick="toggleReviewPanel()" style="flex: 1.1; padding: 8px 4px; font-weight: 700; font-size: 12px; cursor: pointer; background-color: #2b2b36; color: #7fffd4; border: 1px solid #7fffd4; border-radius: 4px; margin: 0; box-sizing: border-box;">📖 Review</button>
+        <button type="button" id="nextPuzBtn" onclick="loadNewPuzzle()" style="flex: 1.3; padding: 8px 4px; font-weight: 700; font-size: 12px; cursor: pointer; background-color: #007acc; color: #ffffff; border: none; border-radius: 4px; margin: 0; box-sizing: border-box;">Next ▶</button>
     </div>
 
     <!-- Interactive Coach Puzzle Reviewer Drawer -->
-    <div id="reviewDrawer" style="display: none; margin-top: 10px; background: #16161b; border: 1px solid #7fffd4; border-radius: 6px; padding: 10px;">
+    <div id="reviewDrawer" style="display: none; margin-top: 10px; background: #16161b; border: 1px solid #7fffd4; border-radius: 6px; padding: 10px; box-sizing: border-box;">
         <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #3c4043; padding-bottom: 6px; margin-bottom: 8px;">
             <span style="font-size: 12px; font-weight: 700; color: #7fffd4;">📖 Coach Puzzle Review</span>
             <span id="revStepCounter" style="font-size: 11px; color: #aaa;">Step 1 / 2</span>
@@ -86,18 +87,21 @@
         <div id="revMoveTitle" style="font-size: 13px; font-weight: 700; color: #ffd54f; margin-bottom: 4px;"></div>
         <div id="revExplanationText" style="font-size: 12px; line-height: 1.45; color: #e0e0e0; margin-bottom: 8px;"></div>
         <div style="display: flex; gap: 6px;">
-            <button type="button" onclick="stepPuzzleReview(-1)" style="flex: 1; padding: 5px; font-size: 12px; font-weight: 700; background: #2b2b36; color: #fff; border: 1px solid #3c4043; border-radius: 4px; cursor: pointer;">◀ Prev Move</button>
-            <button type="button" onclick="stepPuzzleReview(1)" style="flex: 1; padding: 5px; font-size: 12px; font-weight: 700; background: #2b2b36; color: #7fffd4; border: 1px solid #3c4043; border-radius: 4px; cursor: pointer;">Next Move ▶</button>
+            <button type="button" onclick="stepPuzzleReview(-1)" style="flex: 1; padding: 5px; font-size: 12px; font-weight: 700; background: #2b2b36; color: #fff; border: 1px solid #3c4043; border-radius: 4px; cursor: pointer; margin: 0;">◀ Prev Move</button>
+            <button type="button" onclick="stepPuzzleReview(1)" style="flex: 1; padding: 5px; font-size: 12px; font-weight: 700; background: #2b2b36; color: #7fffd4; border: 1px solid #3c4043; border-radius: 4px; cursor: pointer; margin: 0;">Next Move ▶</button>
         </div>
     </div>
 
     <!-- Footer Reset -->
-    <div style="margin-top: 10px; padding-top: 8px; border-top: 1px solid #3c4043; display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #888;">
+    <div style="margin-top: 10px; padding-top: 8px; border-top: 1px solid #3c4043; display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #888; box-sizing: border-box;">
         <span id="poolProgressText">Verified Bank (No repeats for 60)</span>
-        <button type="button" onclick="resetStats()" style="background: transparent; border: none; color: #ff7f7f; text-decoration: underline; cursor: pointer; font-size: 11px; padding: 0;">Reset Stats</button>
+        <button type="button" onclick="resetStats()" style="background: transparent; border: none; color: #ff7f7f; text-decoration: underline; cursor: pointer; font-size: 11px; padding: 0; margin: 0; width: auto;">Reset Stats</button>
     </div>
 
 </div>
+
+<!-- Keep your existing <script type="text/plain" id="rawPuzzleData">...</script> right below this line! -->
+
 
 <!-- Paste 100s or 1000s of puzzles below in format: elo|themes|fen|uciMoves (first move = opponent blunder) -->
 <script type="text/plain" id="rawPuzzleData">
@@ -617,6 +621,565 @@
 2487|Overloaded Queen V|3r2k1/r3qppp/8/8/8/1Qb4P/5PP1/1N1R1RK1 b - - 0 1|e7f6 d1d8 f6d8 b1c3
 
 </script>
+    <script>
+(function() {
+    var syms = {'R':'♜','N':'♞','B':'♝','Q':'♛','K':'♚','P':'♟','r':'♜','n':'♞','b':'♝','q':'♛','k':'♚','p':'♟','.':''};
+    var whiteMap = {'P':1,'N':1,'B':1,'R':1,'Q':1,'K':1};
+
+    function byId(id) { return document.getElementById(id); }
+
+    function loadStat(key, fallback) {
+        try {
+            var val = window.localStorage.getItem(key);
+            if (val === null || val === undefined || val === '') return fallback;
+            var num = parseInt(val, 10);
+            return isNaN(num) ? fallback : num;
+        } catch (e) {
+            return fallback;
+        }
+    }
+
+    function saveStat(key, val) {
+        try {
+            window.localStorage.setItem(key, String(val));
+        } catch (e) {}
+    }
+
+    function fenToBd(fen) {
+        var rows = fen.split(' ').at(0).split('/');
+        var bd = [];
+        for (var r = 0; r < 8; r++) {
+            var row = [];
+            var s = rows.at(r);
+            for (var i = 0; i < s.length; i++) {
+                var ch = s.charAt(i);
+                if (ch >= '1' && ch <= '8') {
+                    var cnt = parseInt(ch, 10);
+                    for (var k = 0; k < cnt; k++) row.push('.');
+                } else {
+                    row.push(ch);
+                }
+            }
+            bd.push(row);
+        }
+        return bd;
+    }
+
+    function sqRC(sq) {
+        return { r: 8 - parseInt(sq.charAt(1), 10), c: 'abcdefgh'.indexOf(sq.charAt(0)) };
+    }
+
+    function rcSq(r, c) {
+        return 'abcdefgh'.charAt(c) + (8 - r);
+    }
+
+    function parseUci(uci) {
+        var a = sqRC(uci.slice(0, 2)), b = sqRC(uci.slice(2, 4));
+        var promo = uci.length > 4 ? uci.charAt(4).toUpperCase() : '';
+        return { fr: a.r, fc: a.c, tr: b.r, tc: b.c, promo: promo, uci: uci };
+    }
+
+    function applyUciToBd(bd, m) {
+        var pc = bd.at(m.fr).at(m.fc);
+        if (pc === 'P' && m.tr === 0) pc = m.promo || 'Q';
+        if (pc === 'p' && m.tr === 7) pc = (m.promo || 'Q').toLowerCase();
+        if (pc.toUpperCase() === 'K' && Math.abs(m.tc - m.fc) === 2) {
+            if (m.tc === 6) {
+                bd.at(m.fr).splice(5, 1, bd.at(m.fr).at(7));
+                bd.at(m.fr).splice(7, 1, '.');
+            } else if (m.tc === 2) {
+                bd.at(m.fr).splice(3, 1, bd.at(m.fr).at(0));
+                bd.at(m.fr).splice(0, 1, '.');
+            }
+        }
+        if (pc.toUpperCase() === 'P' && m.fc !== m.tc && bd.at(m.tr).at(m.tc) === '.') {
+            bd.at(m.fr).splice(m.tc, 1, '.');
+        }
+        bd.at(m.tr).splice(m.tc, 1, pc);
+        bd.at(m.fr).splice(m.fc, 1, '.');
+    }
+
+    function isPseudoLegal(bd, fr, fc, tr, tc) {
+        if (fr < 0 || fr > 7 || fc < 0 || fc > 7 || tr < 0 || tr > 7 || tc < 0 || tc > 7) return false;
+        if (fr === tr && fc === tc) return false;
+        var p = bd.at(fr).at(fc), tgt = bd.at(tr).at(tc);
+        if (!p || p === '.') return false;
+        var isW = !!whiteMap[p];
+        if (tgt !== '.' && (!!whiteMap[tgt] === isW)) return false;
+        var dr = tr - fr, dc = tc - fc, adr = Math.abs(dr), adc = Math.abs(dc);
+        var up = p.toUpperCase();
+        if (up === 'N') return (adr === 2 && adc === 1) || (adr === 1 && adc === 2);
+        if (up === 'K') return adr <= 1 && adc <= 1;
+        if (up === 'P') {
+            var dir = isW ? -1 : 1, startR = isW ? 6 : 1;
+            if (dc === 0 && tgt === '.') {
+                if (dr === dir) return true;
+                if (fr === startR && dr === 2 * dir && bd.at(fr + dir).at(fc) === '.') return true;
+            }
+            if (adc === 1 && dr === dir && tgt !== '.') return true;
+            return false;
+        }
+        if (up === 'R' && dr !== 0 && dc !== 0) return false;
+        if (up === 'B' && adr !== adc) return false;
+        if (up === 'Q' && dr !== 0 && dc !== 0 && adr !== adc) return false;
+        var sr = dr === 0 ? 0 : (dr > 0 ? 1 : -1);
+        var sc = dc === 0 ? 0 : (dc > 0 ? 1 : -1);
+        var cr = fr + sr, cc = fc + sc;
+        while (cr !== tr || cc !== tc) {
+            if (bd.at(cr).at(cc) !== '.') return false;
+            cr += sr; cc += sc;
+        }
+        return true;
+    }
+
+    function isSquareAttacked(bd, r, c, byWhite) {
+        for (var fr = 0; fr < 8; fr++) {
+            for (var fc = 0; fc < 8; fc++) {
+                var p = bd.at(fr).at(fc);
+                if (!p || p === '.' || (!!whiteMap[p] !== byWhite)) continue;
+                var up = p.toUpperCase();
+                if (up === 'P') {
+                    var dir = byWhite ? -1 : 1;
+                    if (fr + dir === r && Math.abs(fc - c) === 1) return true;
+                } else {
+                    if (isPseudoLegal(bd, fr, fc, r, c)) return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    function isKingInCheck(bd, whiteKing) {
+        var kChar = whiteKing ? 'K' : 'k';
+        for (var r = 0; r < 8; r++) {
+            for (var c = 0; c < 8; c++) {
+                if (bd.at(r).at(c) === kChar) return isSquareAttacked(bd, r, c, !whiteKing);
+            }
+        }
+        return true;
+    }
+
+    function isFullyLegal(bd, fr, fc, tr, tc, promoChar) {
+        if (!isPseudoLegal(bd, fr, fc, tr, tc)) return false;
+        var p = bd.at(fr).at(fc);
+        var isW = !!whiteMap[p];
+        var sim = JSON.parse(JSON.stringify(bd));
+        var placed = p;
+        if (p === 'P' && tr === 0) placed = promoChar || 'Q';
+        if (p === 'p' && tr === 7) placed = (promoChar || 'Q').toLowerCase();
+        sim.at(tr).splice(tc, 1, placed);
+        sim.at(fr).splice(fc, 1, '.');
+        return !isKingInCheck(sim, isW);
+    }
+
+    function hasAnyLegalMove(bd, forWhite) {
+        for (var fr = 0; fr < 8; fr++) {
+            for (var fc = 0; fc < 8; fc++) {
+                var p = bd.at(fr).at(fc);
+                if (!p || p === '.' || (!!whiteMap[p] !== forWhite)) continue;
+                for (var tr = 0; tr < 8; tr++) {
+                    for (var tc = 0; tc < 8; tc++) {
+                        if (isFullyLegal(bd, fr, fc, tr, tc)) return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    function isCheckmate(bd, forWhite) {
+        return isKingInCheck(bd, forWhite) && !hasAnyLegalMove(bd, forWhite);
+    }
+
+    function parseRawPuzzleBank() {
+        var bank = { easy: [], normal: [], hard: [] };
+        var rawEl = byId('rawPuzzleData');
+        if (!rawEl) return bank;
+        var lines = rawEl.textContent.trim().split('\n');
+        for (var i = 0; i < lines.length; i++) {
+            var line = lines.at(i).trim();
+            if (!line || line.indexOf('|') === -1) continue;
+            var parts = line.split('|');
+            if (parts.length < 4) continue;
+            var elo = parseInt(parts.at(0), 10) || 1200;
+            var theme = parts.at(1).trim();
+            var fen = parts.at(2).trim();
+            var uciList = parts.at(3).trim().split(/\s+/);
+            if (uciList.length < 2) continue;
+
+            var fenTurn = fen.split(' ').at(1) || 'w';
+            var playerIsWhite = (fenTurn === 'b');
+            var bdAfterBlunder = fenToBd(fen);
+            var blunderMove = parseUci(uciList.at(0));
+            applyUciToBd(bdAfterBlunder, blunderMove);
+
+            var seq = [];
+            var valid = true;
+            var sim = JSON.parse(JSON.stringify(bdAfterBlunder));
+            for (var k = 1; k < uciList.length; k += 2) {
+                var pm = parseUci(uciList.at(k));
+                if (!isFullyLegal(sim, pm.fr, pm.fc, pm.tr, pm.tc, pm.promo)) { valid = false; break; }
+                applyUciToBd(sim, pm);
+                var stepObj = {
+                    fr: pm.fr, fc: pm.fc, tr: pm.tr, tc: pm.tc, promo: pm.promo,
+                    san: rcSq(pm.fr, pm.fc) + ' → ' + rcSq(pm.tr, pm.tc) + (pm.promo ? '=' + pm.promo : ''),
+                    why: "Forces the winning tactical sequence (" + theme + ")."
+                };
+                if (k + 1 < uciList.length) {
+                    var rm = parseUci(uciList.at(k + 1));
+                    if (!isFullyLegal(sim, rm.fr, rm.fc, rm.tr, rm.tc, rm.promo)) { valid = false; break; }
+                    applyUciToBd(sim, rm);
+                    stepObj.reply = { fr: rm.fr, fc: rm.fc, tr: rm.tr, tc: rm.tc, promo: rm.promo };
+                }
+                seq.push(stepObj);
+            }
+            if (!valid || seq.length === 0) continue;
+
+            var endsInMate = isCheckmate(sim, !playerIsWhite);
+            var puzObj = {
+                elo: elo,
+                theme: theme,
+                goal: endsInMate ? "Checkmate" : "Win Material",
+                playerIsWhite: playerIsWhite,
+                startBd: bdAfterBlunder,
+                blunder: blunderMove,
+                moves: seq
+            };
+
+            if (elo < 1100) bank.easy.push(puzObj);
+            else if (elo <= 1650) bank.normal.push(puzObj);
+            else bank.hard.push(puzObj);
+        }
+        return bank;
+    }
+
+    var puzzleBank = parseRawPuzzleBank();
+
+    var userElo = loadStat('clubPuzEloPersistent', 1100);
+    var solvedCount = loadStat('clubPuzSolvedPersistent', 0);
+    var attemptedCount = loadStat('clubPuzAttemptsPersistent', 0);
+    var streakCount = loadStat('clubPuzStreakPersistent', 0);
+
+    var recentPuzIds = [];
+    var currentPuz = null;
+    var currentBd = null;
+    var moveStep = 0;
+    var selSq = null;
+    var hintSq = null;
+    var hintDestSq = null;
+    var hintClicks = 0;
+    var lastMoveHighlight = null;
+    var puzzleRatedDone = false;
+    var puzzleSolved = false;
+    var waitingReply = false;
+    var reviewSnapshots = [];
+    var reviewStepIdx = 0;
+
+    function getRankLabel(elo) {
+        if (elo >= 2100) return "Club Grandmaster";
+        if (elo >= 1700) return "Tournament Tactician";
+        if (elo >= 1300) return "Club Contender";
+        if (elo >= 950) return "Rising Tactician";
+        return "Club Apprentice";
+    }
+
+function updateStatsUI(delta) {
+byId('userEloDisplay').innerText = userElo;
+byId('solvedDisplay').innerText = solvedCount + '/' + attemptedCount;
+var pct = attemptedCount === 0 ? 100 : Math.round((solvedCount / attemptedCount) * 100);
+byId('accuracyDisplay').innerText = pct + '%';
+byId('accuracyDisplay').style.color = pct >= 75 ? '#7fffd4' : (pct >= 50 ? '#ffd54f' : '#ff7f7f');
+byId('streakDisplay').innerText = streakCount + ' 🔥';
+byId('playerRankTitle').innerText = getRankLabel(userElo);
+var dEl = byId('eloDeltaDisplay');
+if (typeof delta === 'number' && delta !== 0) {
+dEl.innerText = (delta > 0 ? '+' : '') + delta;
+dEl.style.color = delta > 0 ? '#7fffd4' : '#ff5252';
+} else {
+dEl.innerText = '';
+}
+saveStat('clubPuzEloPersistent', userElo);
+saveStat('clubPuzSolvedPersistent', solvedCount);
+saveStat('clubPuzAttemptsPersistent', attemptedCount);
+saveStat('clubPuzStreakPersistent', streakCount);
+}
+function applyEloResult(won) {
+if (puzzleRatedDone || !currentPuz) return;
+puzzleRatedDone = true;
+attemptedCount += 1;
+var expected = 1 / (1 + Math.pow(10, (currentPuz.elo - userElo) / 400));
+var delta;
+if (won) {
+delta = Math.max(6, Math.round(32 * (1 - expected)));
+userElo += delta;
+solvedCount += 1;
+streakCount += 1;
+} else {
+delta = Math.min(-6, Math.round(32 * (0 - expected)));
+userElo = Math.max(400, userElo + delta);
+streakCount = 0;
+}
+updateStatsUI(delta);
+}
+function buildReviewTimeline(puz) {
+var snaps = [];
+var sim = JSON.parse(JSON.stringify(puz.startBd));
+snaps.push({
+bd: JSON.parse(JSON.stringify(sim)),
+hl: puz.blunder ? { fr: puz.blunder.fr, fc: puz.blunder.fc, tr: puz.blunder.tr, tc: puz.blunder.tc } : null,
+title: "Starting Position (" + puz.theme + " — Elo " + puz.elo + ")",
+why: "Opponent just played " + rcSq(puz.blunder.fr, puz.blunder.fc) + " → " + rcSq(puz.blunder.tr, puz.blunder.tc) + ". Goal: " + puz.goal + "."
+});
+for (var i = 0; i < puz.moves.length; i++) {
+var m = puz.moves.at(i);
+applyUciToBd(sim, m);
+snaps.push({
+bd: JSON.parse(JSON.stringify(sim)),
+hl: { fr: m.fr, fc: m.fc, tr: m.tr, tc: m.tc },
+title: "Move " + (i + 1) + ": " + m.san,
+why: m.why
+});
+if (m.reply) {
+var r = m.reply;
+applyUciToBd(sim, r);
+snaps.push({
+bd: JSON.parse(JSON.stringify(sim)),
+hl: { fr: r.fr, fc: r.fc, tr: r.tr, tc: r.tc },
+title: "Opponent's Forced Response",
+why: "Opponent plays " + rcSq(r.fr, r.fc) + " → " + rcSq(r.tr, r.tc) + "."
+});
+}
+}
+return snaps;
+}
+window.toggleReviewPanel = function() {
+var drawer = byId('reviewDrawer');
+if (!drawer || !currentPuz) return;
+if (drawer.style.display === 'none' || drawer.style.display === '') {
+reviewSnapshots = buildReviewTimeline(currentPuz);
+reviewStepIdx = puzzleSolved ? reviewSnapshots.length - 1 : 1;
+drawer.style.display = 'block';
+renderReviewStep();
+} else {
+drawer.style.display = 'none';
+retryPuzzle();
+}
+};
+window.stepPuzzleReview = function(dir) {
+if (!reviewSnapshots.length) return;
+reviewStepIdx = Math.max(0, Math.min(reviewSnapshots.length - 1, reviewStepIdx + dir));
+renderReviewStep();
+};
+function renderReviewStep() {
+var snap = reviewSnapshots.at(reviewStepIdx);
+if (!snap) return;
+currentBd = JSON.parse(JSON.stringify(snap.bd));
+lastMoveHighlight = snap.hl;
+selSq = null;
+hintSq = null;
+hintDestSq = null;
+byId('revStepCounter').innerText = "Step " + (reviewStepIdx + 1) + " / " + reviewSnapshots.length;
+byId('revMoveTitle').innerText = snap.title;
+byId('revExplanationText').innerText = snap.why;
+renderBoard();
+}
+function renderBoard() {
+var box = byId('puzBoard');
+if (!box || !currentBd || !currentPuz) return;
+box.innerHTML = '';
+var files = 'abcdefgh';
+// Automatic board flip when player plays Black
+var flip = !currentPuz.playerIsWhite;
+for (var vr = 0; vr < 8; vr++) {
+var r = flip ? 7 - vr : vr;
+var rAxis = document.createElement('div');
+rAxis.innerText = 8 - r;
+rAxis.style.cssText = 'font-size:11px; font-weight:600; color:#9aa0a6; line-height:1; user-select:none; margin:0; padding:0;';
+box.appendChild(rAxis);
+for (var vc = 0; vc < 8; vc++) {
+var c = flip ? 7 - vc : vc;
+var sq = document.createElement('div');
+var isLight = (r + c) % 2 === 0;
+var bg = isLight ? '#f0d9b5' : '#b58863';
+if (lastMoveHighlight && ((lastMoveHighlight.fr === r && lastMoveHighlight.fc === c) || (lastMoveHighlight.tr === r && lastMoveHighlight.tc === c))) {
+bg = isLight ? '#f6f669' : '#baca2b';
+}
+if (hintSq && hintSq.r === r && hintSq.c === c) bg = '#ffd54f';
+if (hintDestSq && hintDestSq.r === r && hintDestSq.c === c) bg = '#ffab40';
+if (selSq && selSq.r === r && selSq.c === c) bg = '#7fffd4';
+var p = currentBd.at(r).at(c);
+var isW = !!whiteMap[p];
+var col = isW ? '#ffffff' : '#151515';
+var shd = isW ? '1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000' : 'none';
+sq.style.cssText = 'display:flex; align-items:center; justify-content:center; width:45px; height:45px; font-size:30px; line-height:45px; box-sizing:border-box; margin:0; padding:0; background-color:' + bg + '; color:' + col + '; text-shadow:' + shd + '; cursor:' + (puzzleSolved ? 'default' : 'pointer') + ';';
+if (p && p !== '.') sq.innerText = syms[p];
+(function(row, colIdx) {
+sq.onclick = function() { handleSqClick(row, colIdx); };
+})(r, c);
+box.appendChild(sq);
+}
+}
+var corner = document.createElement('div');
+corner.style.cssText = 'margin:0; padding:0;';
+box.appendChild(corner);
+for (var vfc = 0; vfc < 8; vfc++) {
+var fc = flip ? 7 - vfc : vfc;
+var fAxis = document.createElement('div');
+fAxis.innerText = files[fc];
+fAxis.style.cssText = 'font-size:11px; font-weight:600; color:#9aa0a6; line-height:1; user-select:none; margin:0; padding:0;';
+box.appendChild(fAxis);
+}
+}
+function handleSqClick(r, c) {
+if (!currentPuz || puzzleSolved || waitingReply) return;
+if (byId('reviewDrawer').style.display === 'block') return;
+var target = currentPuz.moves.at(moveStep);
+var p = currentBd.at(r).at(c);
+var isOwnPiece = p && p !== '.' && (!!whiteMap[p] === currentPuz.playerIsWhite);
+if (!selSq) {
+if (isOwnPiece) {
+selSq = { r: r, c: c };
+renderBoard();
+}
+return;
+}
+if (selSq.r === r && selSq.c === c) {
+selSq = null;
+renderBoard();
+return;
+}
+var isAltMate = false;
+if (currentPuz.goal === "Checkmate" && isFullyLegal(currentBd, selSq.r, selSq.c, r, c)) {
+var testSim = JSON.parse(JSON.stringify(currentBd));
+applyUciToBd(testSim, { fr: selSq.r, fc: selSq.c, tr: r, tc: c, promo: 'Q' });
+if (isCheckmate(testSim, !currentPuz.playerIsWhite)) isAltMate = true;
+}
+if ((selSq.r === target.fr && selSq.c === target.fc && r === target.tr && c === target.tc) || isAltMate) {
+applyUciToBd(currentBd, { fr: selSq.r, fc: selSq.c, tr: r, tc: c, promo: target.promo });
+lastMoveHighlight = { fr: selSq.r, fc: selSq.c, tr: r, tc: c };
+selSq = null;
+hintSq = null;
+hintDestSq = null;
+hintClicks = 0;
+if (!isAltMate && moveStep + 1 < currentPuz.moves.length) {
+var rep = target.reply;
+moveStep++;
+waitingReply = true;
+byId('puzzleStatusBox').innerText = "✓ Best move! Opponent is responding...";
+byId('puzzleStatusBox').style.borderLeftColor = "#7fffd4";
+renderBoard();
+setTimeout(function() {
+if (rep) {
+applyUciToBd(currentBd, rep);
+lastMoveHighlight = { fr: rep.fr, fc: rep.fc, tr: rep.tr, tc: rep.tc };
+}
+waitingReply = false;
+byId('puzzleStatusBox').innerText = "Your turn — continue the combination.";
+renderBoard();
+}, 400);
+} else {
+puzzleSolved = true;
+applyEloResult(true);
+byId('puzzleThemeBadge').innerText = currentPuz.theme;
+byId('puzzleStatusBox').innerText = "✅ Solved (" + currentPuz.theme + ")! Click 📖 Review to step through it, or Next ▶!";
+byId('puzzleStatusBox').style.borderLeftColor = "#7fffd4";
+renderBoard();
+}
+} else {
+if (isOwnPiece) {
+selSq = { r: r, c: c };
+renderBoard();
+} else {
+selSq = null;
+applyEloResult(false);
+byId('puzzleStatusBox').innerText = "❌ Not the best move! Try again, use 💡 Hint, or click 📖 Review.";
+byId('puzzleStatusBox').style.borderLeftColor = "#ff5252";
+renderBoard();
+}
+}
+}
+window.showHint = function() {
+if (!currentPuz || puzzleSolved || waitingReply) return;
+var target = currentPuz.moves.at(moveStep);
+streakCount = 0;
+applyEloResult(false);
+updateStatsUI(0);
+if (hintClicks === 0) {
+hintClicks = 1;
+hintSq = { r: target.fr, c: target.fc };
+hintDestSq = null;
+selSq = { r: target.fr, c: target.fc };
+byId('puzzleStatusBox').innerText = "💡 Hint 1/2 (Streak Reset): Move the highlighted piece on " + rcSq(target.fr, target.fc) + ". Click 💡 Hint again for the answer.";
+byId('puzzleStatusBox').style.borderLeftColor = "#ffd54f";
+} else {
+hintClicks = 2;
+hintSq = { r: target.fr, c: target.fc };
+hintDestSq = { r: target.tr, c: target.tc };
+selSq = { r: target.fr, c: target.fc };
+byId('puzzleStatusBox').innerText = "💡 Answer: Play " + target.san + ".";
+byId('puzzleStatusBox').style.borderLeftColor = "#ffab40";
+}
+renderBoard();
+};
+window.retryPuzzle = function() {
+if (!currentPuz) return;
+byId('reviewDrawer').style.display = 'none';
+currentBd = JSON.parse(JSON.stringify(currentPuz.startBd));
+moveStep = 0;
+selSq = null;
+hintSq = null;
+hintDestSq = null;
+hintClicks = 0;
+lastMoveHighlight = currentPuz.blunder ? { fr: currentPuz.blunder.fr, fc: currentPuz.blunder.fc, tr: currentPuz.blunder.tr, tc: currentPuz.blunder.tc } : null;
+puzzleSolved = false;
+waitingReply = false;
+var sideText = currentPuz.playerIsWhite ? "White to move" : "Black to move";
+byId('puzzleThemeBadge').innerText = "Goal: " + currentPuz.goal;
+byId('puzzleStatusBox').innerText = sideText + " — " + (currentPuz.goal === "Checkmate" ? "Find the checkmate." : "Win material.");
+byId('puzzleStatusBox').style.borderLeftColor = "#7fffd4";
+renderBoard();
+};
+window.loadNewPuzzle = function() {
+var tier = byId('puzDiff').value;
+var list = puzzleBank[tier];
+if (!list || list.length === 0) return;
+var candidates = [];
+for (var i = 0; i < list.length; i++) {
+var uid = tier + '' + i;
+if (recentPuzIds.indexOf(uid) === -1) candidates.push(i);
+}
+if (candidates.length === 0) {
+for (var j = 0; j < list.length; j++) candidates.push(j);
+}
+var pickIdx = candidates.at(Math.floor(Math.random() * candidates.length));
+var chosenUid = tier + '' + pickIdx;
+recentPuzIds.push(chosenUid);
+if (recentPuzIds.length > 60) recentPuzIds.shift();
+currentPuz = list.at(pickIdx);
+puzzleRatedDone = false;
+byId('puzzleEloDisplay').innerText = currentPuz.elo;
+byId('eloDeltaDisplay').innerText = '';
+var labelTier = tier.charAt(0).toUpperCase() + tier.slice(1);
+byId('poolProgressText').innerText = labelTier + " Pool: " + list.length + " Verified Puzzles";
+retryPuzzle();
+};
+window.resetStats = function() {
+userElo = 1100;
+solvedCount = 0;
+attemptedCount = 0;
+streakCount = 0;
+recentPuzIds = [];
+updateStatsUI(0);
+loadNewPuzzle();
+};
+var opts = byId('puzDiff').options;
+opts.item(0).text = "Easy (" + puzzleBank.easy.length + " Puzzles)";
+opts.item(1).text = "Normal (" + puzzleBank.normal.length + " Puzzles)";
+opts.item(2).text = "Hard (" + puzzleBank.hard.length + " Puzzles)";
+updateStatsUI(0);
+loadNewPuzzle();
+})();
+    </script>
     <script>
 (function() {
 var syms = {'R':'♜','N':'♞','B':'♝','Q':'♛','K':'♚','P':'♟','r':'♜','n':'♞','b':'♝','q':'♛','k':'♚','p':'♟','.':''};
