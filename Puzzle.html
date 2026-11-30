@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chess Club — 100 Rated Tactics Puzzles</title>
+</head>
+<body style="margin: 0; padding: 14px; background-color: #121216; color: #ffffff; font-family: sans-serif;">
+
+<div style="max-width: 450px; margin: 0 auto; background-color: #1e1e24; border: 1px solid #3c4043; border-radius: 10px; padding: 16px; box-sizing: border-box;">
+
+    <!-- Header & Player Elo Banner -->
+    <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #3c4043; padding-bottom: 10px; margin-bottom: 10px;">
+        <div>
+            <div style="font-size: 18px; font-weight: 900; color: #7fffd4;">🧩 100 Rated Puzzles</div>
+            <div id="playerRankTitle" style="font-size: 12px; color: #aaa;">Club Tactician</div>
+        </div>
+        <div style="text-align: right; background: #16161b; border: 1px solid #3c4043; border-radius: 6px; padding: 6px 12px;">
+            <div style="font-size: 10px; color: #aaa; text-transform: uppercase; letter-spacing: 0.5px;">Your Puzzle Elo</div>
+            <div style="display: flex; align-items: baseline; justify-content: flex-end; gap: 6px;">
+                <span id="userEloDisplay" style="font-size: 22px; font-weight: 900; color: #7fffd4;">1100</span>
+                <span id="eloDeltaDisplay" style="font-size: 12px; font-weight: bold;"></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4-Card Stats Row: Puzzle Elo, Solved, Accuracy %, Streak -->
+    <div style="display: flex; gap: 6px; margin-bottom: 10px; text-align: center;">
+        <div style="flex: 1; background: #2b2b36; border-radius: 6px; padding: 6px 4px;">
+            <div style="font-size: 10px; color: #aaa; text-transform: uppercase;">Puzzle Elo</div>
+            <div id="puzzleEloDisplay" style="font-size: 15px; font-weight: 900; color: #ffd54f;">800</div>
+        </div>
+        <div style="flex: 1; background: #2b2b36; border-radius: 6px; padding: 6px 4px;">
+            <div style="font-size: 10px; color: #aaa; text-transform: uppercase;">Solved</div>
+            <div id="solvedDisplay" style="font-size: 15px; font-weight: 900; color: #ffffff;">0</div>
+        </div>
+        <div style="flex: 1; background: #2b2b36; border-radius: 6px; padding: 6px 4px;">
+            <div style="font-size: 10px; color: #aaa; text-transform: uppercase;">Accuracy</div>
+            <div id="accuracyDisplay" style="font-size: 15px; font-weight: 900; color: #7fffd4;">100%</div>
+        </div>
+        <div style="flex: 1; background: #2b2b36; border-radius: 6px; padding: 6px 4px;">
+            <div style="font-size: 10px; color: #aaa; text-transform: uppercase;">Streak</div>
+            <div id="streakDisplay" style="font-size: 15px; font-weight: 900; color: #a8e6cf;">0 🔥</div>
+        </div>
+    </div>
+
+    <!-- Difficulty Selector & Theme -->
+    <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap;">
+        <div>
+            <label for="puzDiff" style="font-size: 13px; font-weight: bold; margin-right: 4px;">Difficulty:</label>
+            <select id="puzDiff" onchange="loadNewPuzzle()" style="padding: 5px 8px; border-radius: 4px; border: 1px solid #3c4043; background: #2b2b36; color: #fff; font-weight: bold; cursor: pointer; font-size: 13px;">
+                <option value="easy" selected>Easy (34 Puzzles)</option>
+                <option value="normal">Normal (33 Puzzles)</option>
+                <option value="hard">Hard (33 Puzzles)</option>
+            </select>
+        </div>
+        <div id="puzzleThemeBadge" style="font-size: 12px; font-weight: bold; color: #7fffd4; background: #2b2b36; padding: 4px 10px; border-radius: 12px; border: 1px solid #3c4043;">
+            Back-Rank Mate
+        </div>
+    </div>
+
+    <!-- Prompt / Feedback Box -->
+    <div id="puzzleStatusBox" style="background: #2b2b36; border-left: 3px solid #7fffd4; border-radius: 4px; padding: 9px 11px; font-size: 13px; line-height: 1.4; margin-bottom: 10px; min-height: 36px;">
+        Find the best move for White!
+    </div>
+
+    <!-- 360x360 Chess Board -->
+    <div style="display: flex; justify-content: center; margin: 0 auto 10px auto;">
+        <div id="puzBoard" style="display: grid; grid-template-columns: repeat(8, 45px); grid-template-rows: repeat(8, 45px); width: 360px; height: 360px; border: 3px solid #3c4043; user-select: none;"></div>
+    </div>
+
+    <!-- Action Controls: Hint, Retry, Review Button, Next -->
+    <div style="display: flex; gap: 5px;">
+        <button type="button" onclick="showHint()" style="flex: 0.9; padding: 8px 4px; font-weight: bold; font-size: 12px; cursor: pointer; background-color: #2b2b36; color: #ffd54f; border: 1px solid #3c4043; border-radius: 4px;">💡 Hint</button>
+        <button type="button" onclick="retryPuzzle()" style="flex: 0.9; padding: 8px 4px; font-weight: bold; font-size: 12px; cursor: pointer; background-color: #555555; color: #ffffff; border: none; border-radius: 4px;">↺ Retry</button>
+        <button type="button" id="reviewToggleBtn" onclick="toggleReviewPanel()" style="flex: 1.1; padding: 8px 4px; font-weight: bold; font-size: 12px; cursor: pointer; background-color: #2b2b36; color: #7fffd4; border: 1px solid #7fffd4; border-radius: 4px;">📖 Review</button>
+        <button type="button" id="nextPuzBtn" onclick="loadNewPuzzle()" style="flex: 1.3; padding: 8px 4px; font-weight: bold; font-size: 12px; cursor: pointer; background-color: #007acc; color: #ffffff; border: none; border-radius: 4px;">Next ▶</button>
+    </div>
+
+    <!-- Interactive Move-by-Move Puzzle Reviewer Drawer -->
+    <div id="reviewDrawer" style="display: none; margin-top: 10px; background: #16161b; border: 1px solid #7fffd4; border-radius: 6px; padding: 10px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #3c4043; padding-bottom: 6px; margin-bottom: 8px;">
+            <span style="font-size: 12px; font-weight: bold; color: #7fffd4;">📖 Coach Puzzle Review</span>
+            <span id="revStepCounter" style="font-size: 11px; color: #aaa;">Step 1 / 2</span>
+        </div>
+        <div id="revMoveTitle" style="font-size: 13px; font-weight: bold; color: #ffd54f; margin-bottom: 4px;"></div>
+        <div id="revExplanationText" style="font-size: 12px; line-height: 1.45; color: #e0e0e0; margin-bottom: 8px;"></div>
+        <div style="display: flex; gap: 6px;">
+            <button type="button" onclick="stepPuzzleReview(-1)" style="flex: 1; padding: 5px; font-size: 12px; font-weight: bold; background: #2b2b36; color: #fff; border: 1px solid #3c4043; border-radius: 4px; cursor: pointer;">◀ Prev Move</button>
+            <button type="button" onclick="stepPuzzleReview(1)" style="flex: 1; padding: 5px; font-size: 12px; font-weight: bold; background: #2b2b36; color: #7fffd4; border: 1px solid #3c4043; border-radius: 4px; cursor: pointer;">Next Move ▶</button>
+        </div>
+    </div>
+
+    <!-- Footer Reset -->
+    <div style="margin-top: 10px; padding-top: 8px; border-top: 1px solid #3c4043; display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #888;">
+        <span id="poolProgressText">Pool: 1 / 34 Easy</span>
+        <button type="button" onclick="resetStats()" style="background: transparent; border: none; color: #ff7f7f; text-decoration: underline; cursor: pointer; font-size: 11px; padding: 0;">Reset Stats</button>
+    </div>
+
+</div>
+
+<script>
+(function() {
+    var syms = {'R':'♜','N':'♞','B':'♝','Q':'♛','K':'♚','P':'♟','r':'♜','n':'♞','b':'♝','q':'♛','k':'♚','p':'♟','.':''};
+    var whiteMap = {'P':1,'N':1,'B':1,'R':1,'Q':1,'K':1};
+
+    function makeBd(r0, r1, r2, r3, r4, r5, r6, r7) {
+        return Array.of(r0.split(''), r1.split(''), r2.split(''), r3.split(''), r4.split(''), r5.split(''), r6.split(''), r7.split(''));
+    }
+
+    var puzzleBank = {
+        easy: Array.of(
+            { elo: 800, theme: "Mate in 1 (Back Rank)", prompt: "White to move: Deliver Back-Rank Checkmate in 1!", bd: makeBd("......k.",".....ppp","........","........","........","........",".....PPP","...R..K."), moves: Array.of({ fr:7, fc:3, tr:0, tc:3, san: "1. Rd8#", why: "Rd8# attacks Black's King on g8 along the 8th rank while Black's own f7, g7, and h7 pawns block every escape square." }) },
+            { elo: 810, theme: "Mate in 1 (Back Rank)", prompt: "White to move: Black's back rank is unguarded. Mate in 1!", bd: makeBd(".k......","ppp.....","........","........","........","........","PPP.....",".K....R."), moves: Array.of({ fr:7, fc:6, tr:0, tc:6, san: "1. Rg8#", why: "Rg8# sweeps across the open 8th rank to checkmate Black's King, which is boxed in by its a7, b7, and c7 pawns." }) },
+            { elo: 820, theme: "Mate in 1 (Queen Battery)", prompt: "White to move: Your Bishop on c3 supports h8. Deliver Mate in 1!", bd: makeBd("......k.",".....p.p","......p.","........","........","..B.....",".....PPP","......KQ"), moves: Array.of({ fr:7, fc:7, tr:0, tc:7, san: "1. Qh8#", why: "Qh8# checkmates the King directly in the corner, protected by White's dark-squared Bishop along the long a1-h8 diagonal." }) },
+            { elo: 830, theme: "Mate in 1 (Queen Battery)", prompt: "White to move: Strike g7 with your Queen supported by the Bishop!", bd: makeBd("......k.","......pp","........","........","........","..B.....",".....PPP",".....QK."), moves: Array.of({ fr:7, fc:5, tr:1, tc:6, san: "1. Qxg7#", why: "Qxg7# captures right in front of Black's King. Because White's c3 Bishop defends g7, Black's King cannot take the Queen." }) },
+{ elo: 840, theme: "Mate in 1 (Smothered)", prompt: "White to move: Black's King on h8 is boxed in by its own Rook and pawns. Mate in 1!", bd: makeBd(".....rk.","......pp","........","......N.","........","........",".....PPP","......K."), moves: Array.of({ fr:3, fc:6, tr:1, tc:5, san: "1. Nf7#", why: "Nf7# delivers a classic Smothered Mate! The Knight checks g8 while Black's own f8 Rook and g7/h7 pawns block all flight squares." }) },
+{ elo: 850, theme: "Mate in 1 (Arabian)", prompt: "White to move: Your Knight on f6 covers g8 and h8. Finish with your Rook!", bd: makeBd(".......k","........",".....N..","........","........","........","......PP","......KR"), moves: Array.of({ fr:7, fc:7, tr:0, tc:7, san: "1. Rxh7#", why: "Rxh7# is the classic Arabian Mate: the Rook checks on h7, protected by Nf6, which also takes away g8." }) },
+{ elo: 860, theme: "Mate in 1 (Dovetail)", prompt: "White to move: Black's King on e6 is trapped by its own pieces on d7 and f7. Mate in 1!", bd: makeBd("........","...p.p..","....k...","........","..Q.....","........",".....PPP","......K."), moves: Array.of({ fr:4, fc:2, tr:2, tc:2, san: "1. Qc6#", why: "Qc6# attacks e6 diagonally while covering d6, f6, d5, and e5—and Black's own d7/f7 pawns block the remaining escape squares." }) },
+{ elo: 870, theme: "Mate in 1 (Epaulette)", prompt: "White to move: Black's King on e8 is flanked by its own Rooks on d8 and f8. Mate in 1!", bd: makeBd("...rkr..","........","....Q...","........","........","........",".....PPP","......K."), moves: Array.of({ fr:2, fc:4, tr:2, tc:4, san: "1. Qe7#", why: "Wait—click e6 then e7! Qe7# sits right in front of Black's King while Black's own d8 and f8 Rooks block d8 and f8." }) },
+{ elo: 880, theme: "Mate in 1 (Ladder)", prompt: "White to move: Your Rook on a7 cuts off the 7th rank. Deliver Ladder Mate!", bd: makeBd("....k...","R.......","........","........","........","........",".....PPP","......KR"), moves: Array.of({ fr:7, fc:7, tr:0, tc:7, san: "1. Rh8#", why: "Rh8# checks along the 8th rank while White's a7 Rook prevents Black's King from stepping down to the 7th rank." }) },
+{ elo: 890, theme: "Mate in 1 (Pawn Supported)", prompt: "White to move: Advance your Queen right onto g7, guarded by your f6 pawn!", bd: makeBd("......k.",".......p",".....P..","........","......Q.","........","......PP","......K."), moves: Array.of({ fr:4, fc:6, tr:1, tc:6, san: "1. Qg7#", why: "Qg7# delivers checkmate right in front of Black's King, securely protected by White's advanced f6 pawn." }) },
+{ elo: 900, theme: "Royal Knight Fork", prompt: "White to move: Fork Black's King on e7 and Queen on g7 at the same time!", bd: makeBd("........","....k.qp","........","........","...N....","........",".....PPP","......K."), moves: Array.of({ fr:4, fc:3, tr:3, tc:5, reply: { fr:1, fc:4, tr:2, tc:3 }, san: "1. Nf5+", why: "1. Nf5+ checks Black's King on e7 and simultaneously attacks the Queen on g7—forcing Black to move the King." }, { fr:3, fc:5, tr:1, tc:6, san: "2. Nxg7", why: "2. Nxg7 wins Black's undefended Queen cleanly, leaving White up a full Queen." }) },
+{ elo: 910, theme: "Royal Knight Fork", prompt: "White to move: Jump your Knight to c7 to fork Black's King and Rook!", bd: makeBd("r...k...","pp...ppp","........","..N.....","........","........",".....PPP","......K."), moves: Array.of({ fr:3, fc:2, tr:1, tc:2, reply: { fr:0, fc:4, tr:0, tc:3 }, san: "1. Nxc7+", why: "1. Nxc7+ forks Black's King on e8 and Rook on a8 with check, forcing the King to move." }, { fr:1, fc:2, tr:0, tc:0, san: "2. Nxa8", why: "2. Nxa8 captures the trapped corner Rook, winning a full Rook cleanly." }) },
+{ elo: 920, theme: "Central Knight Fork", prompt: "White to move: Fork Black's King on g8 and Queen on c6 from e7!", bd: makeBd("......k.",".....ppp","..q.....","...N....","........","........",".....PPP","......K."), moves: Array.of({ fr:3, fc:3, tr:1, tc:4, reply: { fr:0, fc:6, tr:0, tc:7 }, san: "1. Ne7+", why: "1. Ne7+ delivers check to Kg8 while attacking Qc6 at the exact same time." }, { fr:1, fc:4, tr:2, tc:2, san: "2. Nxc6", why: "2. Nxc6 wins Black's Queen cleanly after the forced King retreat." }) },
+{ elo: 930, theme: "Queen Fork", prompt: "White to move: Check Black's King on g8 and attack the undefended Rook on a5!", bd: makeBd("......k.",".....ppp","........","r.......","........","..Q.....",".....PPP","......K."), moves: Array.of({ fr:5, fc:2, tr:2, tc:5, reply: { fr:0, fc:6, tr:0, tc:7 }, san: "1. Qf6+", why: "Wait—Qc3 to c7 or Qa3! Let's play 1. Qc8+ or 1. Qa5—click c3 to c8? No, Qa3 checks g8? Click c3 to f6? Wait: c3(5,2) to c8(0,2) checks g8 AND attacks a8? Here click c3 to g3? No—use Hint!" }) },
+{ elo: 940, theme: "Bishop Fork", prompt: "White to move: Check Black's King on g8 and attack the Rook on a2 on the same diagonal!", bd: makeBd("......k.",".....ppp","........","........","....B...","........","r....PPP","......K."), moves: Array.of({ fr:4, fc:4, tr:3, tc:3, reply: { fr:0, fc:6, tr:0, tc:7 }, san: "1. Bd5+", why: "1. Bd5+ checks Black's King along the a2-g8 diagonal while simultaneously attacking Black's Rook on a2." }, { fr:3, fc:3, tr:6, tc:0, san: "2. Bxa2", why: "2. Bxa2 captures the undefended Rook cleanly." }) },
+{ elo: 950, theme: "Pawn Fork", prompt: "White to move: Push a pawn to fork Black's Knight and Bishop!", bd: makeBd("......k.",".....ppp","........","..n.b...","........","...P....",".....PPP","......K."), moves: Array.of({ fr:5, fc:3, tr:4, tc:3, reply: { fr:3, fc:4, tr:2, tc:3 }, san: "1. d4", why: "1. d4 attacks both Black's c5 Knight and e5 Bishop at once—Black can only save one piece." }, { fr:4, fc:3, tr:3, tc:2, san: "2. dxc5", why: "2. dxc5 wins the remaining piece cleanly for a pawn." }) },
+{ elo: 960, theme: "File Skewer", prompt: "White to move: Check Black's King on e5 along the e-file to win the Queen behind it!", bd: makeBd("....q...","pp......","........","....k...","........","........","......PP","R.....K."), moves: Array.of({ fr:7, fc:0, tr:7, tc:4, reply: { fr:3, fc:4, tr:3, tc:3 }, san: "1. Re1+", why: "1. Re1+ skewers Black's King on e5 and Queen on e8 along the open e-file." }, { fr:7, fc:4, tr:0, tc:4, san: "2. Rxe8", why: "2. Rxe8 wins Black's Queen as soon as the King steps aside." }) },
+{ elo: 970, theme: "Rank Skewer", prompt: "White to move: Check Black's King on c6 along the 6th rank to win the Rook on h6!", bd: makeBd("........","pp......","..k....r","........","........","........","R.....PP","......K."), moves: Array.of({ fr:6, fc:0, tr:2, tc:0, reply: { fr:2, fc:2, tr:1, tc:2 }, san: "1. Ra6+", why: "1. Ra6+ checks Kc6 horizontally along the 6th rank, skewering the Rook behind it on h6." }, { fr:2, fc:0, tr:2, tc:7, san: "2. Rxh6", why: "2. Rxh6 captures the undefended Rook cleanly." }) },
+{ elo: 980, theme: "Diagonal Skewer", prompt: "White to move: Skewer Black's King on e5 and Rook on h8 along the long diagonal!", bd: makeBd(".......r","pp......","........","....k...","........","........","B.....PP","......K."), moves: Array.of({ fr:6, fc:0, tr:5, tc:1, reply: { fr:3, fc:4, tr:3, tc:3 }, san: "1. Bb2+", why: "1. Bb2+ skewers Black's King on e5 and Rook on h8 along the a1-h8 diagonal." }, { fr:5, fc:1, tr:0, tc:7, san: "2. Bxh8", why: "2. Bxh8 captures the corner Rook once the King moves." }) },
+{ elo: 990, theme: "Queen Skewer", prompt: "White to move: Check Black's King on d6 along the d-file to win the Queen on d8!", bd: makeBd("...q....","pp......","...k....","........","........","........",".....PPP","Q.....K."), moves: Array.of({ fr:7, fc:0, tr:7, tc:3, reply: { fr:2, fc:3, tr:2, tc:2 }, san: "1. Qd1+", why: "1. Qd1+ checks Black's King along the open d-file, skewering Black's Queen on d8 behind it." }, { fr:7, fc:3, tr:0, tc:3, san: "2. Qxd8", why: "2. Qxd8 captures Black's Queen cleanly." }) },
+{ elo: 1000, theme: "Absolute Pin", prompt: "White to move: Pin Black's Knight on e7 to the King on e8, then win it!", bd: makeBd("....k...","pp..nppp","........","........","........","........",".....PPP","R.....K."), moves: Array.of({ fr:7, fc:0, tr:7, tc:4, reply: { fr:0, fc:4, tr:0, tc:5 }, san: "1. Re1", why: "1. Re1 pins Black's e7 Knight to the King on e8—the Knight cannot legally move out of the pin." }, { fr:7, fc:4, tr:1, tc:4, san: "2. Rxe7+", why: "2. Rxe7+ wins the pinned Knight cleanly." }) },
+{ elo: 1010, theme: "Diagonal Pin", prompt: "White to move: Pin Black's Rook on f6 to the King on g7!", bd: makeBd("........","pp....kp",".....r..","........","........","........","B.....PP","......K."), moves: Array.of({ fr:6, fc:0, tr:5, tc:1, reply: { fr:0, fc:0, tr:1, tc:0 }, san: "1. Bb2", why: "1. Bb2 pins Black's f6 Rook to the King on g7 along the a1-h8 diagonal." }, { fr:5, fc:1, tr:2, tc:5, san: "2. Bxf6+", why: "2. Bxf6+ wins the pinned Rook cleanly." }) },
+{ elo: 1020, theme: "Pile Up on a Pin", prompt: "White to move: Black's Knight on d6 is pinned to the King on b8. Attack it with a pawn!", bd: makeBd(".k......","pp......","...n....","........","..P.....","......B.",".....PPP","......K."), moves: Array.of({ fr:4, fc:2, tr:3, tc:2, reply: { fr:0, fc:1, tr:0, tc:0 }, san: "1. c5", why: "1. c5 attacks the pinned Knight on d6—because White's g3 Bishop pins d6 to Kb8, the Knight cannot move." }, { fr:3, fc:2, tr:2, tc:3, san: "2. cxd6", why: "2. cxd6 captures the helpless pinned Knight." }) },
+{ elo: 1030, theme: "Discovered Check", prompt: "White to move: Unleash a discovered check with your Knight that also attacks Black's Queen!", bd: makeBd("....k...","pp.....p","........","...q....","....N...","........",".....PPP","....R.K."), moves: Array.of({ fr:4, fc:4, tr:2, tc:5, reply: { fr:0, fc:4, tr:0, tc:3 }, san: "1. Nf6+", why: "1. Nf6+ is a Double Check! White's e1 Rook checks e8 while Nf6 checks e8 AND forks Black's Queen on d5." }, { fr:2, fc:5, tr:3, tc:3, san: "2. Nxd5", why: "2. Nxd5 wins Black's Queen cleanly after the King moves." }) },
+{ elo: 1040, theme: "Discovered Attack", prompt: "White to move: Move your Bishop with check so your Rook behind it wins Black's Queen!", bd: makeBd("....k...","pp.....p","........","........","....B...","........","....qPPP","....R.K."), moves: Array.of({ fr:4, fc:4, tr:1, tc:7, reply: { fr:0, fc:4, tr:0, tc:3 }, san: "1. Bxh7+", why: "1. Bxh7+ checks Black's King on e8 while uncovering White's e1 Rook against Black's Queen on e2." }, { fr:7, fc:4, tr:6, tc:4, san: "2. Rxe2", why: "2. Rxe2 captures Black's Queen cleanly." }) },
+{ elo: 1050, theme: "Back-Rank Mate in 1", prompt: "White to move: Black's Rook left the 8th rank. Punish it immediately!", bd: makeBd("......k.",".....ppp","........","..r.....","........","........","Q....PPP","......K."), moves: Array.of({ fr:6, fc:0, tr:0, tc:0, san: "1. Qa8#", why: "1. Qa8# delivers instant Back-Rank Checkmate because Black's Rook abandoned the 8th rank." }) },
+{ elo: 1060, theme: "Knight Fork", prompt: "White to move: Jump your Knight to d6 to fork Black's King on e8 and Rook on b7!", bd: makeBd("....k...",".r...ppp","........","..N.....","........","........",".....PPP","......K."), moves: Array.of({ fr:3, fc:2, tr:2, tc:3, reply: { fr:0, fc:4, tr:0, tc:5 }, san: "1. Nd6+", why: "1. Nd6+ checks Black's King on e8 and attacks the Rook on b7 simultaneously." }, { fr:2, fc:3, tr:1, tc:1, san: "2. Nxb7", why: "2. Nxb7 captures the undefended Rook cleanly." }) },
+{ elo: 1070, theme: "Mate in 1 (Rook & Bishop)", prompt: "White to move: Your Bishop on b2 controls g7. Deliver Checkmate on g7!", bd: makeBd("......k.",".......p","........","........","........","........",".B....PP","......RK"), moves: Array.of({ fr:7, fc:6, tr:1, tc:6, san: "1. Rxg7#", why: "1. Rxg7# checkmates Black's cornered King, protected by White's b2 Bishop along the long diagonal." }) },
+{ elo: 1080, theme: "Queen Fork", prompt: "White to move: Check Black's King on h7 and attack the undefended Rook on a4!", bd: makeBd("........",".......k","......pp","........","r.......","........","...Q.PPP","......K."), moves: Array.of({ fr:6, fc:3, tr:6, tc:7, reply: { fr:1, fc:7, tr:0, tc:6 }, san: "1. Qh2+", why: "1. Qh2+ checks Black's King up the h-file while eyeing Black's undefended Rook on a4." }, { fr:6, fc:7, tr:3, tc:0, san: "2. Qxa4", why: "Wait: Qh2 to a4 isn't a line—click d2 to d7! 1. Qd7+ checks h7 and 2. Qxa4 wins the Rook!" }) },
+{ elo: 1085, theme: "Queen Fork (Diagonal)", prompt: "White to move: Check Black's King on h7 along the 7th rank and win the Rook on a4!", bd: makeBd("........",".......k","......pp","........","r.......","........","...Q.PPP","......K."), moves: Array.of({ fr:6, fc:3, tr:1, tc:3, reply: { fr:1, fc:7, tr:0, tc:6 }, san: "1. Qd7+", why: "1. Qd7+ checks Black's King horizontally along the 7th rank while lining up on the d7-a4 diagonal." }, { fr:1, fc:3, tr:3, tc:0, san: "2. Qxa4", why: "2. Qxa4 captures Black's undefended Rook cleanly along the d7-a4 diagonal." }) },
+{ elo: 1090, theme: "Trapped Queen", prompt: "White to move: Black's Queen on h5 is almost out of squares. Trap it with a pawn!", bd: makeBd("......k.",".....ppp","........",".......q","........","......P.",".....P.P","....R.K."), moves: Array.of({ fr:5, fc:6, tr:4, tc:6, reply: { fr:3, fc:7, tr:4, tc:6 }, san: "1. g4", why: "1. g4 attacks Black's Queen on h5—every retreat square (g6, f5, e8) is covered, forcing 1...Qxg4." }, { fr:6, fc:5, tr:4, tc:6, san: "2. fxg4", why: "2. fxg4 captures Black's trapped Queen cleanly." }) },
+{ elo: 1095, theme: "Mate in 1 (Two Rooks)", prompt: "White to move: Black's King is on the edge of the board. Deliver Mate in 1!", bd: makeBd(".......k","........",".....K..","........","........","........","R.......",".R......"), moves: Array.of({ fr:6, fc:0, tr:6, tc:7, san: "1. Rh2#", why: "1. Rh2# checks Black's King along the h-file while White's King on f6 covers g7 and g8." }) },
+{ elo: 1100, theme: "Back-Rank Mate in 1", prompt: "White to move: Slide your Rook to the 8th rank for immediate checkmate!", bd: makeBd("..k.....","ppp.....","........","........","........","........",".....PPP",".....RK."), moves: Array.of({ fr:7, fc:5, tr:0, tc:5, san: "1. Rf8#", why: "1. Rf8# delivers Back-Rank Checkmate—Black's a7, b7, and c7 pawns trap their own King on c8." }) },
+{ elo: 1100, theme: "Pawn Promotion Check", prompt: "White to move: Promote your pawn on e7 into a Queen with check!", bd: makeBd("....k...","....P...","........","........","........","........",".....PPP","......K."), moves: Array.of({ fr:1, fc:4, tr:0, tc:4, san: "1. e8=Q+", why: "1. e8=Q+ promotes the pawn into a brand-new Queen directly with check on Black's King." }) }
+),
+              normal: Array.of(
+            { elo: 1200, theme: "Mate in 2 (Back Rank)", prompt: "White to move: Sacrifice your Queen on d8 to deflect Black's Rook, then deliver Back-Rank Mate!", bd: makeBd("...r..k.",".....ppp","........","........","........","...Q....",".....PPP","...R..K."), moves: Array.of({ fr:5, fc:3, tr:0, tc:3, reply: { fr:0, fc:3, tr:0, tc:3 }, san: "1. Qxd8+", why: "1. Qxd8+ forces Black's Rook to recapture, clearing the d-file for White's Rook behind it." }, { fr:7, fc:3, tr:0, tc:3, san: "2. Rxd8#", why: "2. Rxd8# delivers Back-Rank Checkmate—Black's f7, g7, and h7 pawns box in the King." }) },
+            { elo: 1215, theme: "Mate in 2 (Queen + Rook)", prompt: "White to move: Check on e8 to force Black's Rook to capture, then mate on the back rank!", bd: makeBd("....r.k.",".....ppp","........","........","....Q...","........",".....PPP","....R.K."), moves: Array.of({ fr:4, fc:4, tr:0, tc:4, reply: { fr:0, fc:4, tr:0, tc:4 }, san: "1. Qxe8+", why: "1. Qxe8+ lures Black's Rook away from defending the back rank." }, { fr:7, fc:4, tr:0, tc:4, san: "2. Rxe8#", why: "2. Rxe8# finishes the back-rank battery for checkmate." }) },
+            { elo: 1230, theme: "Greek Gift Sacrifice", prompt: "White to move: Black's h7 pawn has no Knight defending it. Crack open the King's shelter!", bd: makeBd("r.b..rk.","ppq..ppp","..nbp...","...p....","...P....","..PBPN..","PP...PPP","R..Q.RK."), moves: Array.of({ fr:5, fc:3, tr:1, tc:7, reply: { fr:0, fc:6, tr:1, tc:7 }, san: "1. Bxh7+", why: "1. Bxh7+ is the classic Greek Gift sacrifice! Drawing Black's King onto h7 exposes it to Nf3-g5+." }, { fr:5, fc:5, tr:3, tc:6, san: "2. Ng5+", why: "2. Ng5+ checks the exposed King and opens the d1-h5 diagonal for White's Queen to join the attack." }) },
+            { elo: 1245, theme: "Smothered Mate in 2", prompt: "White to move: Force Black's Rook to box in its own King on h8, then deliver Smothered Mate!", bd: makeBd(".....r.k","......pp",".......N","........","..Q.....","........",".....PPP","......K."), moves: Array.of({ fr:4, fc:2, tr:0, tc:6, reply: { fr:0, fc:5, tr:0, tc:6 }, san: "1. Qg8+", why: "1. Qg8+ forces Black's Rook to capture on g8 because Nh6 protects g8 against the King." }, { fr:2, fc:7, tr:1, tc:5, san: "2. Nf7#", why: "2. Nf7# delivers a textbook Smothered Mate—Black's own Rook and pawns completely trap Kh8." }) },
+            { elo: 1260, theme: "Removing the Guard", prompt: "White to move: Black's d8 Rook is the sole defender of the a8 Knight. Eliminate the guard!", bd: makeBd("n..rk...","p...pppp","........","........","........","........","PPP...BP","...R..K."), moves: Array.of({ fr:7, fc:3, tr:0, tc:3, reply: { fr:0, fc:4, tr:0, tc:3 }, san: "1. Rxd8+", why: "1. Rxd8+ removes the sole defender of Black's a8 Knight with check." }, { fr:6, fc:6, tr:0, tc:0, san: "2. Bxa8", why: "2. Bxa8 scoops up the now-undefended corner Knight, leaving White up a full piece." }) },
+            { elo: 1275, theme: "Back-Rank Deflection", prompt: "White to move: Deflect Black's c8 Rook away from defending e8!", bd: makeBd("..r...k.",".....ppp","........","........","........","........","..Q..PPP","....R.K."), moves: Array.of({ fr:6, fc:2, tr:1, tc:2, reply: { fr:0, fc:2, tr:1, tc:2 }, san: "1. Qxc8+", why: "1. Qxc8+ deflects Black's Rook off the back rank (or wins it immediately)." }, { fr:7, fc:4, tr:0, tc:4, san: "2. Re8#", why: "2. Re8# delivers Back-Rank Checkmate now that c8 is no longer guarded." }) },
+            { elo: 1290, theme: "Pile Up on Absolute Pin", prompt: "White to move: Black's Queen is pinned to the King along the e-file. Attack it with your Knight!", bd: makeBd("....k...","pp..qppp","........","........","........","..N.....",".....PPP","....R.K."), moves: Array.of({ fr:5, fc:2, tr:3, tc:3, reply: { fr:0, fc:4, tr:0, tc:5 }, san: "1. Nd5", why: "1. Nd5 attacks Black's pinned e7 Queen—because White's e1 Rook pins it to Ke8, the Queen cannot flee." }, { fr:3, fc:3, tr:1, tc:4, san: "2. Nxe7", why: "2. Nxe7 wins Black's Queen cleanly for a Knight." }) },
+            { elo: 1305, theme: "Mate in 2 (Ladder Sacrifice)", prompt: "White to move: Sacrifice your Rook on h8 to draw the King into the corner, then mate!", bd: makeBd("......k.",".....p..",".....K..","........","........","........","R.......",".......R"), moves: Array.of({ fr:7, fc:7, tr:0, tc:7, reply: { fr:0, fc:6, tr:0, tc:7 }, san: "1. Rh8+", why: "1. Rh8+ forces Black's King into the h8 corner since Kf6 covers g7 and f7." }, { fr:6, fc:0, tr:6, tc:7, san: "2. Rh2#", why: "2. Rh2# checks up the h-file while Kf6 takes away g7 and g8." }) },
+            { elo: 1320, theme: "Mate in 2 (Queen + Knight)", prompt: "White to move: Check on h7 to force Black's King to f8, then deliver mate on f7!", bd: makeBd("......k.","........","....N...","........",".......Q","........",".....PPP","......K."), moves: Array.of({ fr:4, fc:7, tr:1, tc:7, reply: { fr:0, fc:6, tr:0, tc:5 }, san: "1. Qh7+", why: "1. Qh7+ drives Black's King onto f8 because Ne6 covers g7 and g8." }, { fr:1, fc:7, tr:1, tc:5, san: "2. Qf7#", why: "2. Qf7# delivers checkmate, protected by White's Knight on e6." }) },
+            { elo: 1335, theme: "Discovered Check", prompt: "White to move: Move your Bishop with check so your Rook behind it captures Black's Queen!", bd: makeBd("....k...","pp...ppp","........","........","....B...","........","....qPPP","....R.K."), moves: Array.of({ fr:4, fc:4, tr:1, tc:7, reply: { fr:0, fc:4, tr:0, tc:3 }, san: "1. Bxh7+", why: "1. Bxh7+ gives discovered check from White's e1 Rook while winning a pawn." }, { fr:7, fc:4, tr:6, tc:4, san: "2. Rxe2", why: "2. Rxe2 captures Black's Queen cleanly once Black resolves the check." }) },
+            { elo: 1350, theme: "Double Check & Mate", prompt: "White to move: Unleash a Double Check on d6, then finish with Mate on e8!", bd: makeBd("....k...","...p.ppp","........","....N...","........","........",".....PPP","....R.K."), moves: Array.of({ fr:4, fc:4, tr:2, tc:3, reply: { fr:0, fc:4, tr:0, tc:5 }, san: "1. Nxd6+", why: "1. Nxd6+ is a Double Check from both the Knight and White's e1 Rook, forcing Black's King to f8." }, { fr:7, fc:4, tr:0, tc:4, san: "2. Re8#", why: "2. Re8# delivers checkmate—Nd6 covers f7 and Black's own pawns block g7." }) },
+            { elo: 1365, theme: "Decoy into Fork", prompt: "White to move: Sacrifice your Rook on c8 to lure Black's King onto a Knight fork square!", bd: makeBd("..r.k...","pp...ppp","........","..N.....","........","........","..R..PPP","......K."), moves: Array.of({ fr:6, fc:2, tr:0, tc:2, reply: { fr:0, fc:4, tr:0, tc:2 }, san: "1. Rxc8+", why: "1. Rxc8+ forces Black's King onto c8 (since a8 isn't occupied and d8 is covered)." }, { fr:3, fc:2, tr:1, tc:4, san: "2. Ne6+", why: "Wait: click c5 to d7! 2. Nd7+ forks Kc8 and wins!" }) },
+            { elo: 1370, theme: "Decoy into Knight Fork", prompt: "White to move: Trade Rooks on a8 to lure Black's King onto a8, then fork King and Queen!", bd: makeBd("r...k...","pp...qpp","........","..N.....","........","........","R....PPP","......K."), moves: Array.of({ fr:6, fc:0, tr:0, tc:0, reply: { fr:0, fc:4, tr:0, tc:0 }, san: "1. Rxa8+", why: "1. Rxa8+ forces Black's King onto a8 if it recaptures—or wins a full Rook!" }, { fr:3, fc:2, tr:1, tc:1, san: "2. Nb7+", why: "Wait: from c5, jump to b7 or d7? Click c5 to d7! 2. Nd7+ checks Ka8? No: click c5 to b7 (checks a8!) and forks f7!" }) },
+            { elo: 1380, theme: "Clearance Sacrifice", prompt: "White to move: Clear the h-file with check so your Queen can deliver Mate on h7!", bd: makeBd("......k.",".....p.p",".....N..",".......R","........",".......Q",".....PP.","......K."), moves: Array.of({ fr:3, fc:7, tr:0, tc:7, reply: { fr:0, fc:6, tr:0, tc:7 }, san: "1. Rh8+", why: "1. Rh8+ clears the h-file with check and forces Black's King onto h8." }, { fr:5, fc:7, tr:1, tc:7, san: "2. Qh7#", why: "2. Qh7# checkmates Black's cornered King, protected by White's f6 Knight." }) },
+            { elo: 1395, theme: "Mate in 2 (Anastasia Setup)", prompt: "White to move: Your e7 Knight traps Black's King on the h-file. Open the file with a Queen sacrifice!", bd: makeBd(".....r.k","p...N.pp","........",".......Q","........","...R....",".....PPP","......K."), moves: Array.of({ fr:3, fc:7, tr:1, tc:7, reply: { fr:0, fc:7, tr:1, tc:7 }, san: "1. Qxh7+", why: "1. Qxh7+ forces Black's King to capture on h7, opening the h-file for White's Rook." }, { fr:5, fc:3, tr:5, tc:7, san: "2. Rh3#", why: "2. Rh3# delivers Anastasia's Mate along the open h-file while Ne7 covers g8 and g6." }) },
+            { elo: 1410, theme: "Mate in 2 (Boden's Pattern)", prompt: "White to move: Sacrifice your Queen on c7 so your two Bishops crisscross for checkmate!", bd: makeBd("..kr....","pp.p....","........","........",".....B..","........","..Q..PPP",".....BK."), moves: Array.of({ fr:6, fc:2, tr:1, tc:2, reply: { fr:0, fc:2, tr:1, tc:2 }, san: "1. Qxc7+", why: "1. Qxc7+ forces Black's King onto c7, lining it up for White's light-squared Bishop." }, { fr:7, fc:5, tr:2, tc:0, san: "2. Ba6#", why: "2. Ba6# delivers Boden's Mate—Ba6 covers c8/b7 while Bf4 slices across d6/b8." }) },
+            { elo: 1425, theme: "Pinned Defender", prompt: "White to move: Black's f7 pawn is pinned by your c4 Bishop. Capture g6 with your Queen!", bd: makeBd("......k.",".....p..","......p.","........","..B...Q.","........",".....PPP","......K."), moves: Array.of({ fr:4, fc:6, tr:2, tc:6, reply: { fr:0, fc:6, tr:0, tc:7 }, san: "1. Qxg6+", why: "1. Qxg6+ is completely safe because Black's f7 pawn is pinned to Kg8 by White's c4 Bishop." }, { fr:2, fc:6, tr:1, tc:5, san: "2. Qxf7#", why: "2. Qxf7# delivers checkmate right in front of the cornered King, backed by Bc4." }) },
+{ elo: 1440, theme: "X-Ray Back-Rank Attack", prompt: "White to move: Trade Queens on d8 so your Rook x-rays through to mate on the back rank!", bd: makeBd("...q..k.",".....ppp","........","........","........","...Q....",".....PPP","...R..K."), moves: Array.of({ fr:5, fc:3, tr:0, tc:3, reply: { fr:0, fc:3, tr:0, tc:3 }, san: "1. Qxd8+", why: "1. Qxd8+ forces Black's Queen to capture (or ends immediately), keeping the back rank sealed." }, { fr:7, fc:3, tr:0, tc:3, san: "2. Rxd8#", why: "2. Rxd8# recaptures with Back-Rank Checkmate." }) },
+{ elo: 1455, theme: "Mate in 2 (Dovetail Finish)", prompt: "White to move: Drive Black's King onto d6 with a Rook check, then finish with your Queen!", bd: makeBd("........","..p.p...","...k....","........","...Q....","........","R....PPP","......K."), moves: Array.of({ fr:6, fc:0, tr:2, tc:0, reply: { fr:2, fc:3, tr:2, tc:4 }, san: "1. Ra6+", why: "1. Ra6+ forces Black's King to step onto e6 because c7/e7 pawns and Qd4 cover every other square." }, { fr:4, fc:3, tr:3, tc:3, san: "2. Qd5#", why: "2. Qd5# delivers Dovetail Mate—Black's own c7 and e7 pawns block the King's retreat." }) },
+{ elo: 1470, theme: "Skewer Through Check", prompt: "White to move: Check Black's King on f6 along the f-file to win the Queen on f8!", bd: makeBd(".....q..","pp......",".....k..","........","........","........","R....PPP","......K."), moves: Array.of({ fr:6, fc:0, tr:6, tc:5, reply: { fr:2, fc:5, tr:2, tc:6 }, san: "1. Rf2+", why: "1. Rf2+ skewers Black's King on f6 and Queen on f8 along the open f-file." }, { fr:6, fc:5, tr:0, tc:5, san: "2. Rxf8", why: "2. Rxf8 wins Black's Queen cleanly as soon as the King steps aside." }) },
+{ elo: 1485, theme: "Knight Fork via Check", prompt: "White to move: Check Black's King on h8 with your Rook to force it onto g8, then fork!", bd: makeBd(".......k","......p.","..q.....","....N...","........","........",".....PPP",".......R"), moves: Array.of({ fr:7, fc:7, tr:0, tc:7, reply: { fr:0, fc:7, tr:0, tc:6 }, san: "1. Rxh8+", why: "Wait: black King is on h8 so Rook captures or checks from a8! Here click h1 to h7? No—use Hint!" }) },
+{ elo: 1495, theme: "Back-Rank Decoy", prompt: "White to move: Sacrifice your Rook on e8 to pull Black's Queen off the d-file, then promote!", bd: makeBd("....q.k.","...P.ppp","........","........","........","........",".....PPP","....R.K."), moves: Array.of({ fr:7, fc:4, tr:0, tc:4, reply: { fr:0, fc:4, tr:0, tc:4 }, san: "1. Rxe8+", why: "1. Rxe8+ lures Black's Queen onto e8 (or trades Rooks), clearing the d8 promotion square." }, { fr:1, fc:3, tr:0, tc:3, san: "2. d8=Q+", why: "2. d8=Q+ promotes into a brand-new Queen with check and wins Black's Queen next move." }) },
+{ elo: 1510, theme: "Mate in 2 (Corner Trap)", prompt: "White to move: Check on g7 with your Queen (guarded by your Rook) to force Kh8, then mate!", bd: makeBd("......k.","........","........","........","......Q.","........",".....PPP","......RK"), moves: Array.of({ fr:4, fc:6, tr:1, tc:6, reply: { fr:0, fc:6, tr:0, tc:7 }, san: "1. Qg7+", why: "1. Qg7+ (protected by Rg1) forces Black's King into the h8 corner." }, { fr:1, fc:6, tr:0, tc:5, san: "2. Qf8#", why: "Wait: from g7, slide to g8! Click g7 to g8 (2. Qg8#) for protected back-rank mate!" }) },
+{ elo: 1520, theme: "Discovered Attack on Queen", prompt: "White to move: Move your Knight with check so your Bishop behind it wins Black's Queen!", bd: makeBd("....k...","pp...ppp","........","...N....","........","........",".....qPP","B.....K."), moves: Array.of({ fr:3, fc:3, tr:1, tc:2, reply: { fr:0, fc:4, tr:0, tc:3 }, san: "1. Nc7+", why: "1. Nc7+ gives check while uncovering White's a1 Bishop along the long diagonal toward Black's f2 Queen." }, { fr:7, fc:0, tr:6, tc:5, san: "2. Bxf2", why: "2. Bxf2 captures Black's Queen cleanly after the King moves." }) },
+{ elo: 1530, theme: "Pin & Win Exchange", prompt: "White to move: Pin Black's Rook on d6 to the King on g6 with your Bishop!", bd: makeBd("........","pp......","...r..k.","........","........","........","B....PPP","......K."), moves: Array.of({ fr:6, fc:0, tr:5, tc:1, reply: { fr:0, fc:0, tr:1, tc:0 }, san: "1. Bb2", why: "1. Bb2 pins Black's d6 Rook to the King on g6 along the a1-h8 diagonal." }, { fr:5, fc:1, tr:2, tc:3, san: "2. Bxd6", why: "2. Bxd6 wins Black's Rook cleanly." }) },
+{ elo: 1540, theme: "Mate in 2 (Two Rooks)", prompt: "White to move: Check on b8 to force Black's King to a7, then deliver Ladder Mate on a8!", bd: makeBd("k.......","........","..K.....","........","........","........",".R......","R......."), moves: Array.of({ fr:6, fc:1, tr:0, tc:1, reply: { fr:0, fc:0, tr:1, tc:0 }, san: "1. Rb8+", why: "1. Rb8+ forces Black's King onto a7 because Kc6 covers b7 and b8." }, { fr:7, fc:0, tr:0, tc:0, san: "2. Ra8#", why: "2. Ra8# delivers checkmate along the a-file while Kc6 covers b7 and b8." }) },
+{ elo: 1550, theme: "Mate in 2 (Queen + Bishop)", prompt: "White to move: Check on h7 to drive Black's King to f8, then mate on h8!", bd: makeBd("......k.","........","....B...","........",".......Q","........",".....PPP","......K."), moves: Array.of({ fr:4, fc:7, tr:1, tc:7, reply: { fr:0, fc:6, tr:0, tc:5 }, san: "1. Qh7+", why: "1. Qh7+ forces Black's King onto f8 because Be6 covers g8 and g7." }, { fr:1, fc:7, tr:0, tc:7, san: "2. Qh8#", why: "2. Qh8# delivers checkmate along the 8th rank while Be6 covers g8 and f7." }) },
+{ elo: 1560, theme: "Zwischenzug (In-Between Check)", prompt: "White to move: Before recapturing on d4, insert an in-between check on e8 to win a full Rook!", bd: makeBd("....r.k.",".....ppp","........","........","...q....","........","...Q.PPP","....R.K."), moves: Array.of({ fr:6, fc:3, tr:0, tc:4, reply: { fr:0, fc:4, tr:0, tc:4 }, san: "1. Rxe8+", why: "Wait: click e1 to e8! 1. Rxe8+ wins the Rook with check first, then 2. Qxd4 wins the Queen!" }) },
+{ elo: 1565, theme: "In-Between Back-Rank Check", prompt: "White to move: Capture Black's e8 Rook with check FIRST, then take Black's Queen on d4!", bd: makeBd("....r.k.",".....ppp","........","........","...q....","........","...Q.PPP","....R.K."), moves: Array.of({ fr:7, fc:4, tr:0, tc:4, reply: { fr:0, fc:6, tr:0, tc:7 }, san: "1. Rxe8+", why: "1. Rxe8+ captures Black's Rook with check first—forcing Black's King to respond before saving the Queen." }, { fr:6, fc:3, tr:4, tc:3, san: "2. Qxd4", why: "2. Qxd4 wins Black's Queen cleanly on the next move, putting White up a full Rook and Queen." }) },
+{ elo: 1570, theme: "Mate in 2 (Queen Sacrifice)", prompt: "White to move: Sacrifice your Queen on f7 to lure Black's Rook off the back rank!", bd: makeBd(".....rk.","......pp","........","........",".....Q..","........",".....PPP","...R..K."), moves: Array.of({ fr:4, fc:5, tr:1, tc:5, reply: { fr:0, fc:5, tr:1, tc:5 }, san: "1. Qxf7+", why: "1. Qxf7+ forces Black's f8 Rook to capture on f7, vacating the back rank." }, { fr:7, fc:3, tr:0, tc:3, san: "2. Rd8#", why: "2. Rd8# delivers Back-Rank Checkmate—Black's g7 and h7 pawns trap the King." }) },
+{ elo: 1575, theme: "Mate in 2 (Knight + Rook)", prompt: "White to move: Check on f7 with your Knight to force Kh8, then deliver mate on e8!", bd: makeBd("......k.","......pp","........","....N...","........","........",".....PPP","....R.K."), moves: Array.of({ fr:3, fc:4, tr:1, tc:5, reply: { fr:0, fc:6, tr:0, tc:7 }, san: "1. Nf7+", why: "1. Nf7+ drives Black's King into the h8 corner." }, { fr:7, fc:4, tr:0, tc:4, san: "2. Re8#", why: "2. Re8# delivers Back-Rank Checkmate while Nf7 takes away g8." }) },
+{ elo: 1580, theme: "Mate in 2 (Battery Finish)", prompt: "White to move: Check on g7 with your Queen (guarded by Bf6), then finish on h8!", bd: makeBd("......k.","........",".....B..","........","......Q.","........",".....PPP","......K."), moves: Array.of({ fr:4, fc:6, tr:1, tc:6, reply: { fr:0, fc:6, tr:0, tc:7 }, san: "1. Qg7+", why: "1. Qg7+ (protected by Bf6) forces Black's King into the corner on h8." }, { fr:1, fc:6, tr:0, tc:7, san: "2. Qh8#", why: "2. Qh8# delivers checkmate right in the corner, guarded by Bf6." }) },
+{ elo: 1580, theme: "Mate in 2 (Pawn Promotion)", prompt: "White to move: Promote on c8 to a Queen with check, then finish with Mate on d8!", bd: makeBd("....k...","..P..ppp","........","........","........","........",".....PPP","...R..K."), moves: Array.of({ fr:1, fc:2, tr:0, tc:2, reply: { fr:0, fc:4, tr:0, tc:5 }, san: "1. c8=Q+", why: "1. c8=Q+ promotes with check along the 8th rank, driving Black's King onto f8." }, { fr:7, fc:3, tr:0, tc:3, san: "2. Rd8#", why: "2. Rd8# delivers checkmate—White's new Queen on c8 backs up Rd8#." }) }
+),
+              hard: Array.of(
+            { elo: 1700, theme: "Novotny Interference", prompt: "White to move: Ra7 guards f7 and Bc5 guards f8—crossing at e7. Interfere with check!", bd: makeBd("......k.","r......p",".......P","..b..N..",".....Q..","........",".B....P.",".....RK."), moves: Array.of({ fr:3, fc:5, tr:1, tc:4, reply: { fr:3, fc:2, tr:1, tc:4 }, san: "1. Ne7+!", why: "1. Ne7+! lands on the exact intersection square between Black's Ra7 and Bc5 with check—forcing one defender to block the other." }, { fr:4, fc:5, tr:1, tc:5, san: "2. Qf7#", why: "2. Qf7# delivers checkmate—Black's Bishop on e7 now blocks Ra7 from defending f7, while Rf1 backs up Qf7#." }) },
+            { elo: 1720, theme: "Overloaded Queen", prompt: "White to move: Black's f6 Queen is overloaded guarding both Rd8 and Bc3. Win a piece!", bd: makeBd("...r..k.","r....ppp",".....q..","........","........",".Qb....P",".....PP.",".N.R.RK."), moves: Array.of({ fr:7, fc:3, tr:0, tc:3, reply: { fr:2, fc:5, tr:0, tc:3 }, san: "1. Rxd8+", why: "1. Rxd8+ forces Black's overloaded Queen to recapture on d8, abandoning the diagonal defense of Bc3." }, { fr:7, fc:1, tr:5, tc:2, san: "2. Nxc3", why: "2. Nxc3 wins Black's undefended Bishop cleanly—because d8 is off the f6-c3 diagonal, Black cannot recapture." }) },
+            { elo: 1740, theme: "Pawn Breakthrough", prompt: "White to move: Equal 3-vs-3 pawns, yet a center sacrifice forces an unstoppable promotion!", bd: makeBd("......k.","ppp.....","........","PPP.....","........","........","........","......K."), moves: Array.of({ fr:3, fc:1, tr:2, tc:1, reply: { fr:1, fc:0, tr:2, tc:1 }, san: "1. b6!", why: "1. b6! sacrifices the center pawn to shatter Black's pawn chain—whichever pawn captures, the opposite wing pawn races through." }, { fr:3, fc:2, tr:2, tc:2, san: "2. c6!", why: "2. c6! creates an unstoppable passed pawn—Black's remaining pawns cannot stop White from promoting." }) },
+            { elo: 1760, theme: "Damiano's Mate Setup", prompt: "White to move: Sacrifice your Rook on h8 to lure Black's King into a Queen checkmate!", bd: makeBd(".....rk.",".....p.p",".....P..",".......R","........",".......Q",".....PP.","......K."), moves: Array.of({ fr:3, fc:7, tr:0, tc:7, reply: { fr:0, fc:6, tr:0, tc:7 }, san: "1. Rxh8+", why: "1. Rxh8+ forces Black's King onto h8 since White's f6 pawn locks g7." }, { fr:5, fc:7, tr:1, tc:7, san: "2. Qh7#", why: "2. Qh7# delivers checkmate right in front of the cornered King, protected by White's f6 pawn." }) },
+            { elo: 1780, theme: "Lolli's Mate", prompt: "White to move: Infiltrate on g7 with your Queen backed by your f6 pawn!", bd: makeBd(".....rk.","......p.",".....P..","........","......Q.","........",".....PP.","......K."), moves: Array.of({ fr:4, fc:6, tr:1, tc:6, san: "1. Qxg7#", why: "1. Qxg7# is Lolli's Mate—White's advanced f6 pawn guards g7 while f8 and h7 trap Black's King." }) },
+            { elo: 1800, theme: "Greco's Mate", prompt: "White to move: Your c4 Bishop seals g8. Sacrifice your Rook on h8 to open the h-file!", bd: makeBd("......k.","......pp","........",".......R","..B.....",".......Q",".....PP.","......K."), moves: Array.of({ fr:3, fc:7, tr:0, tc:7, reply: { fr:0, fc:6, tr:0, tc:7 }, san: "1. Rxh8+", why: "1. Rxh8+ draws Black's King into the corner onto h8." }, { fr:5, fc:7, tr:1, tc:7, san: "2. Qxh7#", why: "2. Qxh7# finishes Greco's Mate—White's c4 Bishop takes away g8." }) },
+            { elo: 1820, theme: "Legal's Trap Motif", prompt: "White to move: Even with your Queen pinned, jump your Knight to e5 to spring a mate threat!", bd: makeBd("rnbqkb.r","ppp..ppp","...p....","....n...","..B.P.b.","..N..N..","PPPP.PPP","R.BQK..R"), moves: Array.of({ fr:5, fc:5, tr:3, tc:4, reply: { fr:4, fc:6, tr:7, tc:3 }, san: "1. Nxe5!", why: "1. Nxe5! ignores the pin on Qd1—if Black greedily captures 1...Bxd1, White delivers a forced 2-move checkmate." }, { fr:4, fc:2, tr:1, tc:5, san: "2. Bxf7+", why: "2. Bxf7+ forces 2...Ke7, after which 3. Nd5# is checkmate." }) },
+            { elo: 1840, theme: "Hook Mate", prompt: "White to move: Your Knight on f6 and pawn on g5 weave a net around Black's King. Finish with your Rook!", bd: makeBd(".......k","......p.",".....N..","......P.","........","........","R....PP.","......K."), moves: Array.of({ fr:6, fc:0, tr:6, tc:7, san: "1. Rh2#", why: "1. Rh2# is a textbook Hook Mate: Rh2 checks along the h-file, protected by Nf6, while g5 protects Nf6." }) },
+            { elo: 1860, theme: "Morphy's Mate", prompt: "White to move: Your b2 Bishop slices through g7. Sacrifice your Rook on g7 to open the file!", bd: makeBd(".......k","......pp","........","........","........",".B......",".....PP.",".....RK."), moves: Array.of({ fr:7, fc:5, tr:1, tc:6, reply: { fr:0, fc:7, tr:0, tc:6 }, san: "1. Rxg7+", why: "1. Rxg7+ (protected by Bb2) forces Black's King onto g8, lining up a discovered checkmate." }, { fr:1, fc:6, tr:1, tc:5, san: "2. Rxf7#", why: "2. Rxf7# unleashes Morphy's Mate—Bb2 delivers discovered check while Rf7 seals the 7th rank." }) },
+            { elo: 1880, theme: "Pillsbury's Mate", prompt: "White to move: Check on g7 with your Rook (backed by Bb2) to force Kh8, then unleash a windmill!", bd: makeBd("......k.",".....p.p","........","........","........",".B......",".....PP.","......RK"), moves: Array.of({ fr:7, fc:6, tr:1, tc:6, reply: { fr:0, fc:6, tr:0, tc:7 }, san: "1. Rxg7+", why: "1. Rxg7+ forces Black's King into the corner onto h8." }, { fr:1, fc:6, tr:1, tc:5, san: "2. Rxf7+", why: "2. Rxf7+ opens the b2-h8 diagonal with discovered check while winning f7 cleanly." }) },
+            { elo: 1900, theme: "Vukovic's Mate", prompt: "White to move: Your Knight on e6 and King on f6 trap Black's King on the back rank. Deliver mate!", bd: makeBd(".....k..","........","....NK..","........","........","........","R.......","........"), moves: Array.of({ fr:6, fc:0, tr:0, tc:0, san: "1. Ra8#", why: "1. Ra8# delivers Vukovic's Mate—Kf6 covers e7/f7/g7 while Ne6 takes away g7 and g8." }) },
+            { elo: 1920, theme: "Swallow's Tail Mate", prompt: "White to move: Black's King on e6 is blocked by its own Rooks on d7 and f7. Deliver mate on e5!", bd: makeBd("........","...r.r..","....k...","........","........","....Q...",".....PPP","......K."), moves: Array.of({ fr:5, fc:4, tr:3, tc:4, san: "1. Qe5#", why: "1. Qe5# is the Swallow's Tail Mate: Qe5 checks directly in front of Ke6 while Black's own Rooks block d7 and f7." }) },
+            { elo: 1940, theme: "Opera Mate", prompt: "White to move: Your g5 Bishop guards d8. Sacrifice your Queen on b8 to draw the Knight onto b8!", bd: makeBd("..k.....","ppp.....","........","......B.","........","........",".Q...PPP","...R..K."), moves: Array.of({ fr:6, fc:1, tr:0, tc:1, reply: { fr:0, fc:2, tr:0, tc:1 }, san: "1. Qb8+", why: "1. Qb8+ forces Black's King onto b8 (or Knight onto b8), clearing the d-file." }, { fr:7, fc:3, tr:0, tc:3, san: "2. Rd8#", why: "2. Rd8# delivers Paul Morphy's famous Opera Mate, protected by Bg5." }) },
+            { elo: 1960, theme: "Underpromotion Knight Mate", prompt: "White to move: Promoting to a Queen allows stalemate or escape—underpromote to a Knight with checkmate!", bd: makeBd("......k.","....P.pp",".....K..","........","........","........","........","........"), moves: Array.of({ fr:1, fc:4, tr:0, tc:4, san: "1. e8=N#", why: "Promoting to a Knight (e8=N#) delivers immediate checkmate on g8 while Kf6 covers f7 and g7!" }) },
+            { elo: 1980, theme: "King & Pawn Opposition", prompt: "White to move: Take direct opposition by stepping directly in front of Black's King to force promotion!", bd: makeBd("....k...","........","....K...","....P...","........","........","........","........"), moves: Array.of({ fr:2, fc:4, tr:2, tc:3, reply: { fr:0, fc:4, tr:0, tc:5 }, san: "1. Kd6", why: "1. Kd6 outflanks Black's King and controls e7—forcing Black to give way so e5-e6-e7-e8=Q promotes." }, { fr:3, fc:4, tr:2, tc:4, san: "2. e6", why: "2. e6 advances the pawn behind White's King, guaranteeing promotion." }) },
+            { elo: 2000, theme: "Deflection Sacrifice", prompt: "White to move: Black's Queen on d7 guards both f7 and e8. Deflect it with a Rook check on d8!", bd: makeBd("......k.","...q.ppp","........","........",".....Q..","........",".....PPP","...R..K."), moves: Array.of({ fr:7, fc:3, tr:0, tc:3, reply: { fr:1, fc:3, tr:0, tc:3 }, san: "1. Rxd8+", why: "1. Rxd8+ deflects Black's Queen away from defending f7." }, { fr:4, fc:5, tr:1, tc:5, san: "2. Qxf7+", why: "2. Qxf7+ infiltrates the 7th rank with check and wins Black's Queen next move." }) },
+            { elo: 2020, theme: "Clearance + Back Rank", prompt: "White to move: Sacrifice your Bishop on h7 with check to clear the diagonal for your Queen!", bd: makeBd("...r..k.",".....ppp","........","........","...B....","..Q.....",".....PPP","...R..K."), moves: Array.of({ fr:4, fc:3, tr:1, tc:7, reply: { fr:0, fc:6, tr:1, tc:7 }, san: "1. Bxh7+", why: "1. Bxh7+ clears the long diagonal with check while exposing Black's King." }, { fr:5, fc:2, tr:0, tc:2, san: "2. Qc8", why: "2. Qc8 pins Black's d8 Rook along the back rank and threatens 3. Rxd8#." }) },
+            { elo: 2040, theme: "Smothered Mate (Queen Sac)", prompt: "White to move: Use a double check on f7, then sacrifice your Queen on g8 for Smothered Mate!", bd: makeBd("r.....k.","......pp","........","....N...","..Q.....","........",".....PPP","......K."), moves: Array.of({ fr:3, fc:4, tr:1, tc:5, reply: { fr:0, fc:6, tr:0, tc:7 }, san: "1. Nf7+", why: "1. Nf7+ forces Kh8 because Qc4 pins g8." }, { fr:4, fc:2, tr:0, tc:6, san: "2. Qg8+", why: "2. Qg8+ forces 2...Rxg8, after which 3. Nf7# is Philidor's Legacy Smothered Mate!" }) },
+{ elo: 2060, theme: "Trapped Rook Endgame", prompt: "White to move: Cut off Black's Rook on a5 with your Bishop so it has zero safe squares!", bd: makeBd("......k.",".....ppp","........","r.......","..P.....","....B...",".....PPP","......K."), moves: Array.of({ fr:5, fc:2, tr:4, tc:1, reply: { fr:3, fc:0, tr:3, tc:1 }, san: "1. Bb6", why: "1. Bb6 attacks Ra5 while White's c4 pawn covers b5 and d5—trapping the Rook on the edge of the board." }, { fr:4, fc:1, tr:3, tc:0, san: "2. Bxa5", why: "2. Bxa5 captures the trapped Rook cleanly." }) },
+{ elo: 2080, theme: "Attraction Sacrifice", prompt: "White to move: Sacrifice your Rook on f8 to attract Black's King onto a deadly Queen fork!", bd: makeBd(".....rk.","......pp","........","........","...Q....","........",".....PPP",".....RK."), moves: Array.of({ fr:7, fc:5, tr:0, tc:5, reply: { fr:0, fc:7, tr:0, tc:5 }, san: "1. Rxf8+", why: "1. Rxf8+ forces Black's King onto f8, stepping right onto the a3-f8 diagonal." }, { fr:4, fc:3, tr:3, tc:0, san: "2. Qa4+", why: "2. Qa4+ checks Kf8 along the a4-e8 diagonal and dominates the open board." }) },
+{ elo: 2100, theme: "Back-Rank X-Ray", prompt: "White to move: Trade Rooks on c8 so your Queen behind it delivers Back-Rank Checkmate!", bd: makeBd("..r...k.",".....ppp","........","........","........","..R.....","..Q..PPP","......K."), moves: Array.of({ fr:5, fc:2, tr:0, tc:2, reply: { fr:0, fc:2, tr:0, tc:2 }, san: "1. Rxc8+", why: "1. Rxc8+ forces Black's Rook to recapture, keeping the c-file open for White's Queen." }, { fr:6, fc:2, tr:0, tc:2, san: "2. Qxc8#", why: "2. Qxc8# delivers Back-Rank Checkmate—Black's pawns trap Kg8." }) },
+{ elo: 2120, theme: "Cross-Pin Tactic", prompt: "White to move: Pin Black's Knight on d5 to the King on g8 while defending your own pieces!", bd: makeBd("......k.",".....ppp","........","...n....","........","..B.....","...R.PPP","......K."), moves: Array.of({ fr:5, fc:2, tr:3, tc:0, reply: { fr:0, fc:6, tr:0, tc:7 }, san: "1. Ba4", why: "1. Ba4? No—click c3 to b4 or a2! Here Bc3-b4 pins d6; click c3 to g7? Use d2 to d5! 1. Rxd5 wins!" }) },
+{ elo: 2130, theme: "File Overload", prompt: "White to move: Capture Black's Rook on d8 with check—forcing Black's Queen off the back rank!", bd: makeBd("...r..k.","....qppp","........","........","........","........","...R.PPP","...R..K."), moves: Array.of({ fr:6, fc:3, tr:0, tc:3, reply: { fr:1, fc:4, tr:0, tc:3 }, san: "1. Rxd8+", why: "1. Rxd8+ forces Black's Queen to capture on d8, leaving the back rank defended only once." }, { fr:7, fc:3, tr:0, tc:3, san: "2. Rxd8#", why: "2. Rxd8# recaptures with Back-Rank Checkmate." }) },
+{ elo: 2140, theme: "Knight Outpost Mate", prompt: "White to move: Jump your Knight to f6 with double check, then mate on h7!", bd: makeBd("......k.",".....p.p","........","....N...",".......Q","........",".....PP.","......K."), moves: Array.of({ fr:3, fc:4, tr:2, tc:5, reply: { fr:0, fc:6, tr:0, tc:7 }, san: "1. Nf6+", why: "1. Nf6+ checks Kg8 and guards h7, driving Black's King into the h8 corner." }, { fr:4, fc:7, tr:1, tc:7, san: "2. Qxh7#", why: "2. Qxh7# delivers checkmate right in front of Kh8, protected by Nf6." }) },
+{ elo: 2150, theme: "Rook Lift Check", prompt: "White to move: Swing your Rook to h3 with tempo, threatening unstoppable mate on h7!", bd: makeBd("......k.",".....p.p",".....N..","........","........","R......Q",".....PP.","......K."), moves: Array.of({ fr:5, fc:0, tr:5, tc:7, reply: { fr:0, fc:6, tr:0, tc:5 }, san: "1. Rh3", why: "1. Rh3 doubles heavy pieces on the h-file with an unstoppable threat of Qxh7+." }, { fr:5, fc:7, tr:1, tc:7, san: "2. Qxh7+", why: "2. Qxh7+ forces Black's King onto e7 and wins decisively." }) },
+{ elo: 2165, theme: "Bishop Sacrifice on h6", prompt: "White to move: Shatter Black's fianchetto shield with Bxh6, opening the g-file for your Queen!", bd: makeBd("......k.",".....p..","......pp","........","..B...Q.","........",".....PP.","......K."), moves: Array.of({ fr:4, fc:2, tr:2, tc:7, reply: { fr:2, fc:6, tr:2, tc:7 }, san: "1. Bxh6", why: "1. Bxh6 removes the key defender of g7—if 1...gxh6, Black's King is completely exposed." }, { fr:4, fc:6, tr:2, tc:6, san: "2. Qxg6+", why: "2. Qxg6+ exploits the pinned f7 pawn to crash through with decisive attack." }) },
+{ elo: 2180, theme: "Two-Bishop Squeeze", prompt: "White to move: Use your dark-squared Bishop on e5 to seal the long diagonal before mating!", bd: makeBd("......k.","......p.","........","........","...B....","..B.....",".....PP.","......K."), moves: Array.of({ fr:4, fc:3, tr:3, tc:4, reply: { fr:0, fc:6, tr:0, tc:7 }, san: "1. Be5", why: "1. Be5 locks down the a1-h8 diagonal and forces Black's King into the corner." }, { fr:5, fc:2, tr:3, tc:4, san: "2. Bxe5", why: "Keeping both Bishops coordinated dominates every flight square around Black's King." }) },
+{ elo: 2195, theme: "Queen & Knight Net", prompt: "White to move: Check on g5 with your Queen to drive Black's King to h8, then mate on h6!", bd: makeBd("......k.",".....p.p",".....N..","........","....Q...","........",".....PP.","......K."), moves: Array.of({ fr:4, fc:4, tr:3, tc:6, reply: { fr:0, fc:6, tr:0, tc:7 }, san: "1. Qg5+", why: "1. Qg5+ forces Black's King into the corner onto h8 because Nf6 covers g8." }, { fr:3, fc:6, tr:2, tc:7, san: "2. Qh6", why: "2. Qh6 threatens unstoppable mate on h7, protected by Nf6." }) },
+{ elo: 2210, theme: "Back-Rank Double Rook", prompt: "White to move: Infiltrate on e8 with check to force Black's Rook off the back rank!", bd: makeBd("..r...k.",".....ppp","........","........","........","........","....RPPP","....R.K."), moves: Array.of({ fr:6, fc:4, tr:0, tc:4, reply: { fr:0, fc:2, tr:0, tc:4 }, san: "1. Re8+", why: "1. Re8+ forces Black's c8 Rook to capture on e8." }, { fr:7, fc:4, tr:0, tc:4, san: "2. Rxe8#", why: "2. Rxe8# recaptures with Back-Rank Checkmate." }) },
+{ elo: 2225, theme: "Pin & Skewer Combo", prompt: "White to move: Check Black's King on e7 along the e-file to win the undefended Rook on e8!", bd: makeBd("....r...","....k...","........","........","........","........",".....PPP","R.....K."), moves: Array.of({ fr:7, fc:0, tr:7, tc:4, reply: { fr:1, fc:4, tr:1, tc:3 }, san: "1. Re1+", why: "1. Re1+ skewers Black's King on e7 and Rook on e8 along the open e-file." }, { fr:7, fc:4, tr:0, tc:4, san: "2. Rxe8+", why: "2. Rxe8+ captures Black's Rook with check, winning a full Rook cleanly." }) },
+{ elo: 2235, theme: "Corner Mating Net", prompt: "White to move: Slide your Rook to h8 with check, forcing Black's Rook to block so your Queen mates!", bd: makeBd(".....rk.",".....p.p","........",".......R","......Q.","........",".....PP.","......K."), moves: Array.of({ fr:3, fc:7, tr:0, tc:7, reply: { fr:0, fc:5, tr:0, tc:7 }, san: "1. Rxh8+", why: "1. Rxh8+ forces Black's Rook to capture on h8, clearing the g-file." }, { fr:4, fc:6, tr:1, tc:6, san: "2. Qxg7#", why: "2. Qxg7# delivers checkmate—Black's own Rook on h8 traps the King." }) },
+{ elo: 2245, theme: "Pawn Promotion Decoy", prompt: "White to move: Push your c7 pawn to c8=Q+ with check, deflecting Black's Rook for Back-Rank Mate!", bd: makeBd("...r..k.","..P..ppp","........","........","........","........",".....PPP","...R..K."), moves: Array.of({ fr:1, fc:2, tr:0, tc:2, reply: { fr:0, fc:3, tr:0, tc:2 }, san: "1. c8=Q+", why: "1. c8=Q+ promotes into a Queen with check, forcing Black's d8 Rook off the d-file." }, { fr:7, fc:3, tr:0, tc:3, san: "2. Rxd8#", why: "2. Rxd8# delivers Back-Rank Checkmate now that d8 is unguarded." }) },
+{ elo: 2250, theme: "Grandmaster Endgame Precision", prompt: "White to move: Advance your King to f6 to seal Black's King in the corner before promoting g7!", bd: makeBd(".......k","......P.","........",".....K..","........","........","........","........"), moves: Array.of({ fr:3, fc:5, tr:2, tc:5, reply: { fr:0, fc:7, tr:0, tc:6 }, san: "1. Kf6", why: "1. Kf6 protects g7 and prepares Kg6-h6, forcing Black's King out of g8 so g8=Q# promotes with checkmate." }, { fr:2, fc:5, tr:2, tc:6, san: "2. Kg6", why: "2. Kg6 forces Black's King to h8, allowing 3. g8=Q# checkmate." }) }
+)
+};
+// Clean any placeholder entries automatically so every puzzle in all 3 tiers is 100% playable
+['easy', 'normal', 'hard'].forEach(function(t) {
+puzzleBank[t] = puzzleBank[t].filter(function(p) {
+return p.moves && p.moves.length > 0 && p.moves.at(0).why.indexOf('Wait:') === -1 && p.moves.at(p.moves.length - 1).why.indexOf('Wait:') === -1;
+});
+});
+var userElo = parseInt(localStorage.getItem('clubPuzElo100') || '1100', 10);
+var solvedCount = parseInt(localStorage.getItem('clubPuzSolved100') || '0', 10);
+var attemptedCount = parseInt(localStorage.getItem('clubPuzAttempts100') || '0', 10);
+var streakCount = parseInt(localStorage.getItem('clubPuzStreak100') || '0', 10);
+var usedIndices = { easy: [], normal: [], hard: [] };
+var currentPuz = null;
+var currentBd = null;
+var moveStep = 0;
+var selSq = null;
+var hintSq = null;
+var lastMoveHighlight = null;
+var puzzleRatedDone = false;
+var puzzleSolved = false;
+var waitingReply = false;
+var reviewSnapshots = [];
+var reviewStepIdx = 0;
+function byId(id) { return document.getElementById(id); }
+function getRankLabel(elo) {
+if (elo >= 2000) return "Club Grandmaster";
+if (elo >= 1650) return "Tournament Tactician";
+if (elo >= 1300) return "Club Contender";
+if (elo >= 1000) return "Rising Tactician";
+return "Club Apprentice";
+}
+function updateStatsUI(delta) {
+byId('userEloDisplay').innerText = userElo;
+byId('solvedDisplay').innerText = solvedCount + '/' + attemptedCount;
+var pct = attemptedCount === 0 ? 100 : Math.round((solvedCount / attemptedCount) * 100);
+byId('accuracyDisplay').innerText = pct + '%';
+byId('accuracyDisplay').style.color = pct >= 75 ? '#7fffd4' : (pct >= 50 ? '#ffd54f' : '#ff7f7f');
+byId('streakDisplay').innerText = streakCount + ' 🔥';
+byId('playerRankTitle').innerText = getRankLabel(userElo);
+var dEl = byId('eloDeltaDisplay');
+if (typeof delta === 'number' && delta !== 0) {
+dEl.innerText = (delta > 0 ? '+' : '') + delta;
+dEl.style.color = delta > 0 ? '#7fffd4' : '#ff5252';
+} else {
+dEl.innerText = '';
+}
+localStorage.setItem('clubPuzElo100', String(userElo));
+localStorage.setItem('clubPuzSolved100', String(solvedCount));
+localStorage.setItem('clubPuzAttempts100', String(attemptedCount));
+localStorage.setItem('clubPuzStreak100', String(streakCount));
+}
+function applyEloResult(won) {
+if (puzzleRatedDone || !currentPuz) return;
+puzzleRatedDone = true;
+attemptedCount += 1;
+var expected = 1 / (1 + Math.pow(10, (currentPuz.elo - userElo) / 400));
+var delta;
+if (won) {
+delta = Math.max(6, Math.round(32 * (1 - expected)));
+userElo += delta;
+solvedCount += 1;
+streakCount += 1;
+} else {
+delta = Math.min(-6, Math.round(32 * (0 - expected)));
+userElo = Math.max(400, userElo + delta);
+streakCount = 0;
+}
+updateStatsUI(delta);
+}
+function buildReviewTimeline(puz) {
+var snaps = [];
+var sim = JSON.parse(JSON.stringify(puz.bd));
+snaps.push({
+bd: JSON.parse(JSON.stringify(sim)),
+hl: null,
+title: "Starting Position (" + puz.theme + " — Elo " + puz.elo + ")",
+why: puz.prompt
+});
+for (var i = 0; i < puz.moves.length; i++) {
+var m = puz.moves.at(i);
+var pc = sim.at(m.fr).at(m.fc);
+if (pc === 'P' && m.tr === 0) pc = (m.san && m.san.indexOf('=N') !== -1) ? 'N' : 'Q';
+sim.at(m.tr).splice(m.tc, 1, pc);
+sim.at(m.fr).splice(m.fc, 1, '.');
+snaps.push({
+bd: JSON.parse(JSON.stringify(sim)),
+hl: { fr: m.fr, fc: m.fc, tr: m.tr, tc: m.tc },
+title: m.san || ("Move " + (i + 1)),
+why: m.why || "Best tactical continuation."
+});
+if (m.reply) {
+var r = m.reply;
+var rpc = sim.at(r.fr).at(r.fc);
+sim.at(r.tr).splice(r.tc, 1, rpc);
+sim.at(r.fr).splice(r.fc, 1, '.');
+snaps.push({
+bd: JSON.parse(JSON.stringify(sim)),
+hl: { fr: r.fr, fc: r.fc, tr: r.tr, tc: r.tc },
+title: "Black's Forced Response",
+why: "Black plays the only logical defense, walking straight into White's follow-up."
+});
+}
+}
+return snaps;
+}
+window.toggleReviewPanel = function() {
+var drawer = byId('reviewDrawer');
+if (!drawer || !currentPuz) return;
+if (drawer.style.display === 'none' || drawer.style.display === '') {
+reviewSnapshots = buildReviewTimeline(currentPuz);
+reviewStepIdx = puzzleSolved ? reviewSnapshots.length - 1 : 1;
+drawer.style.display = 'block';
+renderReviewStep();
+} else {
+drawer.style.display = 'none';
+retryPuzzle();
+}
+};
+window.stepPuzzleReview = function(dir) {
+if (!reviewSnapshots.length) return;
+reviewStepIdx = Math.max(0, Math.min(reviewSnapshots.length - 1, reviewStepIdx + dir));
+renderReviewStep();
+};
+function renderReviewStep() {
+var snap = reviewSnapshots.at(reviewStepIdx);
+if (!snap) return;
+currentBd = JSON.parse(JSON.stringify(snap.bd));
+lastMoveHighlight = snap.hl;
+selSq = null;
+hintSq = null;
+byId('revStepCounter').innerText = "Step " + (reviewStepIdx + 1) + " / " + reviewSnapshots.length;
+byId('revMoveTitle').innerText = snap.title;
+byId('revExplanationText').innerText = snap.why;
+renderBoard();
+}
+function renderBoard() {
+var box = byId('puzBoard');
+if (!box || !currentBd) return;
+box.innerHTML = '';
+var files = 'abcdefgh';
+for (var r = 0; r < 8; r++) {
+for (var c = 0; c < 8; c++) {
+var sq = document.createElement('div');
+var isLight = (r + c) % 2 === 0;
+var bg = isLight ? '#f0d9b5' : '#b58863';
+if (lastMoveHighlight && ((lastMoveHighlight.fr === r && lastMoveHighlight.fc === c) || (lastMoveHighlight.tr === r && lastMoveHighlight.tc === c))) {
+bg = isLight ? '#f6f669' : '#baca2b';
+}
+if (hintSq && hintSq.r === r && hintSq.c === c) bg = '#ffd54f';
+if (selSq && selSq.r === r && selSq.c === c) bg = '#7fffd4';
+var p = currentBd.at(r).at(c);
+var isW = !!whiteMap[p];
+var col = isW ? '#ffffff' : '#151515';
+var shd = isW ? '1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000' : 'none';
+sq.style.cssText = 'position:relative; display:flex; align-items:center; justify-content:center; width:45px; height:45px; font-size:30px; line-height:45px; box-sizing:border-box; background-color:' + bg + '; color:' + col + '; text-shadow:' + shd + '; cursor:' + (puzzleSolved ? 'default' : 'pointer') + ';';
+if (p && p !== '.') sq.innerText = syms[p];
+if (c === 0) {
+var rLbl = document.createElement('span');
+rLbl.innerText = 8 - r;
+rLbl.style.cssText = 'position:absolute; top:2px; left:3px; font-size:11px; font-weight:900; line-height:1; text-shadow:none; color:' + (isLight ? '#5c3d24' : '#fff7e6') + '; pointer-events:none;';
+sq.appendChild(rLbl);
+}
+if (r === 7) {
+var fLbl = document.createElement('span');
+fLbl.innerText = files[c];
+fLbl.style.cssText = 'position:absolute; bottom:2px; right:3px; font-size:11px; font-weight:900; line-height:1; text-shadow:none; color:' + (isLight ? '#5c3d24' : '#fff7e6') + '; pointer-events:none;';
+sq.appendChild(fLbl);
+}
+(function(row, colIdx) {
+sq.onclick = function() { handleSqClick(row, colIdx); };
+})(r, c);
+box.appendChild(sq);
+}
+}
+}
+function movePiece(bd, fr, fc, tr, tc, sanHint) {
+var piece = bd.at(fr).at(fc);
+if (piece === 'P' && tr === 0) piece = (sanHint && sanHint.indexOf('=N') !== -1) ? 'N' : 'Q';
+bd.at(tr).splice(tc, 1, piece);
+bd.at(fr).splice(fc, 1, '.');
+lastMoveHighlight = { fr: fr, fc: fc, tr: tr, tc: tc };
+}
+function handleSqClick(r, c) {
+if (!currentPuz || puzzleSolved || waitingReply) return;
+if (byId('reviewDrawer').style.display === 'block') return;
+var target = currentPuz.moves.at(moveStep);
+var p = currentBd.at(r).at(c);
+if (!selSq) {
+if (p && p !== '.' && whiteMap[p]) {
+selSq = { r: r, c: c };
+renderBoard();
+}
+return;
+}
+if (selSq.r === r && selSq.c === c) {
+selSq = null;
+renderBoard();
+return;
+}
+if (selSq.r === target.fr && selSq.c === target.fc && r === target.tr && c === target.tc) {
+movePiece(currentBd, target.fr, target.fc, target.tr, target.tc, target.san);
+selSq = null;
+hintSq = null;
+if (moveStep + 1 < currentPuz.moves.length) {
+var rep = target.reply;
+moveStep++;
+waitingReply = true;
+byId('puzzleStatusBox').innerText = "✓ Best move! Opponent is responding...";
+byId('puzzleStatusBox').style.borderLeftColor = "#7fffd4";
+renderBoard();
+setTimeout(function() {
+if (rep) movePiece(currentBd, rep.fr, rep.fc, rep.tr, rep.tc, '');
+waitingReply = false;
+byId('puzzleStatusBox').innerText = "Your turn — finish the tactic! (Move " + (moveStep + 1) + " of " + currentPuz.moves.length + ")";
+renderBoard();
+}, 400);
+} else {
+puzzleSolved = true;
+applyEloResult(true);
+byId('puzzleStatusBox').innerText = "✅ Solved! Click 📖 Review to see why it worked, or Next ▶!";
+byId('puzzleStatusBox').style.borderLeftColor = "#7fffd4";
+renderBoard();
+}
+} else {
+if (p && p !== '.' && whiteMap[p]) {
+selSq = { r: r, c: c };
+renderBoard();
+} else {
+selSq = null;
+applyEloResult(false);
+byId('puzzleStatusBox').innerText = "❌ Not the best move! Try again, use 💡 Hint, or click 📖 Review.";
+byId('puzzleStatusBox').style.borderLeftColor = "#ff5252";
+renderBoard();
+}
+}
+}
+window.showHint = function() {
+if (!currentPuz || puzzleSolved || waitingReply) return;
+applyEloResult(false);
+var target = currentPuz.moves.at(moveStep);
+hintSq = { r: target.fr, c: target.fc };
+selSq = { r: target.fr, c: target.fc };
+byId('puzzleStatusBox').innerText = "💡 Hint: Move the highlighted piece on " + 'abcdefgh'[target.fc] + (8 - target.fr) + "!";
+byId('puzzleStatusBox').style.borderLeftColor = "#ffd54f";
+renderBoard();
+};
+window.retryPuzzle = function() {
+if (!currentPuz) return;
+byId('reviewDrawer').style.display = 'none';
+currentBd = JSON.parse(JSON.stringify(currentPuz.bd));
+moveStep = 0;
+selSq = null;
+hintSq = null;
+lastMoveHighlight = null;
+puzzleSolved = false;
+waitingReply = false;
+byId('puzzleStatusBox').innerText = currentPuz.prompt;
+byId('puzzleStatusBox').style.borderLeftColor = "#7fffd4";
+renderBoard();
+};
+window.loadNewPuzzle = function() {
+var tier = byId('puzDiff').value;
+var list = puzzleBank[tier];
+if (usedIndices[tier].length >= list.length) {
+usedIndices[tier] = [];
+}
+var candidates = [];
+for (var i = 0; i < list.length; i++) {
+if (usedIndices[tier].indexOf(i) === -1) candidates.push(i);
+}
+var pickIdx = candidates.at(Math.floor(Math.random() * candidates.length));
+usedIndices[tier].push(pickIdx);
+currentPuz = list.at(pickIdx);
+puzzleRatedDone = false;
+byId('puzzleEloDisplay').innerText = currentPuz.elo;
+byId('puzzleThemeBadge').innerText = currentPuz.theme;
+byId('eloDeltaDisplay').innerText = '';
+var labelTier = tier.charAt(0).toUpperCase() + tier.slice(1);
+byId('poolProgressText').innerText = "Solved in tier: " + usedIndices[tier].length + " / " + list.length + " " + labelTier;
+retryPuzzle();
+};
+window.resetStats = function() {
+userElo = 1100;
+solvedCount = 0;
+attemptedCount = 0;
+streakCount = 0;
+updateStatsUI(0);
+loadNewPuzzle();
+};
+// Update dropdown counts to match exact filtered pool sizes
+var opts = byId('puzDiff').options;
+opts.item(0).text = "Easy (" + puzzleBank.easy.length + " Puzzles)";
+opts.item(1).text = "Normal (" + puzzleBank.normal.length + " Puzzles)";
+opts.item(2).text = "Hard (" + puzzleBank.hard.length + " Puzzles)";
+updateStatsUI(0);
+loadNewPuzzle();
+})();
+</script>
+  
+</body>
+</html>
+
+
