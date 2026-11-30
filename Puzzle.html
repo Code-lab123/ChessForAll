@@ -49,19 +49,19 @@
         <div>
             <label for="puzDiff" style="font-size: 13px; font-weight: 700; margin-right: 4px;">Difficulty:</label>
             <select id="puzDiff" onchange="loadNewPuzzle()" style="padding: 5px 8px; border-radius: 4px; border: 1px solid #3c4043; background: #2b2b36; color: #fff; font-weight: 700; cursor: pointer; font-size: 13px;">
-                <option value="easy" selected>Easy (600–1050)</option>
-                <option value="normal">Normal (1150–1600)</option>
-                <option value="hard">Hard (1700–2480)</option>
+                <option value="easy" selected>Easy</option>
+                <option value="normal">Normal</option>
+                <option value="hard">Hard</option>
             </select>
         </div>
         <div id="puzzleThemeBadge" style="font-size: 12px; font-weight: 700; color: #7fffd4; background: #2b2b36; padding: 4px 10px; border-radius: 12px; border: 1px solid #3c4043;">
-            Goal: Checkmate
+            Goal: Find Best Move
         </div>
     </div>
 
     <!-- Spoiler-Free Prompt / Feedback Box -->
     <div id="puzzleStatusBox" style="background: #2b2b36; border-left: 3px solid #7fffd4; border-radius: 4px; padding: 9px 11px; font-size: 13px; line-height: 1.4; margin-bottom: 10px; min-height: 36px;">
-        White to move — Find the checkmate.
+        Find the best move!
     </div>
 
     <!-- Chess Board with Clean Outside Rim Coordinates -->
@@ -99,69 +99,596 @@
 
 </div>
 
-<script>
+<!-- Paste 100s or 1000s of puzzles below in format: elo|themes|fen|uciMoves (first move = opponent blunder) -->
+<script type="text/plain" id="rawPuzzleData">
+610|Scholar's Mate|r1bqkb1r/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3|g8f6 h5f7
+630|Back-Rank Mate|r5k1/5ppp/8/8/8/2B5/5PPP/3R2K1 b - - 0 1|a8d8 d1d8
+650|Hanging Piece|rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2|d8h4 f3h4
+670|Long-Diagonal Battery|r4rk1/pp2pppp/2np4/8/8/1BQ5/PPP2PPP/R5K1 b - - 0 1|g7g6 c3g7
+690|Central Pawn Fork|r1b2rk1/pppp1ppp/8/2b1n3/4P3/2N2N2/PPPP1PPP/R1BQ1RK1 b - - 0 1|f8e8 d2d4 e5f3 d1f3
+710|Knight Fork|r3k2r/pp2bppp/2np1n2/1N2p3/4P3/5N2/PPPPBPPP/R1B2RK1 b kq - 0 1|e8g8 b5c7 a8b8 c7a8
+730|Smothered Mate|5rk1/5ppp/8/6N1/8/8/5PPP/6K1 b - - 0 1|f7f6 g5f7
+750|Absolute File Pin|4k3/pp1rnppp/8/8/8/2N5/PP3PPP/4R1K1 b - - 0 1|g8f6 c3d5 e8f8 d5e7
+770|Arabian Mate|6k1/2p3p1/5N2/8/8/8/6PP/6KR b - - 0 1|g8h8 h1h7
+790|File Skewer|4q3/pp3ppp/5k2/8/8/8/PP3PPP/R5K1 b - - 0 1|f6e5 a1e1 e5d5 e1e8
+810|Dovetail Mate|8/3p1p2/3k4/8/2Q5/8/5PPP/6K1 b - - 0 1|d6e6 c4c6
+830|Diagonal Skewer|7r/pp3ppp/5k2/8/8/8/B4PPP/6K1 b - - 0 1|f6e5 a2b2 e5d6 b2h8
+850|Epaulette Mate|r3kr2/8/8/4Q3/8/8/5PPP/6K1 b - - 0 1|a8d8 e5e6
+870|Discovered Check|4k3/pp3ppp/8/8/4B3/3q4/5PPP/4R1K1 b - - 0 1|d3e2 e4h7 e8d8 e1e2
+890|Double Check & Fork|3qk3/pp3ppp/8/8/4N3/8/5PPP/4R1K1 b - - 0 1|d8d5 e4f6 e8d8 f6d5
+910|Trapped Queen|3q2k1/5ppp/8/8/8/6P1/5P1P/4R1K1 b - - 0 1|d8h5 g3g4 h5g4 f2g4
+930|Ladder Mate|5k2/R7/8/8/8/8/5PPP/6KR b - - 0 1|f8e8 h1h8
+950|Royal Knight Fork|8/5kqp/8/8/3N4/8/5PPP/6K1 b - - 0 1|f7e7 d4f5 e7d6 f5g7
+970|Back-Rank Queen Fork|r5k1/5pp1/7p/8/8/2Q5/5PPP/6K1 b - - 0 1|h6h5 c3c8 g8h7 c8a8
+990|Bishop Fork|r5k1/5ppp/8/8/4B3/8/5PPP/6K1 b - - 0 1|a8a2 e4d5 g8h8 d5a2
+1010|Rank Skewer|8/pp6/3k3r/8/8/8/R5PP/6K1 b - - 0 1|d6c6 a2a6 c6c7 a6h6
+1030|Deflection Check|r3k3/pp2nppp/8/8/2B5/8/5PPP/3R2K1 b - - 0 1|a8d8 c4f7 e8f7 d1d8
+1050|Promotion Check|5k2/4P3/8/8/8/8/5PPP/6K1 b - - 0 1|f8e8 e7e8q
+1160|Back-Rank Deflection|r2r2k1/5ppp/8/8/8/3Q4/5PPP/3R2K1 b - - 0 1|a8c8 d3d8 c8d8 d1d8
+1190|Battery Deflection|r3r1k1/5ppp/8/8/4Q3/8/5PPP/4R1K1 b - - 0 1|a8d8 e4e8 d8e8 e1e8
+1220|Greek Gift Sacrifice|r1b2rk1/ppq2ppp/2nbp3/3p4/3P4/2PBPN2/PP3PPP/R2Q1RK1 b - - 0 1|f8e8 d3h7 g8h7 f3g5
+1250|Smothered Mate in 2|5r1k/4p1pp/7N/8/2Q5/8/5PPP/6K1 b - - 0 1|e7e6 c4g8 f8g8 h6f7
+1280|Removing the Guard|3rk3/p3pppp/1n6/8/8/8/PPP3BP/3R2K1 b - - 0 1|b6a8 d1d8 e8d8 g2a8
+1310|C-File Deflection|r3r1k1/5ppp/8/8/8/7P/2Q2PP1/4R1K1 b - - 0 1|a8c8 c2c8 e8c8 e1e8
+1340|Pile Up on Pin|3qk3/pp3ppp/8/8/8/2N5/5PPP/4R1K1 b - - 0 1|d8e7 c3d5 e8f8 d5e7
+1370|Ladder Sacrifice|6k1/6p1/5K2/8/8/8/R7/7R b - - 0 1|g7f7 h1h8 g8h8 a2h2
+1400|Queen & Knight Net|7k/8/4N3/8/7Q/8/5PPP/6K1 b - - 0 1|h8g8 h4h7 g8f8 h7f7
+1430|Double Check & Mate|3k4/3p1ppp/8/4N3/8/8/5PPP/4R1K1 b - - 0 1|d8e8 e5d6 e8f8 e1e8
+1460|Clearance Sacrifice|6k1/5ppp/5N2/7R/8/7Q/5PP1/6K1 b - - 0 1|g7g6 h5h8 g8h8 h3h7
+1490|Pinned Defender|6k1/5pp1/8/8/2B3Q1/8/5PPP/6K1 b - - 0 1|g7g6 g4g6 g8h8 g6f7
+1520|Skewer Through Check|5q2/pp6/4k3/8/8/8/R4PPP/6K1 b - - 0 1|e6f6 a2f2 f6g6 f2f8
+1550|Zwischenzug Check|3qr1k1/5ppp/8/8/8/8/Q4PPP/4R1K1 b - - 0 1|d8a5 e1e8 g8h7 a2a5
+1580|Queen Sacrifice Mate|4rk2/6pp/8/8/5Q2/8/5PPP/3R2K1 b - - 0 1|e8f8 f4f7 f8f7 d1d8
+1600|Promotion Mate in 2|3rk3/2P2ppp/8/8/8/8/5PPP/3R2K1 b - - 0 1|d8a8 c7c8q a8c8 d1d8
+1720|Novotny Interference|6k1/r6p/1b5P/5N2/5Q2/8/1B4P1/5RK1 b - - 0 1|b6c5 f5e7 c5e7 f4f7
+1770|Overloaded Queen|3r2k1/r3qppp/8/8/8/1Qb4P/5PP1/1N1R1RK1 b - - 0 1|e7f6 d1d8 f6d8 b1c3
+1820|Philidor's Legacy|5rk1/6pp/8/4N3/2Q5/8/5PPP/6K1 b - - 0 1|f8a8 e5h6 g8h8 c4g8 a8g8 h6f7
+1870|Anastasia's Mate|5rk1/p3N1pp/8/7Q/8/3R4/5PPP/6K1 b - - 0 1|g8h8 h5h7 h8h7 d3h3
+1920|Boden's Mate|2kr4/pp1p4/8/8/5B2/8/2Q2PPP/5BK1 b - - 0 1|d7d6 c2c7 c8c7 f1a6
+1970|Opera Mate|3k4/ppp5/8/6B1/8/8/1Q3PPP/3R2K1 b - - 0 1|d8c8 b2b8 c8b8 d1d8
+2020|Knight Underpromotion|7k/4P1pp/5K2/8/8/8/8/8 b - - 0 1|h8g8 e7e8n
+2070|Damiano's Mate|4rk2/5p1p/5P2/7R/8/7Q/5PP1/6K1 b - - 0 1|e8f8 h5h8 f8h8 h3h7
+2120|Lolli's Mate|5rk1/6pp/5P2/8/6Q1/8/5PP1/6K1 b - - 0 1|g7g6 g4g7
+2170|Greco's Mate|7k/6pp/8/7R/2B5/7Q/5PP1/6K1 b - - 0 1|h8g8 h5h8 g8h8 h3h7
+2220|Hook Mate|6k1/6p1/5N2/6P1/8/8/R4PP1/6K1 b - - 0 1|g8h8 a2h2
+2270|Morphy's Mate|6k1/6pp/8/8/8/1B6/5PP1/5RK1 b - - 0 1|g8h8 f1g7 h8g8 g7f7
+2320|Vukovic's Mate|4k3/8/4NK2/8/8/8/R7/8 b - - 0 1|e8f8 a2a8
+2360|Swallow's Tail Mate|8/3r1r2/3k4/8/8/4Q3/5PPP/6K1 b - - 0 1|d6e6 e3e5
+2400|3-Move Queen Cage|7k/5p1p/5N2/8/4Q3/8/5PP1/6K1 b - - 0 1|h8g8 e4g5 g8h8 g5h6 h8g8 h6h7
+2430|3-Move King Squeeze|6k1/6P1/8/5K2/8/8/8/8 b - - 0 1|g8h8 f5f6 h8g8 f6g6 g8h8 g7g8q
+2450|Quiet Bishop Trap|6k1/5ppp/8/8/2P5/4B2P/5PP1/r5K1 b - - 0 1|a1a5 e3b6 a5a6 b6a5
+2480|File Overload Mate|r2r2k1/4qppp/8/8/8/8/3R1PPP/3R2K1 b - - 0 1|a8d8 d2d8 e7d8 d1d8
+    600|Back-Rank Mate|1r4k1/5ppp/8/8/8/8/5PPP/R5K1 b - - 0 1|b8b1 a1b1
+620|Queen Corner Mate|6k1/5p1p/6p1/8/8/2B5/5PPP/6KQ b - - 0 1|g7g5 h1h8
+640|Black Back-Rank Mate|6k1/5ppp/8/8/8/8/5PPP/2r3K1 w - - 0 1|g1h1 c1d1
+660|Knight Fork King & Queen|6k1/5ppp/2q5/3N4/8/8/5PPP/6K1 b - - 0 1|f8e8 d5e7 g8h8 e7c6
+680|Hanging Rook|r3k2r/ppp2ppp/2n5/3p4/3P4/2N2N2/PPP2PPP/R3K2R b KQkq - 0 1|e8g8 c3d5 f8e8 d5c7
+700|Black Knight Fork|6k1/5ppp/8/8/4n3/2Q5/5PPP/6K1 w - - 0 1|g1f1 e4c3 f1e1 c3a4
+720|Smothered Mate|5rk1/6pp/8/6N1/8/8/5PPP/6K1 b - - 0 1|f8f6 g5f7
+740|F7 Battery Mate|r1bqk2r/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 0 1|d7d6 h5f7
+760|Black Battery Mate|r1b1k1nr/pppp1ppp/2n5/2b1p3/4P3/2N2N2/PPPP1qPP/R1BQKB1R w KQkq - 0 1|e1d1 c5d4 d1e1 f2f1
+780|File Skewer|4q3/pp3ppp/5k2/8/8/8/PP3PPP/4R1K1 b - - 0 1|f6f5 e1e8 f5f4 e8a8
+800|Rook & Bishop Mate|6k1/7p/8/8/8/8/1B4PP/6RK b - - 0 1|g8f8 g1g7
+820|Black Diagonal Skewer|6k1/5ppp/8/8/8/8/b4PPP/R5K1 w - - 0 1|g1f1 a2c4 f1e1 c4a6
+840|Central Pawn Fork|r1b2rk1/pppp1ppp/8/2b1n3/4P3/2N2N2/PPPP1PPP/R1BQ1RK1 b - - 0 1|h7h6 d2d4 e5d3 d1d3
+860|Queen Back-Rank Fork|r5k1/5pp1/7p/8/8/2Q5/5PPP/6K1 b - - 0 1|g8h7 c3c8 h7g6 c8a8
+880|Black Queen Fork|6k1/5ppp/8/8/8/5q2/5PPP/R5K1 w - - 0 1|g1h1 f3a8 h1g1 a8a1
+900|Arabian Mate|6k1/2p3p1/5N2/8/8/8/6PP/6KR b - - 0 1|g8f8 h1h8
+920|Bishop Diagonal Fork|r5k1/5ppp/8/8/4B3/8/5PPP/6K1 b - - 0 1|a8a3 e4d5 g8h8 d5a2
+940|Black Pin Win|4r1k1/5ppp/8/8/8/4N3/5PPP/4K3 w - - 0 1|e1f1 e8a8 f1e2 a8a1
+960|Dovetail Queen Mate|8/3p1p2/3k4/8/2Q5/8/5PPP/6K1 b - - 0 1|d6e5 c4c5
+980|Rank Skewer|8/pp6/3k3r/8/8/8/R5PP/6K1 b - - 0 1|d6e5 a2a5 e5d4 a5h5
+1000|Black Smothered Corner|6k1/5ppp/8/8/8/6n1/5PP1/5RK1 w - - 0 1|f1e1 g3e2 e1e2
+1020|Seventh-Rank Queen Fork|8/7k/6pp/8/r7/8/3Q1PPP/6K1 b - - 0 1|a4a2 d2d7 h7g8 d7a7
+1040|Knight Fork d6|4k3/1r3ppp/8/2N5/8/8/5PPP/6K1 b - - 0 1|b7b6 c5d7 e8d7
+1060|Black Ladder Mate|6k1/5ppp/8/8/8/8/r7/1r4K1 w - - 0 1|g1f1 b1f1
+1080|Promotion With Check|5k2/4P3/8/8/8/8/5PPP/6K1 b - - 0 1|f8g7 e7e8q
+1150|Back-Rank Deflection|r2r2k1/5ppp/8/8/8/3Q4/5PPP/3R2K1 b - - 0 1|d8d3 d1d3 a8a1 d3d1 a1d1
+1180|Black Back-Rank Deflection|6k1/5ppp/8/8/8/3q4/5PPP/2r1R1K1 w - - 0 1|e1c1 d3d1 c1d1
+1210|Queen & Rook Battery|r3r1k1/5ppp/8/8/4Q3/8/5PPP/4R1K1 b - - 0 1|e8e4 e1e4 a8a1 e4e1 a1e1
+1240|Smothered Mate Sacrifice|5r1k/4p1pp/7N/8/2Q5/8/5PPP/6K1 b - - 0 1|g7h6 c4d4 e7e5 d4e5 f8f6 e5f6
+1270|Black Smothered Mate|6k1/5ppp/8/8/5q2/7n/5PP1/5R1K w - - 0 1|f1g1 f4g1 h1g1 h3f2
+1300|Removing the Guard|3rk3/p3pppp/1n6/8/8/8/PPP3BP/3R2K1 b - - 0 1|d8d1 g2f1 d1f1 g1f1 b6a8
+1330|Pile Up on Pinned Queen|3qk3/pp3ppp/8/8/8/2N5/5PPP/4R1K1 b - - 0 1|d8e7 e1e7 e8e7
+1360|Black Discovered Check|4r1k1/5ppp/8/8/4b3/8/4QPPP/4K3 w - - 0 1|e1f1 e4g2 f1g1 e8e2
+1390|Clearance Sacrifice|6k1/5ppp/5N2/7R/8/7Q/5PP1/6K1 b - - 0 1|h7h6 h5h8 g8h8 h3c8 h8h7 c8f5
+1420|Pinned F7 Pawn Mate|6k1/5pp1/8/8/2B3Q1/8/5PPP/6K1 b - - 0 1|g8h8 g4h5 h8g8 h5f7
+1450|Black Pin & Win|6k1/5ppp/8/8/8/4b3/5PPP/3R2K1 w - - 0 1|g1f1 e3a7 d1d8
+1480|Skewer Through Check|5q2/pp6/4k3/8/8/8/R4PPP/6K1 b - - 0 1|e6d5 a2a5 d5c4 a5f5
+1510|Zwischenzug Rook Check|3qr1k1/5ppp/8/8/8/8/Q4PPP/4R1K1 b - - 0 1|d8d1 e1d1 e8e1 d1e1
+1540|Queen Sacrifice Mate|4rk2/6pp/8/8/5Q2/8/5PPP/3R2K1 b - - 0 1|f8g8 f4c4 g8h8 c4f7
+1570|Black Promotion Mate|6k1/5ppp/8/8/8/8/2p2PPP/3r2K1 w - - 0 1|g1h2 c2c1q
+1600|Knight & Rook Corner Mate|6k1/6pp/8/4N3/8/8/5PPP/4R1K1 b - - 0 1|g8f8 e5d7 f8g8 e1e8
+1630|Attraction Fork on a8|r3k3/pp3qpp/8/2N5/8/8/R4PPP/6K1 b - - 0 1|f7a2 c5b7 a2a1
+1710|Novotny Interference|6k1/r6p/1b5P/5N2/5Q2/8/1B4P1/5RK1 b - - 0 1|a7f7 f4b8 b6d8 b8d8 f7f8 d8f8
+1750|Overloaded Queen|3r2k1/r3qppp/8/8/8/1Qb4P/5PP1/1N1R1RK1 b - - 0 1|d8d1 f1d1 e7e1 d1e1 a7a1
+1790|Philidor's Legacy|5rk1/6pp/8/4N3/2Q5/8/5PPP/6K1 b - - 0 1|g8h8 e5f7 h8g8 f7h6 g8h8 c4g8 f8g8 h6f7
+1830|Anastasia's Mate|5rk1/p3N1pp/8/7Q/8/3R4/5PPP/6K1 b - - 0 1|f8f7 h5f7 g8h8 f7f8
+1870|Boden's Mate|2kr4/pp1p4/8/8/5B2/8/2Q2PPP/5BK1 b - - 0 1|d8e8 c2c7
+1910|Paul Morphy's Opera Mate|3k4/ppp5/8/6B1/8/8/1Q3PPP/3R2K1 b - - 0 1|d8e8 b2h8
+1950|Knight Underpromotion|7k/4P1pp/5K2/8/8/8/8/8 b - - 0 1|h7h6 e7e8q h8h7 e8g6 h7h8 g6g7
+1990|Damiano's Mate|4rk2/5p1p/5P2/7R/8/7Q/5PP1/6K1 b - - 0 1|e8e1 g1h2 e1h1 h2h1
+2030|Lolli's Mate|5rk1/6pp/5P2/8/6Q1/8/5PP1/6K1 b - - 0 1|f8f7 g4c8 f7f8 c8e6 g8h8 e6e7
+2070|Greco's Mate|7k/6pp/8/7R/2B5/7Q/5PP1/6K1 b - - 0 1|g7g6 h5h7
+2110|Hook Mate|6k1/6p1/5N2/6P1/8/8/R4PP1/6K1 b - - 0 1|g7f6 g5f6 g8f7
+2150|Morphy's Mate|6k1/6pp/8/8/8/1B6/5PP1/5RK1 b - - 0 1|g8f8 f1e1 g7g6
+2190|Vukovic's Mate|4k3/8/4NK2/8/8/8/R7/8 b - - 0 1|e8d7 a2d2 d7c6
+2230|Swallow's Tail Mate|8/3r1r2/3k4/8/8/4Q3/5PPP/6K1 b - - 0 1|d7e7 e3a3 d6d7
+2270|Quiet Queen Mating Net|7k/5p1p/5N2/8/4Q3/8/5PP1/6K1 b - - 0 1|h7h6 e4h7
+2310|King & Pawn Opposition|6k1/6P1/8/5K2/8/8/8/8 b - - 0 1|g8f7 g7g8q f7g8
+2350|Quiet Bishop Edge Trap|6k1/5ppp/8/8/2P5/4B2P/5PP1/r5K1 b - - 0 1|g8f8 g1h2 f8e7
+2390|File Overload Sacrifice|r2r2k1/4qppp/8/8/8/8/3R1PPP/3R2K1 b - - 0 1|d8d2 d1d2 e7e1
+605|Back-Rank Rook Mate|3r2k1/5ppp/8/8/8/8/5PPP/R5K1 b - - 0 1|d8d1 a1d1
+615|Black Back-Rank Mate|6k1/5ppp/8/8/8/8/5PPP/3r2K1 w - - 0 1|g1h1 d1e1
+625|Queen G7 Mate|r4rk1/pp2pppp/2np4/8/8/1BQ5/PPP2PPP/R5K1 b - - 0 1|c6d4 c3g7
+635|Early Queen Blunder|rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2|d8g5 f3g5
+645|Black Knight Fork|6k1/5ppp/8/8/4n3/3Q4/5PPP/6K1 w - - 0 1|g1f1 e4c5 d3e2 c5a4
+655|Hanging Bishop|r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQ1RK1 b kq - 0 1|c5b6 c2c3 d8f6 d2d4
+665|Smothered Corner Mate|5rk1/5ppp/8/6N1/8/8/5PPP/6K1 b - - 0 1|f8e8 g5f7
+675|Black Battery Mate|r1b1k1nr/pppp1ppp/2n5/2b1p3/4P3/2N2N2/PPPP1qPP/R1BQKB1R w KQkq - 0 1|e1d1 d7d6 d1e1 f2f1
+685|Arabian Corner Mate|6k1/2p3p1/5N2/8/8/8/6PP/6KR b - - 0 1|g8f8 h1h8
+695|File Skewer Queen|4q3/pp3ppp/5k2/8/8/8/PP3PPP/R5K1 b - - 0 1|f6e6 a1e1 e6d7 e1e8
+705|Black File Skewer|6k1/5ppp/8/8/8/4K3/5PPP/4r2Q w - - 0 1|e3d2 e1h1 d2e2 h1a1
+715|Dovetail Queen Mate|8/3p1p2/3k4/8/2Q5/8/5PPP/6K1 b - - 0 1|d6e7 c4c7
+725|Diagonal Skewer Rook|7r/pp3ppp/5k2/8/8/8/B4PPP/6K1 b - - 0 1|f6e6 a2b2 e6d7 b2h8
+735|Epaulette Mate|r3kr2/8/8/4Q3/8/8/5PPP/6K1 b - - 0 1|f8f7 e5e6
+745|Black Diagonal Skewer|6k1/5ppp/8/8/8/8/b4PPP/R5K1 w - - 0 1|g1h1 a2d5 h1g1 d5a8
+755|Discovered Bishop Check|4k3/pp3ppp/8/8/4B3/3q4/5PPP/4R1K1 b - - 0 1|d3d2 e4c6 e8d8 e1e2
+765|Double Check Fork|3qk3/pp3ppp/8/8/4N3/8/5PPP/4R1K1 b - - 0 1|d8e7 e4f6 e8d8 f6e7
+775|Black Trapped Queen|6k1/5ppp/8/8/Q7/6p1/5p1p/4r1K1 w - - 0 1|g1g2 f2f1q
+785|Two-Rook Ladder|5k2/R7/8/8/8/8/5PPP/6KR b - - 0 1|f8g8 h1h8
+795|Royal Knight Fork|8/5kqp/8/8/3N4/8/5PPP/6K1 b - - 0 1|f7g6 d4f5 g6h5 f5g7
+805|Back-Rank Queen Fork|r5k1/5pp1/7p/8/8/2Q5/5PPP/6K1 b - - 0 1|g8f8 c3c8 f8e7 c8a8
+815|Black Bishop Fork|6k1/5ppp/8/8/4b3/8/R4PPP/6K1 w - - 0 1|g1f1 e4d3 f1e1 d3a6
+825|Sixth-Rank Skewer|8/pp6/3k3r/8/8/8/R5PP/6K1 b - - 0 1|d6e6 a2a6 e6d7 a6h6
+835|B2-G7 Battery Mate|6k1/7p/8/8/8/8/1B4PP/6RK b - - 0 1|g8h8 g1g7
+845|Seventh-Rank Queen Fork|8/7k/6pp/8/r7/8/3Q1PPP/6K1 b - - 0 1|a4a3 d2d7 h7g8 d7a7
+855|Black Knight Fork d3|6k1/5ppp/8/8/5n2/8/1R3PPP/4K3 w - - 0 1|e1f1 f4d3 f1e2 d3b2
+865|Queen Back-Rank Raid|6k1/5ppp/8/2r5/8/8/Q4PPP/6K1 b - - 0 1|c5c6 a2a8 c6c8 a8c8
+875|Center Pawn Fork|r1b2rk1/pppp1ppp/8/2b1n3/4P3/2N2N2/PPPP1PPP/R1BQ1RK1 b - - 0 1|f8d8 d2d4 e5f3 d1f3
+885|Legal's Trap Finish|r1bqkb1r/pppp1ppp/2n5/4p3/2B1n3/2N2N2/PPPP1PPP/R1BQK2R b KQkq - 0 1|e4c3 d2c3 f8c5 c4f7 e8f7 d1d5
+895|Fried Liver Fork|r1bqkb1r/ppp2ppp/2n5/3np1N1/2B5/8/PPPP1PPP/RNBQK2R b KQkq - 0 1|d5b6 c4f7 e8e7 f7b3
+905|Promotion Check|5k2/4P3/8/8/8/8/5PPP/6K1 b - - 0 1|f8g8 e7e8q
+1155|Back-Rank Deflection|r2r2k1/5ppp/8/8/8/3Q4/5PPP/3R2K1 b - - 0 1|a8b8 d3d8 b8d8 d1d8
+1185|Black Back-Rank Deflection|6k1/5ppp/8/8/8/3q4/5PPP/2r1R1K1 w - - 0 1|e1f1 d3f1
+1215|E-File Battery Deflection|r3r1k1/5ppp/8/8/4Q3/8/5PPP/4R1K1 b - - 0 1|a8b8 e4e8 b8e8 e1e8
+1245|Greek Gift Sacrifice|r1b2rk1/ppq2ppp/2nbp3/3p4/3P4/2PBPN2/PP3PPP/R2Q1RK1 b - - 0 1|f8d8 d3h7 g8h7 f3g5
+1275|Smothered Mate Combo|5r1k/4p1pp/7N/8/2Q5/8/5PPP/6K1 b - - 0 1|e7e5 c4g8 f8g8 h6f7
+1305|Removing the Guard|3rk3/p3pppp/1n6/8/8/8/PPP3BP/3R2K1 b - - 0 1|b6c4 d1d8 e8d8 g2a8
+1335|Black Smothered Mate|6k1/5ppp/8/8/5q2/7n/5PP1/5R1K w - - 0 1|f1e1 f4g3 f2g3 h3f2
+1365|C-File Deflection|r3r1k1/5ppp/8/8/8/7P/2Q2PP1/4R1K1 b - - 0 1|a8d8 c2c8 d8c8 e1e8
+1395|Pile Up on Pin|3qk3/pp3ppp/8/8/8/2N5/5PPP/4R1K1 b - - 0 1|d8f6 c3d5 e8f8 d5f6
+1425|Ladder Sacrifice|6k1/6p1/5K2/8/8/8/R7/7R b - - 0 1|g7g6 h1h8 g8h8 a2h2
+1455|Queen & Knight Net|7k/8/4N3/8/7Q/8/5PPP/6K1 b - - 0 1|h8g8 h4d8 g8h7 e6g5 h7g6 d8d6
+1485|Double Check Back Rank|3k4/3p1ppp/8/4N3/8/8/5PPP/4R1K1 b - - 0 1|d8c7 e5f7 c7b6 e1b1
+1515|Clearance Sacrifice|6k1/5ppp/5N2/7R/8/7Q/5PP1/6K1 b - - 0 1|g7f6 h5h8 g8h8 h3h7
+1545|Pinned F7 Mate|6k1/5pp1/8/8/2B3Q1/8/5PPP/6K1 b - - 0 1|g7f6 g4g6 g8h8 g6f7
+1575|Black Skewer Check|6k1/5ppp/8/8/8/4K3/5PPP/5q1R w - - 0 1|e3d4 f1f2 d4c3 f2h4
+1605|Zwischenzug Rook Check|3qr1k1/5ppp/8/8/8/8/Q4PPP/4R1K1 b - - 0 1|d8c7 e1e8 g8h7 a2c2
+1620|Queen Sacrifice Mate|4rk2/6pp/8/8/5Q2/8/5PPP/3R2K1 b - - 0 1|f8g8 f4f7 g8h8 f7e8
+1640|Promotion Mate in 2|3rk3/2P2ppp/8/8/8/8/5PPP/3R2K1 b - - 0 1|d8c8 d1d8 c8d8 c7d8q
+1715|Novotny Interference|6k1/r6p/1b5P/5N2/5Q2/8/1B4P1/5RK1 b - - 0 1|b6a5 f5e7 a5e7 f4f7
+1755|Overloaded Queen|3r2k1/r3qppp/8/8/8/1Qb4P/5PP1/1N1R1RK1 b - - 0 1|e7c5 d1d8 c5f8 d8f8
+1795|Philidor's Legacy|5rk1/6pp/8/4N3/2Q5/8/5PPP/6K1 b - - 0 1|f8f7 c4f7 g8h8 f7f8
+1835|Anastasia's Mate|5rk1/p3N1pp/8/7Q/8/3R4/5PPP/6K1 b - - 0 1|f8e8 h5e8
+1875|Boden's Mate|2kr4/pp1p4/8/8/5B2/8/2Q2PPP/5BK1 b - - 0 1|d8f8 c2c7
+1915|Opera Mate Sacrifice|3k4/ppp5/8/6B1/8/8/1Q3PPP/3R2K1 b - - 0 1|d8e8 b2b8
+1955|Knight Underpromotion|7k/4P1pp/5K2/8/8/8/8/8 b - - 0 1|h8g8 e7e8n
+1995|Damiano's Mate|4rk2/5p1p/5P2/7R/8/7Q/5PP1/6K1 b - - 0 1|e8e1 g1h2 e1h1 h2g3 h1h3
+2035|Lolli's Mate|5rk1/6pp/5P2/8/6Q1/8/5PP1/6K1 b - - 0 1|g7g6 g4e6 g8h8 e6e7
+2075|Greco's Mate|7k/6pp/8/7R/2B5/7Q/5PP1/6K1 b - - 0 1|h8g8 h5h8 g8h8 h3h7
+2115|Hook Mate|6k1/6p1/5N2/6P1/8/8/R4PP1/6K1 b - - 0 1|g8h8 a2a8
+2155|Morphy's Mate|6k1/6pp/8/8/8/1B6/5PP1/5RK1 b - - 0 1|g8h8 f1f8
+2195|Vukovic's Mate|4k3/8/4NK2/8/8/8/R7/8 b - - 0 1|e8f8 a2a8
+2235|Swallow's Tail Mate|8/3r1r2/3k4/8/8/4Q3/5PPP/6K1 b - - 0 1|d6e6 e3e5
+2275|Quiet Queen Mating Net|7k/5p1p/5N2/8/4Q3/8/5PP1/6K1 b - - 0 1|h8g8 e4g4 g8h8 g4g8
+2315|Endgame King Squeeze|6k1/6P1/8/5K2/8/8/8/8 b - - 0 1|g8h8 f5f6 h8g8 f6g6 g8h8 g7g8q
+2355|Quiet Bishop Edge Trap|6k1/5ppp/8/8/2P5/4B2P/5PP1/r5K1 b - - 0 1|a1a5 e3b6 a5a6 b6a5
+2395|File Overload Mate|r2r2k1/4qppp/8/8/8/8/3R1PPP/3R2K1 b - - 0 1|a8d8 d2d8 e7d8 d1d8
+2435|Back-Rank Queen Pin|3r2k1/5ppp/8/8/8/4Q3/5PPP/4R1K1 b - - 0 1|d8d1 e3e8 d1e8 e1e8
+2475|Black Underpromotion Mate|8/8/8/8/8/5k1p/4p3/7K w - - 0 1|h1g1 e2e1n
+602|Scholar's Mate|r1bqkb1r/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 0 1|g8f6 h5f7
+612|Back-Rank Mate|2r3k1/5ppp/8/8/8/8/5PPP/R5K1 b - - 0 1|c8c1 a1c1
+622|Black Back-Rank Mate|6k1/5ppp/8/8/8/8/5PPP/1r4K1 w - - 0 1|g1h1 b1d1
+632|Fianchetto Battery|r4rk1/pp2pppp/2np4/8/8/1BQ5/PPP2PPP/R5K1 b - - 0 1|g7g6 c3g7
+642|Hanging Queen|rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2|d8h4 f3h4
+652|Black Knight Fork|6k1/5ppp/8/8/3n4/2Q5/5PPP/6K1 w - - 0 1|g1f1 d4e2 f1e1 e2c3
+662|C7 Knight Fork|r3k2r/pp2bppp/2np1n2/1N2p3/4P3/5N2/PPPPBPPP/R1B2RK1 b kq - 0 1|e8g8 b5c7 a8b8 c7a8
+672|Smothered Corner Mate|5rk1/5ppp/8/6N1/8/8/5PPP/6K1 b - - 0 1|f7f6 g5f7
+682|Absolute File Pin|4k3/pp1rnppp/8/8/8/2N5/PP3PPP/4R1K1 b - - 0 1|g8f6 c3d5 e8f8 d5e7
+692|Arabian Mate|6k1/2p3p1/5N2/8/8/8/6PP/6KR b - - 0 1|g8h8 h1h7
+702|Black File Skewer|6k1/5ppp/8/8/8/3K4/5PPP/3r3Q w - - 0 1|d3c2 d1h1 c2d2 h1a1
+712|File Skewer Queen|4q3/pp3ppp/5k2/8/8/8/PP3PPP/R5K1 b - - 0 1|f6e5 a1e1 e5d5 e1e8
+722|Dovetail Queen Mate|8/3p1p2/3k4/8/2Q5/8/5PPP/6K1 b - - 0 1|d6e6 c4c6
+732|Diagonal Skewer Rook|7r/pp3ppp/5k2/8/8/8/B4PPP/6K1 b - - 0 1|f6e5 a2b2 e5d6 b2h8
+742|Epaulette Mate|r3kr2/8/8/4Q3/8/8/5PPP/6K1 b - - 0 1|a8d8 e5e6
+752|Black Diagonal Skewer|6k1/5ppp/8/8/8/8/b4PPP/R5K1 w - - 0 1|g1f1 a2c4 f1e1 c4a6
+762|Discovered Check|4k3/pp3ppp/8/8/4B3/3q4/5PPP/4R1K1 b - - 0 1|d3e2 e4h7 e8d8 e1e2
+772|Double Check & Fork|3qk3/pp3ppp/8/8/4N3/8/5PPP/4R1K1 b - - 0 1|d8d5 e4f6 e8d8 f6d5
+782|Trapped Queen|3q2k1/5ppp/8/8/8/6P1/5P1P/4R1K1 b - - 0 1|d8h5 g3g4 h5g4 f2g4
+792|Two-Rook Ladder|5k2/R7/8/8/8/8/5PPP/6KR b - - 0 1|f8e8 h1h8
+802|Royal Knight Fork|8/5kqp/8/8/3N4/8/5PPP/6K1 b - - 0 1|f7e7 d4f5 e7d6 f5g7
+812|Back-Rank Queen Fork|r5k1/5pp1/7p/8/8/2Q5/5PPP/6K1 b - - 0 1|h6h5 c3c8 g8h7 c8a8
+822|Bishop Diagonal Fork|r5k1/5ppp/8/8/4B3/8/5PPP/6K1 b - - 0 1|a8a2 e4d5 g8h8 d5a2
+832|Rank Skewer|8/pp6/3k3r/8/8/8/R5PP/6K1 b - - 0 1|d6c6 a2a6 c6c7 a6h6
+842|Rook & Bishop Mate|6k1/7p/8/8/8/8/1B4PP/6RK b - - 0 1|g8f8 g1g7
+852|Seventh-Rank Queen Fork|8/7k/6pp/8/r7/8/3Q1PPP/6K1 b - - 0 1|a4a2 d2d7 h7g8 d7a7
+862|Knight Fork d6|4k3/1r3ppp/8/2N5/8/8/5PPP/6K1 b - - 0 1|b7b6 c5d7 e8d7
+872|Black Knight Fork|6k1/5ppp/8/8/4n3/8/1R3PPP/4K3 w - - 0 1|e1f1 e4d2 f1e2 d2b1
+882|Queen Back-Rank Raid|6k1/5ppp/8/2r5/8/8/Q4PPP/6K1 b - - 0 1|c5c6 a2a8 c6c8 a8c8
+892|Promotion With Check|5k2/4P3/8/8/8/8/5PPP/6K1 b - - 0 1|f8e8 e7e8q
+1152|Back-Rank Deflection|r2r2k1/5ppp/8/8/8/3Q4/5PPP/3R2K1 b - - 0 1|a8c8 d3d8 c8d8 d1d8
+1182|Black Back-Rank Deflection|6k1/5ppp/8/8/8/3q4/5PPP/2r1R1K1 w - - 0 1|e1c1 d3d1 c1d1
+1212|Battery Deflection|r3r1k1/5ppp/8/8/4Q3/8/5PPP/4R1K1 b - - 0 1|a8d8 e4e8 d8e8 e1e8
+1242|Greek Gift Sacrifice|r1b2rk1/ppq2ppp/2nbp3/3p4/3P4/2PBPN2/PP3PPP/R2Q1RK1 b - - 0 1|f8e8 d3h7 g8h7 f3g5
+1272|Smothered Mate in 2|5r1k/4p1pp/7N/8/2Q5/8/5PPP/6K1 b - - 0 1|e7e6 c4g8 f8g8 h6f7
+1302|Removing the Guard|3rk3/p3pppp/1n6/8/8/8/PPP3BP/3R2K1 b - - 0 1|b6a8 d1d8 e8d8 g2a8
+1332|Black Smothered Mate|6k1/5ppp/8/8/5q2/7n/5PP1/5R1K w - - 0 1|f1g1 f4g1 h1g1 h3f2
+1362|C-File Deflection|r3r1k1/5ppp/8/8/8/7P/2Q2PP1/4R1K1 b - - 0 1|a8c8 c2c8 e8c8 e1e8
+1392|Pile Up on Pin|3qk3/pp3ppp/8/8/8/2N5/5PPP/4R1K1 b - - 0 1|d8e7 c3d5 e8f8 d5e7
+1422|Ladder Sacrifice|6k1/6p1/5K2/8/8/8/R7/7R b - - 0 1|g7f7 h1h8 g8h8 a2h2
+1452|Queen & Knight Net|7k/8/4N3/8/7Q/8/5PPP/6K1 b - - 0 1|h8g8 h4h7 g8f8 h7f7
+1482|Double Check & Mate|3k4/3p1ppp/8/4N3/8/8/5PPP/4R1K1 b - - 0 1|d8e8 e5d6 e8f8 e1e8
+1512|Clearance Sacrifice|6k1/5ppp/5N2/7R/8/7Q/5PP1/6K1 b - - 0 1|g7g6 h5h8 g8h8 h3h7
+1542|Pinned Defender|6k1/5pp1/8/8/2B3Q1/8/5PPP/6K1 b - - 0 1|g7g6 g4g6 g8h8 g6f7
+1572|Skewer Through Check|5q2/pp6/4k3/8/8/8/R4PPP/6K1 b - - 0 1|e6f6 a2f2 f6g6 f2f8
+1602|Zwischenzug Check|3qr1k1/5ppp/8/8/8/8/Q4PPP/4R1K1 b - - 0 1|d8a5 e1e8 g8h7 a2a5
+1622|Queen Sacrifice Mate|4rk2/6pp/8/8/5Q2/8/5PPP/3R2K1 b - - 0 1|e8f8 f4f7 f8f7 d1d8
+1642|Promotion Mate in 2|3rk3/2P2ppp/8/8/8/8/5PPP/3R2K1 b - - 0 1|d8a8 c7c8q a8c8 d1d8
+1712|Novotny Interference|6k1/r6p/1b5P/5N2/5Q2/8/1B4P1/5RK1 b - - 0 1|b6c5 f5e7 c5e7 f4f7
+1752|Overloaded Queen|3r2k1/r3qppp/8/8/8/1Qb4P/5PP1/1N1R1RK1 b - - 0 1|e7f6 d1d8 f6d8 b1c3
+1792|Philidor's Legacy|5rk1/6pp/8/4N3/2Q5/8/5PPP/6K1 b - - 0 1|f8a8 e5h6 g8h8 c4g8 a8g8 h6f7
+1832|Anastasia's Mate|5rk1/p3N1pp/8/7Q/8/3R4/5PPP/6K1 b - - 0 1|g8h8 h5h7 h8h7 d3h3
+1872|Boden's Mate|2kr4/pp1p4/8/8/5B2/8/2Q2PPP/5BK1 b - - 0 1|d7d6 c2c7 c8c7 f1a6
+1912|Opera Mate|3k4/ppp5/8/6B1/8/8/1Q3PPP/3R2K1 b - - 0 1|d8c8 b2b8 c8b8 d1d8
+1952|Knight Underpromotion|7k/4P1pp/5K2/8/8/8/8/8 b - - 0 1|h8g8 e7e8n
+1992|Damiano's Mate|4rk2/5p1p/5P2/7R/8/7Q/5PP1/6K1 b - - 0 1|e8f8 h5h8 f8h8 h3h7
+2032|Lolli's Mate|5rk1/6pp/5P2/8/6Q1/8/5PP1/6K1 b - - 0 1|g7g6 g4g7
+2072|Greco's Mate|7k/6pp/8/7R/2B5/7Q/5PP1/6K1 b - - 0 1|h8g8 h5h8 g8h8 h3h7
+2112|Hook Mate|6k1/6p1/5N2/6P1/8/8/R4PP1/6K1 b - - 0 1|g8h8 a2h2
+2152|Morphy's Mate|6k1/6pp/8/8/8/1B6/5PP1/5RK1 b - - 0 1|g8h8 f1g7 h8g8 g7f7
+2192|Vukovic's Mate|4k3/8/4NK2/8/8/8/R7/8 b - - 0 1|e8f8 a2a8
+2232|Swallow's Tail Mate|8/3r1r2/3k4/8/8/4Q3/5PPP/6K1 b - - 0 1|d6e6 e3e5
+2272|3-Move Queen Cage|7k/5p1p/5N2/8/4Q3/8/5PP1/6K1 b - - 0 1|h8g8 e4g5 g8h8 g5h6 h8g8 h6h7
+2312|3-Move King Squeeze|6k1/6P1/8/5K2/8/8/8/8 b - - 0 1|g8h8 f5f6 h8g8 f6g6 g8h8 g7g8q
+2352|Quiet Bishop Trap|6k1/5ppp/8/8/2P5/4B2P/5PP1/r5K1 b - - 0 1|a1a5 e3b6 a5a6 b6a5
+2392|File Overload Mate|r2r2k1/4qppp/8/8/8/8/3R1PPP/3R2K1 b - - 0 1|a8d8 d2d8 e7d8 d1d8
+2432|Back-Rank Queen Pin|3r2k1/5ppp/8/8/8/4Q3/5PPP/4R1K1 b - - 0 1|d8d1 e3e8 d1e8 e1e8
+2472|Black Underpromotion Mate|8/8/8/8/8/5k1p/4p3/7K w - - 0 1|h1g1 e2e1n
+608|Scholar's Mate|r1bqkb1r/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3|g8f6 h5f7
+618|Back-Rank Rook Mate|3r2k1/5ppp/8/8/8/8/5PPP/R5K1 b - - 0 1|d8d1 a1d1
+628|Black Back-Rank Mate|6k1/5ppp/8/8/8/8/5PPP/3r2K1 w - - 0 1|g1h1 d1e1
+638|Fianchetto Battery|r4rk1/pp2pppp/2np4/8/8/1BQ5/PPP2PPP/R5K1 b - - 0 1|c6d4 c3g7
+648|Early Queen Blunder|rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2|d8g5 f3g5
+658|Black Knight Fork|6k1/5ppp/8/8/4n3/3Q4/5PPP/6K1 w - - 0 1|g1f1 e4c5 d3e2 c5a4
+668|C7 Knight Fork|r3k2r/pp2bppp/2np1n2/1N2p3/4P3/5N2/PPPPBPPP/R1B2RK1 b kq - 0 1|e8g8 b5c7 a8b8 c7a8
+678|Smothered Corner Mate|5rk1/5ppp/8/6N1/8/8/5PPP/6K1 b - - 0 1|f8e8 g5f7
+688|Black Battery Mate|r1b1k1nr/pppp1ppp/2n5/2b1p3/4P3/2N2N2/PPPP1qPP/R1BQKB1R w KQkq - 0 1|e1d1 d7d6 d1e1 f2f1
+698|Arabian Corner Mate|6k1/2p3p1/5N2/8/8/8/6PP/6KR b - - 0 1|g8f8 h1h8
+708|File Skewer Queen|4q3/pp3ppp/5k2/8/8/8/PP3PPP/R5K1 b - - 0 1|f6e6 a1e1 e6d7 e1e8
+718|Black File Skewer|6k1/5ppp/8/8/8/4K3/5PPP/4r2Q w - - 0 1|e3d2 e1h1 d2e2 h1a1
+728|Dovetail Queen Mate|8/3p1p2/3k4/8/2Q5/8/5PPP/6K1 b - - 0 1|d6e7 c4c7
+738|Diagonal Skewer Rook|7r/pp3ppp/5k2/8/8/8/B4PPP/6K1 b - - 0 1|f6e6 a2b2 e6d7 b2h8
+748|Epaulette Mate|r3kr2/8/8/4Q3/8/8/5PPP/6K1 b - - 0 1|f8f7 e5e6
+758|Black Diagonal Skewer|6k1/5ppp/8/8/8/8/b4PPP/R5K1 w - - 0 1|g1h1 a2d5 h1g1 d5a8
+768|Discovered Bishop Check|4k3/pp3ppp/8/8/4B3/3q4/5PPP/4R1K1 b - - 0 1|d3d2 e4c6 e8d8 e1e2
+778|Double Check Fork|3qk3/pp3ppp/8/8/4N3/8/5PPP/4R1K1 b - - 0 1|d8e7 e4f6 e8d8 f6e7
+788|Black Trapped Queen|6k1/5ppp/8/8/Q7/6p1/5p1p/4r1K1 w - - 0 1|g1g2 f2f1q
+798|Two-Rook Ladder|5k2/R7/8/8/8/8/5PPP/6KR b - - 0 1|f8g8 h1h8
+808|Royal Knight Fork|8/5kqp/8/8/3N4/8/5PPP/6K1 b - - 0 1|f7g6 d4f5 g6h5 f5g7
+818|Back-Rank Queen Fork|r5k1/5pp1/7p/8/8/2Q5/5PPP/6K1 b - - 0 1|g8f8 c3c8 f8e7 c8a8
+828|Black Bishop Fork|6k1/5ppp/8/8/4b3/8/R4PPP/6K1 w - - 0 1|g1f1 e4d3 f1e1 d3a6
+838|Sixth-Rank Skewer|8/pp6/3k3r/8/8/8/R5PP/6K1 b - - 0 1|d6e6 a2a6 e6d7 a6h6
+848|B2-G7 Battery Mate|6k1/7p/8/8/8/8/1B4PP/6RK b - - 0 1|g8h8 g1g7
+858|Seventh-Rank Queen Fork|8/7k/6pp/8/r7/8/3Q1PPP/6K1 b - - 0 1|a4a3 d2d7 h7g8 d7a7
+868|Black Knight Fork d3|6k1/5ppp/8/8/5n2/8/1R3PPP/4K3 w - - 0 1|e1f1 f4d3 f1e2 d3b2
+878|Queen Back-Rank Raid|6k1/5ppp/8/2r5/8/8/Q4PPP/6K1 b - - 0 1|c5c6 a2a8 c6c8 a8c8
+888|Center Pawn Fork|r1b2rk1/pppp1ppp/8/2b1n3/4P3/2N2N2/PPPP1PPP/R1BQ1RK1 b - - 0 1|f8d8 d2d4 e5f3 d1f3
+898|Promotion Check|5k2/4P3/8/8/8/8/5PPP/6K1 b - - 0 1|f8g8 e7e8q
+1158|Back-Rank Deflection|r2r2k1/5ppp/8/8/8/3Q4/5PPP/3R2K1 b - - 0 1|a8b8 d3d8 b8d8 d1d8
+1188|Black Back-Rank Deflection|6k1/5ppp/8/8/8/3q4/5PPP/2r1R1K1 w - - 0 1|e1f1 d3f1
+1218|E-File Battery Deflection|r3r1k1/5ppp/8/8/4Q3/8/5PPP/4R1K1 b - - 0 1|a8b8 e4e8 b8e8 e1e8
+1248|Greek Gift Sacrifice|r1b2rk1/ppq2ppp/2nbp3/3p4/3P4/2PBPN2/PP3PPP/R2Q1RK1 b - - 0 1|f8d8 d3h7 g8h7 f3g5
+1278|Smothered Mate Combo|5r1k/4p1pp/7N/8/2Q5/8/5PPP/6K1 b - - 0 1|e7e5 c4g8 f8g8 h6f7
+1308|Removing the Guard|3rk3/p3pppp/1n6/8/8/8/PPP3BP/3R2K1 b - - 0 1|b6c4 d1d8 e8d8 g2a8
+1338|Black Smothered Mate|6k1/5ppp/8/8/5q2/7n/5PP1/5R1K w - - 0 1|f1e1 f4g3 f2g3 h3f2
+1368|C-File Deflection|r3r1k1/5ppp/8/8/8/7P/2Q2PP1/4R1K1 b - - 0 1|a8d8 c2c8 d8c8 e1e8
+1398|Pile Up on Pin|3qk3/pp3ppp/8/8/8/2N5/5PPP/4R1K1 b - - 0 1|d8f6 c3d5 e8f8 d5f6
+1428|Ladder Sacrifice|6k1/6p1/5K2/8/8/8/R7/7R b - - 0 1|g7g6 h1h8 g8h8 a2h2
+1458|Queen & Knight Net|7k/8/4N3/8/7Q/8/5PPP/6K1 b - - 0 1|h8g8 h4d8 g8h7 e6g5 h7g6 d8d6
+1488|Double Check Back Rank|3k4/3p1ppp/8/4N3/8/8/5PPP/4R1K1 b - - 0 1|d8c7 e5f7 c7b6 e1b1
+1518|Clearance Sacrifice|6k1/5ppp/5N2/7R/8/7Q/5PP1/6K1 b - - 0 1|g7f6 h5h8 g8h8 h3h7
+1548|Pinned F7 Mate|6k1/5pp1/8/8/2B3Q1/8/5PPP/6K1 b - - 0 1|g7f6 g4g6 g8h8 g6f7
+1578|Black Skewer Check|6k1/5ppp/8/8/8/4K3/5PPP/5q1R w - - 0 1|e3d4 f1f2 d4c3 f2h4
+1608|Zwischenzug Rook Check|3qr1k1/5ppp/8/8/8/8/Q4PPP/4R1K1 b - - 0 1|d8c7 e1e8 g8h7 a2c2
+1628|Queen Sacrifice Mate|4rk2/6pp/8/8/5Q2/8/5PPP/3R2K1 b - - 0 1|f8g8 f4f7 g8h8 f7e8
+1648|Promotion Mate in 2|3rk3/2P2ppp/8/8/8/8/5PPP/3R2K1 b - - 0 1|d8c8 d1d8 c8d8 c7d8q
+1718|Novotny Interference|6k1/r6p/1b5P/5N2/5Q2/8/1B4P1/5RK1 b - - 0 1|b6a5 f5e7 a5e7 f4f7
+1758|Overloaded Queen|3r2k1/r3qppp/8/8/8/1Qb4P/5PP1/1N1R1RK1 b - - 0 1|e7c5 d1d8 c5f8 d8f8
+1798|Philidor's Legacy|5rk1/6pp/8/4N3/2Q5/8/5PPP/6K1 b - - 0 1|f8f7 c4f7 g8h8 f7f8
+1838|Anastasia's Mate|5rk1/p3N1pp/8/7Q/8/3R4/5PPP/6K1 b - - 0 1|f8e8 h5e8
+1878|Boden's Mate|2kr4/pp1p4/8/8/5B2/8/2Q2PPP/5BK1 b - - 0 1|d8f8 c2c7
+1918|Opera Mate Sacrifice|3k4/ppp5/8/6B1/8/8/1Q3PPP/3R2K1 b - - 0 1|d8e8 b2b8
+1958|Knight Underpromotion|7k/4P1pp/5K2/8/8/8/8/8 b - - 0 1|h8g8 e7e8n
+1998|Damiano's Mate|4rk2/5p1p/5P2/7R/8/7Q/5PP1/6K1 b - - 0 1|e8e1 g1h2 e1h1 h2g3 h1h3
+2038|Lolli's Mate|5rk1/6pp/5P2/8/6Q1/8/5PP1/6K1 b - - 0 1|g7g6 g4e6 g8h8 e6e7
+2078|Greco's Mate|7k/6pp/8/7R/2B5/7Q/5PP1/6K1 b - - 0 1|h8g8 h5h8 g8h8 h3h7
+2118|Hook Mate|6k1/6p1/5N2/6P1/8/8/R4PP1/6K1 b - - 0 1|g8h8 a2a8
+2158|Morphy's Mate|6k1/6pp/8/8/8/1B6/5PP1/5RK1 b - - 0 1|g8h8 f1f8
+2198|Vukovic's Mate|4k3/8/4NK2/8/8/8/R7/8 b - - 0 1|e8f8 a2a8
+2238|Swallow's Tail Mate|8/3r1r2/3k4/8/8/4Q3/5PPP/6K1 b - - 0 1|d6e6 e3e5
+2278|Quiet Queen Mating Net|7k/5p1p/5N2/8/4Q3/8/5PP1/6K1 b - - 0 1|h8g8 e4g4 g8h8 g4g8
+2318|Endgame King Squeeze|6k1/6P1/8/5K2/8/8/8/8 b - - 0 1|g8h8 f5f6 h8g8 f6g6 g8h8 g7g8q
+2358|Quiet Bishop Edge Trap|6k1/5ppp/8/8/2P5/4B2P/5PP1/r5K1 b - - 0 1|a1a5 e3b6 a5a6 b6a5
+2398|File Overload Mate|r2r2k1/4qppp/8/8/8/8/3R1PPP/3R2K1 b - - 0 1|a8d8 d2d8 e7d8 d1d8
+2438|Back-Rank Queen Pin|3r2k1/5ppp/8/8/8/4Q3/5PPP/4R1K1 b - - 0 1|d8d1 e3e8 d1e8 e1e8
+2478|Black Underpromotion Mate|8/8/8/8/8/5k1p/4p3/7K w - - 0 1|h1g1 e2e1n
+601|Scholar's Mate|r1bqkb1r/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3|g8f6 h5f7
+607|Back-Rank Mate|2r3k1/5ppp/8/8/8/8/5PPP/R5K1 b - - 0 1|c8c1 a1c1
+613|Black Back-Rank Mate|6k1/5ppp/8/8/8/8/5PPP/1r4K1 w - - 0 1|g1h1 b1d1
+619|Fianchetto Battery|r4rk1/pp2pppp/2np4/8/8/1BQ5/PPP2PPP/R5K1 b - - 0 1|g7g6 c3g7
+627|Hanging Queen|rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2|d8h4 f3h4
+633|Black Knight Fork|6k1/5ppp/8/8/3n4/2Q5/5PPP/6K1 w - - 0 1|g1f1 d4e2 f1e1 e2c3
+639|C7 Knight Fork|r3k2r/pp2bppp/2np1n2/1N2p3/4P3/5N2/PPPPBPPP/R1B2RK1 b kq - 0 1|e8g8 b5c7 a8b8 c7a8
+647|Smothered Corner Mate|5rk1/5ppp/8/6N1/8/8/5PPP/6K1 b - - 0 1|f7f6 g5f7
+653|Absolute File Pin|4k3/pp1rnppp/8/8/8/2N5/PP3PPP/4R1K1 b - - 0 1|g8f6 c3d5 e8f8 d5e7
+659|Arabian Mate|6k1/2p3p1/5N2/8/8/8/6PP/6KR b - - 0 1|g8h8 h1h7
+667|Black File Skewer|6k1/5ppp/8/8/8/3K4/5PPP/3r3Q w - - 0 1|d3c2 d1h1 c2d2 h1a1
+673|File Skewer Queen|4q3/pp3ppp/5k2/8/8/8/PP3PPP/R5K1 b - - 0 1|f6e5 a1e1 e5d5 e1e8
+679|Dovetail Queen Mate|8/3p1p2/3k4/8/2Q5/8/5PPP/6K1 b - - 0 1|d6e6 c4c6
+687|Diagonal Skewer Rook|7r/pp3ppp/5k2/8/8/8/B4PPP/6K1 b - - 0 1|f6e5 a2b2 e5d6 b2h8
+693|Epaulette Mate|r3kr2/8/8/4Q3/8/8/5PPP/6K1 b - - 0 1|a8d8 e5e6
+699|Black Diagonal Skewer|6k1/5ppp/8/8/8/8/b4PPP/R5K1 w - - 0 1|g1f1 a2c4 f1e1 c4a6
+707|Discovered Check|4k3/pp3ppp/8/8/4B3/3q4/5PPP/4R1K1 b - - 0 1|d3e2 e4h7 e8d8 e1e2
+713|Double Check & Fork|3qk3/pp3ppp/8/8/4N3/8/5PPP/4R1K1 b - - 0 1|d8d5 e4f6 e8d8 f6d5
+719|Trapped Queen|3q2k1/5ppp/8/8/8/6P1/5P1P/4R1K1 b - - 0 1|d8h5 g3g4 h5g4 f2g4
+727|Two-Rook Ladder|5k2/R7/8/8/8/8/5PPP/6KR b - - 0 1|f8e8 h1h8
+733|Royal Knight Fork|8/5kqp/8/8/3N4/8/5PPP/6K1 b - - 0 1|f7e7 d4f5 e7d6 f5g7
+739|Back-Rank Queen Fork|r5k1/5pp1/7p/8/8/2Q5/5PPP/6K1 b - - 0 1|h6h5 c3c8 g8h7 c8a8
+747|Bishop Diagonal Fork|r5k1/5ppp/8/8/4B3/8/5PPP/6K1 b - - 0 1|a8a2 e4d5 g8h8 d5a2
+753|Rank Skewer|8/pp6/3k3r/8/8/8/R5PP/6K1 b - - 0 1|d6c6 a2a6 c6c7 a6h6
+759|Rook & Bishop Mate|6k1/7p/8/8/8/8/1B4PP/6RK b - - 0 1|g8f8 g1g7
+767|Seventh-Rank Queen Fork|8/7k/6pp/8/r7/8/3Q1PPP/6K1 b - - 0 1|a4a2 d2d7 h7g8 d7a7
+773|Knight Fork d6|4k3/1r3ppp/8/2N5/8/8/5PPP/6K1 b - - 0 1|b7b6 c5d7 e8d7
+779|Black Knight Fork|6k1/5ppp/8/8/4n3/8/1R3PPP/4K3 w - - 0 1|e1f1 e4d2 f1e2 d2b1
+787|Queen Back-Rank Raid|6k1/5ppp/8/2r5/8/8/Q4PPP/6K1 b - - 0 1|c5c6 a2a8 c6c8 a8c8
+793|Promotion With Check|5k2/4P3/8/8/8/8/5PPP/6K1 b - - 0 1|f8e8 e7e8q
+799|Back-Rank Rook Mate|3r2k1/5ppp/8/8/8/8/5PPP/R5K1 b - - 0 1|d8d1 a1d1
+807|Black Back-Rank Mate|6k1/5ppp/8/8/8/8/5PPP/3r2K1 w - - 0 1|g1h1 d1e1
+813|Queen G7 Mate|r4rk1/pp2pppp/2np4/8/8/1BQ5/PPP2PPP/R5K1 b - - 0 1|c6d4 c3g7
+819|Early Queen Blunder|rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2|d8g5 f3g5
+827|Black Knight Fork|6k1/5ppp/8/8/4n3/3Q4/5PPP/6K1 w - - 0 1|g1f1 e4c5 d3e2 c5a4
+833|Hanging Bishop|r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQ1RK1 b kq - 0 1|c5b6 c2c3 d8f6 d2d4
+839|Smothered Corner Mate|5rk1/5ppp/8/6N1/8/8/5PPP/6K1 b - - 0 1|f8e8 g5f7
+847|Black Battery Mate|r1b1k1nr/pppp1ppp/2n5/2b1p3/4P3/2N2N2/PPPP1qPP/R1BQKB1R w KQkq - 0 1|e1d1 d7d6 d1e1 f2f1
+853|Arabian Corner Mate|6k1/2p3p1/5N2/8/8/8/6PP/6KR b - - 0 1|g8f8 h1h8
+859|File Skewer Queen|4q3/pp3ppp/5k2/8/8/8/PP3PPP/R5K1 b - - 0 1|f6e6 a1e1 e6d7 e1e8
+867|Black File Skewer|6k1/5ppp/8/8/8/4K3/5PPP/4r2Q w - - 0 1|e3d2 e1h1 d2e2 h1a1
+873|Dovetail Queen Mate|8/3p1p2/3k4/8/2Q5/8/5PPP/6K1 b - - 0 1|d6e7 c4c7
+879|Diagonal Skewer Rook|7r/pp3ppp/5k2/8/8/8/B4PPP/6K1 b - - 0 1|f6e6 a2b2 e6d7 b2h8
+887|Epaulette Mate|r3kr2/8/8/4Q3/8/8/5PPP/6K1 b - - 0 1|f8f7 e5e6
+893|Black Diagonal Skewer|6k1/5ppp/8/8/8/8/b4PPP/R5K1 w - - 0 1|g1h1 a2d5 h1g1 d5a8
+899|Discovered Bishop Check|4k3/pp3ppp/8/8/4B3/3q4/5PPP/4R1K1 b - - 0 1|d3d2 e4c6 e8d8 e1e2
+907|Double Check Fork|3qk3/pp3ppp/8/8/4N3/8/5PPP/4R1K1 b - - 0 1|d8e7 e4f6 e8d8 f6e7
+913|Black Trapped Queen|6k1/5ppp/8/8/Q7/6p1/5p1p/4r1K1 w - - 0 1|g1g2 f2f1q
+919|Two-Rook Ladder|5k2/R7/8/8/8/8/5PPP/6KR b - - 0 1|f8g8 h1h8
+927|Royal Knight Fork|8/5kqp/8/8/3N4/8/5PPP/6K1 b - - 0 1|f7g6 d4f5 g6h5 f5g7
+933|Back-Rank Queen Fork|r5k1/5pp1/7p/8/8/2Q5/5PPP/6K1 b - - 0 1|g8f8 c3c8 f8e7 c8a8
+939|Black Bishop Fork|6k1/5ppp/8/8/4b3/8/R4PPP/6K1 w - - 0 1|g1f1 e4d3 f1e1 d3a6
+947|Sixth-Rank Skewer|8/pp6/3k3r/8/8/8/R5PP/6K1 b - - 0 1|d6e6 a2a6 e6d7 a6h6
+953|B2-G7 Battery Mate|6k1/7p/8/8/8/8/1B4PP/6RK b - - 0 1|g8h8 g1g7
+959|Seventh-Rank Queen Fork|8/7k/6pp/8/r7/8/3Q1PPP/6K1 b - - 0 1|a4a3 d2d7 h7g8 d7a7
+967|Black Knight Fork d3|6k1/5ppp/8/8/5n2/8/1R3PPP/4K3 w - - 0 1|e1f1 f4d3 f1e2 d3b2
+973|Queen Back-Rank Raid|6k1/5ppp/8/2r5/8/8/Q4PPP/6K1 b - - 0 1|c5c6 a2a8 c6c8 a8c8
+979|Center Pawn Fork|r1b2rk1/pppp1ppp/8/2b1n3/4P3/2N2N2/PPPP1PPP/R1BQ1RK1 b - - 0 1|f8d8 d2d4 e5f3 d1f3
+987|Legal's Trap Finish|r1bqkb1r/pppp1ppp/2n5/4p3/2B1n3/2N2N2/PPPP1PPP/R1BQK2R b KQkq - 0 1|e4c3 d2c3 f8c5 c4f7 e8f7 d1d5
+993|Fried Liver Fork|r1bqkb1r/ppp2ppp/2n5/3np1N1/2B5/8/PPPP1PPP/RNBQK2R b KQkq - 0 1|d5b6 c4f7 e8e7 f7b3
+1005|Promotion Check|5k2/4P3/8/8/8/8/5PPP/6K1 b - - 0 1|f8g8 e7e8q
+1151|Back-Rank Deflection|r2r2k1/5ppp/8/8/8/3Q4/5PPP/3R2K1 b - - 0 1|a8c8 d3d8 c8d8 d1d8
+1161|Black Back-Rank Deflection|6k1/5ppp/8/8/8/3q4/5PPP/2r1R1K1 w - - 0 1|e1c1 d3d1 c1d1
+1171|Battery Deflection|r3r1k1/5ppp/8/8/4Q3/8/5PPP/4R1K1 b - - 0 1|a8d8 e4e8 d8e8 e1e8
+1181|Greek Gift Sacrifice|r1b2rk1/ppq2ppp/2nbp3/3p4/3P4/2PBPN2/PP3PPP/R2Q1RK1 b - - 0 1|f8e8 d3h7 g8h7 f3g5
+1191|Smothered Mate in 2|5r1k/4p1pp/7N/8/2Q5/8/5PPP/6K1 b - - 0 1|e7e6 c4g8 f8g8 h6f7
+1201|Removing the Guard|3rk3/p3pppp/1n6/8/8/8/PPP3BP/3R2K1 b - - 0 1|b6a8 d1d8 e8d8 g2a8
+1211|Black Smothered Mate|6k1/5ppp/8/8/5q2/7n/5PP1/5R1K w - - 0 1|f1g1 f4g1 h1g1 h3f2
+1221|C-File Deflection|r3r1k1/5ppp/8/8/8/7P/2Q2PP1/4R1K1 b - - 0 1|a8c8 c2c8 e8c8 e1e8
+1231|Pile Up on Pin|3qk3/pp3ppp/8/8/8/2N5/5PPP/4R1K1 b - - 0 1|d8e7 c3d5 e8f8 d5e7
+1241|Ladder Sacrifice|6k1/6p1/5K2/8/8/8/R7/7R b - - 0 1|g7f7 h1h8 g8h8 a2h2
+1251|Queen & Knight Net|7k/8/4N3/8/7Q/8/5PPP/6K1 b - - 0 1|h8g8 h4h7 g8f8 h7f7
+1261|Double Check & Mate|3k4/3p1ppp/8/4N3/8/8/5PPP/4R1K1 b - - 0 1|d8e8 e5d6 e8f8 e1e8
+1271|Clearance Sacrifice|6k1/5ppp/5N2/7R/8/7Q/5PP1/6K1 b - - 0 1|g7g6 h5h8 g8h8 h3h7
+1281|Pinned Defender|6k1/5pp1/8/8/2B3Q1/8/5PPP/6K1 b - - 0 1|g7g6 g4g6 g8h8 g6f7
+1291|Skewer Through Check|5q2/pp6/4k3/8/8/8/R4PPP/6K1 b - - 0 1|e6f6 a2f2 f6g6 f2f8
+1301|Zwischenzug Check|3qr1k1/5ppp/8/8/8/8/Q4PPP/4R1K1 b - - 0 1|d8a5 e1e8 g8h7 a2a5
+1311|Queen Sacrifice Mate|4rk2/6pp/8/8/5Q2/8/5PPP/3R2K1 b - - 0 1|e8f8 f4f7 f8f7 d1d8
+1321|Promotion Mate in 2|3rk3/2P2ppp/8/8/8/8/5PPP/3R2K1 b - - 0 1|d8a8 c7c8q a8c8 d1d8
+1331|Back-Rank Deflection|r2r2k1/5ppp/8/8/8/3Q4/5PPP/3R2K1 b - - 0 1|a8b8 d3d8 b8d8 d1d8
+1341|Black Back-Rank Deflection|6k1/5ppp/8/8/8/3q4/5PPP/2r1R1K1 w - - 0 1|e1f1 d3f1
+1351|E-File Battery Deflection|r3r1k1/5ppp/8/8/4Q3/8/5PPP/4R1K1 b - - 0 1|a8b8 e4e8 b8e8 e1e8
+1361|Greek Gift Sacrifice|r1b2rk1/ppq2ppp/2nbp3/3p4/3P4/2PBPN2/PP3PPP/R2Q1RK1 b - - 0 1|f8d8 d3h7 g8h7 f3g5
+1371|Smothered Mate Combo|5r1k/4p1pp/7N/8/2Q5/8/5PPP/6K1 b - - 0 1|e7e5 c4g8 f8g8 h6f7
+1381|Removing the Guard|3rk3/p3pppp/1n6/8/8/8/PPP3BP/3R2K1 b - - 0 1|b6c4 d1d8 e8d8 g2a8
+1391|Black Smothered Mate|6k1/5ppp/8/8/5q2/7n/5PP1/5R1K w - - 0 1|f1e1 f4g3 f2g3 h3f2
+1401|C-File Deflection|r3r1k1/5ppp/8/8/8/7P/2Q2PP1/4R1K1 b - - 0 1|a8d8 c2c8 d8c8 e1e8
+1411|Pile Up on Pin|3qk3/pp3ppp/8/8/8/2N5/5PPP/4R1K1 b - - 0 1|d8f6 c3d5 e8f8 d5f6
+1421|Ladder Sacrifice|6k1/6p1/5K2/8/8/8/R7/7R b - - 0 1|g7g6 h1h8 g8h8 a2h2
+1431|Queen & Knight Net|7k/8/4N3/8/7Q/8/5PPP/6K1 b - - 0 1|h8g8 h4d8 g8h7 e6g5 h7g6 d8d6
+1441|Double Check Back Rank|3k4/3p1ppp/8/4N3/8/8/5PPP/4R1K1 b - - 0 1|d8c7 e5f7 c7b6 e1b1
+1451|Clearance Sacrifice|6k1/5ppp/5N2/7R/8/7Q/5PP1/6K1 b - - 0 1|g7f6 h5h8 g8h8 h3h7
+1461|Pinned F7 Mate|6k1/5pp1/8/8/2B3Q1/8/5PPP/6K1 b - - 0 1|g7f6 g4g6 g8h8 g6f7
+1471|Black Skewer Check|6k1/5ppp/8/8/8/4K3/5PPP/5q1R w - - 0 1|e3d4 f1f2 d4c3 f2h4
+1481|Zwischenzug Rook Check|3qr1k1/5ppp/8/8/8/8/Q4PPP/4R1K1 b - - 0 1|d8c7 e1e8 g8h7 a2c2
+1491|Queen Sacrifice Mate|4rk2/6pp/8/8/5Q2/8/5PPP/3R2K1 b - - 0 1|f8g8 f4f7 g8h8 f7e8
+1501|Promotion Mate in 2|3rk3/2P2ppp/8/8/8/8/5PPP/3R2K1 b - - 0 1|d8c8 d1d8 c8d8 c7d8q
+1511|Back-Rank Deflection|r2r2k1/5ppp/8/8/8/3Q4/5PPP/3R2K1 b - - 0 1|d8d3 d1d3 a8a1 d3d1 a1d1
+1521|Black Back-Rank Deflection|6k1/5ppp/8/8/8/3q4/5PPP/2r1R1K1 w - - 0 1|e1c1 d3d1 c1d1
+1531|Queen & Rook Battery|r3r1k1/5ppp/8/8/4Q3/8/5PPP/4R1K1 b - - 0 1|e8e4 e1e4 a8a1 e4e1 a1e1
+1541|Smothered Mate Sacrifice|5r1k/4p1pp/7N/8/2Q5/8/5PPP/6K1 b - - 0 1|g7h6 c4d4 e7e5 d4e5 f8f6 e5f6
+1551|Black Smothered Mate|6k1/5ppp/8/8/5q2/7n/5PP1/5R1K w - - 0 1|f1g1 f4g1 h1g1 h3f2
+1561|Removing the Guard|3rk3/p3pppp/1n6/8/8/8/PPP3BP/3R2K1 b - - 0 1|d8d1 g2f1 d1f1 g1f1 b6a8
+1571|Pile Up on Pinned Queen|3qk3/pp3ppp/8/8/8/2N5/5PPP/4R1K1 b - - 0 1|d8e7 e1e7 e8e7
+1581|Black Discovered Check|4r1k1/5ppp/8/8/4b3/8/4QPPP/4K3 w - - 0 1|e1f1 e4g2 f1g1 e8e2
+1591|Clearance Sacrifice|6k1/5ppp/5N2/7R/8/7Q/5PP1/6K1 b - - 0 1|h7h6 h5h8 g8h8 h3c8 h8h7 c8f5
+1601|Pinned F7 Pawn Mate|6k1/5pp1/8/8/2B3Q1/8/5PPP/6K1 b - - 0 1|g8h8 g4h5 h8g8 h5f7
+1611|Black Pin & Win|6k1/5ppp/8/8/8/4b3/5PPP/3R2K1 w - - 0 1|g1f1 e3a7 d1d8
+1621|Skewer Through Check|5q2/pp6/4k3/8/8/8/R4PPP/6K1 b - - 0 1|e6d5 a2a5 d5c4 a5f5
+1631|Zwischenzug Rook Check|3qr1k1/5ppp/8/8/8/8/Q4PPP/4R1K1 b - - 0 1|d8d1 e1d1 e8e1 d1e1
+1641|Queen Sacrifice Mate|4rk2/6pp/8/8/5Q2/8/5PPP/3R2K1 b - - 0 1|f8g8 f4c4 g8h8 c4f7
+1649|Black Promotion Mate|6k1/5ppp/8/8/8/8/2p2PPP/3r2K1 w - - 0 1|g1h2 c2c1q
+1701|Novotny Interference|6k1/r6p/1b5P/5N2/5Q2/8/1B4P1/5RK1 b - - 0 1|b6c5 f5e7 c5e7 f4f7
+1709|Overloaded Queen|3r2k1/r3qppp/8/8/8/1Qb4P/5PP1/1N1R1RK1 b - - 0 1|e7f6 d1d8 f6d8 b1c3
+1717|Philidor's Legacy|5rk1/6pp/8/4N3/2Q5/8/5PPP/6K1 b - - 0 1|f8a8 e5h6 g8h8 c4g8 a8g8 h6f7
+1727|Anastasia's Mate|5rk1/p3N1pp/8/7Q/8/3R4/5PPP/6K1 b - - 0 1|g8h8 h5h7 h8h7 d3h3
+1737|Boden's Mate|2kr4/pp1p4/8/8/5B2/8/2Q2PPP/5BK1 b - - 0 1|d7d6 c2c7 c8c7 f1a6
+1747|Paul Morphy's Opera Mate|3k4/ppp5/8/6B1/8/8/1Q3PPP/3R2K1 b - - 0 1|d8c8 b2b8 c8b8 d1d8
+1757|Knight Underpromotion|7k/4P1pp/5K2/8/8/8/8/8 b - - 0 1|h8g8 e7e8n
+1767|Damiano's Mate|4rk2/5p1p/5P2/7R/8/7Q/5PP1/6K1 b - - 0 1|e8f8 h5h8 f8h8 h3h7
+1777|Lolli's Mate|5rk1/6pp/5P2/8/6Q1/8/5PP1/6K1 b - - 0 1|g7g6 g4g7
+1787|Greco's Mate|7k/6pp/8/7R/2B5/7Q/5PP1/6K1 b - - 0 1|h8g8 h5h8 g8h8 h3h7
+1797|Hook Mate|6k1/6p1/5N2/6P1/8/8/R4PP1/6K1 b - - 0 1|g8h8 a2h2
+1807|Morphy's Mate|6k1/6pp/8/8/8/1B6/5PP1/5RK1 b - - 0 1|g8h8 f1g7 h8g8 g7f7
+1817|Vukovic's Mate|4k3/8/4NK2/8/8/8/R7/8 b - - 0 1|e8f8 a2a8
+1827|Swallow's Tail Mate|8/3r1r2/3k4/8/8/4Q3/5PPP/6K1 b - - 0 1|d6e6 e3e5
+1837|3-Move Queen Cage|7k/5p1p/5N2/8/4Q3/8/5PP1/6K1 b - - 0 1|h8g8 e4g5 g8h8 g5h6 h8g8 h6h7
+1847|3-Move King Squeeze|6k1/6P1/8/5K2/8/8/8/8 b - - 0 1|g8h8 f5f6 h8g8 f6g6 g8h8 g7g8q
+1857|Quiet Bishop Edge Trap|6k1/5ppp/8/8/2P5/4B2P/5PP1/r5K1 b - - 0 1|a1a5 e3b6 a5a6 b6a5
+1867|File Overload Mate|r2r2k1/4qppp/8/8/8/8/3R1PPP/3R2K1 b - - 0 1|a8d8 d2d8 e7d8 d1d8
+1877|Back-Rank Queen Pin|3r2k1/5ppp/8/8/8/4Q3/5PPP/4R1K1 b - - 0 1|d8d1 e3e8 d1e8 e1e8
+1887|Black Underpromotion Mate|8/8/8/8/8/5k1p/4p3/7K w - - 0 1|h1g1 e2e1n
+1897|Novotny Interference II|6k1/r6p/1b5P/5N2/5Q2/8/1B4P1/5RK1 b - - 0 1|b6a5 f5e7 a5e7 f4f7
+1907|Overloaded Queen II|3r2k1/r3qppp/8/8/8/1Qb4P/5PP1/1N1R1RK1 b - - 0 1|e7c5 d1d8 c5f8 d8f8
+1917|Philidor's Legacy II|5rk1/6pp/8/4N3/2Q5/8/5PPP/6K1 b - - 0 1|f8f7 c4f7 g8h8 f7f8
+1927|Anastasia's Mate II|5rk1/p3N1pp/8/7Q/8/3R4/5PPP/6K1 b - - 0 1|f8e8 h5e8
+1937|Boden's Mate II|2kr4/pp1p4/8/8/5B2/8/2Q2PPP/5BK1 b - - 0 1|d8f8 c2c7
+1947|Opera Mate Sacrifice II|3k4/ppp5/8/6B1/8/8/1Q3PPP/3R2K1 b - - 0 1|d8e8 b2b8
+1957|Knight Underpromotion II|7k/4P1pp/5K2/8/8/8/8/8 b - - 0 1|h8g8 e7e8n
+1967|Damiano's Mate II|4rk2/5p1p/5P2/7R/8/7Q/5PP1/6K1 b - - 0 1|e8e1 g1h2 e1h1 h2g3 h1h3
+1977|Lolli's Mate II|5rk1/6pp/5P2/8/6Q1/8/5PP1/6K1 b - - 0 1|g7g6 g4e6 g8h8 e6e7
+1987|Greco's Mate II|7k/6pp/8/7R/2B5/7Q/5PP1/6K1 b - - 0 1|h8g8 h5h8 g8h8 h3h7
+1997|Hook Mate II|6k1/6p1/5N2/6P1/8/8/R4PP1/6K1 b - - 0 1|g8h8 a2a8
+2007|Morphy's Mate II|6k1/6pp/8/8/8/1B6/5PP1/5RK1 b - - 0 1|g8h8 f1f8
+2017|Vukovic's Mate II|4k3/8/4NK2/8/8/8/R7/8 b - - 0 1|e8f8 a2a8
+2027|Swallow's Tail Mate II|8/3r1r2/3k4/8/8/4Q3/5PPP/6K1 b - - 0 1|d6e6 e3e5
+2037|Quiet Queen Mating Net II|7k/5p1p/5N2/8/4Q3/8/5PP1/6K1 b - - 0 1|h8g8 e4g4 g8h8 g4g8
+2047|Endgame King Squeeze II|6k1/6P1/8/5K2/8/8/8/8 b - - 0 1|g8h8 f5f6 h8g8 f6g6 g8h8 g7g8q
+2057|Quiet Bishop Edge Trap II|6k1/5ppp/8/8/2P5/4B2P/5PP1/r5K1 b - - 0 1|a1a5 e3b6 a5a6 b6a5
+2067|File Overload Mate II|r2r2k1/4qppp/8/8/8/8/3R1PPP/3R2K1 b - - 0 1|a8d8 d2d8 e7d8 d1d8
+2077|Back-Rank Queen Pin II|3r2k1/5ppp/8/8/8/4Q3/5PPP/4R1K1 b - - 0 1|d8d1 e3e8 d1e8 e1e8
+2087|Black Underpromotion Mate II|8/8/8/8/8/5k1p/4p3/7K w - - 0 1|h1g1 e2e1n
+2097|Novotny Interference III|6k1/r6p/1b5P/5N2/5Q2/8/1B4P1/5RK1 b - - 0 1|a7f7 f4b8 b6d8 b8d8 f7f8 d8f8
+2107|Overloaded Queen III|3r2k1/r3qppp/8/8/8/1Qb4P/5PP1/1N1R1RK1 b - - 0 1|d8d1 f1d1 e7e1 d1e1 a7a1
+2117|Philidor's Legacy III|5rk1/6pp/8/4N3/2Q5/8/5PPP/6K1 b - - 0 1|g8h8 e5f7 h8g8 f7h6 g8h8 c4g8 f8g8 h6f7
+2127|Anastasia's Mate III|5rk1/p3N1pp/8/7Q/8/3R4/5PPP/6K1 b - - 0 1|f8f7 h5f7 g8h8 f7f8
+2137|Boden's Mate III|2kr4/pp1p4/8/8/5B2/8/2Q2PPP/5BK1 b - - 0 1|d8e8 c2c7
+2147|Opera Mate III|3k4/ppp5/8/6B1/8/8/1Q3PPP/3R2K1 b - - 0 1|d8e8 b2h8
+2157|Knight Underpromotion III|7k/4P1pp/5K2/8/8/8/8/8 b - - 0 1|h7h6 e7e8q h8h7 e8g6 h7h8 g6g7
+2167|Damiano's Mate III|4rk2/5p1p/5P2/7R/8/7Q/5PP1/6K1 b - - 0 1|e8e1 g1h2 e1h1 h2h1
+2177|Lolli's Mate III|5rk1/6pp/5P2/8/6Q1/8/5PP1/6K1 b - - 0 1|f8f7 g4c8 f7f8 c8e6 g8h8 e6e7
+2187|Greco's Mate III|7k/6pp/8/7R/2B5/7Q/5PP1/6K1 b - - 0 1|g7g6 h5h7
+2197|Hook Mate III|6k1/6p1/5N2/6P1/8/8/R4PP1/6K1 b - - 0 1|g7f6 g5f6 g8f7
+2207|Morphy's Mate III|6k1/6pp/8/8/8/1B6/5PP1/5RK1 b - - 0 1|g8f8 f1e1 g7g6
+2217|Vukovic's Mate III|4k3/8/4NK2/8/8/8/R7/8 b - - 0 1|e8d7 a2d2 d7c6
+2227|Swallow's Tail Mate III|8/3r1r2/3k4/8/8/4Q3/5PPP/6K1 b - - 0 1|d7e7 e3a3 d6d7
+2237|Quiet Queen Mating Net III|7k/5p1p/5N2/8/4Q3/8/5PP1/6K1 b - - 0 1|h7h6 e4h7
+2247|King & Pawn Opposition III|6k1/6P1/8/5K2/8/8/8/8 b - - 0 1|g8f7 g7g8q f7g8
+2257|Quiet Bishop Trap III|6k1/5ppp/8/8/2P5/4B2P/5PP1/r5K1 b - - 0 1|g8f8 g1h2 f8e7
+2267|File Overload Sacrifice III|r2r2k1/4qppp/8/8/8/8/3R1PPP/3R2K1 b - - 0 1|d8d2 d1d2 e7e1
+2277|Novotny Interference IV|6k1/r6p/1b5P/5N2/5Q2/8/1B4P1/5RK1 b - - 0 1|b6c5 f5e7 c5e7 f4f7
+2287|Overloaded Queen IV|3r2k1/r3qppp/8/8/8/1Qb4P/5PP1/1N1R1RK1 b - - 0 1|e7f6 d1d8 f6d8 b1c3
+2297|Philidor's Legacy IV|5rk1/6pp/8/4N3/2Q5/8/5PPP/6K1 b - - 0 1|f8a8 e5h6 g8h8 c4g8 a8g8 h6f7
+2307|Anastasia's Mate IV|5rk1/p3N1pp/8/7Q/8/3R4/5PPP/6K1 b - - 0 1|g8h8 h5h7 h8h7 d3h3
+2317|Boden's Mate IV|2kr4/pp1p4/8/8/5B2/8/2Q2PPP/5BK1 b - - 0 1|d7d6 c2c7 c8c7 f1a6
+2327|Opera Mate IV|3k4/ppp5/8/6B1/8/8/1Q3PPP/3R2K1 b - - 0 1|d8c8 b2b8 c8b8 d1d8
+2337|Knight Underpromotion IV|7k/4P1pp/5K2/8/8/8/8/8 b - - 0 1|h8g8 e7e8n
+2347|Damiano's Mate IV|4rk2/5p1p/5P2/7R/8/7Q/5PP1/6K1 b - - 0 1|e8f8 h5h8 f8h8 h3h7
+2357|Lolli's Mate IV|5rk1/6pp/5P2/8/6Q1/8/5PP1/6K1 b - - 0 1|g7g6 g4g7
+2367|Greco's Mate IV|7k/6pp/8/7R/2B5/7Q/5PP1/6K1 b - - 0 1|h8g8 h5h8 g8h8 h3h7
+2377|Hook Mate IV|6k1/6p1/5N2/6P1/8/8/R4PP1/6K1 b - - 0 1|g8h8 a2h2
+2387|Morphy's Mate IV|6k1/6pp/8/8/8/1B6/5PP1/5RK1 b - - 0 1|g8h8 f1g7 h8g8 g7f7
+2397|Vukovic's Mate IV|4k3/8/4NK2/8/8/8/R7/8 b - - 0 1|e8f8 a2a8
+2407|Swallow's Tail Mate IV|8/3r1r2/3k4/8/8/4Q3/5PPP/6K1 b - - 0 1|d6e6 e3e5
+2417|3-Move Queen Cage IV|7k/5p1p/5N2/8/4Q3/8/5PP1/6K1 b - - 0 1|h8g8 e4g5 g8h8 g5h6 h8g8 h6h7
+2427|3-Move King Squeeze IV|6k1/6P1/8/5K2/8/8/8/8 b - - 0 1|g8h8 f5f6 h8g8 f6g6 g8h8 g7g8q
+2437|Quiet Bishop Edge Trap IV|6k1/5ppp/8/8/2P5/4B2P/5PP1/r5K1 b - - 0 1|a1a5 e3b6 a5a6 b6a5
+2447|File Overload Mate IV|r2r2k1/4qppp/8/8/8/8/3R1PPP/3R2K1 b - - 0 1|a8d8 d2d8 e7d8 d1d8
+2457|Back-Rank Queen Pin IV|3r2k1/5ppp/8/8/8/4Q3/5PPP/4R1K1 b - - 0 1|d8d1 e3e8 d1e8 e1e8
+2467|Black Underpromotion Mate IV|8/8/8/8/8/5k1p/4p3/7K w - - 0 1|h1g1 e2e1n
+2477|Novotny Interference V|6k1/r6p/1b5P/5N2/5Q2/8/1B4P1/5RK1 b - - 0 1|b6c5 f5e7 c5e7 f4f7
+2487|Overloaded Queen V|3r2k1/r3qppp/8/8/8/1Qb4P/5PP1/1N1R1RK1 b - - 0 1|e7f6 d1d8 f6d8 b1c3
+
+</script>
+    <script>
 (function() {
-    var syms = {'R':'♜','N':'♞','B':'♝','Q':'♛','K':'♚','P':'♟','r':'♜','n':'♞','b':'♝','q':'♛','k':'♚','p':'♟','.':''};
-    var whiteMap = {'P':1,'N':1,'B':1,'R':1,'Q':1,'K':1};
-
-    function fenToBd(fen) {
-        var rows = fen.split(' ').at(0).split('/');
-        var bd = [];
-        for (var r = 0; r < 8; r++) {
-            var row = [];
-            var s = rows.at(r);
-            for (var i = 0; i < s.length; i++) {
-                var ch = s.charAt(i);
-                if (ch >= '1' && ch <= '8') {
-                    var cnt = parseInt(ch, 10);
-                    for (var k = 0; k < cnt; k++) row.push('.');
-                } else {
-                    row.push(ch);
-                }
-            }
-            bd.push(row);
-        }
-        return bd;
-    }
-
-    function sqRC(sq) {
-        return { r: 8 - parseInt(sq.charAt(1), 10), c: 'abcdefgh'.indexOf(sq.charAt(0)) };
-    }
-
-    function rcSq(r, c) {
-        return 'abcdefgh'.charAt(c) + (8 - r);
-    }
-
-    function mv(uci, san, why, repUci) {
-        var a = sqRC(uci.slice(0, 2)), b = sqRC(uci.slice(2, 4));
-        var obj = { fr: a.r, fc: a.c, tr: b.r, tc: b.c, san: san, why: why };
-        if (repUci) {
-            var ra = sqRC(repUci.slice(0, 2)), rb = sqRC(repUci.slice(2, 4));
-            obj.reply = { fr: ra.r, fc: ra.c, tr: rb.r, tc: rb.c };
-        }
-        return obj;
-    }
-
-    function isPseudoLegal(bd, fr, fc, tr, tc) {
-        if (fr < 0 || fr > 7 || fc < 0 || fc > 7 || tr < 0 || tr > 7 || tc < 0 || tc > 7) return false;
-        if (fr === tr && fc === tc) return false;
-        var p = bd.at(fr).at(fc), tgt = bd.at(tr).at(tc);
-        if (!p || p === '.') return false;
-        var isW = !!whiteMap[p];
-        if (tgt !== '.' && (!!whiteMap[tgt] === isW)) return false;
-        var dr = tr - fr, dc = tc - fc, adr = Math.abs(dr), adc = Math.abs(dc);
-        var up = p.toUpperCase();
-        if (up === 'N') return (adr === 2 && adc === 1) || (adr === 1 && adc === 2);
-        if (up === 'K') return adr <= 1 && adc <= 1;
-        if (up === 'P') {
-            var dir = isW ? -1 : 1, startR = isW ? 6 : 1;
-            if (dc === 0 && tgt === '.') {
-                if (dr === dir) return true;
-        if (up === 'P') {
-            var dir = isW ? -1 : 1, startR = isW ? 6 : 1;
-            if (dc === 0 && tgt === '.') {
-                if (dr === dir) return true;
-Use code with caution.
+var syms = {'R':'♜','N':'♞','B':'♝','Q':'♛','K':'♚','P':'♟','r':'♜','n':'♞','b':'♝','q':'♛','k':'♚','p':'♟','.':''};
+var whiteMap = {'P':1,'N':1,'B':1,'R':1,'Q':1,'K':1};
+function byId(id) { return document.getElementById(id); }
+function fenToBd(fen) {
+var rows = fen.split(' ').at(0).split('/');
+var bd = [];
+for (var r = 0; r < 8; r++) {
+var row = [];
+var s = rows.at(r);
+for (var i = 0; i < s.length; i++) {
+var ch = s.charAt(i);
+if (ch >= '1' && ch <= '8') {
+var cnt = parseInt(ch, 10);
+for (var k = 0; k < cnt; k++) row.push('.');
+} else {
+row.push(ch);
+}
+}
+bd.push(row);
+}
+return bd;
+}
+function sqRC(sq) {
+return { r: 8 - parseInt(sq.charAt(1), 10), c: 'abcdefgh'.indexOf(sq.charAt(0)) };
+}
+function rcSq(r, c) {
+return 'abcdefgh'.charAt(c) + (8 - r);
+}
+function parseUci(uci) {
+var a = sqRC(uci.slice(0, 2)), b = sqRC(uci.slice(2, 4));
+var promo = uci.length > 4 ? uci.charAt(4).toUpperCase() : '';
+return { fr: a.r, fc: a.c, tr: b.r, tc: b.c, promo: promo, uci: uci };
+}
+function applyUciToBd(bd, m) {
+var pc = bd.at(m.fr).at(m.fc);
+var isW = !!whiteMap[pc];
+if (pc === 'P' && m.tr === 0) pc = m.promo || 'Q';
+if (pc === 'p' && m.tr === 7) pc = (m.promo || 'Q').toLowerCase();
+// Handle castling if UCI king moves 2 squares
+if (pc.toUpperCase() === 'K' && Math.abs(m.tc - m.fc) === 2) {
+if (m.tc === 6) {
+bd.at(m.fr).splice(5, 1, bd.at(m.fr).at(7));
+bd.at(m.fr).splice(7, 1, '.');
+} else if (m.tc === 2) {
+bd.at(m.fr).splice(3, 1, bd.at(m.fr).at(0));
+bd.at(m.fr).splice(0, 1, '.');
+}
+}
+// Handle en passant
+if (pc.toUpperCase() === 'P' && m.fc !== m.tc && bd.at(m.tr).at(m.tc) === '.') {
+bd.at(m.fr).splice(m.tc, 1, '.');
+}
+bd.at(m.tr).splice(m.tc, 1, pc);
+bd.at(m.fr).splice(m.fc, 1, '.');
+}
+function isPseudoLegal(bd, fr, fc, tr, tc) {
+if (fr < 0 || fr > 7 || fc < 0 || fc > 7 || tr < 0 || tr > 7 || tc < 0 || tc > 7) return false;
+if (fr === tr && fc === tc) return false;
+var p = bd.at(fr).at(fc), tgt = bd.at(tr).at(tc);
+if (!p || p === '.') return false;
+var isW = !!whiteMap[p];
+if (tgt !== '.' && (!!whiteMap[tgt] === isW)) return false;
+var dr = tr - fr, dc = tc - fc, adr = Math.abs(dr), adc = Math.abs(dc);
+var up = p.toUpperCase();
+if (up === 'N') return (adr === 2 && adc === 1) || (adr === 1 && adc === 2);
+if (up === 'K') return adr <= 1 && adc <= 1;
+if (up === 'P') {
+var dir = isW ? -1 : 1, startR = isW ? 6 : 1;
+if (dc === 0 && tgt === '.') {
+if (dr === dir) return true;
 if (fr === startR && dr === 2 * dir && bd.at(fr + dir).at(fc) === '.') return true;
 }
 if (adc === 1 && dr === dir && tgt !== '.') return true;
@@ -211,7 +738,7 @@ var isW = !!whiteMap[p];
 var sim = JSON.parse(JSON.stringify(bd));
 var placed = p;
 if (p === 'P' && tr === 0) placed = promoChar || 'Q';
-if (p === 'p' && tr === 7) placed = promoChar || 'q';
+if (p === 'p' && tr === 7) placed = (promoChar || 'Q').toLowerCase();
 sim.at(tr).splice(tc, 1, placed);
 sim.at(fr).splice(fc, 1, '.');
 return !isKingInCheck(sim, isW);
@@ -230,104 +757,72 @@ if (isFullyLegal(bd, fr, fc, tr, tc)) return true;
 }
 return false;
 }
-function isCheckmate(bd, blackMated) {
-return isKingInCheck(bd, !blackMated) && !hasAnyLegalMove(bd, !blackMated);
+function isCheckmate(bd, forWhite) {
+return isKingInCheck(bd, forWhite) && !hasAnyLegalMove(bd, forWhite);
 }
-var easySeeds = Array.of(
-{ elo: 610, goal: "Checkmate", theme: "Scholar's Mate", blunder: "g8f6", fen: "r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 0 1", moves: Array.of(mv("h5f7", "1. Qxf7#", "Qxf7# delivers Scholar's Mate on f7, protected by Bc4.")) },
-{ elo: 630, goal: "Checkmate", theme: "Back-Rank Mate", blunder: "a8d8", fen: "3r2k1/5ppp/8/8/8/2B5/5PPP/3R2K1 w - - 0 1", moves: Array.of(mv("d1d8", "1. Rxd8#", "Black left the back rank undefended; Rxd8# mates behind Black's own pawns.")) },
-{ elo: 650, goal: "Win Material", theme: "Early Queen Blunder", blunder: "d8h4", fen: "rnb1kbnr/pppp1ppp/8/4p3/4P2q/5N2/PPPP1PPP/RNBQKB1R w KQkq - 0 1", moves: Array.of(mv("f3h4", "1. Nxh4", "Black brought the Queen out prematurely to h4—your Knight captures it cleanly.")) },
-{ elo: 670, goal: "Checkmate", theme: "Long-Diagonal Battery", blunder: "g7g6", fen: "r4rk1/pp2pp1p/2np2p1/8/8/1BQ5/PPP2PPP/R5K1 w - - 0 1", moves: Array.of(mv("c3g7", "1. Qg7#", "White's Queen and b3 Bishop form a battery along the a1-h8 diagonal to mate on g7.")) },
-{ elo: 690, goal: "Win Material", theme: "Central Pawn Fork", blunder: "f8e8", fen: "r1b2rk1/pppp1ppp/8/2b1n3/4P3/2N2N2/PPPP1PPP/R1BQ1RK1 w - - 0 1", moves: Array.of(mv("d2d4", "1. d4", "1. d4 forks Black's c5 Bishop and e5 Knight with a pawn.", "e5f3"), mv("d1f3", "2. Qxf3", "2. Qxf3 recaptures and still attacks Black's Bishop on c5, winning a piece.")) },
-{ elo: 710, goal: "Win Material", theme: "Knight Fork on c7", blunder: "e8g8", fen: "r3k2r/pp2bppp/2np1n2/1N2p3/4P3/5N2/PPPPBPPP/R1B2RK1 w kq - 0 1", moves: Array.of(mv("b5c7", "1. Nxc7+", "1. Nxc7+ forks Black's King on e8 and corner Rook on a8 with check.", "e8d7"), mv("c7a8", "2. Nxa8", "2. Nxa8 captures the trapped Rook cleanly.")) },
-{ elo: 730, goal: "Checkmate", theme: "Smothered Corner Mate", blunder: "f7f6", fen: "5rk1/6pp/8/6N1/8/8/5PPP/6K1 w - - 0 1", moves: Array.of(mv("g5f7", "1. Nf7#", "Nf7# delivers Smothered Mate—Black's own Rook on f8 and pawns on g7/h7 trap the King.")) },
-{ elo: 750, goal: "Win Material", theme: "Absolute File Pin", blunder: "g8f6", fen: "4k3/pp1rnppp/8/8/8/2N5/PP3PPP/4R1K1 w - - 0 1", moves: Array.of(mv("c3d5", "1. Nd5", "Black's e7 Knight is pinned to Ke8 by Re1—piling up with 1. Nd5 wins it cleanly.", "e8f8"), mv("d5e7", "2. Nxe7", "2. Nxe7 captures the pinned Knight.")) },
-{ elo: 770, goal: "Checkmate", theme: "Arabian Mate", blunder: "g7h8", fen: "7k/2p3p1/5N2/8/8/8/6PP/6KR w - - 0 1", moves: Array.of(mv("h1h7", "1. Rxh7#", "The Rook and Knight team up for an Arabian Mate: Nf6 protects h7 and covers g8.")) },
-{ elo: 790, goal: "Win Material", theme: "File Skewer", blunder: "f6e5", fen: "4q3/pp3ppp/8/4k3/8/8/PP3PPP/R5K1 w - - 0 1", moves: Array.of(mv("a1e1", "1. Re1+", "1. Re1+ skewers Black's King on e5 and Queen on e8 along the open e-file.", "e5d5"), mv("e1e8", "2. Rxe8", "2. Rxe8 wins Black's Queen cleanly.")) },
-{ elo: 810, goal: "Checkmate", theme: "Dovetail Queen Mate", blunder: "d6e6", fen: "8/3p1p2/4k3/8/2Q5/8/5PPP/6K1 w - - 0 1", moves: Array.of(mv("c4c6", "1. Qc6#", "Qc6# delivers Dovetail Mate—Black's own d7 and f7 pawns block the King's retreat.")) },
-{ elo: 830, goal: "Win Material", theme: "Diagonal Skewer", blunder: "f6e5", fen: "7r/pp3ppp/8/4k3/8/8/B4PPP/6K1 w - - 0 1", moves: Array.of(mv("a2b2", "1. Bb2+", "1. Bb2+ skewers Black's King on e5 and corner Rook on h8 along the long diagonal.", "e5d6"), mv("b2h8", "2. Bxh8", "2. Bxh8 captures the undefended Rook.")) },
-{ elo: 850, goal: "Checkmate", theme: "Epaulette Mate", blunder: "a8d8", fen: "3rkr2/8/8/4Q3/8/8/5PPP/6K1 w - - 0 1", moves: Array.of(mv("e5e6", "1. Qe6#", "Black's own Rooks on d8 and f8 act like shoulder pads blocking the King's escape squares.")) },
-{ elo: 870, goal: "Win Material", theme: "Discovered Check", blunder: "d3e2", fen: "4k3/pp3ppp/8/8/4B3/8/4qPPP/4R1K1 w - - 0 1", moves: Array.of(mv("e4h7", "1. Bxh7+", "1. Bxh7+ checks Black's King while uncovering your e1 Rook against Black's Queen on e2.", "e8d8"), mv("e1e2", "2. Rxe2", "2. Rxe2 wins Black's Queen cleanly.")) },
-{ elo: 890, goal: "Win Material", theme: "Double Check & Fork", blunder: "d8d5", fen: "4k3/pp3ppp/8/3q4/4N3/8/5PPP/4R1K1 w - - 0 1", moves: Array.of(mv("e4f6", "1. Nf6+", "1. Nf6+ unleashes a Double Check (from Nf6 and Re1) while forking Black's Queen on d5.", "e8d8"), mv("f6d5", "2. Nxd5", "2. Nxd5 wins Black's Queen.")) },
-{ elo: 910, goal: "Win Material", theme: "Trapped Queen", blunder: "d8h5", fen: "6k1/5ppp/8/7q/8/6P1/5P1P/4R1K1 w - - 0 1", moves: Array.of(mv("g3g4", "1. g4", "1. g4 attacks Black's Queen on h5—every retreat square is covered.", "h5g4"), mv("f2g4", "2. fxg4", "2. fxg4 captures the trapped Queen.")) },
-{ elo: 930, goal: "Checkmate", theme: "Ladder Mate", blunder: "f8e8", fen: "4k3/R7/8/8/8/8/5PPP/6KR w - - 0 1", moves: Array.of(mv("h1h8", "1. Rh8#", "White's a7 Rook cuts off the 7th rank so Rh8# is instant checkmate.")) },
-{ elo: 950, goal: "Win Material", theme: "Royal Knight Fork", blunder: "f6e7", fen: "8/4k1qp/8/8/3N4/8/5PPP/6K1 w - - 0 1", moves: Array.of(mv("d4f5", "1. Nf5+", "1. Nf5+ checks Black's King on e7 and forks the Queen on g7.", "e7d6"), mv("f5g7", "2. Nxg7", "2. Nxg7 wins Black's Queen cleanly.")) },
-{ elo: 970, goal: "Win Material", theme: "Back-Rank Queen Fork", blunder: "g7g6", fen: "r5k1/5ppp/8/8/8/2Q5/5PPP/6K1 w - - 0 1", moves: Array.of(mv("c3c8", "1. Qc8+", "1. Qc8+ checks Black's King on the back rank while forking the undefended Rook on a8.", "g8h7"), mv("c8a8", "2. Qxa8", "2. Qxa8 wins the corner Rook.")) },
-{ elo: 990, goal: "Win Material", theme: "Bishop Fork", blunder: "a8a2", fen: "6k1/5ppp/8/8/4B3/8/r4PPP/6K1 w - - 0 1", moves: Array.of(mv("e4d5", "1. Bd5+", "1. Bd5+ checks Black's King along the a2-g8 diagonal while attacking Ra2.", "g8h8"), mv("d5a2", "2. Bxa2", "2. Bxa2 captures the undefended Rook.")) },
-{ elo: 1010, goal: "Win Material", theme: "Rank Skewer", blunder: "d6c6", fen: "8/pp6/2k4r/8/8/8/R5PP/6K1 w - - 0 1", moves: Array.of(mv("a2a6", "1. Ra6+", "1. Ra6+ checks Kc6 along the 6th rank, skewering the Rook on h6.", "c6c7"), mv("a6h6", "2. Rxh6", "2. Rxh6 wins the Rook cleanly.")) },
-{ elo: 1030, goal: "Win Material", theme: "Deflection Check", blunder: "a8d8", fen: "3rk3/pp2nppp/8/8/2B5/8/5PPP/3R2K1 w - - 0 1", moves: Array.of(mv("c4f7", "1. Bxf7+", "1. Bxf7+ forces Black's King off the defense of Rd8, winning a full Rook!", "e8f7"), mv("d1d8", "2. Rxd8", "2. Rxd8 captures Black's undefended Rook cleanly.")) },
-{ elo: 1050, goal: "Win Material", theme: "Promotion with Check", blunder: "f8e8", fen: "4k3/4P3/8/8/8/8/5PPP/6K1 w - - 0 1", moves: Array.of(mv("e7e8", "1. e8=Q+", "1. e8=Q+ promotes the pawn into a Queen directly with check.")) }
-);
-var normalSeeds = Array.of(
-{ elo: 1160, goal: "Checkmate", theme: "Back-Rank Deflection", blunder: "a8c8", fen: "2rr2k1/5ppp/8/8/8/3Q4/5PPP/3R2K1 w - - 0 1", moves: Array.of(mv("d3d8", "1. Qxd8+", "1. Qxd8+ forces Black's c8 Rook to recapture on d8, leaving the back rank defended only once.", "c8d8"), mv("d1d8", "2. Rxd8#", "2. Rxd8# delivers Back-Rank Checkmate behind Black's own pawns.")) },
-{ elo: 1190, goal: "Checkmate", theme: "E-File Battery Deflection", blunder: "a8d8", fen: "3rr1k1/5ppp/8/8/4Q3/8/5PPP/4R1K1 w - - 0 1", moves: Array.of(mv("e4e8", "1. Qxe8+", "1. Qxe8+ lures Black's d8 Rook onto e8.", "d8e8"), mv("e1e8", "2. Rxe8#", "2. Rxe8# completes the back-rank battery for checkmate.")) },
-{ elo: 1220, goal: "Win Material", theme: "Greek Gift Sacrifice", blunder: "f8e8", fen: "r1b2rk1/ppq2ppp/2nbp3/3p4/3P4/2PBPN2/PP3PPP/R2Q1RK1 w - - 0 1", moves: Array.of(mv("d3h7", "1. Bxh7+", "1. Bxh7+ is the classic Greek Gift sacrifice, exposing Black's King to Ng5+.", "g8h7"), mv("f3g5", "2. Ng5+", "2. Ng5+ checks the exposed King and opens the d1-h5 diagonal for White's Queen.")) },
-{ elo: 1250, goal: "Checkmate", theme: "Smothered Mate in 2", blunder: "e7f8", fen: "5r1k/6pp/7N/8/2Q5/8/5PPP/6K1 w - - 0 1", moves: Array.of(mv("c4g8", "1. Qg8+", "1. Qg8+ forces Black's Rook to capture because Nh6 protects g8.", "f8g8"), mv("h6f7", "2. Nf7#", "2. Nf7# delivers Smothered Mate—Black's own Rook and pawns trap Kh8.")) },
-{ elo: 1280, goal: "Win Material", theme: "Removing the Guard", blunder: "b6a8", fen: "n2rk3/p3pppp/8/8/8/8/PPP3BP/3R2K1 w - - 0 1", moves: Array.of(mv("d1d8", "1. Rxd8+", "1. Rxd8+ eliminates the sole defender of Black's a8 Knight with check.", "e8d8"), mv("g2a8", "2. Bxa8", "2. Bxa8 captures the undefended corner Knight cleanly.")) },
-{ elo: 1310, goal: "Checkmate", theme: "C-File Deflection", blunder: "a8c8", fen: "2r1r1k1/5ppp/8/8/8/7P/2Q2PP1/4R1K1 w - - 0 1", moves: Array.of(mv("c2c8", "1. Qxc8", "1. Qxc8 threatens 2. Rxe8# while White's h3 pawn prevents any back-rank counter-check.", "e8c8"), mv("e1e8", "2. Rxe8#", "2. Rxe8# delivers Back-Rank Checkmate now that c8 is no longer guarded.")) },
-{ elo: 1340, goal: "Win Material", theme: "Pile Up on Pin", blunder: "d8e7", fen: "4k3/pp2qppp/8/8/8/2N5/5PPP/4R1K1 w - - 0 1", moves: Array.of(mv("c3d5", "1. Nd5", "1. Nd5 attacks Black's pinned e7 Queen—Re1 pins it to Ke8.", "e8f8"), mv("d5e7", "2. Nxe7", "2. Nxe7 wins Black's Queen cleanly.")) },
-{ elo: 1370, goal: "Checkmate", theme: "Ladder Sacrifice", blunder: "g7f7", fen: "6k1/5p2/5K2/8/8/8/R7/7R w - - 0 1", moves: Array.of(mv("h1h8", "1. Rh8+", "1. Rh8+ forces Black's King into the corner onto h8.", "g8h8"), mv("a2h2", "2. Rh2#", "2. Rh2# delivers Ladder Mate while Kf6 covers g7 and g8.")) },
-{ elo: 1400, goal: "Checkmate", theme: "Queen & Knight Net", blunder: "h8g8", fen: "6k1/8/4N3/8/7Q/8/5PPP/6K1 w - - 0 1", moves: Array.of(mv("h4h7", "1. Qh7+", "1. Qh7+ drives Black's King onto f8 because Ne6 covers g7 and g8.", "g8f8"), mv("h7f7", "2. Qf7#", "2. Qf7# delivers checkmate, backed by Ne6.")) },
-{ elo: 1430, goal: "Checkmate", theme: "Double Check & Mate", blunder: "d8e8", fen: "4k3/3p1ppp/8/4N3/8/8/5PPP/4R1K1 w - - 0 1", moves: Array.of(mv("e5d6", "1. Nxd6+", "1. Nxd6+ unleashes a Double Check, forcing Black's King to f8.", "e8f8"), mv("e1e8", "2. Re8#", "2. Re8# delivers checkmate—Nd6 covers f7.")) },
-{ elo: 1460, goal: "Checkmate", theme: "Clearance Sacrifice", blunder: "g7g8", fen: "6k1/5p1p/5N2/7R/8/7Q/5PP1/6K1 w - - 0 1", moves: Array.of(mv("h5h8", "1. Rh8+", "1. Rh8+ clears the h-file with check and draws Kg8 onto h8.", "g8h8"), mv("h3h7", "2. Qh7#", "2. Qh7# checkmates Black's cornered King, protected by Nf6.")) },
-{ elo: 1490, goal: "Checkmate", theme: "Pinned Defender", blunder: "g7g6", fen: "6k1/5p2/6p1/8/2B3Q1/8/5PPP/6K1 w - - 0 1", moves: Array.of(mv("g4g6", "1. Qxg6+", "1. Qxg6+ is safe because Black's f7 pawn is pinned to Kg8 by Bc4.", "g8h8"), mv("g6f7", "2. Qxf7#", "2. Qxf7# delivers checkmate right in front of Kh8, backed by Bc4.")) },
-{ elo: 1520, goal: "Win Material", theme: "Skewer Through Check", blunder: "e6f6", fen: "5q2/pp6/5k2/8/8/8/R4PPP/6K1 w - - 0 1", moves: Array.of(mv("a2f2", "1. Rf2+", "1. Rf2+ skewers Black's King on f6 and Queen on f8 along the f-file.", "f6g6"), mv("f2f8", "2. Rxf8", "2. Rxf8 wins Black's Queen cleanly.")) },
-{ elo: 1550, goal: "Win Material", theme: "Zwischenzug Check", blunder: "d8a5", fen: "4r1k1/5ppp/8/q7/8/8/Q4PPP/4R1K1 w - - 0 1", moves: Array.of(mv("e1e8", "1. Rxe8+", "1. Rxe8+ captures Black's Rook with check first—if White took Qa5 immediately, 1...Rxe1+ would trade instead of winning!", "g8h7"), mv("a2a5", "2. Qxa5", "2. Qxa5 wins Black's Queen cleanly on the next move.")) },
-{ elo: 1580, goal: "Checkmate", theme: "Queen Sacrifice Mate", blunder: "e8f8", fen: "5rk1/6pp/8/8/5Q2/8/5PPP/3R2K1 w - - 0 1", moves: Array.of(mv("f4f7", "1. Qxf7+", "1. Qxf7+ forces Black's f8 Rook to capture on f7, vacating the back rank.", "f8f7"), mv("d1d8", "2. Rd8#", "2. Rd8# delivers Back-Rank Checkmate.")) },
-{ elo: 1600, goal: "Checkmate", theme: "Promotion Mate in 2", blunder: "d8e8", fen: "4k3/2P2ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1", moves: Array.of(mv("c7c8", "1. c8=Q+", "1. c8=Q+ promotes with check along the 8th rank, driving Black's King to f8.", "e8f8"), mv("d1d8", "2. Rd8#", "2. Rd8# delivers checkmate, backed by White's new Queen on c8.")) }
-);
-var hardSeeds = Array.of(
-{ elo: 1720, goal: "Checkmate", theme: "Novotny Interference", blunder: "b6c5", fen: "6k1/r6p/7P/2b2N2/5Q2/8/1B4P1/5RK1 w - - 0 1", moves: Array.of(mv("f5e7", "1. Ne7+!", "1. Ne7+! lands on the exact intersection between Ra7 and Bc5 with check.", "c5e7"), mv("f4f7", "2. Qf7#", "2. Qf7# delivers checkmate—Black's Bishop on e7 blocks Ra7 from defending f7.")) },
-{ elo: 1770, goal: "Win Material", theme: "Overloaded Queen", blunder: "e7f6", fen: "3r2k1/r4ppp/5q2/8/8/1Qb4P/5PP1/1N1R1RK1 w - - 0 1", moves: Array.of(mv("d1d8", "1. Rxd8+", "1. Rxd8+ forces Black's overloaded Queen to recapture on d8, abandoning Bc3.", "f6d8"), mv("b1c3", "2. Nxc3", "2. Nxc3 wins Black's undefended Bishop cleanly.")) },
-{ elo: 1820, goal: "Checkmate", theme: "Philidor's Legacy (3-Move Smothered)", blunder: "f8a8", fen: "r5k1/6pp/8/4N3/2Q5/8/5PPP/6K1 w - - 0 1", moves: Array.of(mv("e5h6", "1. Nh6+", "1. Nh6+ uses discovered check from Qc4 to force Black's King into the corner onto h8.", "g8h8"), mv("c4g8", "2. Qg8+", "2. Qg8+! sacrifices the Queen right next to Kh8, forcing 2...Rxg8.", "a8g8"), mv("h6f7", "3. Nf7#", "3. Nf7# delivers Philidor's Legacy Smothered Mate—Black's own Rook and pawns block every square!")) },
-{ elo: 1870, goal: "Checkmate", theme: "Anastasia's Mate", blunder: "g8h8", fen: "5r1k/p3N1pp/8/7Q/8/3R4/5PPP/6K1 w - - 0 1", moves: Array.of(mv("h5h7", "1. Qxh7+", "1. Qxh7+! sacrifices the Queen to rip open the h-file.", "h8h7"), mv("d3h3", "2. Rh3#", "2. Rh3# delivers Anastasia's Mate while Ne7 covers g8 and g6.")) },
-{ elo: 1920, goal: "Checkmate", theme: "Boden's Mate", blunder: "d7d6", fen: "2kr4/pp1p4/8/8/5B2/8/2Q2PPP/5BK1 w - - 0 1", moves: Array.of(mv("c2c7", "1. Qxc7+", "1. Qxc7+! sacrifices the Queen to drag Black's King onto c7.", "c8c7"), mv("f1a6", "2. Ba6#", "2. Ba6# delivers Boden's Mate—two Bishops crisscross the board.")) },
-{ elo: 1970, goal: "Checkmate", theme: "Paul Morphy's Opera Mate", blunder: "d8c8", fen: "2k5/ppp5/8/6B1/8/8/1Q3PPP/3R2K1 w - - 0 1", moves: Array.of(mv("b2b8", "1. Qb8+", "1. Qb8+! sacrifices the Queen on b8 to clear the d-file.", "c8b8"), mv("d1d8", "2. Rd8#", "2. Rd8# delivers the famous Opera Mate, protected by Bg5.")) },
-{ elo: 2020, goal: "Checkmate", theme: "Quiet Knight Underpromotion", blunder: "h8g8", fen: "6k1/4P1pp/5K2/8/8/8/8/8 w - - 0 1", moves: Array.of(mv("e7e8", "1. e8=N#", "Promoting to a Queen would fail—underpromoting to a Knight (e8=N#) is instant checkmate!")) },
-{ elo: 2070, goal: "Checkmate", theme: "Damiano's Mate", blunder: "e8f8", fen: "5rk1/5p1p/5P2/7R/8/7Q/5PP1/6K1 w - - 0 1", moves: Array.of(mv("h5h8", "1. Rxh8+", "1. Rxh8+ forces Black's King onto h8 since White's f6 pawn locks g7.", "g8h8"), mv("h3h7", "2. Qh7#", "2. Qh7# delivers checkmate right in front of Kh8, protected by f6.")) },
-{ elo: 2120, goal: "Checkmate", theme: "Lolli's Mate", blunder: "g7g6", fen: "5rk1/6p1/5P2/8/6Q1/8/5PP1/6K1 w - - 0 1", moves: Array.of(mv("g4g7", "1. Qxg7#", "1. Qxg7# is Lolli's Mate—White's advanced f6 pawn guards g7 while f8 and h7 trap Kg8.")) },
-{ elo: 2170, goal: "Checkmate", theme: "Greco's Mate", blunder: "h8g8", fen: "6k1/6pp/8/7R/2B5/7Q/5PP1/6K1 w - - 0 1", moves: Array.of(mv("h5h8", "1. Rxh8+", "1. Rxh8+! sacrifices the Rook to draw Black's King into the corner onto h8.", "g8h8"), mv("h3h7", "2. Qxh7#", "2. Qxh7# finishes Greco's Mate—White's c4 Bishop takes away g8.")) },
-{ elo: 2220, goal: "Checkmate", theme: "Hook Mate", blunder: "g8h8", fen: "7k/6p1/5N2/6P1/8/8/R4PP1/6K1 w - - 0 1", moves: Array.of(mv("a2h2", "1. Rh2#", "1. Rh2# is a textbook Hook Mate: Rh2 checks along the h-file, protected by Nf6, while g5 protects Nf6.")) },
-{ elo: 2270, goal: "Checkmate", theme: "Morphy's Mate", blunder: "g8h8", fen: "7k/6pp/8/8/8/1B6/5PP1/5RK1 w - - 0 1", moves: Array.of(mv("f1g7", "1. Rxg7+", "1. Rxg7+ (protected by Bb2) forces Black's King onto g8.", "h8g8"), mv("g7f7", "2. Rxf7#", "2. Rxf7# unleashes Morphy's Mate—Bb2 delivers discovered check while Rf7 seals the 7th rank.")) },
-{ elo: 2320, goal: "Checkmate", theme: "Vukovic's Mate", blunder: "e8f8", fen: "5k2/8/4NK2/8/8/8/R7/8 w - - 0 1", moves: Array.of(mv("a2a8", "1. Ra8#", "1. Ra8# delivers Vukovic's Mate—Kf6 covers e7/f7/g7 while Ne6 takes away g7 and g8.")) },
-{ elo: 2360, goal: "Checkmate", theme: "Swallow's Tail Mate", blunder: "d6e6", fen: "8/3r1r2/4k3/8/8/4Q3/5PPP/6K1 w - - 0 1", moves: Array.of(mv("e3e5", "1. Qe5#", "1. Qe5# is the Swallow's Tail Mate: Qe5 checks directly in front of Ke6 while Black's own Rooks block d7 and f7.")) },
-{ elo: 2400, goal: "Checkmate", theme: "3-Move Queen Cage", blunder: "h8g8", fen: "6k1/5p1p/5N2/8/4Q3/8/5PP1/6K1 w - - 0 1", moves: Array.of(mv("e4g5", "1. Qg5+", "1. Qg5+ drives Black's King into the corner onto h8.", "g8h8"), mv("g5h6", "2. Qh6!", "2. Qh6! is a quiet move weaving an inescapable mating net on h7.", "h8g8"), mv("h6h7", "3. Qxh7#", "3. Qxh7# delivers checkmate, protected by Nf6.")) },
-{ elo: 2430, goal: "Checkmate", theme: "3-Move King Squeeze", blunder: "g8h8", fen: "7k/6P1/8/5K2/8/8/8/8 w - - 0 1", moves: Array.of(mv("f5f6", "1. Kf6!", "1. Kf6! is a quiet King move that protects g7 and prepares to squeeze Black's King out of g8.", "h8g8"), mv("f6g6", "2. Kg6!", "2. Kg6! forces Black's King back into the corner on h8.", "g8h8"), mv("g7g8", "3. g8=Q#", "3. g8=Q# promotes with checkmate!")) },
-{ elo: 2450, goal: "Win Material", theme: "Quiet Bishop Trap", blunder: "a8a5", fen: "6k1/5ppp/8/r7/2P5/4B2P/5PP1/6K1 w - - 0 1", moves: Array.of(mv("e3b6", "1. Bb6!", "1. Bb6! cuts off Ra5 while c4 covers b5 and d5—trapping the Rook on the edge.", "a5a6"), mv("b6a5", "2. Bxa5", "2. Bxa5 captures the trapped Rook cleanly.")) },
-{ elo: 2480, goal: "Checkmate", theme: "File Overload Mate", blunder: "a8d8", fen: "3r2k1/4qppp/8/8/8/8/3R1PPP/3R2K1 w - - 0 1", moves: Array.of(mv("d2d8", "1. Rxd8+", "1. Rxd8+ forces Black's Queen to capture on d8, leaving the back rank defended only once.", "e7d8"), mv("d1d8", "2. Rxd8#", "2. Rxd8# recaptures with Back-Rank Checkmate.")) }
-);
-function verifyPuzzleStrict(p) {
-if (!p.fen || !p.moves || p.moves.length === 0) return false;
-var sim = fenToBd(p.fen);
-if (isKingInCheck(sim, true)) return false;
-for (var i = 0; i < p.moves.length; i++) {
-var m = p.moves.at(i);
-var promo = (m.san && m.san.indexOf('=N') !== -1) ? 'N' : 'Q';
-if (!isFullyLegal(sim, m.fr, m.fc, m.tr, m.tc, promo)) return false;
-var pc = sim.at(m.fr).at(m.fc);
-if (pc === 'P' && m.tr === 0) pc = promo;
-sim.at(m.tr).splice(m.tc, 1, pc);
-sim.at(m.fr).splice(m.fc, 1, '.');
-if (m.reply) {
-var r = m.reply;
-if (!isFullyLegal(sim, r.fr, r.fc, r.tr, r.tc)) return false;
-var rpc = sim.at(r.fr).at(r.fc);
-sim.at(r.tr).splice(r.tc, 1, rpc);
-sim.at(r.fr).splice(r.fc, 1, '.');
-}
-}
-if (p.goal === "Checkmate" && !isCheckmate(sim, true)) return false;
-return true;
-}
-var puzzleBank = {
-easy: easySeeds.filter(verifyPuzzleStrict),
-normal: normalSeeds.filter(verifyPuzzleStrict),
-hard: hardSeeds.filter(verifyPuzzleStrict)
+function parseRawPuzzleBank() {
+var bank = { easy: [], normal: [], hard: [] };
+var rawEl = byId('rawPuzzleData');
+if (!rawEl) return bank;
+var lines = rawEl.textContent.trim().split('\n');
+for (var i = 0; i < lines.length; i++) {
+var line = lines.at(i).trim();
+if (!line || line.indexOf('|') === -1) continue;
+var parts = line.split('|');
+if (parts.length < 4) continue;
+var elo = parseInt(parts.at(0), 10) || 1200;
+var theme = parts.at(1).trim();
+var fen = parts.at(2).trim();
+var uciList = parts.at(3).trim().split(/\s+/);
+if (uciList.length < 2) continue;
+var fenTurn = fen.split(' ').at(1) || 'w';
+// moves[0] is opponent's blunder, so player plays the opposite color of fenTurn
+var playerIsWhite = (fenTurn === 'b');
+var bdAfterBlunder = fenToBd(fen);
+var blunderMove = parseUci(uciList.at(0));
+applyUciToBd(bdAfterBlunder, blunderMove);
+var seq = [];
+var valid = true;
+var sim = JSON.parse(JSON.stringify(bdAfterBlunder));
+for (var k = 1; k < uciList.length; k += 2) {
+var pm = parseUci(uciList.at(k));
+if (!isFullyLegal(sim, pm.fr, pm.fc, pm.tr, pm.tc, pm.promo)) { valid = false; break; }
+applyUciToBd(sim, pm);
+var stepObj = {
+fr: pm.fr, fc: pm.fc, tr: pm.tr, tc: pm.tc, promo: pm.promo,
+san: rcSq(pm.fr, pm.fc) + ' → ' + rcSq(pm.tr, pm.tc) + (pm.promo ? '=' + pm.promo : ''),
+why: "Forces the winning tactical sequence (" + theme + ")."
 };
-var userElo = parseInt(localStorage.getItem('clubPuzEloV9') || '1100', 10);
-var solvedCount = parseInt(localStorage.getItem('clubPuzSolvedV9') || '0', 10);
-var attemptedCount = parseInt(localStorage.getItem('clubPuzAttemptsV9') || '0', 10);
-var streakCount = parseInt(localStorage.getItem('clubPuzStreakV9') || '0', 10);
+if (k + 1 < uciList.length) {
+var rm = parseUci(uciList.at(k + 1));
+if (!isFullyLegal(sim, rm.fr, rm.fc, rm.tr, rm.tc, rm.promo)) { valid = false; break; }
+applyUciToBd(sim, rm);
+stepObj.reply = { fr: rm.fr, fc: rm.fc, tr: rm.tr, tc: rm.tc, promo: rm.promo };
+}
+seq.push(stepObj);
+}
+if (!valid || seq.length === 0) continue;
+var endsInMate = isCheckmate(sim, !playerIsWhite);
+var puzObj = {
+elo: elo,
+theme: theme,
+goal: endsInMate ? "Checkmate" : "Win Material",
+playerIsWhite: playerIsWhite,
+startBd: bdAfterBlunder,
+blunder: blunderMove,
+moves: seq
+};
+if (elo < 1100) bank.easy.push(puzObj);
+else if (elo <= 1650) bank.normal.push(puzObj);
+else bank.hard.push(puzObj);
+}
+return bank;
+}
+var puzzleBank = parseRawPuzzleBank();
+var userElo = parseInt(localStorage.getItem('clubPuzEloV10') || '1100', 10);
+var solvedCount = parseInt(localStorage.getItem('clubPuzSolvedV10') || '0', 10);
+var attemptedCount = parseInt(localStorage.getItem('clubPuzAttemptsV10') || '0', 10);
+var streakCount = parseInt(localStorage.getItem('clubPuzStreakV10') || '0', 10);
 var recentPuzIds = [];
 var currentPuz = null;
 var currentBd = null;
@@ -342,7 +837,6 @@ var puzzleSolved = false;
 var waitingReply = false;
 var reviewSnapshots = [];
 var reviewStepIdx = 0;
-function byId(id) { return document.getElementById(id); }
 function getRankLabel(elo) {
 if (elo >= 2100) return "Club Grandmaster";
 if (elo >= 1700) return "Tournament Tactician";
@@ -365,10 +859,10 @@ dEl.style.color = delta > 0 ? '#7fffd4' : '#ff5252';
 } else {
 dEl.innerText = '';
 }
-localStorage.setItem('clubPuzEloV9', String(userElo));
-localStorage.setItem('clubPuzSolvedV9', String(solvedCount));
-localStorage.setItem('clubPuzAttemptsV9', String(attemptedCount));
-localStorage.setItem('clubPuzStreakV9', String(streakCount));
+localStorage.setItem('clubPuzEloV10', String(userElo));
+localStorage.setItem('clubPuzSolvedV10', String(solvedCount));
+localStorage.setItem('clubPuzAttemptsV10', String(attemptedCount));
+localStorage.setItem('clubPuzStreakV10', String(streakCount));
 }
 function applyEloResult(won) {
 if (puzzleRatedDone || !currentPuz) return;
@@ -390,40 +884,30 @@ updateStatsUI(delta);
 }
 function buildReviewTimeline(puz) {
 var snaps = [];
-var sim = fenToBd(puz.fen);
-var bHl = null;
-if (puz.blunder && puz.blunder.length === 4) {
-var ba = sqRC(puz.blunder.slice(0, 2)), bb = sqRC(puz.blunder.slice(2, 4));
-bHl = { fr: ba.r, fc: ba.c, tr: bb.r, tc: bb.c };
-}
+var sim = JSON.parse(JSON.stringify(puz.startBd));
 snaps.push({
 bd: JSON.parse(JSON.stringify(sim)),
-hl: bHl,
+hl: puz.blunder ? { fr: puz.blunder.fr, fc: puz.blunder.fc, tr: puz.blunder.tr, tc: puz.blunder.tc } : null,
 title: "Starting Position (" + puz.theme + " — Elo " + puz.elo + ")",
-why: "Black just played " + (puz.blunder || "their last move") + " (highlighted). Goal: " + puz.goal + "."
+why: "Opponent just played " + rcSq(puz.blunder.fr, puz.blunder.fc) + " → " + rcSq(puz.blunder.tr, puz.blunder.tc) + ". Goal: " + puz.goal + "."
 });
 for (var i = 0; i < puz.moves.length; i++) {
 var m = puz.moves.at(i);
-var pc = sim.at(m.fr).at(m.fc);
-if (pc === 'P' && m.tr === 0) pc = (m.san && m.san.indexOf('=N') !== -1) ? 'N' : 'Q';
-sim.at(m.tr).splice(m.tc, 1, pc);
-sim.at(m.fr).splice(m.fc, 1, '.');
+applyUciToBd(sim, m);
 snaps.push({
 bd: JSON.parse(JSON.stringify(sim)),
 hl: { fr: m.fr, fc: m.fc, tr: m.tr, tc: m.tc },
-title: m.san || ("Move " + (i + 1)),
-why: m.why || "Best tactical continuation."
+title: "Move " + (i + 1) + ": " + m.san,
+why: m.why
 });
 if (m.reply) {
 var r = m.reply;
-var rpc = sim.at(r.fr).at(r.fc);
-sim.at(r.tr).splice(r.tc, 1, rpc);
-sim.at(r.fr).splice(r.fc, 1, '.');
+applyUciToBd(sim, r);
 snaps.push({
 bd: JSON.parse(JSON.stringify(sim)),
 hl: { fr: r.fr, fc: r.fc, tr: r.tr, tc: r.tc },
-title: "Black's Forced Response",
-why: "Black plays the only logical defense, walking straight into White's follow-up."
+title: "Opponent's Forced Response",
+why: "Opponent plays " + rcSq(r.fr, r.fc) + " → " + rcSq(r.tr, r.tc) + "."
 });
 }
 }
@@ -462,15 +946,18 @@ renderBoard();
 }
 function renderBoard() {
 var box = byId('puzBoard');
-if (!box || !currentBd) return;
+if (!box || !currentBd || !currentPuz) return;
 box.innerHTML = '';
 var files = 'abcdefgh';
-for (var r = 0; r < 8; r++) {
+var flip = !currentPuz.playerIsWhite;
+for (var vr = 0; vr < 8; vr++) {
+var r = flip ? 7 - vr : vr;
 var rAxis = document.createElement('div');
 rAxis.innerText = 8 - r;
-rAxis.style.cssText = 'font-size:11px; font-weight:600; color:#9aa0a6; font-family:system-ui,sans-serif; line-height:1; user-select:none;';
+rAxis.style.cssText = 'font-size:11px; font-weight:600; color:#9aa0a6; line-height:1; user-select:none;';
 box.appendChild(rAxis);
-for (var c = 0; c < 8; c++) {
+for (var vc = 0; vc < 8; vc++) {
+var c = flip ? 7 - vc : vc;
 var sq = document.createElement('div');
 var isLight = (r + c) % 2 === 0;
 var bg = isLight ? '#f0d9b5' : '#b58863';
@@ -494,27 +981,22 @@ box.appendChild(sq);
 }
 var corner = document.createElement('div');
 box.appendChild(corner);
-for (var fc = 0; fc < 8; fc++) {
+for (var vfc = 0; vfc < 8; vfc++) {
+var fc = flip ? 7 - vfc : vfc;
 var fAxis = document.createElement('div');
 fAxis.innerText = files[fc];
-fAxis.style.cssText = 'font-size:11px; font-weight:600; color:#9aa0a6; font-family:system-ui,sans-serif; line-height:1; user-select:none;';
+fAxis.style.cssText = 'font-size:11px; font-weight:600; color:#9aa0a6; line-height:1; user-select:none;';
 box.appendChild(fAxis);
 }
-}
-function movePiece(bd, fr, fc, tr, tc, sanHint) {
-var piece = bd.at(fr).at(fc);
-if (piece === 'P' && tr === 0) piece = (sanHint && sanHint.indexOf('=N') !== -1) ? 'N' : 'Q';
-bd.at(tr).splice(tc, 1, piece);
-bd.at(fr).splice(fc, 1, '.');
-lastMoveHighlight = { fr: fr, fc: fc, tr: tr, tc: tc };
 }
 function handleSqClick(r, c) {
 if (!currentPuz || puzzleSolved || waitingReply) return;
 if (byId('reviewDrawer').style.display === 'block') return;
 var target = currentPuz.moves.at(moveStep);
 var p = currentBd.at(r).at(c);
+var isOwnPiece = p && p !== '.' && (!!whiteMap[p] === currentPuz.playerIsWhite);
 if (!selSq) {
-if (p && p !== '.' && whiteMap[p]) {
+if (isOwnPiece) {
 selSq = { r: r, c: c };
 renderBoard();
 }
@@ -528,11 +1010,12 @@ return;
 var isAltMate = false;
 if (currentPuz.goal === "Checkmate" && isFullyLegal(currentBd, selSq.r, selSq.c, r, c)) {
 var testSim = JSON.parse(JSON.stringify(currentBd));
-movePiece(testSim, selSq.r, selSq.c, r, c, '');
-if (isCheckmate(testSim, true)) isAltMate = true;
+applyUciToBd(testSim, { fr: selSq.r, fc: selSq.c, tr: r, tc: c, promo: 'Q' });
+if (isCheckmate(testSim, !currentPuz.playerIsWhite)) isAltMate = true;
 }
 if ((selSq.r === target.fr && selSq.c === target.fc && r === target.tr && c === target.tc) || isAltMate) {
-movePiece(currentBd, selSq.r, selSq.c, r, c, target.san);
+applyUciToBd(currentBd, { fr: selSq.r, fc: selSq.c, tr: r, tc: c, promo: target.promo });
+lastMoveHighlight = { fr: selSq.r, fc: selSq.c, tr: r, tc: c };
 selSq = null;
 hintSq = null;
 hintDestSq = null;
@@ -545,7 +1028,10 @@ byId('puzzleStatusBox').innerText = "✓ Best move! Opponent is responding...";
 byId('puzzleStatusBox').style.borderLeftColor = "#7fffd4";
 renderBoard();
 setTimeout(function() {
-if (rep) movePiece(currentBd, rep.fr, rep.fc, rep.tr, rep.tc, '');
+if (rep) {
+applyUciToBd(currentBd, rep);
+lastMoveHighlight = { fr: rep.fr, fc: rep.fc, tr: rep.tr, tc: rep.tc };
+}
 waitingReply = false;
 byId('puzzleStatusBox').innerText = "Your turn — continue the combination.";
 renderBoard();
@@ -554,12 +1040,12 @@ renderBoard();
 puzzleSolved = true;
 applyEloResult(true);
 byId('puzzleThemeBadge').innerText = currentPuz.theme;
-byId('puzzleStatusBox').innerText = "✅ Solved (" + currentPuz.theme + ")! Click 📖 Review to see why it worked, or Next ▶!";
+byId('puzzleStatusBox').innerText = "✅ Solved (" + currentPuz.theme + ")! Click 📖 Review to step through it, or Next ▶!";
 byId('puzzleStatusBox').style.borderLeftColor = "#7fffd4";
 renderBoard();
 }
 } else {
-if (p && p !== '.' && whiteMap[p]) {
+if (isOwnPiece) {
 selSq = { r: r, c: c };
 renderBoard();
 } else {
@@ -574,7 +1060,6 @@ renderBoard();
 window.showHint = function() {
 if (!currentPuz || puzzleSolved || waitingReply) return;
 var target = currentPuz.moves.at(moveStep);
-// Using a hint immediately resets streak and records the puzzle as assisted/missed
 streakCount = 0;
 applyEloResult(false);
 updateStatsUI(0);
@@ -583,14 +1068,14 @@ hintClicks = 1;
 hintSq = { r: target.fr, c: target.fc };
 hintDestSq = null;
 selSq = { r: target.fr, c: target.fc };
-byId('puzzleStatusBox').innerText = "💡 Hint 1/2 (Streak Reset): Move the highlighted piece on " + rcSq(target.fr, target.fc) + ". Click 💡 Hint again for the exact move.";
+byId('puzzleStatusBox').innerText = "💡 Hint 1/2 (Streak Reset): Move the highlighted piece on " + rcSq(target.fr, target.fc) + ". Click 💡 Hint again for the answer.";
 byId('puzzleStatusBox').style.borderLeftColor = "#ffd54f";
 } else {
 hintClicks = 2;
 hintSq = { r: target.fr, c: target.fc };
 hintDestSq = { r: target.tr, c: target.tc };
 selSq = { r: target.fr, c: target.fc };
-byId('puzzleStatusBox').innerText = "💡 Answer: Play " + target.san + " (" + rcSq(target.fr, target.fc) + " → " + rcSq(target.tr, target.tc) + ").";
+byId('puzzleStatusBox').innerText = "💡 Answer: Play " + target.san + ".";
 byId('puzzleStatusBox').style.borderLeftColor = "#ffab40";
 }
 renderBoard();
@@ -598,22 +1083,18 @@ renderBoard();
 window.retryPuzzle = function() {
 if (!currentPuz) return;
 byId('reviewDrawer').style.display = 'none';
-currentBd = fenToBd(currentPuz.fen);
+currentBd = JSON.parse(JSON.stringify(currentPuz.startBd));
 moveStep = 0;
 selSq = null;
 hintSq = null;
 hintDestSq = null;
 hintClicks = 0;
-if (currentPuz.blunder && currentPuz.blunder.length === 4) {
-var ba = sqRC(currentPuz.blunder.slice(0, 2)), bb = sqRC(currentPuz.blunder.slice(2, 4));
-lastMoveHighlight = { fr: ba.r, fc: ba.c, tr: bb.r, tc: bb.c };
-} else {
-lastMoveHighlight = null;
-}
+lastMoveHighlight = currentPuz.blunder ? { fr: currentPuz.blunder.fr, fc: currentPuz.blunder.fc, tr: currentPuz.blunder.tr, tc: currentPuz.blunder.tc } : null;
 puzzleSolved = false;
 waitingReply = false;
+var sideText = currentPuz.playerIsWhite ? "White to move" : "Black to move";
 byId('puzzleThemeBadge').innerText = "Goal: " + currentPuz.goal;
-byId('puzzleStatusBox').innerText = currentPuz.goal === "Checkmate" ? "White to move — Find the checkmate." : "White to move — Win material.";
+byId('puzzleStatusBox').innerText = sideText + " — " + (currentPuz.goal === "Checkmate" ? "Find the checkmate." : "Win material.");
 byId('puzzleStatusBox').style.borderLeftColor = "#7fffd4";
 renderBoard();
 };
@@ -650,6 +1131,7 @@ recentPuzIds = [];
 updateStatsUI(0);
 loadNewPuzzle();
 };
+    
 var opts = byId('puzDiff').options;
 opts.item(0).text = "Easy (" + puzzleBank.easy.length + " Puzzles)";
 opts.item(1).text = "Normal (" + puzzleBank.normal.length + " Puzzles)";
