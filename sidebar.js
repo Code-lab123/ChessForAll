@@ -32,15 +32,13 @@
       border-bottom: 1px solid #2b2b36;
       color: #7fffd4;
       font-weight: 800;
-      font-size: 16px;
+      font-size: 24px;
       white-space: nowrap;
-      text-decoration: none;
+      user-select: none;
     }
     .chess-sidebar-header .nav-icon {
-      font-size: 22px;
       min-width: 24px;
       text-align: center;
-      margin-right: 16px;
     }
     .chess-nav-link {
       display: flex;
@@ -81,7 +79,7 @@
   `;
   document.head.appendChild(style);
 
-  // 2. Define Your Navigation Links (edit here anytime to update all pages)
+  // 2. Define Your Navigation Links
   var links = [
     { href: 'index.html', icon: '🏠', label: 'Home' },
     { href: 'Openings.html', icon: '📖', label: 'Openings' },
@@ -100,19 +98,18 @@
     if (document.querySelector('.chess-sidebar')) return;
     var nav = document.createElement('nav');
     nav.className = 'chess-sidebar';
-    nav.setAttribute('aria-label', 'Chess Tools Navigation');
+    nav.setAttribute('aria-label', 'Chess Navigation');
 
-    var html = '<a href="index.html" class="chess-sidebar-header">' +
-               '<span class="nav-icon">♟</span>' +
-               '<span class="chess-nav-label">Chess Tools</span>' +
-               '</a>';
+    var html = '<div class="chess-sidebar-header">' +
+               '<span class="nav-icon">♚</span>' +
+               '</div>';
 
     for (var i = 0; i < links.length; i++) {
       var item = links[i];
       var isActive = (currentPage.toLowerCase() === item.href.toLowerCase()) ? ' active' : '';
       html += '<a href="' + item.href + '" class="chess-nav-link' + isActive + '">' +
               '<span class="nav-icon">' + item.icon + '</span>' +
-              '<span class="chess-nav-label">' + item.label + '</span>' +
+              '<span class="nav-label">' + item.label + '</span>' +
               '</a>';
     }
 
@@ -126,3 +123,4 @@
     document.addEventListener('DOMContentLoaded', mountSidebar);
   }
 })();
+
