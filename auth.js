@@ -392,6 +392,24 @@ loadUserStatsIntoWidget(activeUser);
 renderUserBadge(activeUser);
 }
 }
+      window.recordBotGame = function(gameData) {
+    var current = localStorage.getItem(SESSION_KEY) || '';
+    if (!current) return;
+    var db = getUsers();
+    var key = current.toLowerCase();
+    if (!db[key]) return;
+    if (!db[key].botGames) db[key].botGames = [];
+    db[key].botGames.push({
+      botName: gameData.botName || 'Club Bot',
+      result: gameData.result || 'draw',
+      moves: gameData.moves || [],
+      fens: gameData.fens || [],
+      playerColor: gameData.playerColor || 'W',
+      date: Date.now()
+    });
+    saveUsers(db);
+  };
+
 if (document.body) {
 initAuth();
 } else {
