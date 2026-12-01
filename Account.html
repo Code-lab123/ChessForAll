@@ -7,13 +7,13 @@
   <style>
     body {
       margin: 0;
-      padding: 24px 20px 40px 84px;
+      padding: 24px 20px 48px 84px;
       background-color: #16161b;
       color: #ffffff;
       font-family: system-ui, -apple-system, sans-serif;
     }
     .account-wrap {
-      max-width: 560px;
+      max-width: 680px;
       margin: 0 auto;
     }
     .account-card {
@@ -45,23 +45,26 @@
     }
     .stats-grid {
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
+      grid-template-columns: repeat(4, 1fr);
       gap: 10px;
+    }
+    @media (max-width: 600px) {
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
     }
     .stat-box {
       background: #2b2b36;
       border-radius: 8px;
-      padding: 12px;
+      padding: 12px 8px;
       text-align: center;
     }
     .stat-label {
-      font-size: 11px;
+      font-size: 10px;
       color: #aaa;
       text-transform: uppercase;
       letter-spacing: 0.5px;
     }
     .stat-val {
-      font-size: 22px;
+      font-size: 20px;
       font-weight: 800;
       color: #7fffd4;
       margin-top: 4px;
@@ -71,7 +74,131 @@
       font-weight: 800;
       color: #ffd54f;
       margin: 0 0 12px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
     }
+
+    /* Achievements Grid */
+    .badges-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+      gap: 10px;
+    }
+    .badge-item {
+      background: #16161b;
+      border: 1px solid #2b2b36;
+      border-radius: 8px;
+      padding: 10px;
+      text-align: center;
+      opacity: 0.42;
+      filter: grayscale(100%);
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .badge-item.unlocked {
+      opacity: 1;
+      filter: none;
+      background: #252530;
+      border-color: #7fffd4;
+      box-shadow: 0 4px 14px rgba(127, 255, 212, 0.12);
+    }
+    .badge-item.unlocked:hover {
+      transform: translateY(-2px);
+    }
+    .badge-icon {
+      font-size: 26px;
+      margin-bottom: 4px;
+    }
+    .badge-name {
+      font-size: 12px;
+      font-weight: 800;
+      color: #ffffff;
+      margin-bottom: 3px;
+    }
+    .badge-desc {
+      font-size: 10px;
+      color: #aaa;
+      line-height: 1.3;
+    }
+
+    /* Game History Table */
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .game-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #2b2b36;
+      border: 1px solid #3c4043;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 13px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .res-pill {
+      padding: 3px 9px;
+      border-radius: 6px;
+      font-weight: 800;
+      font-size: 11px;
+      text-transform: uppercase;
+    }
+    .res-win { background: rgba(127, 255, 212, 0.18); color: #7fffd4; border: 1px solid #7fffd4; }
+    .res-loss { background: rgba(255, 127, 127, 0.18); color: #ff7f7f; border: 1px solid #ff7f7f; }
+    .res-draw { background: rgba(255, 213, 79, 0.18); color: #ffd54f; border: 1px solid #ffd54f; }
+    .btn-review-game {
+      padding: 6px 12px;
+      background: #007acc;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-review-game:hover { opacity: 0.9; }
+
+    /* Replay Modal */
+    #replayModal {
+      position: fixed;
+      inset: 0;
+      background: rgba(14, 14, 18, 0.92);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 99999;
+      padding: 16px;
+    }
+    .replay-card {
+      background: #1e1e24;
+      border: 1px solid #7fffd4;
+      border-radius: 12px;
+      padding: 18px;
+      max-width: 400px;
+      width: 100%;
+      box-sizing: border-box;
+    }
+    #replayBoard {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      width: 320px;
+      height: 320px;
+      margin: 12px auto;
+      border: 2px solid #3c4043;
+      user-select: none;
+    }
+    .r-sq {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      line-height: 1;
+    }
+
+    /* Security & Forms */
     .sec-row {
       display: flex;
       justify-content: space-between;
@@ -79,16 +206,9 @@
       border-bottom: 1px solid #2b2b36;
       font-size: 13px;
     }
-    .sec-row:last-child {
-      border-bottom: none;
-    }
-    .sec-key {
-      color: #aaa;
-    }
-    .sec-val {
-      font-weight: 700;
-      color: #e0e0e0;
-    }
+    .sec-row:last-child { border-bottom: none; }
+    .sec-key { color: #aaa; }
+    .sec-val { font-weight: 700; color: #e0e0e0; }
     .form-label {
       display: block;
       font-size: 12px;
@@ -108,9 +228,7 @@
       box-sizing: border-box;
       outline: none;
     }
-    .form-input:focus {
-      border-color: #7fffd4;
-    }
+    .form-input:focus { border-color: #7fffd4; }
     .btn-primary {
       padding: 10px 16px;
       background: #7fffd4;
@@ -121,9 +239,17 @@
       border-radius: 6px;
       cursor: pointer;
     }
-    .btn-primary:hover {
-      opacity: 0.9;
+    .btn-danger {
+      padding: 10px 16px;
+      background: #ff5252;
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 13px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
     }
+    .btn-primary:hover, .btn-danger:hover { opacity: 0.9; }
     .feedback-msg {
       font-size: 12px;
       font-weight: 600;
@@ -163,10 +289,28 @@
           <div class="stat-val" id="profAcc">100%</div>
         </div>
         <div class="stat-box">
-          <div class="stat-label">Current Streak</div>
-          <div class="stat-val" id="profStreak" style="color:#ffd54f;">0 🔥</div>
+          <div class="stat-label">Bot Games</div>
+          <div class="stat-val" id="profBotRecord" style="color:#ffd54f;">0W - 0L</div>
         </div>
       </div>
+    </div>
+
+    <!-- Achievements Card (16 Badges) -->
+    <div class="account-card">
+      <h2 class="section-heading">
+        <span>🏆 Achievements & Badges</span>
+        <span id="badgeCountLabel" style="font-size:12px; color:#7fffd4;">0 / 16 Unlocked</span>
+      </h2>
+      <div class="badges-grid" id="badgesGrid"></div>
+    </div>
+
+    <!-- Play Bot Game History Card -->
+    <div class="account-card">
+      <h2 class="section-heading">
+        <span>🤖 Play Bot Game History</span>
+        <span style="font-size:11px; color:#aaa; font-weight:600;">Click Review to replay moves</span>
+      </h2>
+      <div class="history-list" id="gameHistoryList"></div>
     </div>
 
     <!-- Security Details Card -->
@@ -213,6 +357,39 @@
         <div class="feedback-msg" id="passChangeMsg"></div>
       </form>
     </div>
+
+    <!-- Delete Account Card -->
+    <div class="account-card" style="border-color: #ff5252;">
+      <h2 class="section-heading" style="color: #ff7f7f;">⚠️ Delete Account</h2>
+      <p style="font-size:12px; color:#ccc; margin:0 0 12px 0;">
+        Permanently delete your account, Puzzle Elo, badges, and saved bot game history from this browser.
+      </p>
+      <form id="deleteAccountForm">
+        <label class="form-label" for="delPassInp">Confirm Password to Delete</label>
+        <input type="password" id="delPassInp" class="form-input" placeholder="Enter your password" required />
+        <button type="submit" class="btn-danger">Permanently Delete Account</button>
+        <div class="feedback-msg" id="delAccountMsg"></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Interactive Game Replay Modal -->
+  <div id="replayModal">
+    <div class="replay-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #3c4043; padding-bottom:8px;">
+        <strong id="repTitle" style="color:#7fffd4; font-size:14px;">Game Replay</strong>
+        <button type="button" onclick="closeReplayModal()" style="background:transparent; border:none; color:#ff7f7f; font-weight:800; font-size:16px; cursor:pointer;">✕</button>
+      </div>
+      <div id="repMeta" style="font-size:12px; color:#aaa; margin-top:6px;"></div>
+      <div id="replayBoard"></div>
+      <div id="repMoveText" style="text-align:center; font-size:13px; font-weight:700; color:#ffd54f; margin-bottom:10px;">Start Position</div>
+      <div style="display:flex; gap:6px;">
+        <button type="button" onclick="stepReplay(-999)" style="flex:0.7; padding:7px; background:#2b2b36; color:#fff; border:1px solid #3c4043; border-radius:4px; cursor:pointer; font-weight:700;">|◀</button>
+        <button type="button" onclick="stepReplay(-1)" style="flex:1; padding:7px; background:#2b2b36; color:#fff; border:1px solid #3c4043; border-radius:4px; cursor:pointer; font-weight:700;">◀ Prev</button>
+        <button type="button" onclick="stepReplay(1)" style="flex:1; padding:7px; background:#2b2b36; color:#7fffd4; border:1px solid #3c4043; border-radius:4px; cursor:pointer; font-weight:700;">Next ▶</button>
+        <button type="button" onclick="stepReplay(999)" style="flex:0.7; padding:7px; background:#2b2b36; color:#fff; border:1px solid #3c4043; border-radius:4px; cursor:pointer; font-weight:700;">▶|</button>
+      </div>
+    </div>
   </div>
 
   <script>
@@ -247,66 +424,237 @@
         return 'h_' + h;
       }
 
-      function renderAccountPage() {
-        var current = localStorage.getItem(SESSION_KEY) || '';
-        if (!current) return;
-        var db = getUsers();
-        var user = db[current.toLowerCase()];
-        if (!user) return;
+      // 16 Achievement Definitions
+      var ACHIEVEMENTS = [
+        { id: 'first_blood', icon: '🗡️', name: 'First Blood', desc: 'Solve your first puzzle', check: function(s) { return s.solved >= 1; } },
+        { id: 'warming_up', icon: '🧩', name: 'Puzzle Apprentice', desc: 'Solve 10 puzzles', check: function(s) { return s.solved >= 10; } },
+        { id: 'tactic_fiend', icon: '⚡', name: 'Tactics Fiend', desc: 'Solve 25 puzzles', check: function(s) { return s.solved >= 25; } },
+        { id: 'century_club', icon: '💯', name: 'Century Solver', desc: 'Solve 100 puzzles', check: function(s) { return s.solved >= 100; } },
+        { id: 'hot_hand', icon: '🔥', name: 'Hot Hand', desc: 'Hit a 3-puzzle streak', check: function(s) { return s.bestStreak >= 3; } },
+        { id: 'on_fire', icon: '☄️', name: 'Unstoppable', desc: 'Hit a 7-puzzle streak', check: function(s) { return s.bestStreak >= 7; } },
+        { id: 'godlike', icon: '👑', name: 'Tactical Perfection', desc: 'Hit a 15-puzzle streak', check: function(s) { return s.bestStreak >= 15; } },
+        { id: 'elo_1200', icon: '📈', name: 'Club Contender', desc: 'Reach 1200 Puzzle Elo', check: function(s) { return s.elo >= 1200; } },
+        { id: 'elo_1500', icon: '🎯', name: 'Sharp Tactician', desc: 'Reach 1500 Puzzle Elo', check: function(s) { return s.elo >= 1500; } },
+        { id: 'elo_1800', icon: '🏅', name: 'Tournament Threat', desc: 'Reach 1800 Puzzle Elo', check: function(s) { return s.elo >= 1800; } },
+        { id: 'elo_2100', icon: '💎', name: 'Club Grandmaster', desc: 'Reach 2100 Puzzle Elo', check: function(s) { return s.elo >= 2100; } },
+        { id: 'sniper', icon: '🎖️', name: 'Eagle Eye', desc: '85%+ accuracy (min 15 tries)', check: function(s) { return s.attempts >= 15 && s.acc >= 85; } },
+        { id: 'bot_debut', icon: '🤖', name: 'Man vs Machine', desc: 'Finish a Play Bot game', check: function(s) { return s.botGames.length >= 1; } },
+        { id: 'bot_slayer', icon: '⚔️', name: 'Bot Slayer', desc: 'Win your first bot game', check: function(s) { return s.botWins >= 1; } },
+        { id: 'machine_breaker', icon: '🏆', name: 'Machine Breaker', desc: 'Win 5 Play Bot games', check: function(s) { return s.botWins >= 5; } },
+        { id: 'loyal_member', icon: '🛡️', name: 'Club Member', desc: 'Create a verified account', check: function() { return true; } }
+      ];
 
-        var elo = parseInt(localStorage.getItem('clubPuzEloPersistent') || user.elo || '1100', 10);
-        var solved = parseInt(localStorage.getItem('clubPuzSolvedPersistent') || user.solved || '0', 10);
-        var attempts = parseInt(localStorage.getItem('clubPuzAttemptsPersistent') || user.attempts || '0', 10);
-        var streak = parseInt(localStorage.getItem('clubPuzStreakPersistent') || user.streak || '0', 10);
-        var acc = attempts === 0 ? 100 : Math.round((solved / attempts) * 100);
+      // Interactive Replay State
+      var replayFrames = [];
+      var replayMoves = [];
+      var replayIdx = 0;
+      var syms = {'R':'♜','N':'♞','B':'♝','Q':'♛','K':'♚','P':'♟','r':'♜','n':'♞','b':'♝','q':'♛','k':'♚','p':'♟'};
 
-        document.getElementById('profUsername').textContent = '♚ ' + user.displayName;
-        document.getElementById('profRank').textContent = getRank(elo);
-        document.getElementById('profElo').textContent = elo;
-        document.getElementById('profSolved').textContent = solved + ' / ' + attempts;
-        document.getElementById('profAcc').textContent = acc + '%';
-        document.getElementById('profStreak').textContent = streak + ' 🔥';
-
-        var createdDate = user.createdAt ? new Date(user.createdAt).toLocaleDateString() : new Date().toLocaleDateString();
-        var lastAct = parseInt(localStorage.getItem(LAST_ACTIVE_KEY) || String(Date.now()), 10);
-        document.getElementById('secCreated').textContent = createdDate;
-        document.getElementById('secLastActive').textContent = new Date(lastAct).toLocaleString();
+      function fenToBoard(fen) {
+        var rows = (fen || '8/8/8/8/8/8/8/8').split(' ')[0].split('/');
+        var bd = [];
+        for (var r = 0; r < 8; r++) {
+          var row = [];
+          var line = rows[r] || '8';
+          for (var i = 0; i < line.length; i++) {
+            var ch = line[i];
+            if (ch >= '1' && ch <= '8') {
+              for (var k = 0; k < parseInt(ch, 10); k++) row.push('.');
+            } else {
+              row.push(ch);
+            }
+          }
+          bd.push(row);
+        }
+        return bd;
       }
 
-      document.getElementById('changeUserForm').onsubmit = function(e) {
-        e.preventDefault();
-        var msg = document.getElementById('userChangeMsg');
-        var newRaw = document.getElementById('newUsernameInp').value.trim();
-        var newKey = newRaw.toLowerCase();
-        var oldRaw = localStorage.getItem(SESSION_KEY) || '';
-        var oldKey = oldRaw.toLowerCase();
-
-        if (newRaw.length < 3) {
-          msg.style.color = '#ff7f7f';
-          msg.textContent = 'Username must be at least 3 characters.';
-          return;
+      function applyUciOrCoordMove(bd, mv) {
+        var copy = bd.map(function(r) { return r.slice(); });
+        if (!mv || mv.length < 4) return copy;
+        var fc = 'abcdefgh'.indexOf(mv[0]);
+        var fr = 8 - parseInt(mv[1], 10);
+        var tc = 'abcdefgh'.indexOf(mv[2]);
+        var tr = 8 - parseInt(mv[3], 10);
+        if (fc < 0 || fr < 0 || tc < 0 || tr < 0) return copy;
+        var pc = copy[fr][fc];
+        if (mv[4]) {
+          pc = (pc === pc.toUpperCase()) ? mv[4].toUpperCase() : mv[4].toLowerCase();
         }
+        copy[tr][tc] = pc;
+        copy[fr][fc] = '.';
+        return copy;
+      }
+
+      window.openGameReplay = function(gameIdx) {
+        var current = localStorage.getItem(SESSION_KEY) || '';
         var db = getUsers();
-        if (newKey !== oldKey && db[newKey]) {
-          msg.style.color = '#ff7f7f';
-          msg.textContent = '❌ That username is already taken.';
-          return;
+        var user = db[current.toLowerCase()];
+        if (!user || !user.botGames || !user.botGames[gameIdx]) return;
+
+        var g = user.botGames[gameIdx];
+        document.getElementById('repTitle').textContent = 'vs ' + (g.botName || 'Chess Bot') + ' (' + g.result.toUpperCase() + ')';
+        document.getElementById('repMeta').textContent = 'Played ' + new Date(g.date).toLocaleString() + ' • ' + (g.moves ? g.moves.length : 0) + ' moves';
+
+        var startFen = g.startFen || 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR';
+        replayFrames = [fenToBoard(startFen)];
+        replayMoves = g.moves || [];
+
+        if (g.fens && g.fens.length > 0) {
+          replayFrames = g.fens.map(fenToBoard);
+        } else {
+          var curBd = replayFrames[0];
+          for (var i = 0; i < replayMoves.length; i++) {
+            var uci = typeof replayMoves[i] === 'string' ? replayMoves[i] : (replayMoves[i].uci || '');
+            curBd = applyUciOrCoordMove(curBd, uci);
+            replayFrames.push(curBd);
+          }
         }
-        var account = db[oldKey];
-        if (!account) return;
 
-        delete db[oldKey];
-        account.displayName = newRaw;
-        db[newKey] = account;
-        saveUsers(db);
-        localStorage.setItem(SESSION_KEY, newRaw);
+        replayIdx = 0;
+        document.getElementById('replayModal').style.display = 'flex';
+        renderReplayBoard();
+      };
 
-        msg.style.color = '#7fffd4';
+      window.closeReplayModal = function() {
+        document.getElementById('replayModal').style.display = 'none';
+      };
+
+      window.stepReplay = function(delta) {
+        if (!replayFrames.length) return;
+        replayIdx = Math.max(0, Math.min(replayFrames.length - 1, replayIdx + delta));
+        renderReplayBoard();
+      };
+
+      function renderReplayBoard() {
+        var box = document.getElementById('replayBoard');
+        var bd = replayFrames[replayIdx];
+        if (!box || !bd) return;
+        box.innerHTML = '';
+
+        for (var r = 0; r < 8; r++) {
+          for (var c = 0; c < 8; c++) {
+            var sq = document.createElement('div');
+            sq.className = 'r-sq';
+            var isLight = (r + c) % 2 === 0;
+            sq.style.backgroundColor = isLight ? '#f0d9b5' : '#b58863';
+            var p = bd[r][c];
+            if (p && p !== '.') {
+              var isW = (p === p.toUpperCase());
+              sq.style.color = isW ? '#ffffff' : '#151515';
+sq.style.textShadow = isW ? '1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000' : 'none';
+sq.textContent = syms[p] || '';
+}
+box.appendChild(sq);
+}
+}
+var mvLabel = 'Starting Position (0 / ' + (replayFrames.length - 1) + ')';
+if (replayIdx > 0 && replayMoves[replayIdx - 1]) {
+var mObj = replayMoves[replayIdx - 1];
+var txt = typeof mObj === 'string' ? mObj : (mObj.san || mObj.uci || '');
+mvLabel = 'Move ' + replayIdx + ' / ' + (replayFrames.length - 1) + ': ' + txt;
+}
+document.getElementById('repMoveText').textContent = mvLabel;
+}
+function renderAccountPage() {
+var current = localStorage.getItem(SESSION_KEY) || '';
+if (!current) return;
+var db = getUsers();
+var key = current.toLowerCase();
+var user = db[key];
+if (!user) return;
+var elo = parseInt(localStorage.getItem('clubPuzEloPersistent') || user.elo || '1100', 10);
+var solved = parseInt(localStorage.getItem('clubPuzSolvedPersistent') || user.solved || '0', 10);
+var attempts = parseInt(localStorage.getItem('clubPuzAttemptsPersistent') || user.attempts || '0', 10);
+var streak = parseInt(localStorage.getItem('clubPuzStreakPersistent') || user.streak || '0', 10);
+var bestStreak = Math.max(streak, user.bestStreak || 0);
+if (bestStreak !== user.bestStreak) {
+user.bestStreak = bestStreak;
+saveUsers(db);
+}
+var acc = attempts === 0 ? 100 : Math.round((solved / attempts) * 100);
+var botGames = user.botGames || [];
+var botWins = botGames.filter(function(g) { return g.result === 'win'; }).length;
+var botLosses = botGames.filter(function(g) { return g.result === 'loss'; }).length;
+document.getElementById('profUsername').textContent = '♚ ' + user.displayName;
+document.getElementById('profRank').textContent = getRank(elo);
+document.getElementById('profElo').textContent = elo;
+document.getElementById('profSolved').textContent = solved + ' / ' + attempts;
+document.getElementById('profAcc').textContent = acc + '%';
+document.getElementById('profBotRecord').textContent = botWins + 'W - ' + botLosses + 'L';
+// Render Badges
+var statsObj = { elo: elo, solved: solved, attempts: attempts, streak: streak, bestStreak: bestStreak, acc: acc, botGames: botGames, botWins: botWins };
+var grid = document.getElementById('badgesGrid');
+var unlockedCount = 0;
+var badgesHtml = '';
+for (var i = 0; i < ACHIEVEMENTS.length; i++) {
+var b = ACHIEVEMENTS[i];
+var isUnlocked = b.check(statsObj);
+if (isUnlocked) unlockedCount++;
+badgesHtml += '' +
+'' + b.icon + '' +
+'' + b.name + '' +
+'' + b.desc + '' +
+'';
+}
+grid.innerHTML = badgesHtml;
+document.getElementById('badgeCountLabel').textContent = unlockedCount + ' / ' + ACHIEVEMENTS.length + ' Unlocked';
+// Render Game History
+var histBox = document.getElementById('gameHistoryList');
+if (botGames.length === 0) {
+histBox.innerHTML = 'No Play Bot games recorded yet. Play a game in Play Bot to see it here!';
+} else {
+var hHtml = '';
+for (var gIdx = botGames.length - 1; gIdx >= 0; gIdx--) {
+var g = botGames[gIdx];
+var cls = g.result === 'win' ? 'res-win' : (g.result === 'loss' ? 'res-loss' : 'res-draw');
+var label = g.result === 'win' ? 'Victory' : (g.result === 'loss' ? 'Defeat' : 'Draw');
+hHtml += '' +
+'' + label + ' vs ' + (g.botName || 'Chess Bot') + '' +
+'' + (g.moves ? g.moves.length : 0) + ' moves • ' + new Date(g.date).toLocaleDateString() + '' +
+'🔍 Review' +
+'';
+}
+histBox.innerHTML = hHtml;
+}
+// Security Details
+var createdDate = user.createdAt ? new Date(user.createdAt).toLocaleDateString() : new Date().toLocaleDateString();
+var lastAct = parseInt(localStorage.getItem(LAST_ACTIVE_KEY) || String(Date.now()), 10);
+document.getElementById('secCreated').textContent = createdDate;
+document.getElementById('secLastActive').textContent = new Date(lastAct).toLocaleString();
+}
+// Change Username
+document.getElementById('changeUserForm').onsubmit = function(e) {
+e.preventDefault();
+var msg = document.getElementById('userChangeMsg');
+var newRaw = document.getElementById('newUsernameInp').value.trim();
+var newKey = newRaw.toLowerCase();
+var oldRaw = localStorage.getItem(SESSION_KEY) || '';
+var oldKey = oldRaw.toLowerCase();
+if (newRaw.length < 3) {
+msg.style.color = '#ff7f7f';
+msg.textContent = 'Username must be at least 3 characters.';
+return;
+}
+var db = getUsers();
+if (newKey !== oldKey && db[newKey]) {
+msg.style.color = '#ff7f7f';
+msg.textContent = '❌ That username is already taken.';
+return;
+}
+var account = db[oldKey];
+if (!account) return;
+delete db[oldKey];
+account.displayName = newRaw;
+db[newKey] = account;
+saveUsers(db);
+localStorage.setItem(SESSION_KEY, newRaw);
+msg.style.color = '#7fffd4';
 msg.textContent = '✓ Username updated to "' + newRaw + '"!';
 document.getElementById('newUsernameInp').value = '';
-renderAccountPage();
 setTimeout(function() { window.location.reload(); }, 600);
 };
+// Change Password
 document.getElementById('changePassForm').onsubmit = async function(e) {
 e.preventDefault();
 var msg = document.getElementById('passChangeMsg');
@@ -334,7 +682,34 @@ msg.textContent = '✓ Password updated successfully!';
 document.getElementById('curPassInp').value = '';
 document.getElementById('newPassInp').value = '';
 };
+// Delete Account
+document.getElementById('deleteAccountForm').onsubmit = async function(e) {
+e.preventDefault();
+var msg = document.getElementById('delAccountMsg');
+var pw = document.getElementById('delPassInp').value;
+var current = localStorage.getItem(SESSION_KEY) || '';
+var key = current.toLowerCase();
+var db = getUsers();
+var account = db[key];
+if (!account) return;
+var hashed = await hashPassword(pw);
+if (account.passwordHash !== hashed) {
+msg.style.color = '#ff7f7f';
+msg.textContent = '❌ Incorrect password. Account was not deleted.';
+return;
+}
+delete db[key];
+saveUsers(db);
+localStorage.removeItem(SESSION_KEY);
+localStorage.removeItem(LAST_ACTIVE_KEY);
+localStorage.removeItem('clubPuzEloPersistent');
+localStorage.removeItem('clubPuzSolvedPersistent');
+localStorage.removeItem('clubPuzAttemptsPersistent');
+localStorage.removeItem('clubPuzStreakPersistent');
+window.location.reload();
+};
 renderAccountPage();
-setInterval(renderAccountPage, 2000);
+setInterval(renderAccountPage, 2500);
 })();
+
 
