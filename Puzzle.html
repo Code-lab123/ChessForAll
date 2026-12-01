@@ -273,10 +273,34 @@ setSq(m, r, 7 - c, getSq(bd, r, c));
 }
 return m;
 }
-function mirrorMoveHorizontal(m) {
-return { fr: m.fr, fc: 7 - m.fc, tr: m.tr, tc: 7 - m.tc, promo: m.promo || '' };
+
+    function mirrorMoveHorizontal(m) {
+    return { fr: m.fr, fc: 7 - m.fc, tr: m.tr, tc: 7 - m.tc, promo: m.promo || '' };
 }
-            if (tier === 'easy') {
+
+var recentPatterns = [];
+
+function pickPattern(tier, maxTypes) {
+    var fresh = [];
+    for (var t = 1; t <= maxTypes; t++) {
+        var key = tier + '_' + t;
+        if (recentPatterns.indexOf(key) === -1) fresh.push(t);
+    }
+    var chosen = fresh.length > 0 ? pick(fresh) : randInt(1, maxTypes);
+    recentPatterns.push(tier + '_' + chosen);
+    if (recentPatterns.length > 15) recentPatterns.shift();
+    return chosen;
+}
+
+function generateCandidate(tier) {
+    var bd = emptyBd();
+    var wkC = pick([1, 2, 6]);
+    setSq(bd, 7, wkC, 'K');
+    setSq(bd, 6, wkC - 1, 'P');
+    setSq(bd, 6, wkC, 'P');
+    setSq(bd, 6, wkC + 1, 'P');
+
+    if (tier === 'easy') {
             var type = pickPattern('easy', 100);
             if (type === 1) {
                 setSq(bd,0,6,'k'); setSq(bd,1,5,'p'); setSq(bd,1,6,'p'); setSq(bd,1,7,'p'); setSq(bd,7,3,'R');
