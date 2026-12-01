@@ -39,8 +39,6 @@
       color: #aaa;
       margin-top: 3px;
     }
-
-    /* Section Tabs */
     .acc-tabs {
       display: flex;
       gap: 6px;
@@ -79,7 +77,6 @@
     .acc-section.active {
       display: block;
     }
-
     .account-card {
       background: #1e1e24;
       border: 1px solid #3c4043;
@@ -123,8 +120,6 @@
       color: #7fffd4;
       margin-top: 4px;
     }
-
-    /* Game History */
     .history-list {
       display: flex;
       flex-direction: column;
@@ -162,8 +157,6 @@
       font-weight: 700;
       cursor: pointer;
     }
-
-    /* Badges Grid */
     .badges-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
@@ -187,8 +180,6 @@
     .badge-icon { font-size: 26px; margin-bottom: 4px; }
     .badge-name { font-size: 12px; font-weight: 800; color: #fff; margin-bottom: 3px; }
     .badge-desc { font-size: 10px; color: #aaa; line-height: 1.3; }
-
-    /* Friends & Chat */
     .friend-row {
       display: flex;
       justify-content: space-between;
@@ -201,38 +192,6 @@
       flex-wrap: wrap;
       gap: 8px;
     }
-    .chat-box {
-      background: #16161b;
-      border: 1px solid #3c4043;
-      border-radius: 8px;
-      height: 200px;
-      overflow-y: auto;
-      padding: 10px;
-      margin-bottom: 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .chat-bubble {
-      max-width: 78%;
-      padding: 7px 11px;
-      border-radius: 10px;
-      font-size: 13px;
-      line-height: 1.35;
-    }
-    .chat-me {
-      align-self: flex-end;
-      background: #7fffd4;
-      color: #16161b;
-      font-weight: 600;
-    }
-    .chat-them {
-      align-self: flex-start;
-      background: #2b2b36;
-      color: #fff;
-    }
-
-    /* Themes Grid */
     .themes-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
@@ -261,8 +220,6 @@
       overflow: hidden;
       border: 1px solid #555;
     }
-
-    /* Forms & Rows */
     .sec-row {
       display: flex;
       justify-content: space-between;
@@ -328,8 +285,6 @@
       margin-top: 8px;
       min-height: 16px;
     }
-
-    /* Replay Modal */
     #replayModal {
       position: fixed;
       inset: 0;
@@ -378,7 +333,7 @@
         <div class="profile-sub" id="profRank">Rising Tactician</div>
       </div>
       <div style="font-size:12px; color:#7fffd4; background:#2b2b36; padding:6px 12px; border-radius:14px; font-weight:700;">
-        ● Online & Synced
+        ● Online &amp; Synced
       </div>
     </div>
 
@@ -394,7 +349,29 @@
 
     <!-- 1. OVERVIEW & GAME HISTORY -->
     <div id="sec-overview" class="acc-section active">
-            <div class="account-card">
+      <div class="account-card">
+        <h2 class="section-heading">📈 Career Statistics</h2>
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-label">Online Game Elo</div>
+            <div class="stat-val" id="profOnlineElo">1000</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Puzzle Elo</div>
+            <div class="stat-val" id="profPuzElo" style="color:#ffd54f;">1100</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Puzzle Accuracy</div>
+            <div class="stat-val" id="profAcc" style="color:#fff;">100%</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Game Record</div>
+                        <div class="stat-val" id="profRecord">0W - 0L</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="account-card">
         <h2 class="section-heading">
           <span>♟️ Recent Game History</span>
           <span style="font-size:11px; color:#aaa; font-weight:600;">Click Review to replay</span>
@@ -403,7 +380,6 @@
       </div>
     </div>
 
-    <!-- 2. ACHIEVEMENT BADGES -->
     <div id="sec-badges" class="acc-section">
       <div class="account-card">
         <h2 class="section-heading">
@@ -414,39 +390,19 @@
       </div>
     </div>
 
-    <!-- 3. FRIENDS & CHAT -->
     <div id="sec-friends" class="acc-section">
       <div class="account-card">
-        <h2 class="section-heading">➕ Add Friend by Username</h2>
-        <form id="addFriendForm" style="display:flex; gap:8px;">
-          <input type="text" id="friendSearchInp" class="form-input" style="margin-bottom:0;" placeholder="Enter friend's exact username..." required />
-          <button type="submit" class="btn-primary" style="white-space:nowrap;">Add Friend</button>
-        </form>
-        <div class="feedback-msg" id="friendAddMsg"></div>
-      </div>
-
-      <div class="account-card">
-        <h2 class="section-heading">👥 Your Friends & Their Live Stats</h2>
-        <div id="friendsListBox"></div>
-      </div>
-
-      <div class="account-card" id="friendChatCard" style="display:none;">
         <h2 class="section-heading">
-          <span id="chatHeaderTitle">💬 Chat</span>
-          <button type="button" class="btn-secondary" onclick="closeFriendChat()">Close</button>
+          <span>👥 Your Friends &amp; Live Stats</span>
+          <a href="Friends.html" class="btn-secondary" style="text-decoration:none;">Open Requests &amp; Group Chat ↗</a>
         </h2>
-        <div class="chat-box" id="chatMessagesBox"></div>
-        <form id="sendChatForm" style="display:flex; gap:8px;">
-          <input type="text" id="chatMsgInp" class="form-input" style="margin-bottom:0;" placeholder="Write a message..." required />
-          <button type="submit" class="btn-primary">Send</button>
-        </form>
+        <div id="friendsListBox"></div>
       </div>
     </div>
 
-    <!-- 4. SECURITY & CREDENTIALS -->
     <div id="sec-security" class="acc-section">
       <div class="account-card">
-        <h2 class="section-heading">🛡️ Account Credentials & Session</h2>
+        <h2 class="section-heading">🛡️ Account Credentials &amp; Session</h2>
         <div class="sec-row">
           <span style="color:#aaa;">Username</span>
           <strong id="secUsernameVal" style="color:#7fffd4;">—</strong>
@@ -508,11 +464,10 @@
       </div>
     </div>
 
-    <!-- 5. PRIVACY -->
     <div id="sec-privacy" class="acc-section">
       <div class="account-card">
         <h2 class="section-heading">🔒 Privacy Controls</h2>
-        <label class="form-label" for="privVisibility">Leaderboard & Profile Visibility</label>
+        <label class="form-label" for="privVisibility">Leaderboard &amp; Profile Visibility</label>
         <select id="privVisibility" class="form-select">
           <option value="public">🌍 Public (Visible to everyone on Leaderboard)</option>
           <option value="friends">👥 Friends Only (Hidden from non-friends)</option>
@@ -520,7 +475,7 @@
         </select>
 
         <div class="sec-row">
-          <span>Allow other players to add me as a friend</span>
+          <span>Allow other players to send me friend requests</span>
           <input type="checkbox" id="privAllowFriends" style="width:18px; height:18px; accent-color:#7fffd4;" />
         </div>
         <div class="sec-row">
@@ -533,7 +488,6 @@
       </div>
     </div>
 
-    <!-- 6. THEMES -->
     <div id="sec-themes" class="acc-section">
       <div class="account-card">
         <h2 class="section-heading">🎨 Board Color Themes</h2>
@@ -546,7 +500,6 @@
     </div>
   </div>
 
-  <!-- Game Replay Modal -->
   <div id="replayModal">
     <div class="replay-card">
       <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #3c4043; padding-bottom:8px;">
@@ -565,20 +518,19 @@
     </div>
   </div>
 
-    <script>
+  <script>
     (function() {
       var pwRevealed = false;
-      var activeChatFriendKey = null;
 
-      var BOARD_THEMES = [
+      var BOARD_THEMES = Array.of(
         { id: 'classic', name: 'Classic Wood', light: '#f0d9b5', dark: '#b58863' },
         { id: 'green', name: 'Tournament Green', light: '#eeeed2', dark: '#769656' },
         { id: 'blue', name: 'Ice Blue', light: '#dee3e6', dark: '#8ca2ad' },
         { id: 'purple', name: 'Royal Purple', light: '#e8e0f5', dark: '#7b61a8' },
         { id: 'midnight', name: 'Midnight Slate', light: '#9aa0a6', dark: '#3c4043' }
-      ];
+      );
 
-      var ACHIEVEMENTS = [
+      var ACHIEVEMENTS = Array.of(
         { id: 'first_blood', icon: '🗡️', name: 'First Blood', desc: 'Solve your first puzzle', check: function(s) { return s.solved >= 1; } },
         { id: 'warming_up', icon: '🧩', name: 'Puzzle Apprentice', desc: 'Solve 10 puzzles', check: function(s) { return s.solved >= 10; } },
         { id: 'tactic_fiend', icon: '⚡', name: 'Tactics Fiend', desc: 'Solve 25 puzzles', check: function(s) { return s.solved >= 25; } },
@@ -590,302 +542,173 @@
         { id: 'elo_1500', icon: '🎯', name: 'Sharp Tactician', desc: 'Reach 1500 Puzzle Elo', check: function(s) { return s.elo >= 1500; } },
         { id: 'elo_1800', icon: '🏅', name: 'Tournament Threat', desc: 'Reach 1800 Puzzle Elo', check: function(s) { return s.elo >= 1800; } },
         { id: 'elo_2100', icon: '💎', name: 'Club Grandmaster', desc: 'Reach 2100 Puzzle Elo', check: function(s) { return s.elo >= 2100; } },
-        { id: 'sniper', icon: '🎖️', name: 'Eagle Eye', desc: '85%+ accuracy (min 15 tries)', check: function(s) { return s.attempts >= 15 && s.acc >= 85; } },
-        { id: 'bot_debut', icon: '🤖', name: 'Man vs Machine', desc: 'Finish a Bot or Online game', check: function(s) { return s.botGames.length >= 1; } },
-        { id: 'bot_slayer', icon: '⚔️', name: 'First Victory', desc: 'Win your first game', check: function(s) { return s.botWins >= 1; } },
-        { id: 'social_butterfly', icon: '🤝', name: 'Club Social', desc: 'Add at least 1 friend', check: function(s) { return s.friendCount >= 1; } },
-        { id: 'loyal_member', icon: '🛡️', name: 'Verified Member', desc: 'Create a club account', check: function() { return true; } }
-      ];
-
-      function getRank(elo) {
-        if (elo >= 2100) return "Club Grandmaster";
-        if (elo >= 1700) return "Tournament Tactician";
-        if (elo >= 1300) return "Club Contender";
-        if (elo >= 950) return "Rising Tactician";
-        return "Club Apprentice";
-      }
-
-      window.switchAccountTab = function(tabName) {
-        var btns = document.querySelectorAll('.acc-tab-btn');
-        var secs = document.querySelectorAll('.acc-section');
-        for (var i = 0; i < btns.length; i++) {
-          btns.item(i).classList.toggle('active', btns.item(i).getAttribute('data-tab') === tabName);
-        }
-        for (var j = 0; j < secs.length; j++) {
-          secs.item(j).classList.toggle('active', secs.item(j).id === 'sec-' + tabName);
-        }
-      };
-
-      if (window.location.hash) {
-        var hTab = window.location.hash.replace('#', '');
-        if (document.getElementById('sec-' + hTab)) {
-          switchAccountTab(hTab);
-        }
-      }
-
-      var replayFrames = [];
-      var replayMoves = [];
-      var replayIdx = 0;
-      var syms = {'R':'♜','N':'♞','B':'♝','Q':'♛','K':'♚','P':'♟','r':'♜','n':'♞','b':'♝','q':'♛','k':'♚','p':'♟'};
-
-      function fenToBoard(fen) {
-        var firstPart = (fen || '8/8/8/8/8/8/8/8').split(' ').at(0);
-        var rows = firstPart.split('/');
-        var bd = [];
-        for (var r = 0; r < 8; r++) {
-          var row = [];
-          var line = rows.at(r) || '8';
-          for (var i = 0; i < line.length; i++) {
-            var ch = line.charAt(i);
-            if (ch >= '1' && ch <= '8') {
-              for (var k = 0; k < parseInt(ch, 10); k++) row.push('.');
-            } else {
-              row.push(ch);
-            }
-          }
-          bd.push(row);
-        }
-        return bd;
-      }
-
-      window.openGameReplay = function(gameIdx) {
-        if (!window.ChessAuth) return;
-        var user = window.ChessAuth.getCurrentAccount();
-        if (!user || !user.botGames || !user.botGames.at(gameIdx)) return;
-
-        var g = user.botGames.at(gameIdx);
-        document.getElementById('repTitle').textContent = 'vs ' + (g.botName || 'Opponent') + ' (' + g.result.toUpperCase() + ')';
-        document.getElementById('repMeta').textContent = 'Played ' + new Date(g.date).toLocaleString() + ' • ' + (g.moves ? g.moves.length : 0) + ' moves';
-
-        if (g.fens && g.fens.length > 0) {
-          replayFrames = g.fens.map(fenToBoard);
-        } else {
-          replayFrames = [fenToBoard('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR')];
-        }
-        replayMoves = g.moves || [];
-        replayIdx = 0;
-        document.getElementById('replayModal').style.display = 'flex';
-        renderReplayBoard();
-      };
-
-      window.closeReplayModal = function() {
-        document.getElementById('replayModal').style.display = 'none';
-      };
-
-      window.stepReplay = function(delta) {
-        if (!replayFrames.length) return;
-        replayIdx = Math.max(0, Math.min(replayFrames.length - 1, replayIdx + delta));
-        renderReplayBoard();
-      };
-
-      function renderReplayBoard() {
-        var box = document.getElementById('replayBoard');
-        var bd = replayFrames.at(replayIdx);
-        if (!box || !bd) return;
-        box.innerHTML = '';
-
-        var cs = getComputedStyle(document.documentElement);
-        var lightCol = cs.getPropertyValue('--board-light').trim() || '#f0d9b5';
-        var darkCol = cs.getPropertyValue('--board-dark').trim() || '#b58863';
-
-        for (var r = 0; r < 8; r++) {
-          for (var c = 0; c < 8; c++) {
-            var sq = document.createElement('div');
-            sq.className = 'r-sq';
-            sq.style.backgroundColor = ((r + c) % 2 === 0) ? lightCol : darkCol;
-            var p = bd.at(r).at(c);
-            if (p && p !== '.') {
-              var isW = (p === p.toUpperCase());
-              sq.style.color = isW ? '#ffffff' : '#151515';
-              sq.style.textShadow = isW ? '1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000' : 'none';
-              sq.textContent = syms[p] || '';
-            }
-            box.appendChild(sq);
-          }
-        }
-
-        var mvLabel = 'Position ' + replayIdx + ' / ' + (replayFrames.length - 1);
-        if (replayIdx > 0 && replayMoves.at(replayIdx - 1)) {
-          mvLabel += ': ' + replayMoves.at(replayIdx - 1);
-        }
-        document.getElementById('repMoveText').textContent = mvLabel;
-      }
-
-      window.togglePasswordReveal = function() {
-        pwRevealed = !pwRevealed;
-        document.getElementById('togglePwBtn').textContent = pwRevealed ? '🙈 Hide' : '👁️ Show';
-        renderAccountAll();
-      };
-
-      function renderThemesGrid() {
-        var curTheme = localStorage.getItem('chessSiteBoardTheme') || 'classic';
-        var grid = document.getElementById('themesGrid');
-        if (!grid) return;
-        var html = '';
-        for (var i = 0; i < BOARD_THEMES.length; i++) {
-          var t = BOARD_THEMES.at(i);
-          var act = (t.id === curTheme) ? ' active' : '';
-          html += '<div class="theme-card' + act + '" onclick="selectBoardTheme(\'' + t.id + '\', \'' + t.name + '\')">' +
-                  '<div class="theme-swatch">' +
-                  '<div style="background:' + t.light + ';"></div><div style="background:' + t.dark + ';"></div>' +
-                  '<div style="background:' + t.dark + ';"></div><div style="background:' + t.light + ';"></div>' +
-                  '</div>' +
-                  '<div style="font-size:13px; font-weight:800;">' + t.name + '</div>' +
-                  '</div>';
-        }
-        grid.innerHTML = html;
-      }
-
-      window.selectBoardTheme = function(id, label) {
-        localStorage.setItem('chessSiteBoardTheme', id);
-        var chosen = BOARD_THEMES.filter(function(x) { return x.id === id; }).at(0);
-        if (chosen) {
-          document.documentElement.style.setProperty('--board-light', chosen.light);
-          document.documentElement.style.setProperty('--board-dark', chosen.dark);
-        }
-        renderThemesGrid();
-        var msg = document.getElementById('themeSaveMsg');
-        if (msg) {
-          msg.style.color = '#7fffd4';
-          msg.textContent = '✓ Active board theme updated to ' + label + '!';
-        }
-      };
-
-      window.savePrivacySettings = function() {
-        if (!window.ChessAuth) return;
-        var db = window.ChessAuth.getUsers();
-        var cur = window.ChessAuth.getCurrentUsername();
-        var user = db[cur.toLowerCase()];
-        if (!user) return;
-
-        user.privacy = {
-          profileVisibility: document.getElementById('privVisibility').value,
-          allowFriendRequests: document.getElementById('privAllowFriends').checked,
-          allowMessages: document.getElementById('privAllowChat').checked
-        };
-        window.ChessAuth.saveUsers(db);
-        var msg = document.getElementById('privacySaveMsg');
-        if (msg) {
-          msg.style.color = '#7fffd4';
-          msg.textContent = '✓ Privacy settings saved!';
-        }
-      };
-
-var addFriendForm = document.getElementById('addFriendForm');
-if (addFriendForm) {
-addFriendForm.onsubmit = function(e) {
-e.preventDefault();
-var msg = document.getElementById('friendAddMsg');
-var targetRaw = document.getElementById('friendSearchInp').value.trim();
-var targetKey = targetRaw.toLowerCase();
-var db = window.ChessAuth.getUsers();
-var meKey = window.ChessAuth.getCurrentUsername().toLowerCase();
-var me = db[meKey];
-if (!me) return;
-if (targetKey === meKey) {
-msg.style.color = '#ff7f7f';
-msg.textContent = 'You cannot add yourself as a friend.';
-return;
+{ id: 'sniper', icon: '🎖️', name: 'Eagle Eye', desc: '85%+ accuracy (min 15 tries)', check: function(s) { return s.attempts >= 15 && s.acc >= 85; } },
+{ id: 'bot_debut', icon: '🤖', name: 'Man vs Machine', desc: 'Finish a Bot or Online game', check: function(s) { return s.botGames.length >= 1; } },
+{ id: 'bot_slayer', icon: '⚔️', name: 'First Victory', desc: 'Win your first game', check: function(s) { return s.botWins >= 1; } },
+{ id: 'social_butterfly', icon: '🤝', name: 'Club Social', desc: 'Add at least 1 friend', check: function(s) { return s.friendCount >= 1; } },
+{ id: 'loyal_member', icon: '🛡️', name: 'Verified Member', desc: 'Create a club account', check: function() { return true; } }
+);
+function getRank(elo) {
+if (elo >= 2100) return "Club Grandmaster";
+if (elo >= 1700) return "Tournament Tactician";
+if (elo >= 1300) return "Club Contender";
+if (elo >= 950) return "Rising Tactician";
+return "Club Apprentice";
 }
-var targetUser = db[targetKey];
-if (!targetUser) {
-msg.style.color = '#ff7f7f';
-msg.textContent = '❌ No account found with username "' + targetRaw + '".';
-return;
+window.switchAccountTab = function(tabName) {
+var btns = document.querySelectorAll('.acc-tab-btn');
+var secs = document.querySelectorAll('.acc-section');
+for (var i = 0; i < btns.length; i++) {
+btns.item(i).classList.toggle('active', btns.item(i).getAttribute('data-tab') === tabName);
 }
-if (targetUser.privacy && targetUser.privacy.allowFriendRequests === false) {
-msg.style.color = '#ff7f7f';
-msg.textContent = '🔒 That user has disabled friend requests.';
-return;
+for (var j = 0; j < secs.length; j++) {
+secs.item(j).classList.toggle('active', secs.item(j).id === 'sec-' + tabName);
 }
-if (me.friends.indexOf(targetKey) !== -1) {
-msg.style.color = '#ffd54f';
-msg.textContent = 'Already friends with ' + targetUser.displayName + '!';
-return;
-}
-me.friends.push(targetKey);
-if (!Array.isArray(targetUser.friends)) targetUser.friends = [];
-if (targetUser.friends.indexOf(meKey) === -1) targetUser.friends.push(meKey);
-window.ChessAuth.saveUsers(db);
-document.getElementById('friendSearchInp').value = '';
-msg.style.color = '#7fffd4';
-msg.textContent = '✓ Added ' + targetUser.displayName + ' as a friend!';
-renderAccountAll();
 };
+if (window.location.hash) {
+var hTab = window.location.hash.replace('#', '');
+if (document.getElementById('sec-' + hTab)) {
+switchAccountTab(hTab);
 }
-window.openFriendChat = function(friendKey) {
-activeChatFriendKey = friendKey;
-document.getElementById('friendChatCard').style.display = 'block';
-renderFriendChat();
-};
-window.closeFriendChat = function() {
-activeChatFriendKey = null;
-document.getElementById('friendChatCard').style.display = 'none';
-};
-window.removeFriend = function(friendKey) {
-var db = window.ChessAuth.getUsers();
-var meKey = window.ChessAuth.getCurrentUsername().toLowerCase();
-var me = db[meKey];
-if (!me) return;
-me.friends = me.friends.filter(function(f) { return f !== friendKey; });
-window.ChessAuth.saveUsers(db);
-if (activeChatFriendKey === friendKey) closeFriendChat();
-renderAccountAll();
-};
-function renderFriendChat() {
-if (!activeChatFriendKey || !window.ChessAuth) return;
-var db = window.ChessAuth.getUsers();
-var meKey = window.ChessAuth.getCurrentUsername().toLowerCase();
-var me = db[meKey];
-var friend = db[activeChatFriendKey];
-if (!me || !friend) return;
-document.getElementById('chatHeaderTitle').textContent = '💬 Chat with ' + friend.displayName;
-var threadKey = [meKey, activeChatFriendKey].sort().join('__');
-var msgs = (me.chats && me.chats[threadKey]) || (friend.chats && friend.chats[threadKey]) || [];
-var box = document.getElementById('chatMessagesBox');
-if (msgs.length === 0) {
-box.innerHTML = 'No messages yet. Say hello to ' + friend.displayName + '!';
+}
+var replayFrames = Array.of();
+var replayMoves = Array.of();
+var replayIdx = 0;
+var syms = {'R':'♜','N':'♞','B':'♝','Q':'♛','K':'♚','P':'♟','r':'♜','n':'♞','b':'♝','q':'♛','k':'♚','p':'♟'};
+function fenToBoard(fen) {
+var firstPart = (fen || '8/8/8/8/8/8/8/8').split(' ').at(0);
+var rows = firstPart.split('/');
+var bd = Array.of();
+for (var r = 0; r < 8; r++) {
+var row = Array.of();
+var line = rows.at(r) || '8';
+for (var i = 0; i < line.length; i++) {
+var ch = line.charAt(i);
+if (ch >= '1' && ch <= '8') {
+for (var k = 0; k < parseInt(ch, 10); k++) row.push('.');
 } else {
+row.push(ch);
+}
+}
+bd.push(row);
+}
+return bd;
+}
+window.openGameReplay = function(gameIdx) {
+if (!window.ChessAuth) return;
+var user = window.ChessAuth.getCurrentAccount();
+if (!user || !user.botGames || !user.botGames.at(gameIdx)) return;
+var g = user.botGames.at(gameIdx);
+document.getElementById('repTitle').textContent = 'vs ' + (g.botName || 'Opponent') + ' (' + g.result.toUpperCase() + ')';
+document.getElementById('repMeta').textContent = 'Played ' + new Date(g.date).toLocaleString() + ' • ' + (g.moves ? g.moves.length : 0) + ' moves';
+if (g.fens && g.fens.length > 0) {
+replayFrames = g.fens.map(fenToBoard);
+} else {
+replayFrames = Array.of(fenToBoard('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR'));
+}
+replayMoves = g.moves || Array.of();
+replayIdx = 0;
+document.getElementById('replayModal').style.display = 'flex';
+renderReplayBoard();
+};
+window.closeReplayModal = function() {
+document.getElementById('replayModal').style.display = 'none';
+};
+window.stepReplay = function(delta) {
+if (!replayFrames.length) return;
+replayIdx = Math.max(0, Math.min(replayFrames.length - 1, replayIdx + delta));
+renderReplayBoard();
+};
+function renderReplayBoard() {
+var box = document.getElementById('replayBoard');
+var bd = replayFrames.at(replayIdx);
+if (!box || !bd) return;
+box.innerHTML = '';
+var cs = getComputedStyle(document.documentElement);
+var lightCol = cs.getPropertyValue('--board-light').trim() || '#f0d9b5';
+var darkCol = cs.getPropertyValue('--board-dark').trim() || '#b58863';
+for (var r = 0; r < 8; r++) {
+for (var c = 0; c < 8; c++) {
+var sq = document.createElement('div');
+sq.className = 'r-sq';
+sq.style.backgroundColor = ((r + c) % 2 === 0) ? lightCol : darkCol;
+var p = bd.at(r).at(c);
+if (p && p !== '.') {
+var isW = (p === p.toUpperCase());
+sq.style.color = isW ? '#ffffff' : '#151515';
+sq.style.textShadow = isW ? '1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000' : 'none';
+sq.textContent = syms[p] || '';
+}
+box.appendChild(sq);
+}
+}
+var mvLabel = 'Position ' + replayIdx + ' / ' + (replayFrames.length - 1);
+if (replayIdx > 0 && replayMoves.at(replayIdx - 1)) {
+mvLabel += ': ' + replayMoves.at(replayIdx - 1);
+}
+document.getElementById('repMoveText').textContent = mvLabel;
+}
+window.togglePasswordReveal = function() {
+pwRevealed = !pwRevealed;
+document.getElementById('togglePwBtn').textContent = pwRevealed ? '🙈 Hide' : '👁️ Show';
+renderAccountAll();
+};
+function renderThemesGrid() {
+var curTheme = localStorage.getItem('chessSiteBoardTheme') || 'classic';
+var grid = document.getElementById('themesGrid');
+if (!grid) return;
 var html = '';
-for (var i = 0; i < msgs.length; i++) {
-var m = msgs.at(i);
-var isMe = (m.from.toLowerCase() === meKey);
+for (var i = 0; i < BOARD_THEMES.length; i++) {
+var t = BOARD_THEMES.at(i);
+var act = (t.id === curTheme) ? ' active' : '';
 html += '' +
-'' + m.from + '' +
-'' + m.text.replace(/</g, '<') + '' +
+'' +
+'' +
+'' +
+'' +
+'' + t.name + '' +
 '';
 }
-box.innerHTML = html;
-box.scrollTop = box.scrollHeight;
+grid.innerHTML = html;
 }
+window.selectBoardTheme = function(id, label) {
+localStorage.setItem('chessSiteBoardTheme', id);
+var chosen = BOARD_THEMES.filter(function(x) { return x.id === id; }).at(0);
+if (chosen) {
+document.documentElement.style.setProperty('--board-light', chosen.light);
+document.documentElement.style.setProperty('--board-dark', chosen.dark);
 }
-var sendChatForm = document.getElementById('sendChatForm');
-if (sendChatForm) {
-sendChatForm.onsubmit = function(e) {
-e.preventDefault();
-if (!activeChatFriendKey) return;
-var inp = document.getElementById('chatMsgInp');
-var txt = inp.value.trim();
-if (!txt) return;
-var db = window.ChessAuth.getUsers();
-var me = window.ChessAuth.getCurrentAccount();
-var meKey = me.displayName.toLowerCase();
-var friend = db[activeChatFriendKey];
-if (!friend) return;
-var threadKey = [meKey, activeChatFriendKey].sort().join('__');
-if (!db[meKey].chats) db[meKey].chats = {};
-if (!db[activeChatFriendKey].chats) db[activeChatFriendKey].chats = {};
-var thread = db[meKey].chats[threadKey] || db[activeChatFriendKey].chats[threadKey] || [];
-thread.push({ from: me.displayName, text: txt, time: Date.now() });
-db[meKey].chats[threadKey] = thread;
-db[activeChatFriendKey].chats[threadKey] = thread;
-window.ChessAuth.saveUsers(db);
-inp.value = '';
-renderFriendChat();
+renderThemesGrid();
+var msg = document.getElementById('themeSaveMsg');
+if (msg) {
+msg.style.color = '#7fffd4';
+msg.textContent = '✓ Active board theme updated to ' + label + '!';
+}
 };
+window.savePrivacySettings = function() {
+if (!window.ChessAuth) return;
+var db = window.ChessAuth.getUsers();
+var cur = window.ChessAuth.getCurrentUsername();
+var user = db[cur.toLowerCase()];
+if (!user) return;
+user.privacy = {
+profileVisibility: document.getElementById('privVisibility').value,
+allowFriendRequests: document.getElementById('privAllowFriends').checked,
+allowMessages: document.getElementById('privAllowChat').checked
+};
+window.ChessAuth.saveUsers(db);
+var msg = document.getElementById('privacySaveMsg');
+if (msg) {
+msg.style.color = '#7fffd4';
+msg.textContent = '✓ Privacy settings saved!';
 }
+};
 var privacyLoadedOnce = false;
 function renderAccountAll() {
+var curName = localStorage.getItem('chessSiteCurrentUser') || '';
+if (curName) {
+document.getElementById('profUsername').textContent = '♚ ' + curName;
+}
 if (!window.ChessAuth) return;
 window.ChessAuth.saveWidgetStatsToUser();
 var user = window.ChessAuth.getCurrentAccount();
@@ -896,27 +719,26 @@ var onlineElo = user.onlineElo || 1000;
 var solved = user.solved || 0;
 var attempts = user.attempts || 0;
 var acc = attempts === 0 ? 100 : Math.round((solved / attempts) * 100);
-var games = user.botGames || [];
+var games = user.botGames || Array.of();
 var wins = games.filter(function(g) { return g.result === 'win'; }).length;
 var losses = games.filter(function(g) { return g.result === 'loss'; }).length;
 document.getElementById('profUsername').textContent = '♚ ' + user.displayName;
 document.getElementById('profRank').textContent = getRank(Math.max(elo, onlineElo));
-if (document.getElementById('profOnlineElo')) document.getElementById('profOnlineElo').textContent = onlineElo;
-if (document.getElementById('profPuzElo')) document.getElementById('profPuzElo').textContent = elo;
-if (document.getElementById('profAcc')) document.getElementById('profAcc').textContent = acc + '%';
-if (document.getElementById('profRecord')) document.getElementById('profRecord').textContent = wins + 'W - ' + losses + 'L';
-if (document.getElementById('secUsernameVal')) document.getElementById('secUsernameVal').textContent = user.displayName;
+document.getElementById('profOnlineElo').textContent = onlineElo;
+document.getElementById('profPuzElo').textContent = elo;
+document.getElementById('profAcc').textContent = acc + '%';
+document.getElementById('profRecord').textContent = wins + 'W - ' + losses + 'L';
+document.getElementById('secUsernameVal').textContent = user.displayName;
 var rawPw = window.ChessAuth.decodePwDisplay(user.passwordEnc);
-if (document.getElementById('secPasswordVal')) document.getElementById('secPasswordVal').textContent = pwRevealed ? rawPw : '•'.repeat(Math.max(6, rawPw.length));
-if (document.getElementById('secCreated')) document.getElementById('secCreated').textContent = new Date(user.createdAt || Date.now()).toLocaleDateString();
-if (!privacyLoadedOnce && user.privacy && document.getElementById('privVisibility')) {
+document.getElementById('secPasswordVal').textContent = pwRevealed ? rawPw : '•'.repeat(Math.max(6, rawPw.length));
+document.getElementById('secCreated').textContent = new Date(user.createdAt || Date.now()).toLocaleDateString();
+if (!privacyLoadedOnce && user.privacy) {
 privacyLoadedOnce = true;
 document.getElementById('privVisibility').value = user.privacy.profileVisibility || 'public';
 document.getElementById('privAllowFriends').checked = user.privacy.allowFriendRequests !== false;
 document.getElementById('privAllowChat').checked = user.privacy.allowMessages !== false;
 }
 var histBox = document.getElementById('gameHistoryList');
-if (histBox) {
 if (games.length === 0) {
 histBox.innerHTML = 'No games recorded yet. Finish a game in Play Online or Play Bot!';
 } else {
@@ -933,9 +755,6 @@ hHtml += '' +
 }
 histBox.innerHTML = hHtml;
 }
-}
-var bGrid = document.getElementById('badgesGrid');
-if (bGrid) {
 var statsObj = {
 elo: elo,
 solved: solved,
@@ -944,8 +763,9 @@ bestStreak: user.bestStreak || 0,
 acc: acc,
 botGames: games,
 botWins: wins,
-friendCount: (user.friends || []).length
+friendCount: (user.friends || Array.of()).length
 };
+var bGrid = document.getElementById('badgesGrid');
 var unlocked = 0;
 var bHtml = '';
 for (var i = 0; i < ACHIEVEMENTS.length; i++) {
@@ -960,19 +780,17 @@ bHtml += '' +
 }
 bGrid.innerHTML = bHtml;
 document.getElementById('badgeCountLabel').textContent = unlocked + ' / ' + ACHIEVEMENTS.length + ' Unlocked';
-}
 var fBox = document.getElementById('friendsListBox');
-if (fBox) {
-var fKeys = user.friends || [];
+var fKeys = user.friends || Array.of();
 if (fKeys.length === 0) {
-fBox.innerHTML = 'No friends added yet. Enter a friend's username above to track their stats and chat!';
+fBox.innerHTML = 'No friends added yet. Click Open Requests & Group Chat above to add friends!';
 } else {
 var fHtml = '';
 for (var f = 0; f < fKeys.length; f++) {
 var fk = fKeys.at(f);
 var fu = db[fk];
 if (!fu) continue;
-var fg = fu.botGames || [];
+var fg = fu.botGames || Array.of();
 var fw = fg.filter(function(x) { return x.result === 'win'; }).length;
 var fl = fg.filter(function(x) { return x.result === 'loss'; }).length;
 fHtml += '' +
@@ -980,20 +798,13 @@ fHtml += '' +
 '♚ ' + fu.displayName + '' +
 'Online Elo: ' + (fu.onlineElo || 1000) + ' • Puzzle Elo: ' + (fu.elo || 1100) + ' • Record: ' + fw + 'W-' + fl + 'L' +
 '' +
-'' +
 '💬 Chat' +
-'✕' +
-'' +
 '';
 }
 fBox.innerHTML = fHtml;
 }
 }
-if (activeChatFriendKey) renderFriendChat();
-}
-var changeUserForm = document.getElementById('changeUserForm');
-if (changeUserForm) {
-changeUserForm.onsubmit = function(e) {
+document.getElementById('changeUserForm').onsubmit = function(e) {
 e.preventDefault();
 var msg = document.getElementById('userChangeMsg');
 var newRaw = document.getElementById('newUsernameInp').value.trim();
@@ -1022,10 +833,7 @@ msg.style.color = '#7fffd4';
 msg.textContent = '✓ Username updated to "' + newRaw + '"!';
 setTimeout(function() { window.location.reload(); }, 500);
 };
-}
-var changePassForm = document.getElementById('changePassForm');
-if (changePassForm) {
-changePassForm.onsubmit = async function(e) {
+document.getElementById('changePassForm').onsubmit = async function(e) {
 e.preventDefault();
 var msg = document.getElementById('passChangeMsg');
 var curPw = document.getElementById('curPassInp').value;
@@ -1054,10 +862,7 @@ document.getElementById('curPassInp').value = '';
 document.getElementById('newPassInp').value = '';
 renderAccountAll();
 };
-}
-var deleteAccountForm = document.getElementById('deleteAccountForm');
-if (deleteAccountForm) {
-deleteAccountForm.onsubmit = async function(e) {
+document.getElementById('deleteAccountForm').onsubmit = async function(e) {
 e.preventDefault();
 var msg = document.getElementById('delAccountMsg');
 var pw = document.getElementById('delPassInp').value;
@@ -1077,14 +882,11 @@ localStorage.removeItem('chessSiteCurrentUser');
 localStorage.removeItem('chessSiteLastActive');
 window.location.reload();
 };
-}
 renderThemesGrid();
 renderAccountAll();
 setInterval(renderAccountAll, 2500);
 })();
-
-
   </script>
 </body>
 </html>
-
+    
