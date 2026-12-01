@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Friends & Chat Rooms — Club Chess</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 24px 20px 48px 84px;
+      background-color: #16161b;
+      color: #ffffff;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    .friends-wrap {
+      max-width: 780px;
+      margin: 0 auto;
+    }
+    .card {
+      background: #1e1e24;
+      border: 1px solid #3c4043;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-sizing: border-box;
+    }
+    .heading {
+      font-size: 17px;
+      font-weight: 800;
+      color: #7fffd4;
+      margin: 0 0 12px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .inp {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 6px;
+      border: 1px solid #3c4043;
+      background: #16161b;
+      color: #fff;
+      font-size: 14px;
+      box-sizing: border-box;
+      outline: none;
+    }
+    .inp:focus { border-color: #7fffd4; }
+    .btn {
+      padding: 10px 16px;
+      background: #7fffd4;
+      color: #16161b;
+      font-weight: 800;
+      font-size: 13px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn:hover { opacity: 0.9; }
+    .btn-sm {
+      padding: 6px 11px;
+      background: #2b2b36;
+      color: #7fffd4;
+      border: 1px solid #3c4043;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-sm:hover { background: #343442; }
+    .btn-danger-sm {
+      padding: 6px 11px;
+      background: rgba(255, 82, 82, 0.15);
+      color: #ff7f7f;
+      border: 1px solid #ff7f7f;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Request Organizer Tabs */
+    .org-tabs {
+      display: flex;
+      gap: 6px;
+      background: #16161b;
+      padding: 5px;
+      border-radius: 8px;
+      border: 1px solid #3c4043;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .org-tab {
+      flex: 1;
+      padding: 8px 10px;
+      background: transparent;
+      border: none;
+      border-radius: 6px;
+      color: #aaa;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .org-tab.active {
+      background: #2b2b36;
+      color: #7fffd4;
+    }
+    .badge-pill {
+      background: #7fffd4;
+      color: #16161b;
+      border-radius: 10px;
+      padding: 1px 7px;
+      font-size: 11px;
+      margin-left: 5px;
+      font-weight: 900;
+    }
+
+    .person-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #2b2b36;
+      border: 1px solid #3c4043;
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Chat Room Layout */
+    .chat-layout {
+      display: grid;
+      grid-template-columns: 220px 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 650px) {
+      .chat-layout { grid-template-columns: 1fr; }
+    }
+    .room-list {
+      background: #16161b;
+      border: 1px solid #3c4043;
+      border-radius: 8px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 310px;
+      overflow-y: auto;
+    }
+    .room-item {
+      padding: 9px 10px;
+      border-radius: 6px;
+      background: #22222a;
+      color: #ddd;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid transparent;
+      text-align: left;
+    }
+    .room-item:hover { background: #2b2b36; }
+    .room-item.active {
+      background: #2b2b36;
+      border-color: #7fffd4;
+      color: #7fffd4;
+    }
+    .chat-box {
+      background: #16161b;
+      border: 1px solid #3c4043;
+      border-radius: 8px;
+      height: 230px;
+      overflow-y: auto;
+      padding: 10px;
+      margin-bottom: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .bubble {
+      max-width: 78%;
+      padding: 7px 11px;
+      border-radius: 10px;
+      font-size: 13px;
+      line-height: 1.35;
+    }
+    .b-me {
+      align-self: flex-end;
+      background: #7fffd4;
+      color: #16161b;
+      font-weight: 600;
+    }
+    .b-them {
+      align-self: flex-start;
+      background: #2b2b36;
+      color: #ffffff;
+    }
+    .group-check-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 8px 0 12px 0;
+    }
+    .group-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #16161b;
+      border: 1px solid #3c4043;
+      padding: 6px 10px;
+      border-radius: 16px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <script src="auth.js"></script>
+  <script src="sidebar.js"></script>
+
+  <div class="friends-wrap">
+    <!-- 1. Send Friend Request / Browse Club Members -->
+    <div class="card">
+      <h1 class="heading">🔍 Find Players & Send Friend Request</h1>
+      <form id="sendReqForm" style="display:flex; gap:8px;">
+        <input type="text" id="friendSearchInp" class="inp" placeholder="Type any player's username..." required />
+        <button type="submit" class="btn">Send Request</button>
+      </form>
+      <div id="reqFeedbackMsg" style="font-size:12px; font-weight:600; margin-top:8px; min-height:16px;"></div>
+    </div>
+
+    <!-- 2. Friend Request & Roster Organizer -->
+    <div class="card">
+      <h2 class="heading">📋 Friends & Request Organizer</h2>
+      <div class="org-tabs">
+        <button type="button" class="org-tab active" id="tabFriendsBtn" onclick="setOrgTab('friends')">
+          👥 My Friends <span class="badge-pill" id="cntFriends">0</span>
+        </button>
+        <button type="button" class="org-tab" id="tabIncomingBtn" onclick="setOrgTab('incoming')">
+          📥 Received <span class="badge-pill" id="cntIncoming" style="background:#ffd54f;">0</span>
+        </button>
+        <button type="button" class="org-tab" id="tabOutgoingBtn" onclick="setOrgTab('outgoing')">
+          📤 Sent <span class="badge-pill" id="cntOutgoing" style="background:#aaa;">0</span>
+        </button>
+        <button type="button" class="org-tab" id="tabDirectoryBtn" onclick="setOrgTab('directory')">
+          🌐 All Accounts
+        </button>
+      </div>
+      <div id="organizerBody"></div>
+    </div>
+
+    <!-- 3. Friends & Group Chat Room -->
+    <div class="card">
+      <h2 class="heading">
+        <span>💬 Friends & Group Chat Room</span>
+        <button type="button" class="btn-sm" onclick="toggleGroupCreator()">+ New Group Chat</button>
+      </h2>
+
+      <!-- Create Multi-Friend Group Form -->
+      <div id="groupCreatorBox" style="display:none; background:#16161b; border:1px solid #3c4043; border-radius:8px; padding:12px; margin-bottom:14px;">
+        <div style="font-size:13px; font-weight:800; color:#ffd54f; margin-bottom:8px;">Create a Multi-Friend Chat Group</div>
+        <input type="text" id="newGroupNameInp" class="inp" placeholder="Group name (e.g., Tactics Squad, Endgame Club)..." />
+        <div style="font-size:11px; color:#aaa; margin-top:8px;">Select friends to add:</div>
+        <div class="group-check-list" id="groupFriendCheckboxes"></div>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn" onclick="createNewGroup()">Create Group</button>
+          <button type="button" class="btn-sm" onclick="toggleGroupCreator()">Cancel</button>
+        </div>
+        <div id="groupCreateMsg" style="font-size:12px; margin-top:6px; font-weight:600;"></div>
+      </div>
+
+      <div class="chat-layout">
+        <!-- Left Sidebar of Chat Rooms (1-on-1 Friends + Group Chats) -->
+        <div class="room-list" id="chatRoomsList"></div>
+
+        <!-- Active Conversation Window -->
+        <div>
+          <div style="font-size:13px; font-weight:800; color:#ffd54f; margin-bottom:6px;" id="activeRoomHeader">
+            Select a friend or group on the left to start chatting
+          </div>
+          <div class="chat-box" id="chatMessagesBox">
+            <div style="color:#777; font-size:12px; text-align:center; margin-top:85px;">
+              Pick a friend or group chat room to view messages.
+            </div>
+          </div>
+          <form id="sendChatForm" style="display:flex; gap:8px;">
+            <input type="text" id="chatMsgInp" class="inp" placeholder="Type a message..." required />
+            <button type="submit" class="btn">Send</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      var orgTab = 'friends';
+      var activeRoom = null; // { type: 'dm'|'group', id: string }
+
+      function ensureArrays(u) {
+        if (!Array.isArray(u.friends)) u.friends = [];
+        if (!Array.isArray(u.friendRequests)) u.friendRequests = [];
+        if (!Array.isArray(u.sentRequests)) u.sentRequests = [];
+        if (!u.chats || typeof u.chats !== 'object') u.chats = {};
+        if (!Array.isArray(u.groupChats)) u.groupChats = [];
+      }
+
+      window.setOrgTab = function(t) {
+        orgTab = t;
+        document.getElementById('tabFriendsBtn').classList.toggle('active', t === 'friends');
+        document.getElementById('tabIncomingBtn').classList.toggle('active', t === 'incoming');
+        document.getElementById('tabOutgoingBtn').classList.toggle('active', t === 'outgoing');
+        document.getElementById('tabDirectoryBtn').classList.toggle('active', t === 'directory');
+        renderAll();
+      };
+
+      window.sendFriendRequestTo = function(targetRaw) {
+        var msg = document.getElementById('reqFeedbackMsg');
+        var targetKey = targetRaw.trim().toLowerCase();
+        var db = window.ChessAuth.getUsers();
+var meKey = window.ChessAuth.getCurrentUsername().toLowerCase();
+var me = db[meKey];
+if (!me) return;
+ensureArrays(me);
+if (targetKey === meKey) {
+msg.style.color = '#ff7f7f';
+msg.textContent = 'You cannot send a friend request to yourself.';
+return;
+}
+var target = db[targetKey];
+if (!target) {
+msg.style.color = '#ff7f7f';
+msg.textContent = '❌ No account found with username "' + targetRaw + '".';
+return;
+}
+ensureArrays(target);
+if (target.privacy && target.privacy.allowFriendRequests === false) {
+msg.style.color = '#ff7f7f';
+msg.textContent = '🔒 ' + target.displayName + ' has disabled friend requests.';
+return;
+}
+if (me.friends.indexOf(targetKey) !== -1) {
+msg.style.color = '#ffd54f';
+msg.textContent = 'You are already friends with ' + target.displayName + '!';
+return;
+}
+// If they already sent us a request, accept immediately!
+if (me.friendRequests.indexOf(targetKey) !== -1) {
+acceptRequest(targetKey);
+msg.style.color = '#7fffd4';
+msg.textContent = '✓ Accepted incoming request from ' + target.displayName + '!';
+return;
+}
+if (me.sentRequests.indexOf(targetKey) !== -1) {
+msg.style.color = '#ffd54f';
+msg.textContent = 'Friend request already sent to ' + target.displayName + '.';
+return;
+}
+me.sentRequests.push(targetKey);
+if (target.friendRequests.indexOf(meKey) === -1) target.friendRequests.push(meKey);
+window.ChessAuth.saveUsers(db);
+msg.style.color = '#7fffd4';
+msg.textContent = '✓ Friend request sent to ' + target.displayName + '!';
+renderAll();
+};
+document.getElementById('sendReqForm').onsubmit = function(e) {
+e.preventDefault();
+var inp = document.getElementById('friendSearchInp');
+sendFriendRequestTo(inp.value);
+inp.value = '';
+};
+window.acceptRequest = function(fromKey) {
+var db = window.ChessAuth.getUsers();
+var meKey = window.ChessAuth.getCurrentUsername().toLowerCase();
+var me = db[meKey];
+var sender = db[fromKey];
+if (!me || !sender) return;
+ensureArrays(me); ensureArrays(sender);
+me.friendRequests = me.friendRequests.filter(function(x) { return x !== fromKey; });
+sender.sentRequests = sender.sentRequests.filter(function(x) { return x !== meKey; });
+if (me.friends.indexOf(fromKey) === -1) me.friends.push(fromKey);
+if (sender.friends.indexOf(meKey) === -1) sender.friends.push(meKey);
+window.ChessAuth.saveUsers(db);
+renderAll();
+};
+window.declineRequest = function(fromKey) {
+var db = window.ChessAuth.getUsers();
+var meKey = window.ChessAuth.getCurrentUsername().toLowerCase();
+var me = db[meKey];
+var sender = db[fromKey];
+if (!me) return;
+ensureArrays(me);
+me.friendRequests = me.friendRequests.filter(function(x) { return x !== fromKey; });
+if (sender) {
+ensureArrays(sender);
+sender.sentRequests = sender.sentRequests.filter(function(x) { return x !== meKey; });
+}
+window.ChessAuth.saveUsers(db);
+renderAll();
+};
+window.cancelSentRequest = function(toKey) {
+var db = window.ChessAuth.getUsers();
+var meKey = window.ChessAuth.getCurrentUsername().toLowerCase();
+var me = db[meKey];
+var target = db[toKey];
+if (!me) return;
+ensureArrays(me);
+me.sentRequests = me.sentRequests.filter(function(x) { return x !== toKey; });
+if (target) {
+ensureArrays(target);
+target.friendRequests = target.friendRequests.filter(function(x) { return x !== meKey; });
+}
+window.ChessAuth.saveUsers(db);
+renderAll();
+};
+window.removeFriend = function(fk) {
+var db = window.ChessAuth.getUsers();
+var meKey = window.ChessAuth.getCurrentUsername().toLowerCase();
+var me = db[meKey];
+var other = db[fk];
+if (!me) return;
+ensureArrays(me);
+me.friends = me.friends.filter(function(x) { return x !== fk; });
+if (other) {
+ensureArrays(other);
+other.friends = other.friends.filter(function(x) { return x !== meKey; });
+}
+window.ChessAuth.saveUsers(db);
+if (activeRoom && activeRoom.type === 'dm' && activeRoom.id === fk) activeRoom = null;
+renderAll();
+};
+// Group Chat Creation
+window.toggleGroupCreator = function() {
+var box = document.getElementById('groupCreatorBox');
+var opening = (box.style.display === 'none' || box.style.display === '');
+box.style.display = opening ? 'block' : 'none';
+if (opening) {
+var db = window.ChessAuth.getUsers();
+var me = window.ChessAuth.getCurrentAccount();
+ensureArrays(me);
+var cBox = document.getElementById('groupFriendCheckboxes');
+if (me.friends.length === 0) {
+cBox.innerHTML = 'Add friends first to invite them to a group!';
+} else {
+var html = '';
+for (var i = 0; i < me.friends.length; i++) {
+var fk = me.friends.at(i);
+var fu = db[fk];
+if (!fu) continue;
+html += ' ♚ ' + fu.displayName + '';
+}
+cBox.innerHTML = html;
+}
+}
+};
+window.createNewGroup = function() {
+var msg = document.getElementById('groupCreateMsg');
+var gName = document.getElementById('newGroupNameInp').value.trim();
+if (!gName) {
+msg.style.color = '#ff7f7f';
+msg.textContent = 'Please enter a group name.';
+return;
+}
+var checks = document.querySelectorAll('.grp-friend-cb:checked');
+if (checks.length < 1) {
+msg.style.color = '#ff7f7f';
+msg.textContent = 'Select at least 1 friend for the group.';
+return;
+}
+var db = window.ChessAuth.getUsers();
+var meKey = window.ChessAuth.getCurrentUsername().toLowerCase();
+var members = Array.of(meKey);
+for (var i = 0; i < checks.length; i++) {
+members.push(checks.item(i).value);
+}
+var groupObj = {
+id: 'grp_' + Date.now(),
+name: gName,
+members: members,
+messages: Array.of({
+from: window.ChessAuth.getCurrentUsername(),
+text: 'Created group "' + gName + '" (' + members.length + ' members)',
+time: Date.now()
+})
+};
+for (var m = 0; m < members.length; m++) {
+var mk = members.at(m);
+if (db[mk]) {
+ensureArrays(db[mk]);
+db[mk].groupChats.push(groupObj);
+}
+}
+window.ChessAuth.saveUsers(db);
+document.getElementById('newGroupNameInp').value = '';
+document.getElementById('groupCreatorBox').style.display = 'none';
+activeRoom = { type: 'group', id: groupObj.id };
+renderAll();
+};
+window.openChatRoom = function(type, id) {
+activeRoom = { type: type, id: id };
+renderAll();
+};
+document.getElementById('sendChatForm').onsubmit = function(e) {
+e.preventDefault();
+if (!activeRoom) return;
+var inp = document.getElementById('chatMsgInp');
+var txt = inp.value.trim();
+if (!txt) return;
+var db = window.ChessAuth.getUsers();
+var me = window.ChessAuth.getCurrentAccount();
+var meKey = me.displayName.toLowerCase();
+ensureArrays(db[meKey]);
+if (activeRoom.type === 'dm') {
+var fk = activeRoom.id;
+var friend = db[fk];
+if (!friend) return;
+ensureArrays(friend);
+var threadKey = Array.of(meKey, fk).sort().join('__');
+var thread = db[meKey].chats[threadKey] || db[fk].chats[threadKey] || [];
+thread.push({ from: me.displayName, text: txt, time: Date.now() });
+db[meKey].chats[threadKey] = thread;
+db[fk].chats[threadKey] = thread;
+} else if (activeRoom.type === 'group') {
+var gid = activeRoom.id;
+var myGrp = db[meKey].groupChats.filter(function(g) { return g.id === gid; }).at(0);
+if (!myGrp) return;
+var newMsg = { from: me.displayName, text: txt, time: Date.now() };
+for (var m = 0; m < myGrp.members.length; m++) {
+var mk = myGrp.members.at(m);
+if (db[mk]) {
+ensureArrays(db[mk]);
+for (var gIdx = 0; gIdx < db[mk].groupChats.length; gIdx++) {
+if (db[mk].groupChats.at(gIdx).id === gid) {
+db[mk].groupChats.at(gIdx).messages.push(newMsg);
+}
+}
+}
+}
+}
+window.ChessAuth.saveUsers(db);
+inp.value = '';
+renderChatWindow();
+};
+function renderChatWindow() {
+var db = window.ChessAuth.getUsers();
+var me = window.ChessAuth.getCurrentAccount();
+if (!me) return;
+ensureArrays(me);
+var meKey = me.displayName.toLowerCase();
+// Render left room list (Group Chats + Friends)
+var rList = document.getElementById('chatRoomsList');
+var rHtml = 'Group Chats';
+if (me.groupChats.length === 0) {
+rHtml += 'No groups yet';
+} else {
+for (var g = 0; g < me.groupChats.length; g++) {
+var grp = me.groupChats.at(g);
+var isAct = activeRoom && activeRoom.type === 'group' && activeRoom.id === grp.id;
+rHtml += '👥 ' + grp.name + ' (' + grp.members.length + ')';
+}
+}
+rHtml += 'Direct Messages';
+if (me.friends.length === 0) {
+rHtml += 'Add friends to chat';
+} else {
+for (var f = 0; f < me.friends.length; f++) {
+var fk = me.friends.at(f);
+var fu = db[fk];
+if (!fu) continue;
+var isActDm = activeRoom && activeRoom.type === 'dm' && activeRoom.id === fk;
+rHtml += '♚ ' + fu.displayName + '';
+}
+}
+rList.innerHTML = rHtml;
+// Render active messages
+var headEl = document.getElementById('activeRoomHeader');
+var box = document.getElementById('chatMessagesBox');
+if (!activeRoom) return;
+var msgs = [];
+if (activeRoom.type === 'dm') {
+var friend = db[activeRoom.id];
+if (!friend) return;
+headEl.textContent = '💬 Direct Chat with ' + friend.displayName + ' (Online Elo: ' + (friend.onlineElo || 1000) + ')';
+var threadKey = Array.of(meKey, activeRoom.id).sort().join('__');
+msgs = (me.chats && me.chats[threadKey]) || [];
+} else {
+var grpObj = me.groupChats.filter(function(x) { return x.id === activeRoom.id; }).at(0);
+if (!grpObj) return;
+var memberNames = grpObj.members.map(function(mk) { return db[mk] ? db[mk].displayName : mk; }).join(', ');
+headEl.textContent = '👥 ' + grpObj.name + ' — Members: ' + memberNames;
+msgs = grpObj.messages || [];
+}
+if (msgs.length === 0) {
+box.innerHTML = 'No messages yet. Say hello!';
+} else {
+var mHtml = '';
+for (var i = 0; i < msgs.length; i++) {
+var m = msgs.at(i);
+var isMe = m.from.toLowerCase() === meKey;
+mHtml += '' +
+'' + m.from + '' +
+'' + m.text.replace(/</g, '<') + '' +
+'';
+}
+box.innerHTML = mHtml;
+box.scrollTop = box.scrollHeight;
+}
+}
+function renderAll() {
+if (!window.ChessAuth) return;
+var db = window.ChessAuth.getUsers();
+var me = window.ChessAuth.getCurrentAccount();
+if (!me) return;
+ensureArrays(me);
+var meKey = me.displayName.toLowerCase();
+document.getElementById('cntFriends').textContent = me.friends.length;
+document.getElementById('cntIncoming').textContent = me.friendRequests.length;
+document.getElementById('cntOutgoing').textContent = me.sentRequests.length;
+var body = document.getElementById('organizerBody');
+var html = '';
+if (orgTab === 'friends') {
+if (me.friends.length === 0) {
+html = 'No friends yet. Send a friend request above or check All Accounts!';
+} else {
+for (var i = 0; i < me.friends.length; i++) {
+var fk = me.friends.at(i);
+var fu = db[fk];
+if (!fu) continue;
+var games = fu.botGames || [];
+var w = games.filter(function(g) { return g.result === 'win'; }).length;
+var l = games.filter(function(g) { return g.result === 'loss'; }).length;
+html += '' +
+'♚ ' + fu.displayName + '' +
+'Online Elo: ' + (fu.onlineElo || 1000) + ' • Puzzle Elo: ' + (fu.elo || 1100) + ' • Record: ' + w + 'W-' + l + 'L' +
+'' +
+'💬 Message' +
+'Remove' +
+'';
+}
+}
+} else if (orgTab === 'incoming') {
+if (me.friendRequests.length === 0) {
+html = 'No incoming friend requests right now.';
+} else {
+for (var i = 0; i < me.friendRequests.length; i++) {
+var rk = me.friendRequests.at(i);
+var ru = db[rk];
+if (!ru) continue;
+html += '' +
+'♚ ' + ru.displayName + ' wants to be friends (Online Elo: ' + (ru.onlineElo || 1000) + ')' +
+'' +
+'✓ Accept' +
+'✕ Decline' +
+'';
+}
+}
+} else if (orgTab === 'outgoing') {
+if (me.sentRequests.length === 0) {
+html = 'No pending sent requests.';
+} else {
+for (var i = 0; i < me.sentRequests.length; i++) {
+var sk = me.sentRequests.at(i);
+var su = db[sk];
+if (!su) continue;
+html += '' +
+'♚ ' + su.displayName + ' • Pending approval' +
+'Cancel Request' +
+'';
+}
+}
+} else if (orgTab === 'directory') {
+var allKeys = Object.keys(db).filter(function(k) { return k !== meKey; });
+if (allKeys.length === 0) {
+html = 'No other accounts created on this browser yet.';
+} else {
+for (var i = 0; i < allKeys.length; i++) {
+var ak = allKeys.at(i);
+var au = db[ak];
+var actionBtn = '';
+if (me.friends.indexOf(ak) !== -1) {
+actionBtn = '✓ Friends';
+} else if (me.sentRequests.indexOf(ak) !== -1) {
+actionBtn = '⏳ Request Sent';
+} else if (me.friendRequests.indexOf(ak) !== -1) {
+actionBtn = '✓ Accept Request';
+} else {
+actionBtn = '+ Send Request';
+}
+html += '' +
+'♚ ' + au.displayName + ' • Online Elo: ' + (au.onlineElo || 1000) + ' • Puzzle Elo: ' + (au.elo || 1100) + '' +
+'' + actionBtn + '';
+}
+}
+}
+body.innerHTML = html;
+renderChatWindow();
+}
+renderAll();
+setInterval(renderAll, 2500);
+})();
+</script>
+</body>
+</html>
