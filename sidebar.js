@@ -148,6 +148,41 @@
       text-align: center;
       margin-right: 12px;
     }
+     .chess-alert-dot {
+   display: none;
+   align-items: center;
+   justify-content: center;
+   background: #ff5252;
+   color: #ffffff;
+   font-size: 11px;
+   font-weight: 900;
+   min-width: 17px;
+   height: 17px;
+   border-radius: 50%;
+   padding: 0 4px;
+   box-sizing: border-box;
+   box-shadow: 0 0 8px rgba(255, 82, 82, 0.75);
+ }
+ .chess-more-icon-wrap {
+   position: relative;
+   display: inline-flex;
+   align-items: center;
+   justify-content: center;
+   min-width: 24px;
+   margin-right: 16px;
+ }
+ .chess-more-icon-wrap .chess-alert-dot {
+   position: absolute;
+   top: -6px;
+   right: -7px;
+   font-size: 10px;
+   min-width: 15px;
+   height: 15px;
+ }
+ .chess-sidebar:hover .chess-more-icon-wrap .chess-alert-dot {
+   display: none !important;
+ }
+
     body {
       padding-left: 68px;
     }
@@ -196,27 +231,53 @@
     }
 
     // Three-Dots "More" Dropdown Menu
-    html += '<div class="chess-more-wrap" id="chessMoreWrap">' +
-            '<button type="button" class="chess-more-btn" id="chessMoreBtn">' +
-            '<span class="nav-icon" style="letter-spacing:1px; font-weight:900;">•••</span>' +
-            '<span class="chess-nav-label"><span>More</span><span style="font-size:11px; color:#888;">▾</span></span>' +
-            '</button>' +
-            '<div class="chess-more-dropdown">';
+    // Three-Dots "More" Dropdown Menu
+ html += '<div class="chess-more-wrap" id="chessMoreWrap">' +
+         '<button type="button" class="chess-more-btn" id="chessMoreBtn">' +
+         '<span class="chess-more-icon-wrap">' +
+         '<span style="letter-spacing:1px; font-weight:900;">•••</span>' +
+         '<span class="chess-alert-dot" id="moreAlertDot">!</span>' +
+         '</span>' +
+         '<span class="chess-nav-label"><span>More</span><span style="font-size:11px; color:#888;">▾</span></span>' +
+         '</button>' +
+         '<div class="chess-more-dropdown">';
 
-    for (var m = 0; m < moreLinks.length; m++) {
-      var sub = moreLinks.at(m);
-      var subBase = sub.href.split('#').at(0);
-      var subActive = (currentPage.toLowerCase() === subBase.toLowerCase() && sub.href.indexOf('#') === -1) ? ' active' : '';
-      html += '<a href="' + sub.href + '" class="chess-sub-link' + subActive + '">' +
-              '<span class="nav-icon">' + sub.icon + '</span>' +
-              '<span class="chess-nav-label">' + sub.label + '</span>' +
-              '</a>';
-    }
+ for (var m = 0; m < moreLinks.length; m++) {
+   var sub = moreLinks.at(m);
+   var subBase = sub.href.split('#').at(0);
+   var subActive = (currentPage.toLowerCase() === subBase.toLowerCase() && sub.href.indexOf('#') === -1) ? ' active' : '';
+   var extraBadge = (sub.href === 'Friends.html') ? '<span class="chess-alert-dot" id="friendsAlertBadge">!</span>' : '';
+   html += '<a href="' + sub.href + '" class="chess-sub-link' + subActive + '">' +
+           '<span class="nav-icon">' + sub.icon + '</span>' +
+           '<span class="chess-nav-label"><span>' + sub.label + '</span>' + extraBadge + '</span>' +
+           '</a>';
+ }
 
-    html += '</div></div>';
+ html += '</div></div>';
+
 
     nav.innerHTML = html;
     document.body.insertBefore(nav, document.body.firstChild);
+ function updateSidebarAlerts() {
+   var count = 0;
+   try {
+     var cur = (localStorage.getItem('chessSiteCurrentUser') || '').toLowerCase();
+     var db = JSON.parse(localStorage.getItem('chessSiteUsersDB') || '{}');
+     if (cur && db[cur] && Array.isArray(db[cur].friendRequests)) {
+       count = db[cur].friendRequests.length;
+     }
+   } catch (e) {}
+
+   var dot = document.getElementById('moreAlertDot');
+   var badge = document.getElementById('friendsAlertBadge');
+   if (dot) dot.style.display = count > 0 ? 'inline-flex' : 'none';
+   if (badge) {
+     badge.style.display = count > 0 ? 'inline-flex' : 'none';
+     badge.textContent = '!';
+   }
+ }
+ updateSidebarAlerts();
+ setInterval(updateSidebarAlerts, 2000);
 
     var moreWrap = document.getElementById('chessMoreWrap');
     var moreBtn = document.getElementById('chessMoreBtn');
