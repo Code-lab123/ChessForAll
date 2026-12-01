@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Chess Account</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 24px 20px 40px 84px;
+      background-color: #16161b;
+      color: #ffffff;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    .account-wrap {
+      max-width: 560px;
+      margin: 0 auto;
+    }
+    .account-card {
+      background: #1e1e24;
+      border: 1px solid #3c4043;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 18px;
+      box-sizing: border-box;
+    }
+    .account-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #3c4043;
+      padding-bottom: 14px;
+      margin-bottom: 16px;
+    }
+    .account-title {
+      font-size: 22px;
+      font-weight: 800;
+      color: #7fffd4;
+      margin: 0;
+    }
+    .account-rank {
+      font-size: 13px;
+      color: #aaa;
+      margin-top: 2px;
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    .stat-box {
+      background: #2b2b36;
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+    }
+    .stat-label {
+      font-size: 11px;
+      color: #aaa;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .stat-val {
+      font-size: 22px;
+      font-weight: 800;
+      color: #7fffd4;
+      margin-top: 4px;
+    }
+    .section-heading {
+      font-size: 16px;
+      font-weight: 800;
+      color: #ffd54f;
+      margin: 0 0 12px 0;
+    }
+    .sec-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid #2b2b36;
+      font-size: 13px;
+    }
+    .sec-row:last-child {
+      border-bottom: none;
+    }
+    .sec-key {
+      color: #aaa;
+    }
+    .sec-val {
+      font-weight: 700;
+      color: #e0e0e0;
+    }
+    .form-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: #ccc;
+      margin-bottom: 6px;
+    }
+    .form-input {
+      width: 100%;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      border-radius: 6px;
+      border: 1px solid #3c4043;
+      background: #16161b;
+      color: #fff;
+      font-size: 14px;
+      box-sizing: border-box;
+      outline: none;
+    }
+    .form-input:focus {
+      border-color: #7fffd4;
+    }
+    .btn-primary {
+      padding: 10px 16px;
+      background: #7fffd4;
+      color: #16161b;
+      font-weight: 800;
+      font-size: 13px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .btn-primary:hover {
+      opacity: 0.9;
+    }
+    .feedback-msg {
+      font-size: 12px;
+      font-weight: 600;
+      margin-top: 8px;
+      min-height: 16px;
+    }
+  </style>
+</head>
+<body>
+  <script src="auth.js"></script>
+  <script src="sidebar.js"></script>
+
+  <div class="account-wrap">
+    <!-- Profile & Stats Card -->
+    <div class="account-card">
+      <div class="account-header">
+        <div>
+          <h1 class="account-title" id="profUsername">♚ Player</h1>
+          <div class="account-rank" id="profRank">Rising Tactician</div>
+        </div>
+        <div style="font-size:12px; color:#7fffd4; background:#2b2b36; padding:5px 10px; border-radius:12px; font-weight:700;">
+          Active Session
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-label">Puzzle Elo</div>
+          <div class="stat-val" id="profElo">1100</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Puzzles Solved</div>
+          <div class="stat-val" id="profSolved" style="color:#fff;">0 / 0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Accuracy</div>
+          <div class="stat-val" id="profAcc">100%</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Current Streak</div>
+          <div class="stat-val" id="profStreak" style="color:#ffd54f;">0 🔥</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Security Details Card -->
+    <div class="account-card">
+      <h2 class="section-heading">🛡️ Security & Session Details</h2>
+      <div class="sec-row">
+        <span class="sec-key">Password Storage</span>
+        <span class="sec-val" style="color:#7fffd4;">SHA-256 Encrypted</span>
+      </div>
+      <div class="sec-row">
+        <span class="sec-key">Account Created</span>
+        <span class="sec-val" id="secCreated">—</span>
+      </div>
+      <div class="sec-row">
+        <span class="sec-key">Last Active</span>
+        <span class="sec-val" id="secLastActive">Just now</span>
+      </div>
+      <div class="sec-row">
+        <span class="sec-key">Auto-Logout Window</span>
+        <span class="sec-val">40 Days of Inactivity</span>
+      </div>
+    </div>
+
+    <!-- Change Username Card -->
+    <div class="account-card">
+      <h2 class="section-heading">✏️ Change Username</h2>
+      <form id="changeUserForm">
+        <label class="form-label" for="newUsernameInp">New Username</label>
+        <input type="text" id="newUsernameInp" class="form-input" placeholder="Enter new unique username" required />
+        <button type="submit" class="btn-primary">Update Username</button>
+        <div class="feedback-msg" id="userChangeMsg"></div>
+      </form>
+    </div>
+
+    <!-- Change Password Card -->
+    <div class="account-card">
+      <h2 class="section-heading">🔑 Change Password</h2>
+      <form id="changePassForm">
+        <label class="form-label" for="curPassInp">Current Password</label>
+        <input type="password" id="curPassInp" class="form-input" placeholder="Enter current password" required />
+        <label class="form-label" for="newPassInp">New Password</label>
+        <input type="password" id="newPassInp" class="form-input" placeholder="Enter new password (min 4 chars)" required />
+        <button type="submit" class="btn-primary">Update Password</button>
+        <div class="feedback-msg" id="passChangeMsg"></div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      var USERS_KEY = 'chessSiteUsersDB';
+      var SESSION_KEY = 'chessSiteCurrentUser';
+      var LAST_ACTIVE_KEY = 'chessSiteLastActive';
+
+      function getUsers() {
+        try { return JSON.parse(localStorage.getItem(USERS_KEY)) || {}; } catch (e) { return {}; }
+      }
+      function saveUsers(db) {
+        localStorage.setItem(USERS_KEY, JSON.stringify(db));
+      }
+      function getRank(elo) {
+        if (elo >= 2100) return "Club Grandmaster";
+        if (elo >= 1700) return "Tournament Tactician";
+        if (elo >= 1300) return "Club Contender";
+        if (elo >= 950) return "Rising Tactician";
+        return "Club Apprentice";
+      }
+      async function hashPassword(pw) {
+        if (window.crypto && window.crypto.subtle) {
+          var enc = new TextEncoder().encode(pw);
+          var buf = await window.crypto.subtle.digest('SHA-256', enc);
+          return Array.from(new Uint8Array(buf)).map(function(b) {
+            return b.toString(16).padStart(2, '0');
+          }).join('');
+        }
+        var h = 0;
+        for (var i = 0; i < pw.length; i++) { h = ((h << 5) - h) + pw.charCodeAt(i); h |= 0; }
+        return 'h_' + h;
+      }
+
+      function renderAccountPage() {
+        var current = localStorage.getItem(SESSION_KEY) || '';
+        if (!current) return;
+        var db = getUsers();
+        var user = db[current.toLowerCase()];
+        if (!user) return;
+
+        var elo = parseInt(localStorage.getItem('clubPuzEloPersistent') || user.elo || '1100', 10);
+        var solved = parseInt(localStorage.getItem('clubPuzSolvedPersistent') || user.solved || '0', 10);
+        var attempts = parseInt(localStorage.getItem('clubPuzAttemptsPersistent') || user.attempts || '0', 10);
+        var streak = parseInt(localStorage.getItem('clubPuzStreakPersistent') || user.streak || '0', 10);
+        var acc = attempts === 0 ? 100 : Math.round((solved / attempts) * 100);
+
+        document.getElementById('profUsername').textContent = '♚ ' + user.displayName;
+        document.getElementById('profRank').textContent = getRank(elo);
+        document.getElementById('profElo').textContent = elo;
+        document.getElementById('profSolved').textContent = solved + ' / ' + attempts;
+        document.getElementById('profAcc').textContent = acc + '%';
+        document.getElementById('profStreak').textContent = streak + ' 🔥';
+
+        var createdDate = user.createdAt ? new Date(user.createdAt).toLocaleDateString() : new Date().toLocaleDateString();
+        var lastAct = parseInt(localStorage.getItem(LAST_ACTIVE_KEY) || String(Date.now()), 10);
+        document.getElementById('secCreated').textContent = createdDate;
+        document.getElementById('secLastActive').textContent = new Date(lastAct).toLocaleString();
+      }
+
+      document.getElementById('changeUserForm').onsubmit = function(e) {
+        e.preventDefault();
+        var msg = document.getElementById('userChangeMsg');
+        var newRaw = document.getElementById('newUsernameInp').value.trim();
+        var newKey = newRaw.toLowerCase();
+        var oldRaw = localStorage.getItem(SESSION_KEY) || '';
+        var oldKey = oldRaw.toLowerCase();
+
+        if (newRaw.length < 3) {
+          msg.style.color = '#ff7f7f';
+          msg.textContent = 'Username must be at least 3 characters.';
+          return;
+        }
+        var db = getUsers();
+        if (newKey !== oldKey && db[newKey]) {
+          msg.style.color = '#ff7f7f';
+          msg.textContent = '❌ That username is already taken.';
+          return;
+        }
+        var account = db[oldKey];
+        if (!account) return;
+
+        delete db[oldKey];
+        account.displayName = newRaw;
+        db[newKey] = account;
+        saveUsers(db);
+        localStorage.setItem(SESSION_KEY, newRaw);
+
+        msg.style.color = '#7fffd4';
+msg.textContent = '✓ Username updated to "' + newRaw + '"!';
+document.getElementById('newUsernameInp').value = '';
+renderAccountPage();
+setTimeout(function() { window.location.reload(); }, 600);
+};
+document.getElementById('changePassForm').onsubmit = async function(e) {
+e.preventDefault();
+var msg = document.getElementById('passChangeMsg');
+var curPw = document.getElementById('curPassInp').value;
+var newPw = document.getElementById('newPassInp').value;
+var current = localStorage.getItem(SESSION_KEY) || '';
+var db = getUsers();
+var account = db[current.toLowerCase()];
+if (!account) return;
+var curHash = await hashPassword(curPw);
+if (account.passwordHash !== curHash) {
+msg.style.color = '#ff7f7f';
+msg.textContent = '❌ Current password is incorrect.';
+return;
+}
+if (newPw.length < 4) {
+msg.style.color = '#ff7f7f';
+msg.textContent = 'New password must be at least 4 characters.';
+return;
+}
+account.passwordHash = await hashPassword(newPw);
+saveUsers(db);
+msg.style.color = '#7fffd4';
+msg.textContent = '✓ Password updated successfully!';
+document.getElementById('curPassInp').value = '';
+document.getElementById('newPassInp').value = '';
+};
+renderAccountPage();
+setInterval(renderAccountPage, 2000);
+})();
+
