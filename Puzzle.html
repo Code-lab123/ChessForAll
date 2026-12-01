@@ -615,11 +615,38 @@ return { elo: 2280 + subH * 3, theme: "Heavy-Piece Overload #" + subH, goal: "Ch
 }
 }
 }
-        function verifyAndBuildPuzzle(tier) {
-        for (var attempt = 0; attempt < 80; attempt++) {
+            var recentFamilies = [];
+
+    function getTacticFamily(themeName) {
+        var t = themeName.toLowerCase();
+        if (t.indexOf('back-rank') !== -1 || t.indexOf('8th-rank') !== -1) return 'back-rank';
+        if (t.indexOf('fork') !== -1) return 'fork';
+        if (t.indexOf('skewer') !== -1) return 'skewer';
+        if (t.indexOf('smother') !== -1 || t.indexOf('philidor') !== -1) return 'smother';
+        if (t.indexOf('arabian') !== -1) return 'arabian';
+        if (t.indexOf('epaulette') !== -1 || t.indexOf('swallow') !== -1) return 'epaulette';
+        if (t.indexOf('dovetail') !== -1) return 'dovetail';
+        if (t.indexOf('ladder') !== -1) return 'ladder';
+        if (t.indexOf('discover') !== -1 || t.indexOf('double check') !== -1) return 'discovery';
+        if (t.indexOf('pin') !== -1) return 'pin';
+        if (t.indexOf('deflect') !== -1 || t.indexOf('overload') !== -1) return 'deflection';
+        if (t.indexOf('guard') !== -1) return 'remove-guard';
+        if (t.indexOf('zwischenzug') !== -1) return 'zwischenzug';
+        if (t.indexOf('promot') !== -1) return 'promotion';
+        if (t.indexOf('clearance') !== -1 || t.indexOf('sac') !== -1) return 'sacrifice';
+        if (t.indexOf('cage') !== -1 || t.indexOf('net') !== -1 || t.indexOf('squeeze') !== -1) return 'mating-net';
+        if (t.indexOf('trap') !== -1) return 'piece-trap';
+        return t.replace(/#\d+/, '').trim();
+    }
+
+    function verifyAndBuildPuzzle(tier) {
+        for (var attempt = 0; attempt < 120; attempt++) {
             var cand = generateCandidate(tier);
             if (!cand) continue;
-            if (recentThemes.indexOf(cand.theme) !== -1 && attempt < 50) continue;
+
+            var fam = getTacticFamily(cand.theme);
+            if (recentThemes.indexOf(cand.theme) !== -1 && attempt < 70) continue;
+            if (recentFamilies.indexOf(fam) !== -1 && attempt < 90) continue;
 
             // Random left-right board mirror 50% of the time for fresh spatial geometry
             if (Math.random() < 0.5) {
@@ -671,6 +698,10 @@ return { elo: 2280 + subH * 3, theme: "Heavy-Piece Overload #" + subH, goal: "Ch
 
             recentThemes.push(cand.theme);
             if (recentThemes.length > 30) recentThemes.shift();
+
+            recentFamilies.push(fam);
+            if (recentFamilies.length > 8) recentFamilies.shift();
+
             return cand;
         }
         return buildGuaranteedFallback();
@@ -819,32 +850,27 @@ return { elo: 2280 + subH * 3, theme: "Heavy-Piece Overload #" + subH, goal: "Ch
         var flip = !currentPuz.playerIsWhite;
 
         for (var vr = 0; vr < 8; vr++) {
-            var r = flip ? 7 - vr : vr;
-            var rAxis = document.createElement('div');
-            rAxis.innerText = 8 - r;
-            rAxis.style.cssText = 'font-size:11px; font-weight:600; color:#9aa0a6; line-height:1; user-select:none; margin:0; padding:0;';
-            box.appendChild(rAxis);
-
-            for (var vc = 0; vc < 8; vc++) {
-                var c = flip ? 7 - vc : vc;
-                var sq = document.createElement('div');
-                var isLight = (r + c) % 2 === 0;
-                var bg = isLight ? '#f0d9b5' : '#b58863';
-
-                if (lastMoveHighlight && ((lastMoveHighlight.fr === r && lastMoveHighlight.fc === c) || (lastMoveHighlight.tr === r && lastMoveHighlight.tc === c))) {
-                    bg = isLight ? '#f6f669' : '#baca2b';
-                }
-                if (hintSq && hintSq.r === r && hintSq.c === c) bg = '#ffd54f';
-                if (hintDestSq && hintDestSq.r === r && hintDestSq.c === c) bg = '#ffab40';
-                if (selSq && selSq.r === r && selSq.c === c) bg = '#7fffd4';
-
-                var p = currentBd[r][c];
-                var isW = !!whiteMap[p];
-                var col = isW ? '#ffffff' : '#151515';
-                var shd = isW ? '1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000' : 'none';
-
-                sq.style.cssText = 'display:flex; align-items:center; justify-content:center; width:45px; height:45px; font-size:30px; line-height:45px; box-sizing:border-box; margin:0; padding:0; background-color:' + bg + '; color:' + col + '; text-shadow:' + shd + '; cursor:' + (puzzleSolved ? 'default' : 'pointer') + ';';
-
+var r = flip ? 7 - vr : vr;
+var rAxis = document.createElement('div');
+rAxis.innerText = 8 - r;
+rAxis.style.cssText = 'font-size:11px; font-weight:600; color:#9aa0a6; line-height:1; user-select:none; margin:0; padding:0;';
+box.appendChild(rAxis);
+for (var vc = 0; vc < 8; vc++) {
+var c = flip ? 7 - vc : vc;
+var sq = document.createElement('div');
+var isLight = (r + c) % 2 === 0;
+var bg = isLight ? '#f0d9b5' : '#b58863';
+if (lastMoveHighlight && ((lastMoveHighlight.fr === r && lastMoveHighlight.fc === c) || (lastMoveHighlight.tr === r && lastMoveHighlight.tc === c))) {
+bg = isLight ? '#f6f669' : '#baca2b';
+}
+if (hintSq && hintSq.r === r && hintSq.c === c) bg = '#ffd54f';
+if (hintDestSq && hintDestSq.r === r && hintDestSq.c === c) bg = '#ffab40';
+if (selSq && selSq.r === r && selSq.c === c) bg = '#7fffd4';
+var p = currentBd[r][c];
+var isW = !!whiteMap[p];
+var col = isW ? '#ffffff' : '#151515';
+var shd = isW ? '1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000' : 'none';
+sq.style.cssText = 'display:flex; align-items:center; justify-content:center; width:45px; height:45px; font-size:30px; line-height:45px; box-sizing:border-box; margin:0; padding:0; background-color:' + bg + '; color:' + col + '; text-shadow:' + shd + '; cursor:' + (puzzleSolved ? 'default' : 'pointer') + ';';
 if (p && p !== '.') sq.innerText = syms[p];
 (function(row, colIdx) {
 sq.onclick = function() { handleSqClick(row, colIdx); };
@@ -988,12 +1014,14 @@ attemptedCount = 0;
 streakCount = 0;
 recentThemes = [];
 recentPatterns = [];
+recentFamilies = [];
 updateStatsUI(0);
 loadNewPuzzle();
 };
 updateStatsUI(0);
 loadNewPuzzle();
 })();
+
 </script>
 
   <br>
