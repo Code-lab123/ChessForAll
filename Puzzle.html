@@ -368,9 +368,7 @@ function generateCandidate(tier) {
                 setSq(bd,3,7,'k'); setSq(bd,2,7,'r'); setSq(bd,4,7,'r'); setSq(bd,3,2,'Q');
                 return { elo: 695, theme: "Edge Epaulette Mate", goal: "Checkmate", startBd: bd, blunder: {fr:2,fc:7,tr:2,tc:7}, moves: [{fr:3,fc:2,tr:3,tc:5,san:"c5 → f5#",why:"Side-file Epaulette Mate against Kh5."}] };
             } else if (type === 19) {
-                            var sim = cloneBd(cand.startBd);
-            var flat = sim.join(',');
-            if (flat.indexOf('K') === -1 || flat.indexOf('k') === -1) continue;
+                            forceKingsideShield();
 
                 setSq(bd,2,4,'k'); setSq(bd,1,3,'p'); setSq(bd,1,5,'p'); setSq(bd,4,2,'Q');
                 return { elo: 700, theme: "Dovetail Queen Mate", goal: "Checkmate", startBd: bd, blunder: {fr:2,fc:3,tr:2,tc:4}, moves: [{fr:4,fc:2,tr:2,tc:2,san:"c4 → c6#",why:"Dovetail Mate—d7 and f7 pawns block retreat."}] };
@@ -406,9 +404,7 @@ return { elo: 745, theme: "Back-Rank Queen Fork", goal: "Win Material", startBd:
 setSq(bd,0,6,'k'); setSq(bd,6,0,'r'); setSq(bd,4,4,'B');
 return { elo: 750, theme: "Bishop Diagonal Fork", goal: "Win Material", startBd: bd, blunder: {fr:0,fc:0,tr:6,tc:0}, moves: [{fr:4,fc:4,tr:3,tc:3,san:"e4 → d5+",why:"Checks Kg8 while attacking Ra2."}] };
 } else if (type === 30) {
-                            var sim = cloneBd(cand.startBd);
-            var flat = sim.join(',');
-            if (flat.indexOf('K') === -1 || flat.indexOf('k') === -1) continue;
+                          forceKingsideShield();
 
 setSq(bd,1,7,'k'); setSq(bd,4,0,'r'); setSq(bd,1,6,'p'); setSq(bd,6,3,'Q');
 return { elo: 755, theme: "7th-Rank Queen Fork", goal: "Win Material", startBd: bd, blunder: {fr:0,fc:0,tr:4,tc:0}, moves: [{fr:6,fc:3,tr:1,tc:3,san:"d2 → d7+",why:"Checks Kh7 along the 7th rank while forking Ra4."}] };
@@ -465,9 +461,7 @@ return { elo: 835, theme: "Pawn-Assisted Queen Mate", goal: "Checkmate", startBd
 setSq(bd,0,4,'k'); setSq(bd,0,3,'b'); setSq(bd,1,3,'p'); setSq(bd,1,5,'p'); setSq(bd,4,4,'N'); setSq(bd,7,4,'R');
 return { elo: 840, theme: "Discovered Checkmate", goal: "Checkmate", startBd: bd, blunder: {fr:0,fc:5,tr:0,tc:3}, moves: [{fr:4,fc:4,tr:2,tc:5,san:"e4 → f6#",why:"Double check from Nf6 and Re1 is instant mate."}] };
 } else if (type === 48) {
-                            var sim = cloneBd(cand.startBd);
-            var flat = sim.join(',');
-            if (flat.indexOf('K') === -1 || flat.indexOf('k') === -1) continue;
+forceKingsideShield();
 
 setSq(bd,0,7,'k'); setSq(bd,1,6,'p'); setSq(bd,1,7,'p'); setSq(bd,3,3,'B'); setSq(bd,6,2,'R');
 return { elo: 845, theme: "Back-Rank Bishop Clamp", goal: "Checkmate", startBd: bd, blunder: {fr:0,fc:6,tr:0,tc:7}, moves: [{fr:6,fc:2,tr:0,tc:2,san:"c2 → c8#",why:"Rc8# delivers mate while Bd5 guards g8."}] };
@@ -544,9 +538,7 @@ return { elo: 860 + sub * 3, theme: "Bishop X-Ray Skewer #" + sub, goal: "Win Ma
                 setSq(bd,0,4,'k'); setSq(bd,1,2,'P'); setSq(bd,1,5,'p'); setSq(bd,1,6,'p'); setSq(bd,1,7,'p'); setSq(bd,7,3,'R');
                 return { elo: 1280, theme: "Promotion Mate in 2", goal: "Checkmate", startBd: bd, blunder: {fr:0,fc:3,tr:0,tc:4}, moves: [{fr:1,fc:2,tr:0,tc:2,promo:'Q',san:"c7 → c8=Q+",why:"Promotes with check.",reply:{fr:0,fc:4,tr:0,tc:5}},{fr:7,fc:3,tr:0,tc:3,san:"d1 → d8#",why:"Checkmate."}] };
             } else if (nType === 15) {
-                            var sim = cloneBd(cand.startBd);
-            var flat = sim.join(',');
-            if (flat.indexOf('K') === -1 || flat.indexOf('k') === -1) continue;
+                           forceKingsideShield();
 
                 setSq(bd,0,2,'r'); setSq(bd,0,4,'r'); setSq(bd,0,6,'k'); setSq(bd,1,5,'p'); setSq(bd,1,6,'p'); setSq(bd,1,7,'p'); setSq(bd,6,2,'Q'); setSq(bd,7,4,'R');
                 return { elo: 1290, theme: "C-File Deflection", goal: "Checkmate", startBd: bd, blunder: {fr:0,fc:0,tr:0,tc:2}, moves: [{fr:6,fc:2,tr:0,tc:2,san:"c2 → c8",why:"Deflects Re8.",reply:{fr:0,fc:4,tr:0,tc:2}},{fr:7,fc:4,tr:0,tc:4,san:"e1 → e8#",why:"Back-rank mate."}] };
@@ -615,16 +607,12 @@ return { elo: 1750, theme: "Novotny Interference", goal: "Checkmate", startBd: b
 setSq(bd,0,7,'k'); setSq(bd,0,5,'r'); setSq(bd,1,0,'p'); setSq(bd,1,4,'N'); setSq(bd,1,6,'p'); setSq(bd,1,7,'p'); setSq(bd,3,7,'Q'); setSq(bd,5,3,'R');
 return { elo: 1780, theme: "Anastasia's Mate", goal: "Checkmate", startBd: bd, blunder: {fr:0,fc:6,tr:0,tc:7}, moves: [{fr:3,fc:7,tr:1,tc:7,san:"h5 → h7+",why:"Queen sacrifice opens the h-file.",reply:{fr:0,fc:7,tr:1,tc:7}},{fr:5,fc:3,tr:5,tc:7,san:"d3 → h3#",why:"Anastasia's Mate!"}] };
 } else if (hType === 4) {
-                var sim = cloneBd(cand.startBd);
-            var flat = sim.join(',');
-            if (flat.indexOf('K') === -1 || flat.indexOf('k') === -1) continue;
+                forceKingsideShield();
 
 setSq(bd,0,2,'k'); setSq(bd,0,3,'r'); setSq(bd,1,0,'p'); setSq(bd,1,1,'p'); setSq(bd,1,3,'p'); setSq(bd,4,5,'B'); setSq(bd,6,2,'Q'); setSq(bd,7,5,'B');
 return { elo: 1810, theme: "Boden's Mate", goal: "Checkmate", startBd: bd, blunder: {fr:1,fc:3,tr:1,tc:3}, moves: [{fr:6,fc:2,tr:1,tc:2,san:"c2 → c7+",why:"Queen sacrifice lures Kc8 to c7.",reply:{fr:0,fc:2,tr:1,tc:2}},{fr:7,fc:5,tr:2,tc:0,san:"f1 → a6#",why:"Boden's Mate with crisscrossing Bishops!"}] };
 } else if (hType === 5) {
-                var sim = cloneBd(cand.startBd);
-            var flat = sim.join(',');
-            if (flat.indexOf('K') === -1 || flat.indexOf('k') === -1) continue;
+                forceKingsideShield();
 
 setSq(bd,0,2,'k'); setSq(bd,1,0,'p'); setSq(bd,1,1,'p'); setSq(bd,1,2,'p'); setSq(bd,3,6,'B'); setSq(bd,6,1,'Q'); setSq(bd,7,3,'R');
 return { elo: 1840, theme: "Morphy's Opera Mate", goal: "Checkmate", startBd: bd, blunder: {fr:0,fc:3,tr:0,tc:2}, moves: [{fr:6,fc:1,tr:0,tc:1,san:"b2 → b8+",why:"Queen sacrifice clears the d-file.",reply:{fr:0,fc:2,tr:0,tc:1}},{fr:7,fc:3,tr:0,tc:3,san:"d1 → d8#",why:"Opera Mate, backed by Bg5."}] };
@@ -641,9 +629,7 @@ return { elo: 1930, theme: "Lolli's Mate", goal: "Checkmate", startBd: bd, blund
 setSq(bd,0,6,'k'); setSq(bd,1,6,'p'); setSq(bd,1,7,'p'); setSq(bd,3,7,'R'); setSq(bd,4,2,'B'); setSq(bd,5,7,'Q');
 return { elo: 1960, theme: "Greco's Mate", goal: "Checkmate", startBd: bd, blunder: {fr:0,fc:7,tr:0,tc:6}, moves: [{fr:3,fc:7,tr:0,tc:7,san:"h5 → h8+",why:"Rook decoy into the corner.",reply:{fr:0,fc:6,tr:0,tc:7}},{fr:5,fc:7,tr:1,tc:7,san:"h3 → h7#",why:"Greco's Mate—Bc4 cuts off g8."}] };
 } else if (hType === 10) {
-                var sim = cloneBd(cand.startBd);
-            var flat = sim.join(',');
-            if (flat.indexOf('K') === -1 || flat.indexOf('k') === -1) continue;
+               forceKingsideShield();
 
 setSq(bd,0,7,'k'); setSq(bd,1,6,'p'); setSq(bd,2,5,'N'); setSq(bd,3,6,'P'); setSq(bd,6,0,'R');
 return { elo: 1990, theme: "Hook Mate", goal: "Checkmate", startBd: bd, blunder: {fr:0,fc:6,tr:0,tc:7}, moves: [{fr:6,fc:0,tr:6,tc:7,san:"a2 → h2#",why:"Hook Mate—Rh2 guarded by Nf6 and g5."}] };
@@ -666,16 +652,12 @@ return { elo: 2140, theme: "3-Move Endgame Squeeze", goal: "Checkmate", startBd:
 setSq(bd,0,6,'k'); setSq(bd,1,5,'p'); setSq(bd,1,6,'p'); setSq(bd,1,7,'p'); setSq(bd,3,0,'r'); setSq(bd,4,2,'P'); setSq(bd,5,4,'B');
 return { elo: 2170, theme: "Quiet Bishop Trap", goal: "Win Material", startBd: bd, blunder: {fr:0,fc:0,tr:3,tc:0}, moves: [{fr:5,fc:4,tr:2,tc:1,san:"e3 → b6!",why:"Traps Ra5 completely.",reply:{fr:3,fc:0,tr:2,tc:0}},{fr:2,fc:1,tr:3,tc:0,san:"b6 → a5",why:"Wins the trapped Rook."}] };
 } else if (hType === 17) {
-                var sim = cloneBd(cand.startBd);
-            var flat = sim.join(',');
-            if (flat.indexOf('K') === -1 || flat.indexOf('k') === -1) continue;
+               forceKingsideShield();
 
 setSq(bd,0,3,'r'); setSq(bd,0,6,'k'); setSq(bd,1,4,'q'); setSq(bd,1,5,'p'); setSq(bd,1,6,'p'); setSq(bd,1,7,'p'); setSq(bd,6,3,'R'); setSq(bd,7,3,'R');
 return { elo: 2200, theme: "File Overload Mate", goal: "Checkmate", startBd: bd, blunder: {fr:0,fc:0,tr:0,tc:3}, moves: [{fr:6,fc:3,tr:0,tc:3,san:"d2 → d8+",why:"Overloads Black's Queen.",reply:{fr:1,fc:4,tr:0,tc:3}},{fr:7,fc:3,tr:0,tc:3,san:"d1 → d8#",why:"Back-rank mate."}] };
             } else if (hType === 18) {
-                var sim = cloneBd(cand.startBd);
-            var flat = sim.join(',');
-            if (flat.indexOf('K') === -1 || flat.indexOf('k') === -1) continue;
+                forceKingsideShield();
 
                 bd = emptyBd(); setSq(bd,7,6,'K'); setSq(bd,6,5,'P'); setSq(bd,6,6,'P'); setSq(bd,6,7,'P');
                 setSq(bd,0,3,'r'); setSq(bd,0,6,'k'); setSq(bd,1,0,'r'); setSq(bd,1,5,'p'); setSq(bd,1,6,'p'); setSq(bd,1,7,'p'); setSq(bd,2,5,'q'); setSq(bd,5,1,'Q'); setSq(bd,5,2,'b'); setSq(bd,7,1,'N'); setSq(bd,7,3,'R');
