@@ -80,15 +80,16 @@
   document.head.appendChild(style);
 
   // 2. Define Your Navigation Links
-  var links = [
-    { href: 'index.html', icon: '🏠', label: 'Home' },
-    { href: 'Openings.html', icon: '📖', label: 'Openings' },
-    { href: 'Play-Bot.html', icon: '🤖', label: 'Play Bot' },
-    { href: 'Analysis.html', icon: '🔍', label: 'Analysis' },
-    { href: 'Puzzle.html', icon: '🧩', label: 'Puzzles' },
-    { href: 'Helpfull-Tips.html', icon: '💡', label: 'Helpful Tips' },
-    { href: 'History-of-Chess.html', icon: '🏛️', label: 'History of Chess' }
-  ];
+   var links = [
+       { href: 'index.html', icon: '🏠', label: 'Home' },
+       { href: 'Openings.html', icon: '📖', label: 'Openings' },
+       { href: 'Play-Bot.html', icon: '🤖', label: 'Play Bot' },
+       { href: 'Analysis.html', icon: '🔍', label: 'Analysis' },
+       { href: 'Puzzle.html', icon: '🧩', label: 'Puzzles' },
+       { href: 'Helpfull-Tips.html', icon: '💡', label: 'Helpful Tips' },
+       { href: 'History-of-Chess.html', icon: '🏛️', label: 'History of Chess' },
+       { href: 'Account.html', icon: '👤', label: 'Account' }
+     ];
 
   // 3. Detect Current Page for Auto-Highlight
   var currentPage = window.location.pathname.split('/').pop() || 'index.html';
