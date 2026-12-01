@@ -1,5 +1,4 @@
 (function() {
-  // 1. Apply Saved Board Theme Globally
   var THEMES = {
     classic: { light: '#f0d9b5', dark: '#b58863' },
     green:   { light: '#eeeed2', dark: '#769656' },
@@ -16,180 +15,70 @@
   }
   applySavedTheme();
 
-  // Custom Hand-Holding-Chess-Piece SVG Icon
-  var HAND_PIECE_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;">' +
-    '<circle cx="12" cy="4.2" r="2.1" fill="currentColor"/>' +
-    '<path d="M9.6 10.5h4.8l-.9-3.8h-3l-.9 3.8z" fill="currentColor"/>' +
-    '<path d="M8.5 11.5h7" />' +
-    '<path d="M4.5 16.5c1.8-1.4 3.6-2 5.7-2h4.1c1.1 0 1.9.7 1.9 1.6 0 .9-.8 1.5-1.9 1.5h-2.8"/>' +
-    '<path d="M4 18.8l4.2 1.7c1.6.6 3.4.6 5-.1l5.3-2.3c.9-.4 1.3-1.4.9-2.2-.4-.8-1.4-1.1-2.2-.7l-2.3 1"/>' +
+  var HAND_PIECE_SVG =
+    '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;">' +
+      '<circle cx="12" cy="4.2" r="2.1" fill="currentColor"/>' +
+      '<path d="M9.6 10.5h4.8l-.9-3.8h-3l-.9 3.8z" fill="currentColor"/>' +
+      '<path d="M8.5 11.5h7" />' +
+      '<path d="M4.5 16.5c1.8-1.4 3.6-2 5.7-2h4.1c1.1 0 1.9.7 1.9 1.6 0 .9-.8 1.5-1.9 1.5h-2.8"/>' +
+      '<path d="M4 18.8l4.2 1.7c1.6.6 3.4.6 5-.1l5.3-2.3c.9-.4 1.3-1.4.9-2.2-.4-.8-1.4-1.1-2.2-.7l-2.3 1"/>' +
     '</svg>';
 
-  // 2. Inject Sidebar CSS
   var style = document.createElement('style');
-  style.textContent = `
-    .chess-sidebar {
-      position: fixed;
-      top: 0;
-      left: 0;
-      height: 100vh;
-      width: 60px;
-      background-color: #16161b;
-      border-right: 1px solid #3c4043;
-      font-family: system-ui, -apple-system, sans-serif;
-      overflow-x: hidden;
-      overflow-y: auto;
-      transition: width 0.22s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.22s ease;
-      z-index: 9999;
-      display: flex;
-      flex-direction: column;
-      padding: 12px 0;
-      box-sizing: border-box;
-    }
-    .chess-sidebar:hover {
-      width: 220px;
-      box-shadow: 6px 0 24px rgba(0, 0, 0, 0.65);
-    }
-    .chess-sidebar-header {
-      display: flex;
-      align-items: center;
-      height: 44px;
-      padding: 0 18px;
-      margin-bottom: 10px;
-      border-bottom: 1px solid #2b2b36;
-      color: #7fffd4;
-      font-weight: 800;
-      font-size: 24px;
-      white-space: nowrap;
-      user-select: none;
-    }
-    .chess-sidebar-header .nav-icon {
-      min-width: 24px;
-      text-align: center;
-    }
-    .chess-nav-link, .chess-more-btn {
-      display: flex;
-      align-items: center;
-      width: 100%;
-      height: 44px;
-      padding: 0 18px;
-      color: #e0e0e0;
-      background: transparent;
-      border: none;
-      text-decoration: none;
-      font-family: inherit;
-      font-size: 14px;
-      font-weight: 600;
-      white-space: nowrap;
-      border-left: 3px solid transparent;
-      cursor: pointer;
-      box-sizing: border-box;
-      text-align: left;
-      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
-    }
-    .chess-nav-link:hover,
-    .chess-nav-link.active,
-    .chess-more-btn:hover {
-      background-color: #2b2b36;
-      color: #7fffd4;
-      border-left-color: #7fffd4;
-    }
-    .chess-nav-link .nav-icon,
-    .chess-more-btn .nav-icon {
-      font-size: 19px;
-      min-width: 24px;
-      text-align: center;
-      margin-right: 16px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .chess-nav-label {
-      opacity: 0;
-      transition: opacity 0.15s ease;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex: 1;
-    }
-    .chess-sidebar:hover .chess-nav-label {
-      opacity: 1;
-    }
-    .chess-more-dropdown {
-      display: none;
-      flex-direction: column;
-      background-color: #111115;
-      border-left: 3px solid #2b2b36;
-    }
-    .chess-more-wrap:hover .chess-more-dropdown,
-    .chess-more-wrap.open .chess-more-dropdown {
-      display: flex;
-    }
-    .chess-sub-link {
-      display: flex;
-      align-items: center;
-      height: 38px;
-      padding: 0 18px 0 26px;
-      color: #bbb;
-      text-decoration: none;
-      font-size: 13px;
-      font-weight: 600;
-      white-space: nowrap;
-      transition: background-color 0.15s ease, color 0.15s ease;
-    }
-    .chess-sub-link:hover,
-    .chess-sub-link.active {
-      background-color: #252530;
-      color: #7fffd4;
-    }
-    .chess-sub-link .nav-icon {
-      font-size: 15px;
-      min-width: 20px;
-      text-align: center;
-      margin-right: 12px;
-    }
-     .chess-alert-dot {
-   display: none;
-   align-items: center;
-   justify-content: center;
-   background: #ff5252;
-   color: #ffffff;
-   font-size: 11px;
-   font-weight: 900;
-   min-width: 17px;
-   height: 17px;
-   border-radius: 50%;
-   padding: 0 4px;
-   box-sizing: border-box;
-   box-shadow: 0 0 8px rgba(255, 82, 82, 0.75);
- }
- .chess-more-icon-wrap {
-   position: relative;
-   display: inline-flex;
-   align-items: center;
-   justify-content: center;
-   min-width: 24px;
-   margin-right: 16px;
- }
- .chess-more-icon-wrap .chess-alert-dot {
-   position: absolute;
-   top: -6px;
-   right: -7px;
-   font-size: 10px;
-   min-width: 15px;
-   height: 15px;
- }
- .chess-sidebar:hover .chess-more-icon-wrap .chess-alert-dot {
-   display: none !important;
- }
+  style.textContent =
+    '.chess-sidebar {' +
+      'position: fixed; top: 0; left: 0; height: 100vh; width: 60px;' +
+      'background-color: #16161b; border-right: 1px solid #3c4043;' +
+      'font-family: system-ui, -apple-system, sans-serif;' +
+      'overflow-x: hidden; overflow-y: auto;' +
+      'transition: width 0.22s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.22s ease;' +
+      'z-index: 9999; display: flex; flex-direction: column; padding: 12px 0; box-sizing: border-box;' +
+    '}' +
+    '.chess-sidebar:hover { width: 220px; box-shadow: 6px 0 24px rgba(0, 0, 0, 0.65); }' +
+    '.chess-sidebar-header {' +
+      'display: flex; align-items: center; height: 44px; padding: 0 18px; margin-bottom: 10px;' +
+      'border-bottom: 1px solid #2b2b36; color: #7fffd4; font-weight: 800; font-size: 24px;' +
+      'white-space: nowrap; user-select: none;' +
+    '}' +
+    '.chess-sidebar-header .nav-icon { min-width: 24px; text-align: center; }' +
+    '.chess-nav-link, .chess-more-btn {' +
+      'display: flex; align-items: center; width: 100%; height: 44px; padding: 0 18px;' +
+      'color: #e0e0e0; background: transparent; border: none; text-decoration: none;' +
+      'font-family: inherit; font-size: 14px; font-weight: 600; white-space: nowrap;' +
+      'border-left: 3px solid transparent; cursor: pointer; box-sizing: border-box; text-align: left;' +
+      'transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;' +
+    '}' +
+    '.chess-nav-link:hover, .chess-nav-link.active, .chess-more-btn:hover {' +
+      'background-color: #2b2b36; color: #7fffd4; border-left-color: #7fffd4;' +
+    '}' +
+    '.chess-nav-link .nav-icon, .chess-more-btn .nav-icon {' +
+      'font-size: 19px; min-width: 24px; text-align: center; margin-right: 16px;' +
+      'display: inline-flex; align-items: center; justify-content: center;' +
+    '}' +
+    '.chess-nav-label {' +
+      'opacity: 0; transition: opacity 0.15s ease; display: flex; align-items: center; justify-content: space-between; flex: 1;' +
+    '}' +
+    '.chess-sidebar:hover .chess-nav-label { opacity: 1; }' +
+    '.chess-more-dropdown { display: none; flex-direction: column; background-color: #111115; border-left: 3px solid #2b2b36; }' +
+    '.chess-more-wrap:hover .chess-more-dropdown, .chess-more-wrap.open .chess-more-dropdown { display: flex; }' +
+    '.chess-sub-link {' +
+      'display: flex; align-items: center; height: 38px; padding: 0 18px 0 26px; color: #bbb;' +
+      'text-decoration: none; font-size: 13px; font-weight: 600; white-space: nowrap;' +
+      'transition: background-color 0.15s ease, color 0.15s ease;' +
+    '}' +
+    '.chess-sub-link:hover, .chess-sub-link.active { background-color: #252530; color: #7fffd4; }' +
+    '.chess-sub-link .nav-icon { font-size: 15px; min-width: 20px; text-align: center; margin-right: 12px; }' +
+    '.chess-alert-dot {' +
+      'display: none; align-items: center; justify-content: center; background: #ff5252; color: #ffffff;' +
+      'font-size: 11px; font-weight: 900; min-width: 17px; height: 17px; border-radius: 50%;' +
+      'padding: 0 4px; box-sizing: border-box; box-shadow: 0 0 8px rgba(255, 82, 82, 0.75);' +
+    '}' +
+    '.chess-more-icon-wrap { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 24px; margin-right: 16px; }' +
+    '.chess-more-icon-wrap .chess-alert-dot { position: absolute; top: -6px; right: -7px; font-size: 10px; min-width: 15px; height: 15px; }' +
+    '.chess-sidebar:hover .chess-more-icon-wrap .chess-alert-dot { display: none !important; }' +
+    'body { padding-left: 68px; }';
+  (document.head || document.documentElement).appendChild(style);
 
-    body {
-      padding-left: 68px;
-    }
-  `;
-  document.head.appendChild(style);
-
-  // 3. Main Navigation Links
   var links = Array.of(
     { href: 'index.html', icon: '🏠', label: 'Home' },
     { href: 'Play-Online.html', icon: HAND_PIECE_SVG, label: 'Play Online' },
@@ -202,11 +91,9 @@
     { href: 'Account.html', icon: '👤', label: 'Account' }
   );
 
-  // 4. "More" (•••) Dropdown Links
   var moreLinks = Array.of(
     { href: 'Leaderboard.html', icon: '🏆', label: 'Leaderboard' },
     { href: 'Friends.html', icon: '👥', label: 'Friends & Chat' }
-
   );
 
   var currentPage = window.location.pathname.split('/').pop() || 'index.html';
@@ -217,67 +104,42 @@
     nav.className = 'chess-sidebar';
     nav.setAttribute('aria-label', 'Chess Navigation');
 
-    var html = '<div class="chess-sidebar-header">' +
-               '<span class="nav-icon">♚</span>' +
-               '</div>';
+    var html = '<div class="chess-sidebar-header"><span class="nav-icon">♚</span></div>';
 
     for (var i = 0; i < links.length; i++) {
       var item = links.at(i);
       var isActive = (currentPage.toLowerCase() === item.href.toLowerCase()) ? ' active' : '';
       html += '<a href="' + item.href + '" class="chess-nav-link' + isActive + '">' +
-              '<span class="nav-icon">' + item.icon + '</span>' +
-              '<span class="chess-nav-label">' + item.label + '</span>' +
+                '<span class="nav-icon">' + item.icon + '</span>' +
+                '<span class="chess-nav-label">' + item.label + '</span>' +
               '</a>';
     }
 
-    // Three-Dots "More" Dropdown Menu
-    // Three-Dots "More" Dropdown Menu
- html += '<div class="chess-more-wrap" id="chessMoreWrap">' +
-         '<button type="button" class="chess-more-btn" id="chessMoreBtn">' +
-         '<span class="chess-more-icon-wrap">' +
-         '<span style="letter-spacing:1px; font-weight:900;">•••</span>' +
-         '<span class="chess-alert-dot" id="moreAlertDot">!</span>' +
-         '</span>' +
-         '<span class="chess-nav-label"><span>More</span><span style="font-size:11px; color:#888;">▾</span></span>' +
-         '</button>' +
-         '<div class="chess-more-dropdown">';
+    html += '<div class="chess-more-wrap" id="chessMoreWrap">' +
+              '<button type="button" class="chess-more-btn" id="chessMoreBtn">' +
+                '<span class="chess-more-icon-wrap">' +
+                  '<span style="letter-spacing:1px; font-weight:900;">•••</span>' +
+                  '<span class="chess-alert-dot" id="moreAlertDot">!</span>' +
+                '</span>' +
+                '<span class="chess-nav-label"><span>More</span><span style="font-size:11px; color:#888;">▾</span></span>' +
+              '</button>' +
+              '<div class="chess-more-dropdown">';
 
- for (var m = 0; m < moreLinks.length; m++) {
-   var sub = moreLinks.at(m);
-   var subBase = sub.href.split('#').at(0);
-   var subActive = (currentPage.toLowerCase() === subBase.toLowerCase() && sub.href.indexOf('#') === -1) ? ' active' : '';
-   var extraBadge = (sub.href === 'Friends.html') ? '<span class="chess-alert-dot" id="friendsAlertBadge">!</span>' : '';
-   html += '<a href="' + sub.href + '" class="chess-sub-link' + subActive + '">' +
-           '<span class="nav-icon">' + sub.icon + '</span>' +
-           '<span class="chess-nav-label"><span>' + sub.label + '</span>' + extraBadge + '</span>' +
-           '</a>';
- }
+    for (var m = 0; m < moreLinks.length; m++) {
+      var sub = moreLinks.at(m);
+      var subBase = sub.href.split('#').at(0);
+      var subActive = (currentPage.toLowerCase() === subBase.toLowerCase()) ? ' active' : '';
+      var extraBadge = (sub.href === 'Friends.html') ? '<span class="chess-alert-dot" id="friendsAlertBadge">!</span>' : '';
+      html += '<a href="' + sub.href + '" class="chess-sub-link' + subActive + '">' +
+                '<span class="nav-icon">' + sub.icon + '</span>' +
+                '<span class="chess-nav-label"><span>' + sub.label + '</span>' + extraBadge + '</span>' +
+              '</a>';
+    }
 
- html += '</div></div>';
-
+    html += '</div></div>';
 
     nav.innerHTML = html;
     document.body.insertBefore(nav, document.body.firstChild);
- function updateSidebarAlerts() {
-   var count = 0;
-   try {
-     var cur = (localStorage.getItem('chessSiteCurrentUser') || '').toLowerCase();
-     var db = JSON.parse(localStorage.getItem('chessSiteUsersDB') || '{}');
-     if (cur && db[cur] && Array.isArray(db[cur].friendRequests)) {
-       count = db[cur].friendRequests.length;
-     }
-   } catch (e) {}
-
-   var dot = document.getElementById('moreAlertDot');
-   var badge = document.getElementById('friendsAlertBadge');
-   if (dot) dot.style.display = count > 0 ? 'inline-flex' : 'none';
-   if (badge) {
-     badge.style.display = count > 0 ? 'inline-flex' : 'none';
-     badge.textContent = '!';
-   }
- }
- updateSidebarAlerts();
- setInterval(updateSidebarAlerts, 2000);
 
     var moreWrap = document.getElementById('chessMoreWrap');
     var moreBtn = document.getElementById('chessMoreBtn');
@@ -286,6 +148,27 @@
         moreWrap.classList.toggle('open');
       };
     }
+
+    function updateSidebarAlerts() {
+      var count = 0;
+      try {
+        var cur = (localStorage.getItem('chessSiteCurrentUser') || '').toLowerCase();
+        var db = JSON.parse(localStorage.getItem('chessSiteUsersDB') || '{}');
+        if (cur && db[cur] && Array.isArray(db[cur].friendRequests)) {
+          count = db[cur].friendRequests.length;
+        }
+      } catch (e) {}
+
+      var dot = document.getElementById('moreAlertDot');
+      var badge = document.getElementById('friendsAlertBadge');
+      if (dot) dot.style.display = count > 0 ? 'inline-flex' : 'none';
+      if (badge) {
+        badge.style.display = count > 0 ? 'inline-flex' : 'none';
+        badge.textContent = '!';
+      }
+    }
+    updateSidebarAlerts();
+    setInterval(updateSidebarAlerts, 2000);
   }
 
   if (document.body) {
