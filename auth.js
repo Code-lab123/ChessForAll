@@ -233,8 +233,9 @@
 
     var badge = document.createElement('div');
     badge.id = 'chessUserBadge';
-    badge.innerHTML = '<span>♚ <strong style="color:#7fffd4;">' + username + '</strong></span>' +
-                      '<button type="button" id="chessLogoutBtn">Log Out</button>';
+    badge.innerHTML = '<a href="Account.html" style="color:#fff; text-decoration:none;" title="View Account & Stats">♚ <strong style="color:#7fffd4;">' + username + '</strong></a>' +
+                  '<button type="button" id="chessLogoutBtn">Log Out</button>';
+
     document.body.appendChild(badge);
 
     document.getElementById('chessLogoutBtn').onclick = function() {
@@ -341,14 +342,22 @@ msgEl.style.color = '#ff7f7f';
 msgEl.textContent = '❌ That username is already taken. Pick another!';
 return;
 }
-db[key] = {
-displayName: rawUser,
-passwordHash: hashed,
-elo: 1100,
-solved: 0,
-attempts: 0,
-streak: 0
-};
+      if (mode === 'signup') {
+        if (db[key]) {
+          msgEl.style.color = '#ff7f7f';
+          msgEl.textContent = '❌ That username is already taken. Pick another!';
+          return;
+        }
+        db[key] = {
+          displayName: rawUser,
+          passwordHash: hashed,
+          elo: 1100,
+          solved: 0,
+          attempts: 0,
+          streak: 0,
+          createdAt: Date.now()
+        };
+
 saveUsers(db);
 startSession(rawUser);
 loadUserStatsIntoWidget(rawUser);
