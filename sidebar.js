@@ -170,7 +170,8 @@
   // 4. "More" (•••) Dropdown Links
   var moreLinks = Array.of(
     { href: 'Leaderboard.html', icon: '🏆', label: 'Leaderboard' },
-    { href: 'Account.html#friends', icon: '👥', label: 'Friends & Chat' }
+    { href: 'Friends.html', icon: '👥', label: 'Friends & Chat' }
+
   );
 
   var currentPage = window.location.pathname.split('/').pop() || 'index.html';
