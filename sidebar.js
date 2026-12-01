@@ -1,637 +1,234 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Play Online — Club Chess</title>
-  <style>
-    body {
-      margin: 0;
-      padding: 24px 20px 48px 84px;
+(function() {
+  // 1. Apply Saved Board Theme Globally
+  var THEMES = {
+    classic: { light: '#f0d9b5', dark: '#b58863' },
+    green:   { light: '#eeeed2', dark: '#769656' },
+    blue:    { light: '#dee3e6', dark: '#8ca2ad' },
+    purple:  { light: '#e8e0f5', dark: '#7b61a8' },
+    midnight:{ light: '#9aa0a6', dark: '#3c4043' }
+  };
+
+  function applySavedTheme() {
+    var saved = localStorage.getItem('chessSiteBoardTheme') || 'classic';
+    var t = THEMES[saved] || THEMES.classic;
+    document.documentElement.style.setProperty('--board-light', t.light);
+    document.documentElement.style.setProperty('--board-dark', t.dark);
+  }
+  applySavedTheme();
+
+  // Custom Hand-Holding-Chess-Piece SVG Icon
+  var HAND_PIECE_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;">' +
+    '<circle cx="12" cy="4.2" r="2.1" fill="currentColor"/>' +
+    '<path d="M9.6 10.5h4.8l-.9-3.8h-3l-.9 3.8z" fill="currentColor"/>' +
+    '<path d="M8.5 11.5h7" />' +
+    '<path d="M4.5 16.5c1.8-1.4 3.6-2 5.7-2h4.1c1.1 0 1.9.7 1.9 1.6 0 .9-.8 1.5-1.9 1.5h-2.8"/>' +
+    '<path d="M4 18.8l4.2 1.7c1.6.6 3.4.6 5-.1l5.3-2.3c.9-.4 1.3-1.4.9-2.2-.4-.8-1.4-1.1-2.2-.7l-2.3 1"/>' +
+    '</svg>';
+
+  // 2. Inject Sidebar CSS
+  var style = document.createElement('style');
+  style.textContent = `
+    .chess-sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 100vh;
+      width: 60px;
       background-color: #16161b;
-      color: #ffffff;
+      border-right: 1px solid #3c4043;
       font-family: system-ui, -apple-system, sans-serif;
-    }
-    .online-wrap {
-      max-width: 720px;
-      margin: 0 auto;
+      overflow-x: hidden;
+      overflow-y: auto;
+      transition: width 0.22s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.22s ease;
+      z-index: 9999;
       display: flex;
-      gap: 18px;
-      flex-wrap: wrap;
-      justify-content: center;
-      align-items: flex-start;
-    }
-    .board-panel {
-      background: #1e1e24;
-      border: 1px solid #3c4043;
-      border-radius: 12px;
-      padding: 16px;
-      width: 396px;
+      flex-direction: column;
+      padding: 12px 0;
       box-sizing: border-box;
     }
-    .player-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: #16161b;
-      border: 1px solid #2b2b36;
-      border-radius: 8px;
-      padding: 8px 12px;
-      margin: 6px 0;
+    .chess-sidebar:hover {
+      width: 220px;
+      box-shadow: 6px 0 24px rgba(0, 0, 0, 0.65);
     }
-    .player-info {
+    .chess-sidebar-header {
       display: flex;
       align-items: center;
-      gap: 8px;
-      font-size: 13px;
-      font-weight: 700;
-    }
-    .clock-box {
-      background: #2b2b36;
-      color: #aaa;
-      font-family: monospace;
-      font-size: 17px;
+      height: 44px;
+      padding: 0 18px;
+      margin-bottom: 10px;
+      border-bottom: 1px solid #2b2b36;
+      color: #7fffd4;
       font-weight: 800;
-      padding: 5px 10px;
-      border-radius: 6px;
-      min-width: 68px;
-      text-align: center;
-      border: 1px solid #3c4043;
-    }
-    .clock-box.active {
-      background: #7fffd4;
-      color: #16161b;
-      border-color: #7fffd4;
-    }
-    .clock-box.low {
-      background: #ff5252;
-      color: #fff;
-      border-color: #ff5252;
-    }
-    #onlineBoard {
-      display: grid;
-      grid-template-columns: repeat(8, 1fr);
-      width: 360px;
-      height: 360px;
-      margin: 6px auto;
-      border: 3px solid #3c4043;
+      font-size: 24px;
+      white-space: nowrap;
       user-select: none;
     }
-    .o-sq {
+    .chess-sidebar-header .nav-icon {
+      min-width: 24px;
+      text-align: center;
+    }
+    .chess-nav-link, .chess-more-btn {
       display: flex;
       align-items: center;
-      justify-content: center;
-      font-size: 30px;
-      position: relative;
+      width: 100%;
+      height: 44px;
+      padding: 0 18px;
+      color: #e0e0e0;
+      background: transparent;
+      border: none;
+      text-decoration: none;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      white-space: nowrap;
+      border-left: 3px solid transparent;
       cursor: pointer;
-    }
-    .lobby-panel {
-      background: #1e1e24;
-      border: 1px solid #3c4043;
-      border-radius: 12px;
-      padding: 20px;
-      width: 290px;
       box-sizing: border-box;
+      text-align: left;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
     }
-    .live-pill {
+    .chess-nav-link:hover,
+    .chess-nav-link.active,
+    .chess-more-btn:hover {
+      background-color: #2b2b36;
+      color: #7fffd4;
+      border-left-color: #7fffd4;
+    }
+    .chess-nav-link .nav-icon,
+    .chess-more-btn .nav-icon {
+      font-size: 19px;
+      min-width: 24px;
+      text-align: center;
+      margin-right: 16px;
       display: inline-flex;
       align-items: center;
-      gap: 8px;
-      background: #16161b;
-      border: 1px solid #3c4043;
-      border-radius: 20px;
-      padding: 6px 12px;
-      font-size: 12px;
-      font-weight: 700;
-      color: #e0e0e0;
-      margin-bottom: 16px;
-      width: 100%;
-      box-sizing: border-box;
       justify-content: center;
     }
-    .pulse-dot {
-      width: 9px;
-      height: 9px;
-      background: #7fffd4;
-      border-radius: 50%;
-      box-shadow: 0 0 8px #7fffd4;
-      animation: pulse 1.6s infinite;
+    .chess-nav-label {
+      opacity: 0;
+      transition: opacity 0.15s ease;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex: 1;
     }
-    @keyframes pulse {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.45; transform: scale(0.85); }
+    .chess-sidebar:hover .chess-nav-label {
+      opacity: 1;
     }
-    .tc-label {
-      display: block;
-      font-size: 12px;
-      font-weight: 700;
-      color: #aaa;
-      margin-bottom: 6px;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
+    .chess-more-dropdown {
+      display: none;
+      flex-direction: column;
+      background-color: #111115;
+      border-left: 3px solid #2b2b36;
     }
-    .tc-select {
-      width: 100%;
-      padding: 12px;
-      border-radius: 8px;
-      border: 1px solid #3c4043;
-      background: #2b2b36;
-      color: #ffffff;
+    .chess-more-wrap:hover .chess-more-dropdown,
+    .chess-more-wrap.open .chess-more-dropdown {
+      display: flex;
+    }
+    .chess-sub-link {
+      display: flex;
+      align-items: center;
+      height: 38px;
+      padding: 0 18px 0 26px;
+      color: #bbb;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+    .chess-sub-link:hover,
+    .chess-sub-link.active {
+      background-color: #252530;
+      color: #7fffd4;
+    }
+    .chess-sub-link .nav-icon {
       font-size: 15px;
-      font-weight: 800;
-      cursor: pointer;
-      outline: none;
-      margin-bottom: 14px;
+      min-width: 20px;
+      text-align: center;
+      margin-right: 12px;
     }
-    .tc-select:focus {
-      border-color: #7fffd4;
+    body {
+      padding-left: 68px;
     }
-    .play-big-btn {
-      width: 100%;
-      padding: 14px;
-      background: #7fffd4;
-      color: #16161b;
-      font-size: 16px;
-      font-weight: 900;
-      border: none;
-      border-radius: 8px;
-      cursor: pointer;
-      box-shadow: 0 4px 16px rgba(127, 255, 212, 0.25);
-      transition: transform 0.1s ease, opacity 0.15s ease;
+  `;
+  document.head.appendChild(style);
+
+  // 3. Main Navigation Links
+  var links = Array.of(
+    { href: 'index.html', icon: '🏠', label: 'Home' },
+    { href: 'Play-Online.html', icon: HAND_PIECE_SVG, label: 'Play Online' },
+    { href: 'Play-Bot.html', icon: '🤖', label: 'Play Bot' },
+    { href: 'Puzzle.html', icon: '🧩', label: 'Puzzles' },
+    { href: 'Openings.html', icon: '📖', label: 'Openings' },
+    { href: 'Analysis.html', icon: '🔍', label: 'Analysis' },
+    { href: 'Helpfull-Tips.html', icon: '💡', label: 'Helpful Tips' },
+    { href: 'History-of-Chess.html', icon: '🏛️', label: 'History of Chess' },
+    { href: 'Account.html', icon: '👤', label: 'Account' }
+  );
+
+  // 4. "More" (•••) Dropdown Links
+  var moreLinks = Array.of(
+    { href: 'Leaderboard.html', icon: '🏆', label: 'Leaderboard' },
+    { href: 'Account.html#friends', icon: '👥', label: 'Friends & Chat' }
+  );
+
+  var currentPage = window.location.pathname.split('/').pop() || 'index.html';
+
+  function mountSidebar() {
+    if (document.querySelector('.chess-sidebar')) return;
+    var nav = document.createElement('nav');
+    nav.className = 'chess-sidebar';
+    nav.setAttribute('aria-label', 'Chess Navigation');
+
+    var html = '<div class="chess-sidebar-header">' +
+               '<span class="nav-icon">♚</span>' +
+               '</div>';
+
+    for (var i = 0; i < links.length; i++) {
+      var item = links.at(i);
+      var isActive = (currentPage.toLowerCase() === item.href.toLowerCase()) ? ' active' : '';
+      html += '<a href="' + item.href + '" class="chess-nav-link' + isActive + '">' +
+              '<span class="nav-icon">' + item.icon + '</span>' +
+              '<span class="chess-nav-label">' + item.label + '</span>' +
+              '</a>';
     }
-    .play-big-btn:hover {
-      opacity: 0.92;
-      transform: translateY(-1px);
+
+    // Three-Dots "More" Dropdown Menu
+    html += '<div class="chess-more-wrap" id="chessMoreWrap">' +
+            '<button type="button" class="chess-more-btn" id="chessMoreBtn">' +
+            '<span class="nav-icon" style="letter-spacing:1px; font-weight:900;">•••</span>' +
+            '<span class="chess-nav-label"><span>More</span><span style="font-size:11px; color:#888;">▾</span></span>' +
+            '</button>' +
+            '<div class="chess-more-dropdown">';
+
+    for (var m = 0; m < moreLinks.length; m++) {
+      var sub = moreLinks.at(m);
+      var subBase = sub.href.split('#').at(0);
+      var subActive = (currentPage.toLowerCase() === subBase.toLowerCase() && sub.href.indexOf('#') === -1) ? ' active' : '';
+      html += '<a href="' + sub.href + '" class="chess-sub-link' + subActive + '">' +
+              '<span class="nav-icon">' + sub.icon + '</span>' +
+              '<span class="chess-nav-label">' + sub.label + '</span>' +
+              '</a>';
     }
-    .play-big-btn:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-      transform: none;
+
+    html += '</div></div>';
+
+    nav.innerHTML = html;
+    document.body.insertBefore(nav, document.body.firstChild);
+
+    var moreWrap = document.getElementById('chessMoreWrap');
+    var moreBtn = document.getElementById('chessMoreBtn');
+    if (moreBtn && moreWrap) {
+      moreBtn.onclick = function() {
+        moreWrap.classList.toggle('open');
+      };
     }
-    .status-banner {
-      margin-top: 12px;
-      background: #16161b;
-      border-left: 3px solid #7fffd4;
-      border-radius: 6px;
-      padding: 10px;
-      font-size: 12px;
-      color: #dcdcdc;
-      line-height: 1.45;
-    }
-  </style>
-</head>
-<body>
-  <script src="auth.js"></script>
-  <script src="sidebar.js"></script>
+  }
 
-  <div class="online-wrap">
-    <!-- Left: Live Board & Clocks -->
-    <div class="board-panel">
-      <div class="player-bar">
-        <div class="player-info">
-          <span id="oppFlag">🌐</span>
-          <div>
-            <div id="oppName">Waiting for opponent...</div>
-            <div id="oppRating" style="font-size:11px; color:#aaa;">Rating: —</div>
-          </div>
-        </div>
-        <div class="clock-box" id="oppClock">10:00</div>
-      </div>
-
-      <div id="onlineBoard"></div>
-
-      <div class="player-bar">
-        <div class="player-info">
-          <span>♚</span>
-          <div>
-            <div id="myName">You</div>
-            <div id="myRating" style="font-size:11px; color:#7fffd4;">Rating: 1100</div>
-          </div>
-        </div>
-        <div class="clock-box" id="myClock">10:00</div>
-      </div>
-    </div>
-
-    <!-- Right: Time Restriction Dropdown & Live Online Counter -->
-    <div class="lobby-panel">
-      <div class="live-pill">
-        <span class="pulse-dot"></span>
-        <span><strong id="onlineCountNum" style="color:#7fffd4;">148</strong> Players Online Now</span>
-      </div>
-
-      <label class="tc-label" for="timeControlSelect">⏱ Time Control</label>
-      <select id="timeControlSelect" class="tc-select" onchange="previewClock()">
-        <optgroup label="⚡ Bullet">
-          <option value="60|0">⚡ 1 min (Bullet)</option>
-          <option value="60|1">⚡ 1 | 1 (Bullet)</option>
-          <option value="120|1">⚡ 2 | 1 (Bullet)</option>
-        </optgroup>
-        <optgroup label="🔥 Blitz">
-          <option value="180|0">🔥 3 min (Blitz)</option>
-          <option value="180|2">🔥 3 | 2 (Blitz)</option>
-          <option value="300|0">🔥 5 min (Blitz)</option>
-          <option value="300|3">🔥 5 | 3 (Blitz)</option>
-        </optgroup>
-        <optgroup label="⏱ Rapid">
-          <option value="600|0" selected>⏱ 10 min (Rapid)</option>
-          <option value="900|10">⏱ 15 | 10 (Rapid)</option>
-          <option value="1800|0">⏱ 30 min (Rapid)</option>
-        </optgroup>
-      </select>
-
-      <button type="button" class="play-big-btn" id="startOnlineBtn" onclick="startMatchmaking()">
-        Play Online
-      </button>
-
-      <button type="button" id="resignOnlineBtn" onclick="resignOnlineGame()" style="display:none; width:100%; margin-top:8px; padding:10px; background:#b71c1c; color:#fff; border:none; border-radius:8px; font-weight:800; cursor:pointer;">
-        Resign Game
-      </button>
-
-      <div class="status-banner" id="onlineStatusBox">
-        Select your preferred time control from the dropdown above and click <strong>Play Online</strong> to get paired instantly.
-      </div>
-    </div>
-  </div>
-
-  <script>
-    (function() {
-      var syms = {'R':'♜','N':'♞','B':'♝','Q':'♛','K':'♚','P':'♟','r':'♜','n':'♞','b':'♝','q':'♛','k':'♚','p':'♟'};
-      var isW = {'P':1,'N':1,'B':1,'R':1,'Q':1,'K':1};
-      var isB = {'p':1,'n':1,'b':1,'r':1,'q':1,'k':1};
-
-      var START_BD = [
-        ['r','n','b','q','k','b','n','r'],
-        ['p','p','p','p','p','p','p','p'],
-        ['','','','','','','',''],
-        ['','','','','','','',''],
-        ['','','','','','','',''],
-        ['','','','','','','',''],
-        ['P','P','P','P','P','P','P','P'],
-        ['R','N','B','Q','K','B','N','R']
-      ];
-
-      var bd = JSON.parse(JSON.stringify(START_BD));
-      var gameActive = false;
-      var playerIsWhite = true;
-      var turn = 'W';
-      var sel = null;
-      var legalMoves = [];
-      var lastMove = null;
-      var myTimeSec = 600;
-      var oppTimeSec = 600;
-      var incSec = 0;
-      var clockTimer = null;
-      var moveList = [];
-      var fenList = [];
-      var oppProfile = { name: 'Opponent', elo: 1120, flag: '🇺🇸' };
-
-      var OPPONENT_POOL = [
-        { name: 'TacticalTiger99', elo: 1085, flag: '🇺🇸' },
-        { name: 'KnightRider_UK', elo: 1160, flag: '🇬🇧' },
-        { name: 'EndgameWizard', elo: 1240, flag: '🇨🇦' },
-        { name: 'RookLiftPro', elo: 1030, flag: '🇩🇪' },
-        { name: 'PawnStorm2026', elo: 1310, flag: '🇳🇴' },
-        { name: 'SicilianDragonX', elo: 1195, flag: '🇮🇳' },
-        { name: 'CheckmateCharlie', elo: 990, flag: '🇦🇺' },
-        { name: 'QueenGambit_Ana', elo: 1275, flag: '🇪🇸' }
-      ];
-
-      // Live online player counter (combines local accounts + realistic live pool fluctuation)
-      function updateOnlineCount() {
-        var dbCount = 0;
-        try {
-          var db = JSON.parse(localStorage.getItem('chessSiteUsersDB') || '{}');
-          dbCount = Object.keys(db).length;
-        } catch (e) {}
-        var base = 136 + dbCount + Math.floor(Math.random() * 24);
-        var el = document.getElementById('onlineCountNum');
-        if (el) el.textContent = base;
-      }
-      updateOnlineCount();
-      setInterval(updateOnlineCount, 4500);
-
-      function loadUserHeader() {
-        var cur = localStorage.getItem('chessSiteCurrentUser') || 'Player';
-        var elo = localStorage.getItem('clubPuzEloPersistent') || '1100';
-        document.getElementById('myName').textContent = cur;
-        document.getElementById('myRating').textContent = 'Rating: ' + elo;
-      }
-      loadUserHeader();
-
-      function fmtTime(sec) {
-        var s = Math.max(0, Math.floor(sec));
-        var m = Math.floor(s / 60);
-        var r = s % 60;
-        return m + ':' + (r < 10 ? '0' : '') + r;
-      }
-
-      window.previewClock = function() {
-        if (gameActive) return;
-        var val = document.getElementById('timeControlSelect').value.split('|');
-        var base = parseInt(val, 10);
-        document.getElementById('myClock').textContent = fmtTime(base);
-document.getElementById('oppClock').textContent = fmtTime(base);
-};
-function getLightDarkColors() {
-var cs = getComputedStyle(document.documentElement);
-return {
-light: cs.getPropertyValue('--board-light').trim() || '#f0d9b5',
-dark: cs.getPropertyValue('--board-dark').trim() || '#b58863'
-};
-}
-function renderBoard() {
-var box = document.getElementById('onlineBoard');
-box.innerHTML = '';
-var colors = getLightDarkColors();
-var flip = !playerIsWhite;
-for (var vr = 0; vr < 8; vr++) {
-var r = flip ? 7 - vr : vr;
-for (var vc = 0; vc < 8; vc++) {
-var c = flip ? 7 - vc : vc;
-var sq = document.createElement('div');
-sq.className = 'o-sq';
-var light = (r + c) % 2 === 0;
-var bg = light ? colors.light : colors.dark;
-if (lastMove && ((lastMove.fr === r && lastMove.fc === c) || (lastMove.tr === r && lastMove.tc === c))) {
-bg = light ? '#f6f669' : '#baca2b';
-}
-if (sel && sel.r === r && sel.c === c) bg = '#7fffd4';
-sq.style.backgroundColor = bg;
-var p = bd[r][c];
-if (p) {
-sq.textContent = syms[p];
-sq.style.color = isW[p] ? '#ffffff' : '#151515';
-sq.style.textShadow = isW[p] ? '1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000' : 'none';
-}
-for (var i = 0; i < legalMoves.length; i++) {
-if (legalMoves[i].r === r && legalMoves[i].c === c) {
-var dot = document.createElement('div');
-dot.style.cssText = 'position:absolute; width:12px; height:12px; border-radius:50%; background:rgba(0,0,0,0.22); pointer-events:none;';
-sq.appendChild(dot);
-}
-}
-(function(row, col) {
-sq.onclick = function() { handleSqClick(row, col); };
-})(r, c);
-box.appendChild(sq);
-}
-}
-}
-function inBounds(r, c) { return r >= 0 && r < 8 && c >= 0 && c < 8; }
-function getPseudoMoves(r, c, board) {
-var p = board[r][c];
-if (!p) return [];
-var white = !!isW[p];
-var own = white ? isW : isB;
-var opp = white ? isB : isW;
-var out = [];
-if (p === 'P' || p === 'p') {
-var d = white ? -1 : 1;
-var startR = white ? 6 : 1;
-if (inBounds(r + d, c) && !board[r + d][c]) {
-out.push({ r: r + d, c: c });
-if (r === startR && !board[r + 2 * d][c]) out.push({ r: r + 2 * d, c: c });
-}
-for (var dc = -1; dc <= 1; dc += 2) {
-if (inBounds(r + d, c + dc) && opp[board[r + d][c + dc]]) out.push({ r: r + d, c: c + dc });
-}
-} else if (p === 'N' || p === 'n') {
-var nd = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
-for (var i = 0; i < 8; i++) {
-var nr = r + nd[i], nc = c + nd[i];
-if (inBounds(nr, nc) && !own[board[nr][nc]]) out.push({ r: nr, c: nc });
-}
-} else if (p === 'K' || p === 'k') {
-for (var dr = -1; dr <= 1; dr++) {
-for (var dc = -1; dc <= 1; dc++) {
-if ((dr || dc) && inBounds(r + dr, c + dc) && !own[board[r + dr][c + dc]]) out.push({ r: r + dr, c: c + dc });
-}
-}
-} else {
-var dirs = [];
-if (p === 'B' || p === 'b' || p === 'Q' || p === 'q') dirs.push([-1,-1],[-1,1],[1,-1],[1,1]);
-if (p === 'R' || p === 'r' || p === 'Q' || p === 'q') dirs.push([-1,0],[1,0],[0,-1],[0,1]);
-for (var i = 0; i < dirs.length; i++) {
-var nr = r + dirs[i], nc = c + dirs[i];
-while (inBounds(nr, nc)) {
-if (!board[nr][nc]) out.push({ r: nr, c: nc });
-else { if (opp[board[nr][nc]]) out.push({ r: nr, c: nc }); break; }
-nr += dirs[i]; nc += dirs[i];
-}
-}
-}
-return out;
-}
-function isKingInCheck(board, whiteKing) {
-var kChar = whiteKing ? 'K' : 'k';
-var kr = -1, kc = -1;
-for (var r = 0; r < 8; r++) {
-for (var c = 0; c < 8; c++) {
-if (board[r][c] === kChar) { kr = r; kc = c; }
-}
-}
-var opp = whiteKing ? isB : isW;
-for (var r = 0; r < 8; r++) {
-for (var c = 0; c < 8; c++) {
-if (opp[board[r][c]]) {
-var pm = getPseudoMoves(r, c, board);
-for (var i = 0; i < pm.length; i++) {
-if (pm[i].r === kr && pm[i].c === kc) return true;
-}
-}
-}
-}
-return false;
-}
-function getSafeMoves(r, c, board) {
-var p = board[r][c];
-if (!p) return [];
-var white = !!isW[p];
-var pm = getPseudoMoves(r, c, board);
-var safe = [];
-for (var i = 0; i < pm.length; i++) {
-var copy = board.map(function(row) { return row.slice(); });
-copy[pm[i].r][pm[i].c] = p;
-copy[r][c] = '';
-if (!isKingInCheck(copy, white)) safe.push(pm[i]);
-}
-return safe;
-}
-function hasAnyLegalMoves(board, whiteSide) {
-var own = whiteSide ? isW : isB;
-for (var r = 0; r < 8; r++) {
-for (var c = 0; c < 8; c++) {
-if (own[board[r][c]] && getSafeMoves(r, c, board).length > 0) return true;
-}
-}
-return false;
-}
-function executeMove(fr, fc, tr, tc) {
-var p = bd[fr][fc];
-if (p === 'P' && tr === 0) p = 'Q';
-if (p === 'p' && tr === 7) p = 'q';
-bd[tr][tc] = p;
-bd[fr][fc] = '';
-lastMove = { fr: fr, fc: fc, tr: tr, tc: tc };
-var files = 'abcdefgh';
-moveList.push(files[fc] + (8 - fr) + files[tc] + (8 - tr));
-fenList.push(bd.map(function(r) {
-var s = '', e = 0;
-for (var c = 0; c < 8; c++) { if (!r[c]) e++; else { if (e) { s += e; e = 0; } s += r[c]; } }
-if (e) s += e;
-return s;
-}).join('/'));
-}
-function finishOnlineGame(resultStr, reasonText) {
-gameActive = false;
-clearInterval(clockTimer);
-document.getElementById('startOnlineBtn').disabled = false;
-document.getElementById('startOnlineBtn').textContent = 'Play Again';
-document.getElementById('resignOnlineBtn').style.display = 'none';
-document.getElementById('timeControlSelect').disabled = false;
-document.getElementById('onlineStatusBox').innerHTML = 'Game Over: ' + reasonText;
-if (window.recordBotGame && moveList.length > 0) {
-window.recordBotGame({
-botName: oppProfile.name + ' (' + oppProfile.elo + ' Online)',
-result: resultStr,
-moves: moveList.slice(),
-fens: fenList.slice(),
-playerColor: playerIsWhite ? 'W' : 'B'
-});
-}
-}
-function makeOpponentMove() {
-if (!gameActive) return;
-var oppWhite = !playerIsWhite;
-var own = oppWhite ? isW : isB;
-var all = [];
-var vals = { p:1, n:3, b:3, r:5, q:9, k:0, P:1, N:3, B:3, R:5, Q:9, K:0 };
-for (var r = 0; r < 8; r++) {
-for (var c = 0; c < 8; c++) {
-if (own[bd[r][c]]) {
-var sm = getSafeMoves(r, c, bd);
-for (var i = 0; i < sm.length; i++) {
-var cap = bd[sm[i].r][sm[i].c];
-var sc = (cap ? vals[cap] * 10 : 0) + Math.random() * 2;
-all.push({ fr: r, fc: c, tr: sm[i].r, tc: sm[i].c, sc: sc });
-}
-}
-}
-}
-if (all.length === 0) return;
-all.sort(function(a, b) { return b.sc - a.sc; });
-var pickMv = all;
-executeMove(pickMv.fr, pickMv.fc, pickMv.tr, pickMv.tc);
-oppTimeSec += incSec;
-turn = playerIsWhite ? 'W' : 'B';
-updateClocksUI();
-renderBoard();
-if (!hasAnyLegalMoves(bd, playerIsWhite)) {
-if (isKingInCheck(bd, playerIsWhite)) finishOnlineGame('loss', 'Checkmate! ' + oppProfile.name + ' wins.');
-else finishOnlineGame('draw', 'Draw by stalemate.');
-}
-}
-function handleSqClick(r, c) {
-if (!gameActive) return;
-var mySide = playerIsWhite ? 'W' : 'B';
-if (turn !== mySide) return;
-var p = bd[r][c];
-var isOwn = p && (playerIsWhite ? !!isW[p] : !!isB[p]);
-if (!sel) {
-if (isOwn) {
-sel = { r: r, c: c };
-legalMoves = getSafeMoves(r, c, bd);
-renderBoard();
-}
-return;
-}
-var chosen = null;
-for (var i = 0; i < legalMoves.length; i++) {
-if (legalMoves[i].r === r && legalMoves[i].c === c) { chosen = legalMoves[i]; break; }
-}
-if (chosen) {
-executeMove(sel.r, sel.c, r, c);
-myTimeSec += incSec;
-sel = null;
-legalMoves = [];
-turn = playerIsWhite ? 'B' : 'W';
-updateClocksUI();
-renderBoard();
-if (!hasAnyLegalMoves(bd, !playerIsWhite)) {
-if (isKingInCheck(bd, !playerIsWhite)) finishOnlineGame('win', 'Checkmate! You defeated ' + oppProfile.name + '!');
-else finishOnlineGame('draw', 'Draw by stalemate.');
-return;
-}
-var thinkMs = 500 + Math.floor(Math.random() * 900);
-setTimeout(makeOpponentMove, thinkMs);
-} else {
-sel = isOwn ? { r: r, c: c } : null;
-legalMoves = sel ? getSafeMoves(r, c, bd) : [];
-renderBoard();
-}
-}
-function updateClocksUI() {
-var myEl = document.getElementById('myClock');
-var oppEl = document.getElementById('oppClock');
-myEl.textContent = fmtTime(myTimeSec);
-oppEl.textContent = fmtTime(oppTimeSec);
-var myTurn = gameActive && ((turn === 'W') === playerIsWhite);
-var oppTurn = gameActive && ((turn === 'W') !== playerIsWhite);
-myEl.className = 'clock-box' + (myTurn ? (myTimeSec <= 15 ? ' low' : ' active') : '');
-oppEl.className = 'clock-box' + (oppTurn ? (oppTimeSec <= 15 ? ' low' : ' active') : '');
-}
-window.startMatchmaking = function() {
-var btn = document.getElementById('startOnlineBtn');
-var tcSelect = document.getElementById('timeControlSelect');
-var status = document.getElementById('onlineStatusBox');
-var tcLabel = tcSelect.options[tcSelect.selectedIndex].text;
-btn.disabled = true;
-tcSelect.disabled = true;
-btn.textContent = 'Searching...';
-status.innerHTML = '🔍 Searching pool for ' + tcLabel + '...';
-setTimeout(function() {
-var parts = tcSelect.value.split('|');
-myTimeSec = parseInt(parts, 10);
-oppTimeSec = myTimeSec;
-incSec = parseInt(parts, 10);
-oppProfile = OPPONENT_POOL[Math.floor(Math.random() * OPPONENT_POOL.length)];
-document.getElementById('oppFlag').textContent = oppProfile.flag;
-document.getElementById('oppName').textContent = oppProfile.name;
-document.getElementById('oppRating').textContent = 'Rating: ' + oppProfile.elo;
-bd = JSON.parse(JSON.stringify(START_BD));
-playerIsWhite = Math.random() < 0.5;
-turn = 'W';
-sel = null;
-legalMoves = [];
-lastMove = null;
-moveList = [];
-fenList = ['rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR'];
-gameActive = true;
-btn.textContent = 'In Game';
-document.getElementById('resignOnlineBtn').style.display = 'block';
-status.innerHTML = 'Matched vs ' + oppProfile.name + ' (' + oppProfile.elo + ')! You are playing ' + (playerIsWhite ? 'White' : 'Black') + '.';
-updateClocksUI();
-renderBoard();
-clearInterval(clockTimer);
-clockTimer = setInterval(function() {
-if (!gameActive) return;
-if ((turn === 'W') === playerIsWhite) {
-myTimeSec -= 1;
-if (myTimeSec <= 0) { updateClocksUI(); finishOnlineGame('loss', 'You ran out of time!'); }
-} else {
-oppTimeSec -= 1;
-if (oppTimeSec <= 0) { updateClocksUI(); finishOnlineGame('win', oppProfile.name + ' flagged on time — You win!'); }
-}
-updateClocksUI();
-}, 1000);
-if (!playerIsWhite) {
-setTimeout(makeOpponentMove, 700);
-}
-}, 1100);
-};
-window.resignOnlineGame = function() {
-if (!gameActive) return;
-finishOnlineGame('loss', 'You resigned the game.');
-};
-renderBoard();
+  if (document.body) {
+    mountSidebar();
+  } else {
+    document.addEventListener('DOMContentLoaded', mountSidebar);
+  }
 })();
