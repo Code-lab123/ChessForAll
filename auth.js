@@ -3,6 +3,8 @@
   var SESSION_KEY = 'chessSiteCurrentUser';
   var LAST_ACTIVE_KEY = 'chessSiteLastActive';
   var FORTY_DAYS_MS = 40 * 24 * 60 * 60 * 1000;
+  var CLUB_ROOM_ID = 'club_chess_global_users_v1';
+  var gunNode = null;
 
   function getUsers() {
     try {
@@ -14,6 +16,55 @@
 
   function saveUsers(db) {
     localStorage.setItem(USERS_KEY, JSON.stringify(db));
+    if (gunNode) {
+      var keys = Object.keys(db);
+      for (var i = 0; i < keys.length; i++) {
+        var k = keys.at(i);
+        try {
+          db[k]._syncTs = Date.now();
+          gunNode.get(k).put({ payload: JSON.stringify(db[k]), updatedAt: db[k]._syncTs });
+        } catch (e) {}
+      }
+    }
+  }
+
+  function connectGunRelay() {
+    if (gunNode || typeof window.Gun !== 'function') return;
+    try {
+      var gun = window.Gun(Array.of('https://gun.eco', 'https://wallie.io'));
+      gunNode = gun.get(CLUB_ROOM_ID);
+
+      var initialDb = getUsers();
+      var initKeys = Object.keys(initialDb);
+      for (var i = 0; i < initKeys.length; i++) {
+        var ik = initKeys.at(i);
+        gunNode.get(ik).put({ payload: JSON.stringify(initialDb[ik]), updatedAt: initialDb[ik]._syncTs || Date.now() });
+      }
+
+      gunNode.map().on(function(data, key) {
+        if (!data || !data.payload || !key) return;
+        try {
+          var remoteUser = JSON.parse(data.payload);
+          if (!remoteUser || !remoteUser.displayName) return;
+          var db = getUsers();
+          var localUser = db[key];
+          if (!localUser || (data.updatedAt && (!localUser._syncTs || data.updatedAt >= localUser._syncTs))) {
+            remoteUser._syncTs = data.updatedAt || Date.now();
+            db[key] = remoteUser;
+            localStorage.setItem(USERS_KEY, JSON.stringify(db));
+          }
+        } catch (e) {}
+      });
+    } catch (e) {}
+  }
+
+  if (typeof window.Gun === 'function') {
+    connectGunRelay();
+  } else {
+    var gunScript = document.createElement('script');
+    gunScript.src = 'https://jsdelivr.net';
+    gunScript.onload = connectGunRelay;
+    (document.head || document.documentElement).appendChild(gunScript);
   }
 
   function encodePwDisplay(pw) {
@@ -40,11 +91,7 @@
     if (!user.chats || typeof user.chats !== 'object') user.chats = {};
     if (!Array.isArray(user.groupChats)) user.groupChats = Array.of();
     if (!user.privacy || typeof user.privacy !== 'object') {
-      user.privacy = {
-        profileVisibility: 'public',
-        allowFriendRequests: true,
-        allowMessages: true
-      };
+      user.privacy = { profileVisibility: 'public', allowFriendRequests: true, allowMessages: true };
     }
     if (!user.createdAt) user.createdAt = Date.now();
     return user;
@@ -53,27 +100,17 @@
   function getValidSessionUser() {
     var user = localStorage.getItem(SESSION_KEY) || '';
     if (!user) return '';
-
     var lastActive = parseInt(localStorage.getItem(LAST_ACTIVE_KEY) || '0', 10);
     var now = Date.now();
-
     if (!lastActive || (now - lastActive) > FORTY_DAYS_MS) {
       localStorage.removeItem(SESSION_KEY);
       localStorage.removeItem(LAST_ACTIVE_KEY);
       return '';
     }
-
     var db = getUsers();
     var key = user.toLowerCase();
-    if (!db[key]) {
-      localStorage.removeItem(SESSION_KEY);
-      localStorage.removeItem(LAST_ACTIVE_KEY);
-      return '';
-    }
-
+    if (!db[key]) return user;
     ensureUserDefaults(db[key], user);
-    saveUsers(db);
-
     localStorage.setItem(LAST_ACTIVE_KEY, String(now));
     localStorage.setItem(SESSION_KEY, db[key].displayName);
     return db[key].displayName;
@@ -88,9 +125,7 @@
     if (window.crypto && window.crypto.subtle) {
       var enc = new TextEncoder().encode(pw);
       var buf = await window.crypto.subtle.digest('SHA-256', enc);
-      return Array.from(new Uint8Array(buf)).map(function(b) {
-        return b.toString(16).padStart(2, '0');
-      }).join('');
+      return Array.from(new Uint8Array(buf)).map(function(b) { return b.toString(16).padStart(2, '0'); }).join('');
     }
     var h = 0;
     for (var i = 0; i < pw.length; i++) {
@@ -117,23 +152,31 @@
     var current = localStorage.getItem(SESSION_KEY) || '';
     if (!current) return;
     localStorage.setItem(LAST_ACTIVE_KEY, String(Date.now()));
-
     var db = getUsers();
     var key = current.toLowerCase();
     if (!db[key]) return;
     ensureUserDefaults(db[key], current);
 
-    db[key].elo = parseInt(localStorage.getItem('clubPuzEloPersistent') || String(db[key].elo), 10);
-    db[key].solved = parseInt(localStorage.getItem('clubPuzSolvedPersistent') || String(db[key].solved), 10);
-    db[key].attempts = parseInt(localStorage.getItem('clubPuzAttemptsPersistent') || String(db[key].attempts), 10);
-    db[key].streak = parseInt(localStorage.getItem('clubPuzStreakPersistent') || String(db[key].streak), 10);
-    db[key].bestStreak = Math.max(db[key].bestStreak || 0, db[key].streak);
-    db[key].onlineElo = parseInt(localStorage.getItem('clubOnlineEloPersistent') || String(db[key].onlineElo), 10);
-    db[key].onlineGames = parseInt(localStorage.getItem('clubOnlineGamesPersistent') || String(db[key].onlineGames), 10);
-    saveUsers(db);
-  }
+    var nextElo = parseInt(localStorage.getItem('clubPuzEloPersistent') || String(db[key].elo), 10);
+    var nextSolved = parseInt(localStorage.getItem('clubPuzSolvedPersistent') || String(db[key].solved), 10);
+    var nextAttempts = parseInt(localStorage.getItem('clubPuzAttemptsPersistent') || String(db[key].attempts), 10);
+    var nextStreak = parseInt(localStorage.getItem('clubPuzStreakPersistent') || String(db[key].streak), 10);
+    var nextOnlineElo = parseInt(localStorage.getItem('clubOnlineEloPersistent') || String(db[key].onlineElo), 10);
+    var nextOnlineGames = parseInt(localStorage.getItem('clubOnlineGamesPersistent') || String(db[key].onlineGames), 10);
 
-  setInterval(saveWidgetStatsToUser, 2000);
+    if (db[key].elo !== nextElo || db[key].solved !== nextSolved || db[key].attempts !== nextAttempts ||
+        db[key].onlineElo !== nextOnlineElo || db[key].onlineGames !== nextOnlineGames) {
+      db[key].elo = nextElo;
+      db[key].solved = nextSolved;
+      db[key].attempts = nextAttempts;
+      db[key].streak = nextStreak;
+      db[key].bestStreak = Math.max(db[key].bestStreak || 0, nextStreak);
+      db[key].onlineElo = nextOnlineElo;
+      db[key].onlineGames = nextOnlineGames;
+      saveUsers(db);
+    }
+  }
+  setInterval(saveWidgetStatsToUser, 2500);
 
   window.recordBotGame = function(gameData) {
     var current = localStorage.getItem(SESSION_KEY) || '';
@@ -142,12 +185,12 @@
     var key = current.toLowerCase();
     if (!db[key]) return;
     ensureUserDefaults(db[key], current);
-
     db[key].botGames.push({
       botName: gameData.botName || 'Club Bot',
       result: gameData.result || 'draw',
       moves: gameData.moves || Array.of(),
       fens: gameData.fens || Array.of(),
+      pgn: gameData.pgn || '',
       playerColor: gameData.playerColor || 'W',
       date: Date.now()
     });
@@ -169,55 +212,6 @@
     hashPassword: hashPassword,
     saveWidgetStatsToUser: saveWidgetStatsToUser
   };
-
-  var style = document.createElement('style');
-  style.textContent =
-    '#chessAuthOverlay {' +
-      'position: fixed; inset: 0; background: rgba(14, 14, 18, 0.96); backdrop-filter: blur(6px);' +
-      'display: flex; align-items: center; justify-content: center; z-index: 99999;' +
-      'font-family: system-ui, -apple-system, sans-serif; color: #ffffff;' +
-    '}' +
-    '.chess-auth-card {' +
-      'width: 100%; max-width: 370px; background: #1e1e24; border: 1px solid #3c4043;' +
-      'border-radius: 12px; padding: 24px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.7);' +
-      'box-sizing: border-box; margin: 16px;' +
-    '}' +
-    '.chess-auth-logo { text-align: center; font-size: 36px; color: #7fffd4; margin-bottom: 4px; }' +
-    '.chess-auth-title { text-align: center; font-size: 20px; font-weight: 800; margin: 0 0 16px 0; color: #ffffff; }' +
-    '.chess-auth-tabs {' +
-      'display: flex; background: #16161b; border-radius: 8px; padding: 4px; margin-bottom: 16px; border: 1px solid #3c4043;' +
-    '}' +
-    '.chess-auth-tab {' +
-      'flex: 1; padding: 8px; border: none; background: transparent; color: #aaa;' +
-      'font-weight: 700; font-size: 13px; border-radius: 6px; cursor: pointer; transition: 0.15s;' +
-    '}' +
-    '.chess-auth-tab.active { background: #2b2b36; color: #7fffd4; }' +
-    '.chess-auth-label { display: block; font-size: 12px; font-weight: 700; color: #ccc; margin-bottom: 6px; }' +
-    '.chess-auth-input {' +
-      'width: 100%; padding: 10px 12px; margin-bottom: 14px; border-radius: 6px;' +
-      'border: 1px solid #3c4043; background: #16161b; color: #ffffff; font-size: 14px;' +
-      'box-sizing: border-box; outline: none;' +
-    '}' +
-    '.chess-auth-input:focus { border-color: #7fffd4; }' +
-    '.chess-auth-msg { font-size: 12px; min-height: 18px; margin-bottom: 12px; font-weight: 600; }' +
-    '.chess-auth-btn {' +
-      'width: 100%; padding: 11px; background: #7fffd4; color: #16161b; font-weight: 800;' +
-      'font-size: 14px; border: none; border-radius: 6px; cursor: pointer; transition: opacity 0.15s;' +
-    '}' +
-    '.chess-auth-btn:hover { opacity: 0.9; }' +
-    '#chessUserBadge {' +
-      'position: fixed; top: 12px; right: 16px; background: #1e1e24; border: 1px solid #3c4043;' +
-      'border-radius: 20px; padding: 6px 14px; display: flex; align-items: center; gap: 10px;' +
-      'font-family: system-ui, -apple-system, sans-serif; font-size: 13px; color: #fff; z-index: 9998;' +
-      'box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);' +
-    '}' +
-    '#chessLogoutBtn {' +
-      'background: transparent; border: 1px solid #ff7f7f; color: #ff7f7f; border-radius: 12px;' +
-      'padding: 2px 8px; font-size: 11px; font-weight: 700; cursor: pointer;' +
-    '}' +
-    '#chessLogoutBtn:hover { background: #ff7f7f; color: #16161b; }';
-  (document.head || document.documentElement).appendChild(style);
-
   function renderUserBadge(username) {
     var old = document.getElementById('chessUserBadge');
     if (old) old.remove();
@@ -225,163 +219,229 @@
 
     var badge = document.createElement('div');
     badge.id = 'chessUserBadge';
-    badge.innerHTML = '<a href="Account.html" style="color:#fff; text-decoration:none;" title="Open Account Profile">♚ <strong style="color:#7fffd4;">' + username + '</strong></a>' +
-                      '<button type="button" id="chessLogoutBtn">Log Out</button>';
-    document.body.appendChild(badge);
+    badge.style.cssText = 'position:fixed; top:12px; right:16px; background:#1e1e24; border:1px solid #3c4043; border-radius:20px; padding:6px 14px; display:flex; align-items:center; gap:10px; font-family:system-ui,-apple-system,sans-serif; font-size:13px; color:#fff; z-index:9998; box-shadow:0 4px 12px rgba(0,0,0,0.4);';
 
-    document.getElementById('chessLogoutBtn').onclick = function() {
+    var link = document.createElement('a');
+    link.href = 'Account.html';
+    link.style.cssText = 'color:#fff; text-decoration:none; font-weight:700;';
+    link.innerHTML = '♚ <span style="color:#7fffd4;">' + username + '</span>';
+
+    var outBtn = document.createElement('button');
+    outBtn.type = 'button';
+    outBtn.textContent = 'Log Out';
+    outBtn.style.cssText = 'background:transparent; border:1px solid #ff7f7f; color:#ff7f7f; border-radius:12px; padding:2px 8px; font-size:11px; font-weight:700; cursor:pointer;';
+    outBtn.onclick = function() {
       saveWidgetStatsToUser();
       localStorage.removeItem(SESSION_KEY);
       localStorage.removeItem(LAST_ACTIVE_KEY);
       badge.remove();
       showAuthModal();
     };
+
+    badge.appendChild(link);
+    badge.appendChild(outBtn);
+    document.body.appendChild(badge);
   }
 
-function showAuthModal() {
-if (document.getElementById('chessAuthOverlay')) return;
-var hasExistingAccounts = Object.keys(getUsers()).length > 0;
-var mode = hasExistingAccounts ? 'login' : 'signup';
-var overlay = document.createElement('div');
-overlay.id = 'chessAuthOverlay';
-overlay.innerHTML =
-'' +
-'♚' +
-'Create Your Chess Account' +
-'' +
-'Sign Up' +
-'Log In' +
-'' +
-'' +
-'Username' +
-'' +
-'Password' +
-'' +
-'' +
-'Create Account' +
-'' +
-'';
-document.body.appendChild(overlay);
-var tabSignup = document.getElementById('tabSignup');
-var tabLogin = document.getElementById('tabLogin');
-var heading = document.getElementById('authCardHeading');
-var submitBtn = document.getElementById('authSubmitBtn');
-var userInp = document.getElementById('authUserInp');
-var passInp = document.getElementById('authPassInp');
-var msgEl = document.getElementById('authStatusMsg');
-function setMode(newMode) {
-mode = newMode;
-msgEl.textContent = '';
-if (mode === 'signup') {
-tabSignup.classList.add('active');
-tabLogin.classList.remove('active');
-heading.textContent = 'Create Your Chess Account';
-submitBtn.textContent = 'Create Account';
-userInp.placeholder = 'Choose a unique username';
-} else {
-tabLogin.classList.add('active');
-tabSignup.classList.remove('active');
-heading.textContent = 'Welcome Back';
-submitBtn.textContent = 'Log In';
-userInp.placeholder = 'Enter your username';
-}
-}
-setMode(mode);
-tabSignup.onclick = function() { setMode('signup'); };
-tabLogin.onclick = function() { setMode('login'); };
-userInp.oninput = function() {
-if (mode !== 'signup') return;
-var raw = userInp.value.trim();
-if (!raw) { msgEl.textContent = ''; return; }
-var db = getUsers();
-if (db[raw.toLowerCase()]) {
-msgEl.style.color = '#ff7f7f';
-msgEl.textContent = '❌ Username "' + raw + '" is already taken.';
-} else {
-msgEl.style.color = '#7fffd4';
-msgEl.textContent = '✓ Username "' + raw + '" is available!';
-}
-};
-document.getElementById('chessAuthForm').onsubmit = async function(e) {
-e.preventDefault();
-var rawUser = userInp.value.trim();
-var rawPass = passInp.value;
-var key = rawUser.toLowerCase();
-if (rawUser.length < 3) {
-msgEl.style.color = '#ff7f7f';
-msgEl.textContent = 'Username must be at least 3 characters.';
-return;
-}
-if (rawPass.length < 4) {
-msgEl.style.color = '#ff7f7f';
-msgEl.textContent = 'Password must be at least 4 characters.';
-return;
-}
-var db = getUsers();
-var hashed = await hashPassword(rawPass);
-if (mode === 'signup') {
-if (db[key]) {
-msgEl.style.color = '#ff7f7f';
-msgEl.textContent = '❌ That username is already taken. Pick another!';
-return;
-}
-db[key] = ensureUserDefaults({
-displayName: rawUser,
-passwordHash: hashed,
-passwordEnc: encodePwDisplay(rawPass),
-elo: 1100,
-onlineElo: 1000,
-onlineGames: 0,
-solved: 0,
-attempts: 0,
-streak: 0,
-bestStreak: 0,
-botGames: Array.of(),
-friends: Array.of(),
-friendRequests: Array.of(),
-sentRequests: Array.of(),
-chats: {},
-groupChats: Array.of(),
-createdAt: Date.now()
-}, rawUser);
-saveUsers(db);
-startSession(rawUser);
-loadUserStatsIntoWidget(rawUser);
-overlay.remove();
-renderUserBadge(rawUser);
-window.location.reload();
-} else {
-var account = db[key];
-if (!account || account.passwordHash !== hashed) {
-msgEl.style.color = '#ff7f7f';
-msgEl.textContent = '❌ Invalid username or password.';
-return;
-}
-if (!account.passwordEnc) {
-account.passwordEnc = encodePwDisplay(rawPass);
-}
-ensureUserDefaults(account, rawUser);
-saveUsers(db);
-startSession(account.displayName);
-loadUserStatsIntoWidget(account.displayName);
-overlay.remove();
-renderUserBadge(account.displayName);
-window.location.reload();
-}
-};
-}
-function initAuth() {
-var activeUser = getValidSessionUser();
-if (!activeUser) {
-showAuthModal();
-} else {
-loadUserStatsIntoWidget(activeUser);
-renderUserBadge(activeUser);
-}
-}
-if (document.body) {
-initAuth();
-} else {
-document.addEventListener('DOMContentLoaded', initAuth);
-}
+  function showAuthModal() {
+    if (document.getElementById('chessAuthOverlay')) return;
+    var mode = 'signup';
+
+    var overlay = document.createElement('div');
+    overlay.id = 'chessAuthOverlay';
+    overlay.style.cssText = 'position:fixed; inset:0; background:rgba(14,14,18,0.96); display:flex; align-items:center; justify-content:center; z-index:99999; font-family:system-ui,-apple-system,sans-serif; color:#fff; padding:16px; box-sizing:border-box;';
+
+    var card = document.createElement('div');
+    card.style.cssText = 'width:100%; max-width:370px; background:#1e1e24; border:1px solid #3c4043; border-radius:12px; padding:24px; box-shadow:0 16px 40px rgba(0,0,0,0.75); box-sizing:border-box;';
+
+    var logo = document.createElement('div');
+    logo.textContent = '♚';
+    logo.style.cssText = 'text-align:center; font-size:38px; color:#7fffd4; margin-bottom:4px;';
+
+    var heading = document.createElement('h2');
+    heading.textContent = 'Create Your Chess Account';
+    heading.style.cssText = 'text-align:center; font-size:20px; font-weight:800; margin:0 0 16px 0; color:#fff;';
+
+    var tabBar = document.createElement('div');
+    tabBar.style.cssText = 'display:flex; background:#16161b; border-radius:8px; padding:4px; margin-bottom:16px; border:1px solid #3c4043; gap:4px;';
+
+    var tabSignup = document.createElement('button');
+    tabSignup.type = 'button';
+    tabSignup.textContent = 'Sign Up';
+
+    var tabLogin = document.createElement('button');
+    tabLogin.type = 'button';
+    tabLogin.textContent = 'Log In';
+
+    tabBar.appendChild(tabSignup);
+    tabBar.appendChild(tabLogin);
+
+    var form = document.createElement('form');
+
+    var uLabel = document.createElement('label');
+    uLabel.textContent = 'Username';
+    uLabel.style.cssText = 'display:block; font-size:12px; font-weight:700; color:#ccc; margin-bottom:6px;';
+
+    var userInp = document.createElement('input');
+    userInp.type = 'text';
+    userInp.required = true;
+    userInp.placeholder = 'Choose a unique username';
+    userInp.style.cssText = 'width:100%; padding:10px 12px; margin-bottom:14px; border-radius:6px; border:1px solid #3c4043; background:#16161b; color:#fff; font-size:14px; box-sizing:border-box; outline:none;';
+
+    var pLabel = document.createElement('label');
+    pLabel.textContent = 'Password';
+    pLabel.style.cssText = 'display:block; font-size:12px; font-weight:700; color:#ccc; margin-bottom:6px;';
+
+    var passInp = document.createElement('input');
+    passInp.type = 'password';
+    passInp.required = true;
+    passInp.placeholder = 'Enter password (min 4 chars)';
+    passInp.style.cssText = 'width:100%; padding:10px 12px; margin-bottom:14px; border-radius:6px; border:1px solid #3c4043; background:#16161b; color:#fff; font-size:14px; box-sizing:border-box; outline:none;';
+
+    var msgEl = document.createElement('div');
+    msgEl.style.cssText = 'font-size:12px; min-height:18px; margin-bottom:12px; font-weight:600;';
+
+    var submitBtn = document.createElement('button');
+    submitBtn.type = 'submit';
+    submitBtn.textContent = 'Create Account';
+    submitBtn.style.cssText = 'width:100%; padding:11px; background:#7fffd4; color:#16161b; font-weight:800; font-size:14px; border:none; border-radius:6px; cursor:pointer;';
+
+    form.appendChild(uLabel);
+    form.appendChild(userInp);
+    form.appendChild(pLabel);
+    form.appendChild(passInp);
+    form.appendChild(msgEl);
+    form.appendChild(submitBtn);
+
+    card.appendChild(logo);
+    card.appendChild(heading);
+    card.appendChild(tabBar);
+    card.appendChild(form);
+    overlay.appendChild(card);
+    document.body.appendChild(overlay);
+
+    var activeTabCss = 'flex:1; padding:8px; border:none; background:#2b2b36; color:#7fffd4; font-weight:700; font-size:13px; border-radius:6px; cursor:pointer;';
+    var idleTabCss = 'flex:1; padding:8px; border:none; background:transparent; color:#aaa; font-weight:700; font-size:13px; border-radius:6px; cursor:pointer;';
+
+    function setMode(newMode) {
+      mode = newMode;
+      msgEl.textContent = '';
+      if (mode === 'signup') {
+        tabSignup.style.cssText = activeTabCss;
+        tabLogin.style.cssText = idleTabCss;
+        heading.textContent = 'Create Your Chess Account';
+        submitBtn.textContent = 'Create Account';
+        userInp.placeholder = 'Choose a unique username';
+      } else {
+        tabLogin.style.cssText = activeTabCss;
+        tabSignup.style.cssText = idleTabCss;
+        heading.textContent = 'Welcome Back';
+        submitBtn.textContent = 'Log In';
+        userInp.placeholder = 'Enter your username';
+      }
+    }
+    setMode('signup');
+
+    tabSignup.onclick = function() { setMode('signup'); };
+    tabLogin.onclick = function() { setMode('login'); };
+
+    userInp.oninput = function() {
+      if (mode !== 'signup') return;
+      var raw = userInp.value.trim();
+      if (!raw) { msgEl.textContent = ''; return; }
+      var db = getUsers();
+      if (db[raw.toLowerCase()]) {
+        msgEl.style.color = '#ff7f7f';
+        msgEl.textContent = '❌ Username "' + raw + '" is already taken.';
+      } else {
+        msgEl.style.color = '#7fffd4';
+        msgEl.textContent = '✓ Username "' + raw + '" is available!';
+      }
+    };
+
+    form.onsubmit = async function(e) {
+      e.preventDefault();
+      var rawUser = userInp.value.trim();
+      var rawPass = passInp.value;
+      var key = rawUser.toLowerCase();
+
+      if (rawUser.length < 3) {
+        msgEl.style.color = '#ff7f7f';
+        msgEl.textContent = 'Username must be at least 3 characters.';
+        return;
+      }
+      if (rawPass.length < 4) {
+        msgEl.style.color = '#ff7f7f';
+        msgEl.textContent = 'Password must be at least 4 characters.';
+        return;
+      }
+
+      var db = getUsers();
+      var hashed = await hashPassword(rawPass);
+
+      if (mode === 'signup') {
+        if (db[key]) {
+          msgEl.style.color = '#ff7f7f';
+          msgEl.textContent = '❌ That username is already taken. Pick another!';
+          return;
+        }
+        db[key] = ensureUserDefaults({
+          displayName: rawUser,
+          passwordHash: hashed,
+          passwordEnc: encodePwDisplay(rawPass),
+          elo: 1100,
+          onlineElo: 1000,
+          onlineGames: 0,
+          solved: 0,
+          attempts: 0,
+          streak: 0,
+          bestStreak: 0,
+          botGames: Array.of(),
+          friends: Array.of(),
+          friendRequests: Array.of(),
+          sentRequests: Array.of(),
+          chats: {},
+          groupChats: Array.of(),
+          createdAt: Date.now()
+        }, rawUser);
+        saveUsers(db);
+        startSession(rawUser);
+        loadUserStatsIntoWidget(rawUser);
+        overlay.remove();
+        renderUserBadge(rawUser);
+        window.location.reload();
+      } else {
+        var account = db[key];
+        if (!account || account.passwordHash !== hashed) {
+          msgEl.style.color = '#ff7f7f';
+          msgEl.textContent = '❌ Invalid username or password.';
+          return;
+        }
+        if (!account.passwordEnc) account.passwordEnc = encodePwDisplay(rawPass);
+        ensureUserDefaults(account, rawUser);
+        saveUsers(db);
+        startSession(account.displayName);
+        loadUserStatsIntoWidget(account.displayName);
+        overlay.remove();
+        renderUserBadge(account.displayName);
+        window.location.reload();
+      }
+    };
+  }
+
+  function initAuth() {
+    var activeUser = getValidSessionUser();
+    if (!activeUser) {
+      showAuthModal();
+    } else {
+      loadUserStatsIntoWidget(activeUser);
+      renderUserBadge(activeUser);
+    }
+  }
+
+  if (document.body) {
+    initAuth();
+  } else {
+    document.addEventListener('DOMContentLoaded', initAuth);
+  }
 })();
