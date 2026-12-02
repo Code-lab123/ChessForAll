@@ -41,22 +41,39 @@
         gunNode.get(ik).put({ payload: JSON.stringify(initialDb[ik]), updatedAt: initialDb[ik]._syncTs || Date.now() });
       }
 
-      gunNode.map().on(function(data, key) {
+            gunNode.map().on(function(data, key) {
         if (!data || !data.payload || !key) return;
         try {
           var remoteUser = JSON.parse(data.payload);
           if (!remoteUser || !remoteUser.displayName) return;
           var db = getUsers();
           var localUser = db[key];
-          if (!localUser || (data.updatedAt && (!localUser._syncTs || data.updatedAt >= localUser._syncTs))) {
+          var curActive = (localStorage.getItem(SESSION_KEY) || '').toLowerCase();
+
+          // Never overwrite the currently logged-in user's local progress with stale cloud data
+          if (key === curActive && localUser) {
+            if (Array.isArray(remoteUser.friendRequests)) {
+              localUser.friendRequests = remoteUser.friendRequests;
+            }
+            if (remoteUser.chats) {
+              localUser.chats = Object.assign({}, remoteUser.chats, localUser.chats || {});
+            }
+            if (Array.isArray(remoteUser.groupChats) && remoteUser.groupChats.length > (localUser.groupChats || Array.of()).length) {
+              localUser.groupChats = remoteUser.groupChats;
+            }
+            db[key] = localUser;
+            localStorage.setItem(USERS_KEY, JSON.stringify(db));
+            return;
+          }
+
+          if (!localUser || (data.updatedAt && (!localUser._syncTs || data.updatedAt > localUser._syncTs))) {
             remoteUser._syncTs = data.updatedAt || Date.now();
             db[key] = remoteUser;
             localStorage.setItem(USERS_KEY, JSON.stringify(db));
           }
         } catch (e) {}
       });
-    } catch (e) {}
-  }
+
 
   if (typeof window.Gun === 'function') {
     connectGunRelay();
@@ -135,18 +152,24 @@
     return 'h_' + h;
   }
 
-  function loadUserStatsIntoWidget(username) {
+    function loadUserStatsIntoWidget(username) {
     var db = getUsers();
     var user = db[username.toLowerCase()];
     if (!user) return;
     ensureUserDefaults(user, username);
-    localStorage.setItem('clubPuzEloPersistent', String(user.elo));
-    localStorage.setItem('clubPuzSolvedPersistent', String(user.solved));
-    localStorage.setItem('clubPuzAttemptsPersistent', String(user.attempts));
-    localStorage.setItem('clubPuzStreakPersistent', String(user.streak));
-    localStorage.setItem('clubOnlineEloPersistent', String(user.onlineElo));
-    localStorage.setItem('clubOnlineGamesPersistent', String(user.onlineGames));
+    var curPuz = parseInt(localStorage.getItem('clubPuzEloPersistent') || '0', 10);
+    var curSol = parseInt(localStorage.getItem('clubPuzSolvedPersistent') || '0', 10);
+    var curAtt = parseInt(localStorage.getItem('clubPuzAttemptsPersistent') || '0', 10);
+    var curOnElo = parseInt(localStorage.getItem('clubOnlineEloPersistent') || '0', 10);
+    var curOnGam = parseInt(localStorage.getItem('clubOnlineGamesPersistent') || '0', 10);
+
+    if (curPuz === 0) localStorage.setItem('clubPuzEloPersistent', String(user.elo));
+    if (curSol === 0) localStorage.setItem('clubPuzSolvedPersistent', String(user.solved));
+    if (curAtt === 0) localStorage.setItem('clubPuzAttemptsPersistent', String(user.attempts));
+    if (curOnElo === 0) localStorage.setItem('clubOnlineEloPersistent', String(user.onlineElo));
+    if (curOnGam === 0) localStorage.setItem('clubOnlineGamesPersistent', String(user.onlineGames));
   }
+
 
   function saveWidgetStatsToUser() {
     var current = localStorage.getItem(SESSION_KEY) || '';
