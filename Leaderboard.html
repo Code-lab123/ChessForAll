@@ -173,17 +173,14 @@
         for (var i = 0; i < keys.length; i++) {
           var k = keys[i];
           var u = db[k];
+          if (!u) continue;
+
           var isMe = (k === myKey);
           var isFriend = myFriends.indexOf(k) !== -1;
 
-          // Respect Privacy Settings
-          var vis = (u.privacy && u.privacy.profileVisibility) || 'public';
-          if (!isMe) {
-            if (vis === 'private') continue;
-            if (vis === 'friends' && !isFriend) continue;
-          }
-
+          // All created accounts show under "All Players"; "Friends Only" still filters to you + friends
           if (filterMode === 'friends' && !isMe && !isFriend) continue;
+
           list.push({ key: k, user: u, isMe: isMe, isFriend: isFriend });
         }
 
@@ -204,6 +201,7 @@
         for (var idx = 0; idx < list.length; idx++) {
           var row = list[idx];
           var u = row.user;
+          var displayName = u.displayName || k;
           var rankDisplay = idx === 0 ? '🥇' : (idx === 1 ? '🥈' : (idx === 2 ? '🥉' : (idx + 1)));
           var ratingVal = sortMode === 'online' ? (u.onlineElo || 1000) : (u.elo || 1100);
           var acc = (!u.attempts) ? '100%' : Math.round((u.solved / u.attempts) * 100) + '%';
@@ -213,7 +211,7 @@
 
           html += '<tr class="' + (row.isMe ? 'lb-row-me' : '') + '">' +
                   '<td class="rank-medal">' + rankDisplay + '</td>' +
-                  '<td><strong>♚ ' + u.displayName + '</strong>' +
+                  '<td><strong>♚ ' + displayName + '</strong>' +
                   (row.isMe ? '<span class="friend-tag" style="color:#7fffd4;">YOU</span>' : '') +
                   (row.isFriend ? '<span class="friend-tag">FRIEND</span>' : '') +
                   '</td>' +
