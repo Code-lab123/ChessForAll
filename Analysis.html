@@ -786,36 +786,70 @@
     }
 
     function caImport() {
-      var raw = document.getElementById('ca-txt').value.trim();
-      if (!raw) return;
-      var wm = raw.match(/\[WhiteElo\s+"(\d+)"\]/i);
-      var bm = raw.match(/\[BlackElo\s+"(\d+)"\]/i);
-      PGN_W_ELO = wm ? parseInt(wm[1], 10) : 0;
-      PGN_B_ELO = bm ? parseInt(bm[1], 10) : 0;
+  var raw = document.getElementById('ca-txt').value.trim();
+  if (!raw) return;
 
-      if (raw.indexOf('/') !== -1 && raw.indexOf('1.') === -1) {
-        var stFen = parseF(raw);
-        caHist = [{ fen: raw, san: '', from: -1, to: -1, cp: evalStatic(stFen) }]; caIdx = 0; caDraw(); return;
-      }
-      var toks = raw.replace(/\[[^\]]*\]/g,' ').replace(/\{[^}]*\}/g,' ').replace(/\d+\.(\.\.)?/g,' ').replace(/(1-0|0-1|1\/2-1\/2|\*)/g,' ').trim().split(/\s+/).filter(Boolean);
-      var nh = [{ fen: FEN0, san: '', from: -1, to: -1, cp: 20 }];
-      var st = parseF(FEN0);
-      var ok = true;
-      toks.forEach(function(tk) {
-        if (!ok) return;
-        var cl = tk.replace(/[+#!?]/g,''), ms = legalMoves(st);
-        var m = ms.find(function(x) { return toSan(st, x, ms).replace(/[+#!?]/g,'') === cl; });
-        if (!m) { ok = false; return; }
-        var san = toSan(st, m, ms); st = stepMove(st, m);
-        nh.push({ fen: toF(st), san: san, from: m.from, to: m.to, cp: 0 });
-      });
-      caHist = nh; caIdx = nh.length - 1; caDraw(); caReview();
-    }
+  var wm = raw.match(/\[WhiteElo\s+"(\d+)"\]/i);
+  var bm = raw.match(/\[BlackElo\s+"(\d+)"\]/i);
+  var fm = raw.match(/\[FEN\s+"([^"]+)"\]/i);
+  PGN_W_ELO = wm ? parseInt(wm[1], 10) : 0;
+  PGN_B_ELO = bm ? parseInt(bm[1], 10) : 0;
 
-    function caSample() {
-      document.getElementById('ca-txt').value = "1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. Ng5 d5 5. exd5 Na5 6. Bb5+ c6 7. dxc6 bxc6 8. Be2 h6 9. Nf3 e4 10. Ne5 Bd6";
-      caImport();
+  // Only treat as standalone FEN if there are no PGN headers and it matches 8 slash-separated ranks
+  if (!fm && raw.indexOf('[') === -1 && /^([pnbrqkPNBRQK1-8]+\/){7}[pnbrqkPNBRQK1-8]+/.test(raw)) {
+    var stFen = parseF(raw);
+    caHist = [{ fen: raw, san: '', from: -1, to: -1, cp: evalStatic(stFen) }];
+    caIdx = 0;
+    caDraw();
+    return;
+  }
+
+  var startFen = fm ? fm[1] : FEN0;
+
+  // Strip headers, {comments}, (variations), $NAGs, move numbers, and results
+  var clean = raw
+    .replace(/\[[^\]]*\]/g, ' ')
+    .replace(/\{[^}]*\}/g, ' ')
+    .replace(/\([^)]*\)/g, ' ')
+    .replace(/\$\d+/g, ' ')
+    .replace(/\d+\.(\.\.)?/g, ' ')
+    .replace(/\b(1-0|0-1|1\/2-1\/2|\*)\b/g, ' ');
+
+  var toks = clean.trim().split(/\s+/).filter(Boolean);
+  var st = parseF(startFen);
+  var nh = [{ fen: startFen, san: '', from: -1, to: -1, cp: evalStatic(st) }];
+  var badMove = null;
+
+  for (var i = 0; i < toks.length; i++) {
+    var cl = toks[i].replace(/[+#!?]/g, '').replace(/0-0-0/g, 'O-O-O').replace(/0-0/g, 'O-O');
+    if (!cl) continue;
+    var ms = legalMoves(st);
+    var m = ms.find(function(x) {
+      return toSan(st, x, ms).replace(/[+#!?]/g, '') === cl;
+    });
+    if (!m) {
+      badMove = toks[i];
+      break;
     }
+    var san = toSan(st, m, ms);
+    st = stepMove(st, m);
+    nh.push({ fen: toF(st), san: san, from: m.from, to: m.to, cp: 0 });
+  }
+
+  if (nh.length === 1 && badMove) {
+    document.getElementById('ca-note').innerHTML = '<b style="color:#ca3431;">Error:</b> Could not parse move <b>' + badMove + '</b>.';
+    return;
+  }
+
+  caHist = nh;
+  caIdx = nh.length - 1;
+  caDraw();
+  if (badMove) {
+    document.getElementById('ca-note').innerHTML = 'Loaded ' + (nh.length - 1) + ' moves (stopped at unrecognized token: <b>' + badMove + '</b>).';
+  } else {
+    caReview();
+  }
+}
 
     caDraw();
     window.addEventListener('load', caDraw);
