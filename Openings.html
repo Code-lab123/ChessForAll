@@ -6,7 +6,8 @@
   <title>Chess Openings</title>
   <link href="Style.css" rel="stylesheet">
   <style>
-    body {
+    /* Unique class & ID names (co- prefix) so Style.css won't collide */
+    body.co-body-theme {
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background-color: #161512;
       color: #e8e6e3;
@@ -14,25 +15,25 @@
       padding: 2rem;
     }
 
-    .container {
+    .co-shell {
       max-width: 1100px;
       margin: 0 auto;
     }
 
-    header {
+    .co-top-banner {
       text-align: center;
       margin-bottom: 2rem;
     }
 
-    #Title2 {
+    #co-main-heading {
       font-size: 2.5rem;
-      margin-bottom: 1rem;
+      margin: 0 0 1.25rem 0;
       color: #ffffff;
       letter-spacing: 1px;
     }
 
     /* Search Bar & Filters */
-    .controls {
+    .co-toolbar {
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -40,7 +41,7 @@
       margin-bottom: 2.5rem;
     }
 
-    #searchBar {
+    #co-search-input {
       width: 100%;
       max-width: 500px;
       padding: 0.85rem 1.25rem;
@@ -50,20 +51,21 @@
       background-color: #262421;
       color: #ffffff;
       outline: none;
+      box-sizing: border-box;
       transition: border-color 0.2s, box-shadow 0.2s;
     }
 
-    #searchBar:focus {
+    #co-search-input:focus {
       border-color: #81b64c;
       box-shadow: 0 0 0 3px rgba(129, 182, 76, 0.2);
     }
 
-    .filter-buttons {
+    .co-pill-group {
       display: flex;
       gap: 0.5rem;
     }
 
-    .filter-btn {
+    .co-pill-btn {
       background: #262421;
       color: #bababa;
       border: 1px solid #3c3a37;
@@ -74,71 +76,72 @@
       transition: all 0.2s;
     }
 
-    .filter-btn:hover, .filter-btn.active {
+    .co-pill-btn:hover, .co-pill-btn.co-active {
       background: #81b64c;
       color: #ffffff;
       border-color: #81b64c;
     }
 
     /* Openings Grid */
-    .openings-grid {
+    #co-deck-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
       gap: 1.5rem;
+      width: 100%;
     }
 
-    .opening-card {
+    .co-tile {
       background-color: #262421;
       border: 1px solid #3c3a37;
       border-radius: 10px;
       overflow: hidden;
       text-decoration: none;
-      color: inherit;
+      color: #e8e6e3;
       display: flex;
       flex-direction: column;
       transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
     }
 
-    .opening-card:hover {
+    .co-tile:hover {
       transform: translateY(-5px);
       border-color: #81b64c;
       box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
     }
 
-    .board-wrapper {
+    .co-diagram-box {
       width: 100%;
       aspect-ratio: 1 / 1;
       border-bottom: 1px solid #3c3a37;
       display: block;
     }
 
-    .board-wrapper svg {
+    .co-diagram-box svg {
       width: 100%;
       height: 100%;
       display: block;
     }
 
-    .card-content {
+    .co-tile-body {
       padding: 1rem;
       display: flex;
       flex-direction: column;
       gap: 0.35rem;
     }
 
-    .card-title {
+    .co-tile-name {
       font-size: 1.15rem;
       font-weight: 600;
       color: #ffffff;
       margin: 0;
     }
 
-    .card-moves {
+    .co-tile-notation {
       font-family: monospace;
       font-size: 0.85rem;
       color: #9e9c98;
     }
 
-    .badge {
+    .co-side-tag {
       align-self: flex-start;
       font-size: 0.75rem;
       padding: 0.15rem 0.5rem;
@@ -147,18 +150,18 @@
       margin-top: 0.25rem;
     }
 
-    .badge-white {
+    .co-tag-white {
       background-color: #e8e6e3;
       color: #161512;
     }
 
-    .badge-black {
+    .co-tag-black {
       background-color: #161512;
       color: #e8e6e3;
       border: 1px solid #4a4744;
     }
 
-    #noResults {
+    #co-empty-msg {
       text-align: center;
       color: #9e9c98;
       display: none;
@@ -166,51 +169,45 @@
       font-size: 1.1rem;
     }
 
-    footer {
+    .co-bottom-bar {
       margin-top: 4rem;
       text-align: center;
       color: #8c8a86;
       font-size: 0.9rem;
     }
 
-    footer hr {
+    .co-bottom-bar hr {
       border: 0;
       border-top: 1px solid #3c3a37;
       margin-bottom: 1.5rem;
     }
   </style>
 </head>
-<body>
-  <script src="auth.js"></script>
-
-  <div class="container">
-    <header>
-      <h1 id="Title2">Chess Openings</h1>
-      <div class="controls">
-        <input type="text" id="searchBar" placeholder="Search openings by name or moves (e.g. Sicilian, 1. e4)..." onkeyup="filterOpenings()">
-        <div class="filter-buttons">
-          <button class="filter-btn active" onclick="setCategory('all', this)">All</button>
-          <button class="filter-btn" onclick="setCategory('white', this)">White</button>
-          <button class="filter-btn" onclick="setCategory('black', this)">Black</button>
+<body class="co-body-theme">
+  <div class="co-shell">
+    <div class="co-top-banner">
+      <h1 id="co-main-heading">Chess Openings</h1>
+      <div class="co-toolbar">
+        <input type="text" id="co-search-input" placeholder="Search openings by name or moves (e.g. Sicilian, 1. e4)..." oninput="coFilterList()">
+        <div class="co-pill-group">
+          <button type="button" class="co-pill-btn co-active" onclick="coSwitchSide('all', this)">All</button>
+          <button type="button" class="co-pill-btn" onclick="coSwitchSide('white', this)">White</button>
+          <button type="button" class="co-pill-btn" onclick="coSwitchSide('black', this)">Black</button>
         </div>
       </div>
-    </header>
+    </div>
 
-    <main>
-      <div class="openings-grid" id="openingsGrid"></div>
-      <p id="noResults">No openings found matching your search.</p>
-    </main>
+    <div id="co-deck-grid"></div>
+    <p id="co-empty-msg">No openings found matching your search.</p>
 
-    <footer>
+    <div class="co-bottom-bar">
       <hr>
-      <p id="contact">If there are any errors or fixes that you would like to add, contact <a href="mailto:psmith@sageridge.org" style="color: #81b64c;">psmith@sageridge.org</a></p>
-    </footer>
+      <p id="co-contact-line">If there are any errors or fixes that you would like to add, contact <a href="mailto:psmith@sageridge.org" style="color: #81b64c;">psmith@sageridge.org</a></p>
+    </div>
   </div>
 
-  <script src="sidebar.js"></script>
-
   <script>
-    const openingsData = [
+    const coOpeningsList = [
       { name: "The Sicilian", url: "Sicillian.html", moves: "1. e4 c5", side: "black", fen: "rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR" },
       { name: "The Pirc & Modern Defense", url: "Perc.html", moves: "1. e4 d6 2. d4 Nf6", side: "black", fen: "rnbqkb1r/ppp1pppp/3p1n2/8/3PP3/8/PPP2PPP/RNBQKBNR" },
       { name: "The London System", url: "London.html", moves: "1. d4 d5 2. Bf4", side: "white", fen: "rnbqkbnr/ppp1pppp/8/3p4/3P1B2/8/PPP1PPPP/RN1QKBNR" },
@@ -230,8 +227,7 @@
       { name: "The Benoni", url: "Benoni.html", moves: "1. d4 Nf6 2. c4 c5 3. d5", side: "black", fen: "rnbqkb1r/pp1ppppp/5n2/2pP4/2P5/8/PP2PPPP/RNBQKBNR" }
     ];
 
-    // Generates a crisp SVG chess board from a FEN string
-    function createBoardSVG(fen, flip) {
+    function coBuildBoard(fen, flip) {
       const pieceUnicode = {
         K: '♔', Q: '♕', R: '♖', B: '♗', N: '♘', P: '♙',
         k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟'
@@ -257,7 +253,7 @@
           const boardR = flip ? 7 - r : r;
           const boardC = flip ? 7 - c : c;
           const isLight = (boardR + boardC) % 2 === 0;
-          const fill = isLight ? '#ebecd0' : '#739552'; // Classic tournament green/cream board
+          const fill = isLight ? '#ebecd0' : '#739552';
           const x = c * 100;
           const y = r * 100;
 
@@ -266,7 +262,6 @@
           const piece = board[boardR][boardC];
           if (piece) {
             const isWhite = piece === piece.toUpperCase();
-            // Render solid glyphs with clean contrast outlines
             const glyph = pieceUnicode[piece.toLowerCase()];
             const pieceFill = isWhite ? '#ffffff' : '#1b1a18';
             const strokeColor = isWhite ? '#1b1a18' : '#000000';
@@ -281,11 +276,13 @@
       return svg;
     }
 
-    let currentCategory = 'all';
+    let coActiveSide = 'all';
 
-    function renderOpenings(data) {
-      const grid = document.getElementById('openingsGrid');
-      const noResults = document.getElementById('noResults');
+    function coDrawGrid(data) {
+      const grid = document.getElementById('co-deck-grid');
+      const noResults = document.getElementById('co-empty-msg');
+      if (!grid) return;
+
       grid.innerHTML = '';
 
       if (data.length === 0) {
@@ -298,32 +295,30 @@
       data.forEach(opening => {
         const card = document.createElement('a');
         card.href = opening.url;
-        card.className = 'opening-card openings1';
-
-const badgeClass = opening.side === 'white' ? 'badge-white' : 'badge-black';
+card.className = 'co-tile';
+const badgeClass = opening.side === 'white' ? 'co-tag-white' : 'co-tag-black';
 const sideLabel = opening.side === 'white' ? 'White' : 'Black';
-// Automatically flips the board perspective when playing as Black
-const boardSVG = createBoardSVG(opening.fen, opening.side === 'black');
-card.innerHTML = <div class="board-wrapper">${boardSVG}</div> <div class="card-content"> <h2 class="card-title">${opening.name}</h2> <span class="card-moves">${opening.moves}</span> <span class="badge ${badgeClass}">${sideLabel}</span> </div>;
+const boardSVG = coBuildBoard(opening.fen, opening.side === 'black');
+card.innerHTML = <div class="co-diagram-box">${boardSVG}</div> <div class="co-tile-body"> <h2 class="co-tile-name">${opening.name}</h2> <span class="co-tile-notation">${opening.moves}</span> <span class="co-side-tag ${badgeClass}">${sideLabel}</span> </div>;
 grid.appendChild(card);
 });
 }
-function filterOpenings() {
-const query = document.getElementById('searchBar').value.toLowerCase();
-const filtered = openingsData.filter(opening => {
+function coFilterList() {
+const query = document.getElementById('co-search-input').value.toLowerCase();
+const filtered = coOpeningsList.filter(opening => {
 const matchesSearch = opening.name.toLowerCase().includes(query) || opening.moves.toLowerCase().includes(query);
-const matchesCategory = currentCategory === 'all' || opening.side === currentCategory;
+const matchesCategory = coActiveSide === 'all' || opening.side === coActiveSide;
 return matchesSearch && matchesCategory;
 });
-renderOpenings(filtered);
+coDrawGrid(filtered);
 }
-function setCategory(category, btnElement) {
-currentCategory = category;
-document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
-btnElement.classList.add('active');
-filterOpenings();
+function coSwitchSide(category, btnElement) {
+coActiveSide = category;
+document.querySelectorAll('.co-pill-btn').forEach(btn => btn.classList.remove('co-active'));
+btnElement.classList.add('co-active');
+coFilterList();
 }
-renderOpenings(openingsData);
+coDrawGrid(coOpeningsList);
 </script>
 </body>
 </html>
