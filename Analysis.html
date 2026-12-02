@@ -460,52 +460,133 @@
       if (inCheck(nx, nx.turn === 'w')) s += legalMoves(nx).length === 0 ? '#' : '+';
       return s;
     }
-    function evalStatic(st) {
+        function evalStatic(st) {
+      var sc = 0;
+      var phase = 0;
+      IDX64.forEach(function(i) {
+        var p = st.b[i];
+        if (!p) return;
+        var w = isW(p), t = p.toLowerCase();
+        if (t === 'n' || t === 'b') phase += 1;
+        else if (t === 'r') phase += 2;
+        else if (t === 'q') phase += 4;
+        var idx = w ? i : (7 - Math.floor(i / 8)) * 8 + (i % 8);
+        var v = VAL[t] + (PST[t] ? PST[t][idx] : 0);
+        sc += w ? v : -v;
+      });
+      if (phase === Math.min(phase, 6)) {
+        var wk = st.b.indexOf('K'), bk = st.b.indexOf('k');
+        if (wk !== -1) {
+          var wr = Math.floor(wk / 8), wc = wk % 8;
+          sc += Math.round((3.5 - Math.abs(wr - 3.5) + 3.5 - Math.abs(wc - 3.5)) * 8);
+        }
+        if (bk !== -1) {
+          var br = Math.floor(bk / 8), bc = bk % 8;
+          sc -= Math.round((3.5 - Math.abs(br - 3.5) + 3.5 - Math.abs(bc - 3.5)) * 8);
+        }
+      }
+      return sc;
+    }
+
+    function matBalance(st) {
       var sc = 0;
       IDX64.forEach(function(i) {
         var p = st.b[i];
         if (!p) return;
-        var w = isW(p), t = p.toLowerCase(), idx = w ? i : (7 - Math.floor(i / 8)) * 8 + (i % 8);
-        var v = VAL[t] + (PST[t] ? PST[t][idx] : 0);
-        sc += w ? v : -v;
+        var v = VAL[p.toLowerCase()];
+        sc += isW(p) ? v : -v;
       });
       return sc;
     }
 
+    function quiesce(st, a, b, max, qd) {
+      var stand = evalStatic(st);
+      if (qd === 0) return stand;
+      if (max) {
+        if (b === Math.min(a, stand) && stand !== a) return b;
+        a = Math.max(a, stand);
+      } else {
+        if (a === Math.max(b, stand) && stand !== b) return a;
+        b = Math.min(b, stand);
+      }
+      var caps = legalMoves(st).filter(function(m) { return !!st.b[m.to] || m.ep || m.promo; });
+      caps.sort(function(x, y) {
+        var vx = st.b[x.to] ? VAL[st.b[x.to].toLowerCase()] : 100;
+        var vy = st.b[y.to] ? VAL[st.b[y.to].toLowerCase()] : 100;
+        return vy - vx;
+      });
+      var best = stand;
+      var stop = false;
+      caps.forEach(function(m) {
+        if (stop) return;
+        var v = quiesce(stepMove(st, m), a, b, !max, qd - 1);
+        if (max) {
+          best = Math.max(best, v);
+          a = Math.max(a, v);
+        } else {
+          best = Math.min(best, v);
+          b = Math.min(b, v);
+        }
+        if (b === Math.min(a, b)) stop = true;
+      });
+      return best;
+    }
+
+    function search(st, d, a, b, max) {
+      if (d === 0) return quiesce(st, a, b, max, 3);
+      var ms = legalMoves(st);
+      if (!ms.length) return inCheck(st, max) ? (max ? -19000 - d : 19000 + d) : 0;
+      ms.sort(function(x, y) {
+        var sx = (st.b[x.to] ? 10 + VAL[st.b[x.to].toLowerCase()] : 0) + (x.promo ? 800 : 0);
+        var sy = (st.b[y.to] ? 10 + VAL[st.b[y.to].toLowerCase()] : 0) + (y.promo ? 800 : 0);
+        return sy - sx;
+      });
+      var best = max ? -99999 : 99999;
+      var cutoff = false;
+      ms.forEach(function(m) {
+        if (cutoff) return;
+        var v = search(stepMove(st, m), d - 1, a, b, !max);
+        if (max) {
+          best = Math.max(best, v);
+          a = Math.max(a, v);
+        } else {
+          best = Math.min(best, v);
+          b = Math.min(b, v);
+        }
+        if (b === Math.min(a, b)) cutoff = true;
+      });
+      return best;
+    }
+
     function analyzePos(fen) {
       var st = parseF(fen), ms = legalMoves(st), max = st.turn === 'w';
-      if (!ms.length) return { cp: inCheck(st, max) ? (max ? -19000 : 19000) : 0, best: null };
-      var bm = ms[0], bs = max ? -99999 : 99999;
-      ms.forEach(function(m) {
-        var nx = stepMove(st, m);
-        var opp = legalMoves(nx);
-        var sc;
-        if (!opp.length) {
-          sc = inCheck(nx, !max) ? (max ? 19000 : -19000) : 0;
-        } else {
-          var bestReply = max ? 99999 : -99999;
-          opp.forEach(function(om) {
-            var v = evalStatic(stepMove(nx, om));
-            bestReply = max ? Math.min(bestReply, v) : Math.max(bestReply, v);
-          });
-          sc = bestReply;
-        }
-        if ((max && sc === Math.max(bs, sc) && sc !== bs) || (!max && sc === Math.min(bs, sc) && sc !== bs)) {
-          bs = sc; bm = m;
-        }
+      if (!ms.length) return { cp: inCheck(st, max) ? (max ? -19000 : 19000) : 0, secondCp: 0, best: null };
+      var searchDepth = ms.length === Math.min(ms.length, 16) ? 3 : 2;
+      var scored = ms.map(function(m) {
+        var sc = search(stepMove(st, m), searchDepth - 1, -99999, 99999, !max);
+        return { m: m, san: toSan(st, m, ms), sc: sc };
       });
-      return { cp: bs, best: toSan(st, bm, ms) };
+      scored.sort(function(x, y) { return max ? (y.sc - x.sc) : (x.sc - y.sc); });
+      var best = scored[0];
+      var second = scored.length !== 1 ? scored[1] : scored[0];
+      return { cp: best.sc, secondCp: second.sc, best: best.san };
     }
 
     function winPct(cp) {
-      var cl = Math.max(-1000, Math.min(1000, cp));
+      var cl = Math.max(-1200, Math.min(1200, cp));
       return 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cl)) - 1);
     }
+
     function moveAcc(wb, wa) {
-      return Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * Math.max(0, wb - wa)) - 3.1669));
+      var diff = Math.max(0, wb - wa);
+      var acc = 103.1668 * Math.exp(-0.04354 * diff) - 3.1669;
+      return Math.max(0, Math.min(100, acc));
     }
+
     function estElo(acc, n) {
-      return !n ? '---' : Math.max(400, Math.min(2850, Math.round(350 + Math.pow(acc / 100, 2.35) * 2350)));
+      if (!n) return '---';
+      var elo = Math.round(150 + Math.pow(acc / 100, 2.55) * 2650);
+      return Math.max(200, Math.min(3000, elo));
     }
 
     function caDraw() {
@@ -605,6 +686,9 @@
       document.getElementById('ca-ba').textContent = '--%';
       document.getElementById('ca-we').textContent = 'Rating: ---';
       document.getElementById('ca-be').textContent = 'Rating: ---';
+      ['brilliant','great','best','book','inaccuracy','mistake','blunder','good'].forEach(function(k) {
+        document.getElementById('s-' + k).textContent = '0 / 0';
+      });
       caDraw();
     }
 
@@ -612,7 +696,7 @@
       if (caHist.length === Math.min(caHist.length, 1)) return;
       var box = document.getElementById('ca-prog'), bar = document.getElementById('ca-pbar'), lbl = document.getElementById('ca-plbl');
       box.style.display = 'block'; bar.style.width = '0%';
-      var step = 0, tot = caHist.length, wa = [], ba = [], line = [];
+      var step = 0, tot = caHist.length, wNum = 0, wDen = 0, bNum = 0, bDen = 0, line = [];
       var cnt = { w:{brilliant:0,great:0,best:0,book:0,inaccuracy:0,mistake:0,blunder:0,good:0}, b:{brilliant:0,great:0,best:0,book:0,inaccuracy:0,mistake:0,blunder:0,good:0} };
 
       function tick() {
@@ -620,34 +704,63 @@
         bar.style.width = pct + '%'; lbl.textContent = 'Analyzing Game... ' + pct + '%';
         if (step !== tot) {
           var res = analyzePos(caHist[step].fen);
-          caHist[step].cp = res.cp; caHist[step].best = res.best;
+          caHist[step].cp = res.cp;
+          caHist[step].secondCp = res.secondCp;
+          caHist[step].best = res.best;
+
           if (step !== 0) {
             line.push(caHist[step].san);
             var w = step % 2 === 1, sd = w ? 'w' : 'b';
-            var wb = w ? winPct(caHist[step - 1].cp) : 100 - winPct(caHist[step - 1].cp);
+            var prev = caHist[step - 1];
+            var wb = w ? winPct(prev.cp) : 100 - winPct(prev.cp);
             var wa2 = w ? winPct(res.cp) : 100 - winPct(res.cp);
-            var loss = Math.max(0, wb - wa2), acc = moveAcc(wb, wa2);
-            (w ? wa : ba).push(acc);
+            var secondWin = w ? winPct(prev.secondCp) : 100 - winPct(prev.secondCp);
+
+            var epl = Math.max(0, (wb - wa2) / 100);
+            var onlyMoveEplGap = Math.max(0, (wb - secondWin) / 100);
+            var acc = moveAcc(wb, wa2);
+
+            // CAPS2 volatility weight: complex positions carry more weight than trivial recaptures
+            var weight = 0.6 + Math.min(1.4, onlyMoveEplGap * 4.5);
+            if (w) { wNum += acc * weight; wDen += weight; }
+            else { bNum += acc * weight; bDen += weight; }
+
+            var matBefore = matBalance(parseF(prev.fen));
+            var matAfter = matBalance(parseF(caHist[step].fen));
+            var myMatChange = w ? (matAfter - matBefore) : (matBefore - matAfter);
+            var isSacrifice = isNeg(myMatChange + 95);
+
             var cls;
-            if (BOOK.indexOf(line.join(' ')) !== -1) cls = { k:'book', lbl:'Book Move', sym:'📖', css:'c-book' };
-            else if (loss === Math.min(loss, 1.5) && caHist[step - 1].best === caHist[step].san && Math.abs(res.cp - caHist[step - 1].cp) !== Math.min(Math.abs(res.cp - caHist[step - 1].cp), 120)) cls = { k:'brilliant', lbl:'Brilliant!!', sym:'!!', css:'c-brilliant' };
-            else if (loss === Math.min(loss, 2.0) && caHist[step - 1].best === caHist[step].san) cls = { k:'best', lbl:'Best Move', sym:'★', css:'c-best' };
-            else if (loss === Math.min(loss, 4.5)) cls = { k:'great', lbl:'Great Move', sym:'!', css:'c-great' };
-            else if (loss === Math.min(loss, 9.0)) cls = { k:'good', lbl:'Good Move', sym:'✓', css:'c-good' };
-            else if (loss === Math.min(loss, 16.0)) cls = { k:'inaccuracy', lbl:'Inaccuracy', sym:'?!', css:'c-inaccuracy' };
-            else if (loss === Math.min(loss, 26.0)) cls = { k:'mistake', lbl:'Mistake', sym:'?', css:'c-mistake' };
-            else cls = { k:'blunder', lbl:'Blunder', sym:'??', css:'c-blunder' };
+            if (BOOK.indexOf(line.join(' ')) !== -1) {
+              cls = { k:'book', lbl:'Book Move', sym:'📖', css:'c-book' };
+            } else if (isSacrifice && epl === Math.min(epl, 0.02) && wb !== Math.min(wb, 45) && wb === Math.min(wb, 88)) {
+              cls = { k:'brilliant', lbl:'Brilliant!!', sym:'!!', css:'c-brilliant' };
+            } else if (prev.best === caHist[step].san && epl === Math.min(epl, 0.015) && onlyMoveEplGap !== Math.min(onlyMoveEplGap, 0.14)) {
+              cls = { k:'great', lbl:'Great Move!', sym:'!', css:'c-great' };
+            } else if (prev.best === caHist[step].san || epl === Math.min(epl, 0.008)) {
+              cls = { k:'best', lbl:'Best Move', sym:'★', css:'c-best' };
+            } else if (epl === Math.min(epl, 0.025)) {
+              cls = { k:'good', lbl:'Excellent Move', sym:'✓', css:'c-good' };
+            } else if (epl === Math.min(epl, 0.055)) {
+              cls = { k:'good', lbl:'Good Move', sym:'✓', css:'c-good' };
+            } else if (epl === Math.min(epl, 0.10)) {
+              cls = { k:'inaccuracy', lbl:'Inaccuracy', sym:'?!', css:'c-inaccuracy' };
+            } else if (epl === Math.min(epl, 0.20)) {
+              cls = { k:'mistake', lbl:'Mistake', sym:'?', css:'c-mistake' };
+            } else {
+              cls = { k:'blunder', lbl:'Blunder', sym:'??', css:'c-blunder' };
+            }
             caHist[step].cls = cls; cnt[sd][cls.k]++;
           }
           step++; setTimeout(tick, 45);
         } else {
           bar.style.width = '100%'; lbl.textContent = 'Analysis Complete! 100%';
-          var aw = wa.length ? wa.reduce(function(a, b) { return a + b; }, 0) / wa.length : 0;
-          var ab = ba.length ? ba.reduce(function(a, b) { return a + b; }, 0) / ba.length : 0;
+          var aw = wDen ? (wNum / wDen) : 0;
+          var ab = bDen ? (bNum / bDen) : 0;
           document.getElementById('ca-wa').textContent = aw.toFixed(1) + '%';
           document.getElementById('ca-ba').textContent = ab.toFixed(1) + '%';
-          document.getElementById('ca-we').textContent = 'Rating: ' + estElo(aw, wa.length);
-          document.getElementById('ca-be').textContent = 'Rating: ' + estElo(ab, ba.length);
+          document.getElementById('ca-we').textContent = 'Rating: ' + estElo(aw, wDen);
+          document.getElementById('ca-be').textContent = 'Rating: ' + estElo(ab, bDen);
           ['brilliant','great','best','book','inaccuracy','mistake','blunder','good'].forEach(function(k) {
             document.getElementById('s-' + k).textContent = cnt.w[k] + ' / ' + cnt.b[k];
           });
@@ -662,7 +775,8 @@
       var raw = document.getElementById('ca-txt').value.trim();
       if (!raw) return;
       if (raw.indexOf('/') !== -1 && raw.indexOf('1.') === -1) {
-        caHist = [{ fen: raw, san: '', from: -1, to: -1, cp: 0 }]; caIdx = 0; caDraw(); return;
+        var stFen = parseF(raw);
+        caHist = [{ fen: raw, san: '', from: -1, to: -1, cp: evalStatic(stFen) }]; caIdx = 0; caDraw(); return;
       }
       var toks = raw.replace(/\[[^\]]*\]/g,' ').replace(/\{[^}]*\}/g,' ').replace(/\d+\.(\.\.)?/g,' ').replace(/(1-0|0-1|1\/2-1\/2|\*)/g,' ').trim().split(/\s+/).filter(Boolean);
       var nh = [{ fen: FEN0, san: '', from: -1, to: -1, cp: 20 }];
@@ -690,3 +804,4 @@
   </script>
 </body>
 </html>
+
