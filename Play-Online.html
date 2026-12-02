@@ -245,11 +245,14 @@
       </div>
     </div>
   </div>
-  <script>
+   <script>
     (function() {
-      var syms = {'R':'♜','N':'♞','B':'♝','Q':'♛','K':'♚','P':'♟','r':'♜','n':'♞','b':'♝','q':'♛','k':'♚','p':'♟'};
-      var isW = {'P':1,'N':1,'B':1,'R':1,'Q':1,'K':1};
-      var isB = {'p':1,'n':1,'b':1,'r':1,'q':1,'k':1};
+      var syms = new Map(Array.of(
+        Array.of('R','♜'), Array.of('N','♞'), Array.of('B','♝'), Array.of('Q','♛'), Array.of('K','♚'), Array.of('P','♟'),
+        Array.of('r','♜'), Array.of('n','♞'), Array.of('b','♝'), Array.of('q','♛'), Array.of('k','♚'), Array.of('p','♟')
+      ));
+      var isW = new Set(Array.of('P','N','B','R','Q','K'));
+      var isB = new Set(Array.of('p','n','b','r','q','k'));
 
       var START_BD = Array.of(
         Array.of('r','n','b','q','k','b','n','r'),
@@ -344,7 +347,7 @@
         var curUser = (localStorage.getItem('chessSiteCurrentUser') || 'Player').toLowerCase();
         var presence = {};
         try { presence = JSON.parse(localStorage.getItem('chessSiteLivePresence') || '{}'); } catch (e) {}
-        presence[curUser] = now;
+        Reflect.set(presence, curUser, now);
 
         if (gunRoot) {
           gunRoot.get('presence').get(curUser).put({ ts: now });
@@ -352,7 +355,7 @@
             if (val && val.ts && (Date.now() - val.ts < 60000)) {
               var p2 = {};
               try { p2 = JSON.parse(localStorage.getItem('chessSiteLivePresence') || '{}'); } catch (e) {}
-              p2[k] = val.ts;
+              Reflect.set(p2, k, val.ts);
               localStorage.setItem('chessSiteLivePresence', JSON.stringify(p2));
             }
           });
@@ -361,8 +364,9 @@
         var activeCount = 0;
         var keys = Object.keys(presence);
         for (var i = 0; i < keys.length; i++) {
-          if (now - presence[keys.at(i)] < 60000) activeCount++;
-          else delete presence[keys.at(i)];
+          var k = keys.at(i);
+          if (now - Reflect.get(presence, k) < 60000) activeCount++;
+          else Reflect.deleteProperty(presence, k);
         }
         localStorage.setItem('chessSiteLivePresence', JSON.stringify(presence));
         var el = document.getElementById('onlineCountNum');
@@ -399,15 +403,15 @@
       };
 
       function getLightDarkColors() {
-        var map = {
-          classic: { light: '#f0d9b5', dark: '#b58863' },
-          green:   { light: '#eeeed2', dark: '#769656' },
-          blue:    { light: '#dee3e6', dark: '#8ca2ad' },
-          purple:  { light: '#e8e0f5', dark: '#7b61a8' },
-          midnight:{ light: '#9aa0a6', dark: '#3c4043' }
-        };
+        var themeMap = new Map(Array.of(
+          Array.of('classic',  { light: '#f0d9b5', dark: '#b58863' }),
+          Array.of('green',    { light: '#eeeed2', dark: '#769656' }),
+          Array.of('blue',     { light: '#dee3e6', dark: '#8ca2ad' }),
+          Array.of('purple',   { light: '#e8e0f5', dark: '#7b61a8' }),
+          Array.of('midnight', { light: '#9aa0a6', dark: '#3c4043' })
+        ));
         var saved = localStorage.getItem('chessSiteBoardTheme') || 'classic';
-        return map[saved] || map.classic;
+        return themeMap.get(saved) || themeMap.get('classic');
       }
 
       function renderBoard() {
@@ -434,9 +438,9 @@
             sq.style.backgroundColor = bg;
             var p = bd.at(r).at(c);
             if (p) {
-              sq.textContent = syms[p];
-              sq.style.color = isW[p] ? '#ffffff' : '#151515';
-              sq.style.textShadow = isW[p] ? '1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000' : 'none';
+              sq.textContent = syms.get(p) || '';
+              sq.style.color = isW.has(p) ? '#ffffff' : '#151515';
+              sq.style.textShadow = isW.has(p) ? '1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000' : 'none';
             }
 
             for (var i = 0; i < legalMoves.length; i++) {
@@ -482,22 +486,22 @@
         var dR = Array.of(-1,-1,1,1,-1,1,0,0), dC = Array.of(-1,1,-1,1,0,0,-1,1);
         for (var d = 0; d < 8; d++) {
           var diag = d < 4;
-          var nr = tr + dR.at(d), nc = tc + dC.at(d);
-          while (inBounds(nr, nc)) {
-            var sq = board.at(nr).at(nc);
-            if (sq) {
-              if (sq === qChar || (diag && sq === bChar) || (!diag && sq === rChar)) return true;
-              break;
-            }
-            nr += dR.at(d); nc += dC.at(d);
-          }
-        }
+var nr = tr + dR.at(d), nc = tc + dC.at(d);
+while (inBounds(nr, nc)) {
+var sq = board.at(nr).at(nc);
+if (sq) {
+if (sq === qChar || (diag && sq === bChar) || (!diag && sq === rChar)) return true;
+break;
+}
+nr += dR.at(d); nc += dC.at(d);
+}
+}
 return false;
 }
 function getPseudoMoves(r, c, board, includeCastle) {
 var p = board.at(r).at(c);
 if (!p) return Array.of();
-var white = !!isW[p];
+var white = isW.has(p);
 var own = white ? isW : isB;
 var opp = white ? isB : isW;
 var out = Array.of();
@@ -509,18 +513,18 @@ out.push({ r: r + d, c: c });
 if (r === startR && !board.at(r + 2 * d).at(c)) out.push({ r: r + 2 * d, c: c });
 }
 for (var dc = -1; dc <= 1; dc += 2) {
-if (inBounds(r + d, c + dc) && opp[board.at(r + d).at(c + dc)]) out.push({ r: r + d, c: c + dc });
+if (inBounds(r + d, c + dc) && opp.has(board.at(r + d).at(c + dc))) out.push({ r: r + d, c: c + dc });
 }
 } else if (p === 'N' || p === 'n') {
 var ndR = Array.of(-2,-2,-1,-1,1,1,2,2), ndC = Array.of(-1,1,-2,2,-2,2,-1,1);
 for (var i = 0; i < 8; i++) {
 var nr = r + ndR.at(i), nc = c + ndC.at(i);
-if (inBounds(nr, nc) && !own[board.at(nr).at(nc)]) out.push({ r: nr, c: nc });
+if (inBounds(nr, nc) && !own.has(board.at(nr).at(nc))) out.push({ r: nr, c: nc });
 }
 } else if (p === 'K' || p === 'k') {
 for (var dr = -1; dr <= 1; dr++) {
 for (var dc = -1; dc <= 1; dc++) {
-if ((dr || dc) && inBounds(r + dr, c + dc) && !own[board.at(r + dr).at(c + dc)]) out.push({ r: r + dr, c: c + dc });
+if ((dr || dc) && inBounds(r + dr, c + dc) && !own.has(board.at(r + dr).at(c + dc))) out.push({ r: r + dr, c: c + dc });
 }
 }
 if (includeCastle) {
@@ -554,7 +558,7 @@ for (var i = 0; i < dirR.length; i++) {
 var nr = r + dirR.at(i), nc = c + dirC.at(i);
 while (inBounds(nr, nc)) {
 if (!board.at(nr).at(nc)) out.push({ r: nr, c: nc });
-else { if (opp[board.at(nr).at(nc)]) out.push({ r: nr, c: nc }); break; }
+else { if (opp.has(board.at(nr).at(nc))) out.push({ r: nr, c: nc }); break; }
 nr += dirR.at(i); nc += dirC.at(i);
 }
 }
@@ -591,7 +595,7 @@ return copy;
 function getSafeMoves(r, c, board, includeCastle) {
 var p = board.at(r).at(c);
 if (!p) return Array.of();
-var white = !!isW[p];
+var white = isW.has(p);
 var pm = getPseudoMoves(r, c, board, includeCastle);
 var safe = Array.of();
 for (var i = 0; i < pm.length; i++) {
@@ -605,7 +609,7 @@ function hasAnyLegalMoves(board, whiteSide) {
 var own = whiteSide ? isW : isB;
 for (var r = 0; r < 8; r++) {
 for (var c = 0; c < 8; c++) {
-if (own[board.at(r).at(c)] && getSafeMoves(r, c, board, false).length > 0) return true;
+if (own.has(board.at(r).at(c)) && getSafeMoves(r, c, board, false).length > 0) return true;
 }
 }
 return false;
@@ -679,8 +683,10 @@ playerColor: playerIsWhite ? 'W' : 'B'
 });
 }
 }
-// Play-Bot Minimax + Alpha-Beta Pruning Engine (Easy Depth 1 -> Hard Depth 3)
-var PIECE_VALS = { P:100, N:320, B:330, R:500, Q:900, K:20000, p:-100, n:-320, b:-330, r:-500, q:-900, k:-20000 };
+var PIECE_VALS = new Map(Array.of(
+Array.of('P',100), Array.of('N',320), Array.of('B',330), Array.of('R',500), Array.of('Q',900), Array.of('K',20000),
+Array.of('p',-100), Array.of('n',-320), Array.of('b',-330), Array.of('r',-500), Array.of('q',-900), Array.of('k',-20000)
+));
 var PST_CENTER = Array.of(
 Array.of(-20,-10,-10,-10,-10,-10,-10,-20),
 Array.of(-10,  0,  0,  0,  0,  0,  0,-10),
@@ -697,12 +703,12 @@ for (var r = 0; r < 8; r++) {
 for (var c = 0; c < 8; c++) {
 var p = board.at(r).at(c);
 if (!p) continue;
-var white = !!isW[p];
+var white = isW.has(p);
 var pstRow = white ? r : 7 - r;
 var bonus = (p.toUpperCase() === 'K') ? ((r === 7 || r === 0) && (c === 6 || c === 2) ? 45 : 0) : PST_CENTER.at(pstRow).at(c);
 if (p === 'P') bonus += (6 - r) * 7;
 if (p === 'p') bonus += (r - 1) * 7;
-score += PIECE_VALS[p] + (white ? bonus : -bonus);
+score += (PIECE_VALS.get(p) || 0) + (white ? bonus : -bonus);
 }
 }
 return score;
@@ -712,11 +718,11 @@ var own = whiteSide ? isW : isB;
 var list = Array.of();
 for (var r = 0; r < 8; r++) {
 for (var c = 0; c < 8; c++) {
-if (own[board.at(r).at(c)]) {
+if (own.has(board.at(r).at(c))) {
 var sm = getSafeMoves(r, c, board, includeCastle);
 for (var i = 0; i < sm.length; i++) {
 var target = board.at(sm.at(i).r).at(sm.at(i).c);
-var capScore = target ? Math.abs(PIECE_VALS[target]) : 0;
+var capScore = target ? Math.abs(PIECE_VALS.get(target) || 0) : 0;
 list.push({ fr: r, fc: c, tr: sm.at(i).r, tc: sm.at(i).c, order: capScore });
 }
 }
@@ -792,7 +798,7 @@ if (!gameActive) return;
 var mySide = playerIsWhite ? 'W' : 'B';
 if (turn !== mySide) return;
 var p = bd.at(r).at(c);
-var isOwn = p && (playerIsWhite ? !!isW[p] : !!isB[p]);
+var isOwn = p && (playerIsWhite ? isW.has(p) : isB.has(p));
 if (!sel) {
 if (isOwn) {
 sel = { r: r, c: c };
@@ -926,7 +932,7 @@ var btn = document.getElementById('startOnlineBtn');
 var tcSelect = document.getElementById('timeControlSelect');
 var status = document.getElementById('onlineStatusBox');
 var tcVal = tcSelect.value;
-var tcLabel = tcSelect.options[tcSelect.selectedIndex].text;
+var tcLabel = tcSelect.options.item(tcSelect.selectedIndex).text;
 var myName = localStorage.getItem('chessSiteCurrentUser') || 'Player';
 var myElo = getOnlineStats().elo;
 btn.disabled = true;
@@ -970,13 +976,12 @@ beginMatchSession(tcVal, { name: peer.name, elo: peer.elo || 1000, flag: '🟢',
 }
 });
 }
-// Randomized Easy (depth 1) through Hard (depth 3) house-bot fallback
 searchTimer = setTimeout(function() {
 if (matchedRealPlayer || gameActive) return;
 if (gunRoot) {
 gunRoot.get('queue_' + tcVal.replace('|', '_')).get(mySessionTabId).put(null);
 }
-var randDiff = Math.floor(Math.random() * 3) + 1; // 1 = Easy, 2 = Medium, 3 = Hard
+var randDiff = Math.floor(Math.random() * 3) + 1;
 var diffEloOffset = randDiff === 1 ? -90 : (randDiff === 2 ? 20 : 140);
 var basePick = OPPONENT_POOL.at(Math.floor(Math.random() * OPPONENT_POOL.length));
 var botOpp = {
@@ -995,6 +1000,7 @@ finishOnlineGame('loss', 'You resigned the game.', true);
 renderBoard();
 document.addEventListener('DOMContentLoaded', renderBoard);
 })();
+
 
 </script>
 </body>
