@@ -247,20 +247,20 @@
     if (document.getElementById('chessAuthOverlay')) return;
     var mode = 'signup';
 
-    var overlay = document.createElement('div');
+        var overlay = document.createElement('div');
     overlay.id = 'chessAuthOverlay';
-    overlay.style.cssText = 'position:fixed; inset:0; background:rgba(14,14,18,0.96); display:flex; align-items:center; justify-content:center; z-index:99999; font-family:system-ui,-apple-system,sans-serif; color:#fff; padding:16px; box-sizing:border-box;';
+    overlay.style.cssText = 'position:fixed; top:0; left:0; width:100vw; height:100vh; background:radial-gradient(circle at top, #1f222b 0%, #121216 100%); display:flex; align-items:center; justify-content:center; z-index:99999; font-family:system-ui,-apple-system,sans-serif; color:#fff; padding:24px; box-sizing:border-box; overflow-y:auto;';
 
     var card = document.createElement('div');
-    card.style.cssText = 'width:100%; max-width:370px; background:#1e1e24; border:1px solid #3c4043; border-radius:12px; padding:24px; box-shadow:0 16px 40px rgba(0,0,0,0.75); box-sizing:border-box;';
+    card.style.cssText = 'width:100%; max-width:520px; min-height:520px; background:#1e1e24; border:1px solid #3c4043; border-radius:16px; padding:44px 40px; box-shadow:0 24px 60px rgba(0,0,0,0.85); box-sizing:border-box; display:flex; flex-direction:column; justify-content:center;';
 
     var logo = document.createElement('div');
     logo.textContent = '♚';
-    logo.style.cssText = 'text-align:center; font-size:38px; color:#7fffd4; margin-bottom:4px;';
+    logo.style.cssText = 'text-align:center; font-size:54px; color:#7fffd4; margin-bottom:4px;';
 
     var heading = document.createElement('h2');
     heading.textContent = 'Create Your Chess Account';
-    heading.style.cssText = 'text-align:center; font-size:20px; font-weight:800; margin:0 0 16px 0; color:#fff;';
+    heading.style.cssText = 'text-align:center; font-size:26px; font-weight:800; margin:0 0 16px 0; color:#fff;';
 
     var tabBar = document.createElement('div');
     tabBar.style.cssText = 'display:flex; background:#16161b; border-radius:8px; padding:4px; margin-bottom:16px; border:1px solid #3c4043; gap:4px;';
