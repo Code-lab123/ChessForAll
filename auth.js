@@ -4,14 +4,36 @@
   var LAST_ACTIVE_KEY = 'chessSiteLastActive';
   var FORTY_DAYS_MS = 40 * 24 * 60 * 60 * 1000;
   var CLUB_ROOM_ID = 'club_chess_global_users_v1';
+
   var gunNode = null;
+  var gunInstance = null;
   var gunReadyCallbacks = [];
+  var relayConnected = false;
+
+  var RELAY_PEERS = [
+    'https://peer.ooo',
+    'https://wallie.io',
+    'https://gun.eco',
+    'https://onrender.com'
+  ];
 
   function getUsers() {
     try {
       return JSON.parse(localStorage.getItem(USERS_KEY)) || {};
     } catch (e) {
       return {};
+    }
+  }
+
+  function updateRelayBadge() {
+    var el = document.getElementById('gunRelayStatus');
+    if (!el) return;
+    if (relayConnected) {
+      el.style.color = '#7fffd4';
+      el.textContent = '🟢 Sync Relay Connected';
+    } else {
+      el.style.color = '#f7c631';
+      el.textContent = '🟡 Connecting to Sync Relay... (If stuck, network may block WebSockets)';
     }
   }
 
@@ -32,8 +54,7 @@
     localStorage.setItem(USERS_KEY, JSON.stringify(db));
     var keys = Object.keys(db);
     for (var i = 0; i < keys.length; i++) {
-      var k = keys[i];
-      syncUserToGun(k, db[k]);
+      syncUserToGun(keys[i], db[keys[i]]);
     }
   }
 
@@ -41,41 +62,25 @@
     if (gunNode) return gunNode;
     if (typeof window.Gun !== 'function') return null;
     try {
-      var gun = window.Gun([
-        'https://gun.eco',
-        'https://wallie.io',
-        'https://herokuapp.com'
-      ]);
-      gunNode = gun.get(CLUB_ROOM_ID);
-
-      // Background sync for friends, chats, and local updates
-      gunNode.map().on(function(data, key) {
-        if (!data || !data.payload || !key) return;
-        try {
-          var remoteUser = JSON.parse(data.payload);
-          if (!remoteUser || !remoteUser.displayName) return;
-          var db = getUsers();
-          var localUser = db[key];
-          var curActive = (localStorage.getItem(SESSION_KEY) || '').toLowerCase();
-
-          if (key === curActive && localUser) {
-            if (Array.isArray(remoteUser.friendRequests)) localUser.friendRequests = remoteUser.friendRequests;
-            if (remoteUser.chats) localUser.chats = Object.assign({}, remoteUser.chats, localUser.chats || {});
-            if (Array.isArray(remoteUser.groupChats) && remoteUser.groupChats.length > (localUser.groupChats || []).length) {
-              localUser.groupChats = remoteUser.groupChats;
-            }
-            db[key] = localUser;
-            localStorage.setItem(USERS_KEY, JSON.stringify(db));
-            return;
-          }
-
-          if (!localUser || (data.updatedAt && (!localUser._syncTs || data.updatedAt > localUser._syncTs))) {
-            remoteUser._syncTs = data.updatedAt || Date.now();
-            db[key] = remoteUser;
-            localStorage.setItem(USERS_KEY, JSON.stringify(db));
-          }
-        } catch (e) {}
+      gunInstance = window.Gun({
+        peers: RELAY_PEERS,
+        localStorage: false
       });
+
+      gunInstance.on('hi', function() {
+        relayConnected = true;
+        updateRelayBadge();
+      });
+
+      gunInstance.on('bye', function() {
+        var peers = (gunInstance._ && gunInstance._.opt && gunInstance._.opt.peers) || {};
+        relayConnected = Object.keys(peers).some(function(p) {
+          return peers[p].wire && peers[p].wire.readyState === 1;
+        });
+        updateRelayBadge();
+      });
+
+      gunNode = gunInstance.get(CLUB_ROOM_ID);
 
       while (gunReadyCallbacks.length) {
         var cb = gunReadyCallbacks.shift();
@@ -87,7 +92,6 @@
     }
   }
 
-  // Ensures Gun is loaded before running network queries
   function withGun(cb) {
     var node = initGun();
     if (node) {
@@ -104,23 +108,28 @@
     }
   }
 
-  // Fetch a single user directly from Gun.eco (with a timeout fallback to local cache)
   function fetchUserFromGun(key) {
     return new Promise(function(resolve) {
       var settled = false;
-      var timer = setTimeout(function() {
-        if (!settled) {
-          settled = true;
-          var db = getUsers();
-          resolve(db[key] || null);
+      var sub = null;
+
+      function finish(userObj) {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        if (sub && typeof sub.off === 'function') {
+          try { sub.off(); } catch (e) {}
         }
-      }, 3000);
+        resolve(userObj);
+      }
+
+      var timer = setTimeout(function() {
+        var db = getUsers();
+        finish(db[key] || null);
+      }, 5000);
 
       withGun(function(node) {
-        node.get(key).once(function(data) {
-          if (settled) return;
-          settled = true;
-          clearTimeout(timer);
+        sub = node.get(key).on(function(data) {
           if (data && data.payload) {
             try {
               var remoteUser = JSON.parse(data.payload);
@@ -128,19 +137,15 @@
                 var db = getUsers();
                 db[key] = remoteUser;
                 localStorage.setItem(USERS_KEY, JSON.stringify(db));
-                resolve(remoteUser);
-                return;
+                finish(remoteUser);
               }
             } catch (e) {}
           }
-          var localDb = getUsers();
-          resolve(localDb[key] || null);
         });
       });
     });
   }
 
-  // Start loading Gun immediately on page load
   withGun(function() {});
 
   function encodePwDisplay(pw) {
@@ -268,22 +273,23 @@
     ensureUserDefaults(db[key], current);
     db[key].botGames.push({
       botName: gameData.botName || 'Club Bot',
-result: gameData.result || 'draw',
-moves: gameData.moves || [],
-fens: gameData.fens || [],
-pgn: gameData.pgn || '',
-playerColor: gameData.playerColor || 'W',
-date: Date.now()
-});
-localStorage.setItem(USERS_KEY, JSON.stringify(db));
-syncUserToGun(key, db[key]);
-};
-window.ChessAuth = {
-getUsers: getUsers,
-saveUsers: saveUsers,
-fetchUserFromGun: fetchUserFromGun,
-getCurrentUsername: function() { return localStorage.getItem(SESSION_KEY) || ''; },
-getCurrentAccount: function() {
+      result: gameData.result || 'draw',
+      moves: gameData.moves || [],
+      fens: gameData.fens || [],
+      pgn: gameData.pgn || '',
+      playerColor: gameData.playerColor || 'W',
+      date: Date.now()
+    });
+    localStorage.setItem(USERS_KEY, JSON.stringify(db));
+    syncUserToGun(key, db[key]);
+  };
+
+  window.ChessAuth = {
+    getUsers: getUsers,
+    saveUsers: saveUsers,
+    fetchUserFromGun: fetchUserFromGun,
+    getCurrentUsername: function() { return localStorage.getItem(SESSION_KEY) || ''; },
+    getCurrentAccount: function() {
 var u = localStorage.getItem(SESSION_KEY) || '';
 if (!u) return null;
 var db = getUsers();
@@ -322,7 +328,7 @@ document.body.appendChild(badge);
 }
 function showAuthModal() {
 if (document.getElementById('chessAuthOverlay')) return;
-var mode = 'login'; // Default to Log In so returning users on new devices can sign right in
+var mode = 'login';
 var overlay = document.createElement('div');
 overlay.id = 'chessAuthOverlay';
 overlay.style.cssText = 'position:fixed; top:0; left:0; width:100vw; height:100vh; background:radial-gradient(circle at top, #1f222b 0%, #121216 100%); display:flex; align-items:center; justify-content:center; z-index:99999; font-family:system-ui,-apple-system,sans-serif; color:#fff; padding:24px; box-sizing:border-box; overflow-y:auto;';
@@ -334,6 +340,10 @@ logo.style.cssText = 'text-align:center; font-size:52px; color:#7fffd4; margin-b
 var heading = document.createElement('h2');
 heading.textContent = 'Welcome Back';
 heading.style.cssText = 'text-align:center; font-size:25px; font-weight:800; margin:0 0 18px 0; color:#fff;';
+var statusBanner = document.createElement('div');
+statusBanner.id = 'gunRelayStatus';
+statusBanner.style.cssText = 'text-align:center; font-size:11px; margin:-10px 0 14px 0; color:#f7c631;';
+statusBanner.textContent = '🟡 Connecting to Sync Relay...';
 var tabBar = document.createElement('div');
 tabBar.style.cssText = 'display:flex; background:#16161b; border-radius:8px; padding:4px; margin-bottom:18px; border:1px solid #3c4043; gap:4px;';
 var tabSignup = document.createElement('button');
@@ -375,10 +385,12 @@ form.appendChild(msgEl);
 form.appendChild(submitBtn);
 card.appendChild(logo);
 card.appendChild(heading);
+card.appendChild(statusBanner);
 card.appendChild(tabBar);
 card.appendChild(form);
 overlay.appendChild(card);
 document.body.appendChild(overlay);
+updateRelayBadge();
 var activeTabCss = 'flex:1; padding:10px; border:none; background:#2b2b36; color:#7fffd4; font-weight:700; font-size:14px; border-radius:6px; cursor:pointer;';
 var idleTabCss = 'flex:1; padding:10px; border:none; background:transparent; color:#aaa; font-weight:700; font-size:14px; border-radius:6px; cursor:pointer;';
 function setMode(newMode) {
@@ -438,7 +450,7 @@ return;
 }
 submitBtn.disabled = true;
 msgEl.style.color = '#7fffd4';
-msgEl.textContent = mode === 'login' ? 'Checking Gun.eco network...' : 'Creating account on Gun.eco...';
+msgEl.textContent = mode === 'login' ? 'Searching sync network...' : 'Creating account...';
 var hashed = await hashPassword(rawPass);
 var remoteUser = await fetchUserFromGun(key);
 var db = getUsers();
@@ -468,7 +480,6 @@ msgEl.textContent = '❌ Account "' + rawUser + '" not found on network.';
 submitBtn.disabled = false;
 return;
 }
-// Verify password against hashed or legacy plain/encoded fields
 var valid = (remoteUser.passwordHash && remoteUser.passwordHash === hashed) ||
 (remoteUser.password && remoteUser.password === hashed) ||
 (remoteUser.pwDisplay && decodePwDisplay(remoteUser.pwDisplay) === rawPass);
@@ -481,6 +492,7 @@ return;
 ensureUserDefaults(remoteUser, rawUser);
 db[key] = remoteUser;
 localStorage.setItem(USERS_KEY, JSON.stringify(db));
+syncUserToGun(key, remoteUser);
 startSession(remoteUser.displayName);
 loadUserStatsIntoWidget(remoteUser.displayName);
 overlay.remove();
@@ -493,9 +505,13 @@ var activeUser = getValidSessionUser();
 if (activeUser) {
 loadUserStatsIntoWidget(activeUser);
 renderUserBadge(activeUser);
-// Pull latest stats/games from Gun in the background on load
 fetchUserFromGun(activeUser.toLowerCase()).then(function(fresh) {
-if (fresh) loadUserStatsIntoWidget(fresh.displayName);
+if (fresh) {
+loadUserStatsIntoWidget(fresh.displayName);
+} else {
+var db = getUsers();
+if (db[activeUser.toLowerCase()]) syncUserToGun(activeUser.toLowerCase(), db[activeUser.toLowerCase()]);
+}
 });
 } else {
 showAuthModal();
