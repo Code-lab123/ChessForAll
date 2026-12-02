@@ -41,7 +41,7 @@
         gunNode.get(ik).put({ payload: JSON.stringify(initialDb[ik]), updatedAt: initialDb[ik]._syncTs || Date.now() });
       }
 
-            gunNode.map().on(function(data, key) {
+      gunNode.map().on(function(data, key) {
         if (!data || !data.payload || !key) return;
         try {
           var remoteUser = JSON.parse(data.payload);
@@ -50,14 +50,9 @@
           var localUser = db[key];
           var curActive = (localStorage.getItem(SESSION_KEY) || '').toLowerCase();
 
-          // Never overwrite the currently logged-in user's local progress with stale cloud data
           if (key === curActive && localUser) {
-            if (Array.isArray(remoteUser.friendRequests)) {
-              localUser.friendRequests = remoteUser.friendRequests;
-            }
-            if (remoteUser.chats) {
-              localUser.chats = Object.assign({}, remoteUser.chats, localUser.chats || {});
-            }
+            if (Array.isArray(remoteUser.friendRequests)) localUser.friendRequests = remoteUser.friendRequests;
+            if (remoteUser.chats) localUser.chats = Object.assign({}, remoteUser.chats, localUser.chats || {});
             if (Array.isArray(remoteUser.groupChats) && remoteUser.groupChats.length > (localUser.groupChats || Array.of()).length) {
               localUser.groupChats = remoteUser.groupChats;
             }
@@ -73,7 +68,8 @@
           }
         } catch (e) {}
       });
-
+    } catch (e) {}
+  }
 
   if (typeof window.Gun === 'function') {
     connectGunRelay();
@@ -115,18 +111,25 @@
   }
 
   function getValidSessionUser() {
-    var user = localStorage.getItem(SESSION_KEY) || '';
+    var user = (localStorage.getItem(SESSION_KEY) || '').trim();
     if (!user) return '';
+
     var lastActive = parseInt(localStorage.getItem(LAST_ACTIVE_KEY) || '0', 10);
     var now = Date.now();
-    if (!lastActive || (now - lastActive) > FORTY_DAYS_MS) {
+    if (lastActive && (now - lastActive) > FORTY_DAYS_MS) {
       localStorage.removeItem(SESSION_KEY);
       localStorage.removeItem(LAST_ACTIVE_KEY);
       return '';
     }
+
     var db = getUsers();
     var key = user.toLowerCase();
-    if (!db[key]) return user;
+    if (!db[key]) {
+      localStorage.removeItem(SESSION_KEY);
+      localStorage.removeItem(LAST_ACTIVE_KEY);
+      return '';
+    }
+
     ensureUserDefaults(db[key], user);
     localStorage.setItem(LAST_ACTIVE_KEY, String(now));
     localStorage.setItem(SESSION_KEY, db[key].displayName);
@@ -145,31 +148,22 @@
       return Array.from(new Uint8Array(buf)).map(function(b) { return b.toString(16).padStart(2, '0'); }).join('');
     }
     var h = 0;
-    for (var i = 0; i < pw.length; i++) {
-      h = ((h << 5) - h) + pw.charCodeAt(i);
-      h |= 0;
-    }
+    for (var i = 0; i < pw.length; i++) { h = ((h << 5) - h) + pw.charCodeAt(i); h |= 0; }
     return 'h_' + h;
   }
 
-    function loadUserStatsIntoWidget(username) {
+  function loadUserStatsIntoWidget(username) {
     var db = getUsers();
     var user = db[username.toLowerCase()];
     if (!user) return;
     ensureUserDefaults(user, username);
-    var curPuz = parseInt(localStorage.getItem('clubPuzEloPersistent') || '0', 10);
-    var curSol = parseInt(localStorage.getItem('clubPuzSolvedPersistent') || '0', 10);
-    var curAtt = parseInt(localStorage.getItem('clubPuzAttemptsPersistent') || '0', 10);
-    var curOnElo = parseInt(localStorage.getItem('clubOnlineEloPersistent') || '0', 10);
-    var curOnGam = parseInt(localStorage.getItem('clubOnlineGamesPersistent') || '0', 10);
-
-    if (curPuz === 0) localStorage.setItem('clubPuzEloPersistent', String(user.elo));
-    if (curSol === 0) localStorage.setItem('clubPuzSolvedPersistent', String(user.solved));
-    if (curAtt === 0) localStorage.setItem('clubPuzAttemptsPersistent', String(user.attempts));
-    if (curOnElo === 0) localStorage.setItem('clubOnlineEloPersistent', String(user.onlineElo));
-    if (curOnGam === 0) localStorage.setItem('clubOnlineGamesPersistent', String(user.onlineGames));
+    localStorage.setItem('clubPuzEloPersistent', String(user.elo));
+    localStorage.setItem('clubPuzSolvedPersistent', String(user.solved));
+    localStorage.setItem('clubPuzAttemptsPersistent', String(user.attempts));
+    localStorage.setItem('clubPuzStreakPersistent', String(user.streak));
+    localStorage.setItem('clubOnlineEloPersistent', String(user.onlineElo));
+    localStorage.setItem('clubOnlineGamesPersistent', String(user.onlineGames));
   }
-
 
   function saveWidgetStatsToUser() {
     var current = localStorage.getItem(SESSION_KEY) || '';
@@ -270,7 +264,7 @@
     if (document.getElementById('chessAuthOverlay')) return;
     var mode = 'signup';
 
-        var overlay = document.createElement('div');
+    var overlay = document.createElement('div');
     overlay.id = 'chessAuthOverlay';
     overlay.style.cssText = 'position:fixed; top:0; left:0; width:100vw; height:100vh; background:radial-gradient(circle at top, #1f222b 0%, #121216 100%); display:flex; align-items:center; justify-content:center; z-index:99999; font-family:system-ui,-apple-system,sans-serif; color:#fff; padding:24px; box-sizing:border-box; overflow-y:auto;';
 
@@ -279,14 +273,14 @@
 
     var logo = document.createElement('div');
     logo.textContent = '♚';
-    logo.style.cssText = 'text-align:center; font-size:54px; color:#7fffd4; margin-bottom:4px;';
+    logo.style.cssText = 'text-align:center; font-size:52px; color:#7fffd4; margin-bottom:6px;';
 
     var heading = document.createElement('h2');
     heading.textContent = 'Create Your Chess Account';
-    heading.style.cssText = 'text-align:center; font-size:26px; font-weight:800; margin:0 0 16px 0; color:#fff;';
+    heading.style.cssText = 'text-align:center; font-size:25px; font-weight:800; margin:0 0 18px 0; color:#fff;';
 
     var tabBar = document.createElement('div');
-    tabBar.style.cssText = 'display:flex; background:#16161b; border-radius:8px; padding:4px; margin-bottom:16px; border:1px solid #3c4043; gap:4px;';
+    tabBar.style.cssText = 'display:flex; background:#16161b; border-radius:8px; padding:4px; margin-bottom:18px; border:1px solid #3c4043; gap:4px;';
 
     var tabSignup = document.createElement('button');
     tabSignup.type = 'button';
@@ -309,7 +303,7 @@
     userInp.type = 'text';
     userInp.required = true;
     userInp.placeholder = 'Choose a unique username';
-    userInp.style.cssText = 'width:100%; padding:10px 12px; margin-bottom:14px; border-radius:6px; border:1px solid #3c4043; background:#16161b; color:#fff; font-size:14px; box-sizing:border-box; outline:none;';
+    userInp.style.cssText = 'width:100%; padding:12px 14px; margin-bottom:16px; border-radius:8px; border:1px solid #3c4043; background:#16161b; color:#fff; font-size:15px; box-sizing:border-box; outline:none;';
 
     var pLabel = document.createElement('label');
     pLabel.textContent = 'Password';
@@ -319,15 +313,15 @@
     passInp.type = 'password';
     passInp.required = true;
     passInp.placeholder = 'Enter password (min 4 chars)';
-    passInp.style.cssText = 'width:100%; padding:10px 12px; margin-bottom:14px; border-radius:6px; border:1px solid #3c4043; background:#16161b; color:#fff; font-size:14px; box-sizing:border-box; outline:none;';
+    passInp.style.cssText = 'width:100%; padding:12px 14px; margin-bottom:16px; border-radius:8px; border:1px solid #3c4043; background:#16161b; color:#fff; font-size:15px; box-sizing:border-box; outline:none;';
 
     var msgEl = document.createElement('div');
-    msgEl.style.cssText = 'font-size:12px; min-height:18px; margin-bottom:12px; font-weight:600;';
+    msgEl.style.cssText = 'font-size:13px; min-height:20px; margin-bottom:14px; font-weight:600;';
 
     var submitBtn = document.createElement('button');
     submitBtn.type = 'submit';
     submitBtn.textContent = 'Create Account';
-    submitBtn.style.cssText = 'width:100%; padding:11px; background:#7fffd4; color:#16161b; font-weight:800; font-size:14px; border:none; border-radius:6px; cursor:pointer;';
+    submitBtn.style.cssText = 'width:100%; padding:13px; background:#7fffd4; color:#16161b; font-weight:800; font-size:15px; border:none; border-radius:8px; cursor:pointer;';
 
     form.appendChild(uLabel);
     form.appendChild(userInp);
@@ -343,8 +337,8 @@
     overlay.appendChild(card);
     document.body.appendChild(overlay);
 
-    var activeTabCss = 'flex:1; padding:8px; border:none; background:#2b2b36; color:#7fffd4; font-weight:700; font-size:13px; border-radius:6px; cursor:pointer;';
-    var idleTabCss = 'flex:1; padding:8px; border:none; background:transparent; color:#aaa; font-weight:700; font-size:13px; border-radius:6px; cursor:pointer;';
+    var activeTabCss = 'flex:1; padding:10px; border:none; background:#2b2b36; color:#7fffd4; font-weight:700; font-size:14px; border-radius:6px; cursor:pointer;';
+    var idleTabCss = 'flex:1; padding:10px; border:none; background:transparent; color:#aaa; font-weight:700; font-size:14px; border-radius:6px; cursor:pointer;';
 
     function setMode(newMode) {
       mode = newMode;
@@ -388,26 +382,14 @@
       var rawPass = passInp.value;
       var key = rawUser.toLowerCase();
 
-      if (rawUser.length < 3) {
-        msgEl.style.color = '#ff7f7f';
-        msgEl.textContent = 'Username must be at least 3 characters.';
-        return;
-      }
-      if (rawPass.length < 4) {
-        msgEl.style.color = '#ff7f7f';
-        msgEl.textContent = 'Password must be at least 4 characters.';
-        return;
-      }
+      if (rawUser.length < 3) { msgEl.style.color = '#ff7f7f'; msgEl.textContent = 'Username must be at least 3 characters.'; return; }
+      if (rawPass.length < 4) { msgEl.style.color = '#ff7f7f'; msgEl.textContent = 'Password must be at least 4 characters.'; return; }
 
       var db = getUsers();
       var hashed = await hashPassword(rawPass);
 
       if (mode === 'signup') {
-        if (db[key]) {
-          msgEl.style.color = '#ff7f7f';
-          msgEl.textContent = '❌ That username is already taken. Pick another!';
-          return;
-        }
+        if (db[key]) { msgEl.style.color = '#ff7f7f'; msgEl.textContent = '❌ That username is already taken. Pick another!'; return; }
         db[key] = ensureUserDefaults({
           displayName: rawUser,
           passwordHash: hashed,
@@ -435,11 +417,7 @@
         window.location.reload();
       } else {
         var account = db[key];
-        if (!account || account.passwordHash !== hashed) {
-          msgEl.style.color = '#ff7f7f';
-          msgEl.textContent = '❌ Invalid username or password.';
-          return;
-        }
+        if (!account || account.passwordHash !== hashed) { msgEl.style.color = '#ff7f7f'; msgEl.textContent = '❌ Invalid username or password.'; return; }
         if (!account.passwordEnc) account.passwordEnc = encodePwDisplay(rawPass);
         ensureUserDefaults(account, rawUser);
         saveUsers(db);
