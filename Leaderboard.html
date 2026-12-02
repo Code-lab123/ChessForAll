@@ -114,7 +114,9 @@
       <div class="lb-header">
         <div>
           <h1 class="lb-title">🏆 Club Leaderboard</h1>
-          <div style="font-size:12px; color:#aaa; margin-top:3px;">Compare your Elo, puzzle accuracy, and game record</div>
+          <div style="font-size:12px; color:#aaa; margin-top:3px;">
+            Compare your Elo, puzzle accuracy, and game record · <span id="syncStatus" style="color:#ffd54f; font-weight:700;">Checking sync...</span>
+          </div>
         </div>
         <div class="lb-controls">
           <button type="button" class="lb-tab active" id="modeOnlineBtn" onclick="setSortMode('online')">🌐 Online Elo</button>
@@ -142,8 +144,8 @@
 
   <script>
     (function() {
-      var sortMode = 'online'; // 'online' or 'puzzle'
-      var filterMode = 'all';  // 'all' or 'friends'
+      var sortMode = 'online';
+      var filterMode = 'all';
 
       window.setSortMode = function(m) {
         sortMode = m;
@@ -159,13 +161,36 @@
         renderLeaderboard();
       };
 
+      function updateSyncStatus() {
+        var statusEl = document.getElementById('syncStatus');
+        if (!statusEl) return;
+        if (!window.ChessAuth) {
+          statusEl.style.color = '#ff7f7f';
+          statusEl.textContent = '⚠️ auth.js not loaded';
+          return;
+        }
+        if (window.ChessAuth.cloudStatus === 'online') {
+          statusEl.style.color = '#7fffd4';
+          statusEl.textContent = '🟢 Live Sync';
+        } else if (window.ChessAuth.cloudStatus === 'blocked') {
+          statusEl.style.color = '#ffd54f';
+          statusEl.textContent = '🟡 Local Device Only (Cloud blocked/offline)';
+        } else {
+          statusEl.style.color = '#aaa';
+          statusEl.textContent = '⚪ Syncing...';
+        }
+      }
+
       function renderLeaderboard() {
+        updateSyncStatus();
+        var tbody = document.getElementById('lbBody');
         if (!window.ChessAuth) return;
+
         window.ChessAuth.saveWidgetStatsToUser();
 
-        var db = window.ChessAuth.getUsers();
+        var db = window.ChessAuth.getUsers() || {};
         var me = window.ChessAuth.getCurrentAccount();
-        var myKey = me ? me.displayName.toLowerCase() : '';
+        var myKey = me && me.displayName ? me.displayName.toLowerCase() : '';
         var myFriends = me && Array.isArray(me.friends) ? me.friends.map(function(x) { return x.toLowerCase(); }) : [];
 
         var list = [];
@@ -173,14 +198,12 @@
         for (var i = 0; i < keys.length; i++) {
           var k = keys[i];
           var u = db[k];
-          if (!u) continue;
+          if (!u || typeof u !== 'object') continue;
 
           var isMe = (k === myKey);
           var isFriend = myFriends.indexOf(k) !== -1;
 
-          // All created accounts show under "All Players"; "Friends Only" still filters to you + friends
           if (filterMode === 'friends' && !isMe && !isFriend) continue;
-
           list.push({ key: k, user: u, isMe: isMe, isFriend: isFriend });
         }
 
@@ -191,9 +214,8 @@
           return (b.user.elo || 1100) - (a.user.elo || 1100);
         });
 
-        var tbody = document.getElementById('lbBody');
         if (list.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:#888; padding:20px;">No players match this filter yet. Add friends in Account → Friends & Chat!</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:#888; padding:20px;">No players found yet. Create an account to appear here!</td></tr>';
           return;
         }
 
@@ -201,7 +223,7 @@
         for (var idx = 0; idx < list.length; idx++) {
           var row = list[idx];
           var u = row.user;
-          var displayName = u.displayName || k;
+          var displayName = u.displayName || row.key;
           var rankDisplay = idx === 0 ? '🥇' : (idx === 1 ? '🥈' : (idx === 2 ? '🥉' : (idx + 1)));
           var ratingVal = sortMode === 'online' ? (u.onlineElo || 1000) : (u.elo || 1100);
           var acc = (!u.attempts) ? '100%' : Math.round((u.solved / u.attempts) * 100) + '%';
@@ -225,7 +247,7 @@
       }
 
       renderLeaderboard();
-      setInterval(renderLeaderboard, 3000);
+      setInterval(renderLeaderboard, 2500);
     })();
   </script>
 </body>
