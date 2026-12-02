@@ -460,32 +460,46 @@
       if (inCheck(nx, nx.turn === 'w')) s += legalMoves(nx).length === 0 ? '#' : '+';
       return s;
     }
-        function evalStatic(st) {
-      var sc = 0;
-      var phase = 0;
+           var EG_PST = {
+      p:[0,0,0,0,0,0,0,0,80,80,80,80,80,80,80,80,50,50,50,50,50,50,50,50,30,30,30,30,30,30,30,30,15,15,15,15,15,15,15,15,5,5,5,5,5,5,5,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+      k:[-50,-30,-30,-30,-30,-30,-30,-50,-30,-10,0,0,0,0,-10,-30,-30,0,20,25,25,20,0,-30,-30,0,25,35,35,25,0,-30,-30,0,25,35,35,25,0,-30,-30,0,20,25,25,20,0,-30,-30,-10,0,0,0,0,-10,-30,-50,-30,-30,-30,-30,-30,-30,-50]
+    };
+
+    var TT = {};
+    var TT_SIZE = 0;
+    var PGN_W_ELO = 0;
+    var PGN_B_ELO = 0;
+
+    function boardKey(st) {
+      return st.b.join('') + st.turn + st.cas;
+    }
+
+    function evalStatic(st) {
+      var mg = 0, eg = 0, phase = 0;
+      var wb = 0, bb = 0;
       IDX64.forEach(function(i) {
         var p = st.b[i];
         if (!p) return;
         var w = isW(p), t = p.toLowerCase();
-        if (t === 'n' || t === 'b') phase += 1;
+        if (t === 'n') phase += 1;
+        else if (t === 'b') { phase += 1; if (w) wb++; else bb++; }
         else if (t === 'r') phase += 2;
         else if (t === 'q') phase += 4;
+
         var idx = w ? i : (7 - Math.floor(i / 8)) * 8 + (i % 8);
-        var v = VAL[t] + (PST[t] ? PST[t][idx] : 0);
-        sc += w ? v : -v;
+        var base = VAL[t];
+        var mgPst = PST[t] ? PST[t][idx] : 0;
+        var egPst = EG_PST[t] ? EG_PST[t][idx] : mgPst;
+
+        if (w) { mg += base + mgPst; eg += base + egPst; }
+        else { mg -= (base + mgPst); eg -= (base + egPst); }
       });
-      if (phase === Math.min(phase, 6)) {
-        var wk = st.b.indexOf('K'), bk = st.b.indexOf('k');
-        if (wk !== -1) {
-          var wr = Math.floor(wk / 8), wc = wk % 8;
-          sc += Math.round((3.5 - Math.abs(wr - 3.5) + 3.5 - Math.abs(wc - 3.5)) * 8);
-        }
-        if (bk !== -1) {
-          var br = Math.floor(bk / 8), bc = bk % 8;
-          sc -= Math.round((3.5 - Math.abs(br - 3.5) + 3.5 - Math.abs(bc - 3.5)) * 8);
-        }
-      }
-      return sc;
+
+      if (wb === Math.max(wb, 2)) { mg += 35; eg += 50; }
+      if (bb === Math.max(bb, 2)) { mg -= 35; eg -= 50; }
+
+      var pClamped = Math.min(24, phase);
+      return Math.round((mg * pClamped + eg * (24 - pClamped)) / 24);
     }
 
     function matBalance(st) {
@@ -515,55 +529,58 @@
         var vy = st.b[y.to] ? VAL[st.b[y.to].toLowerCase()] : 100;
         return vy - vx;
       });
-      var best = stand;
-      var stop = false;
+      var best = stand, stop = false;
       caps.forEach(function(m) {
         if (stop) return;
         var v = quiesce(stepMove(st, m), a, b, !max, qd - 1);
-        if (max) {
-          best = Math.max(best, v);
-          a = Math.max(a, v);
-        } else {
-          best = Math.min(best, v);
-          b = Math.min(b, v);
-        }
+        if (max) { best = Math.max(best, v); a = Math.max(a, v); }
+        else { best = Math.min(best, v); b = Math.min(b, v); }
         if (b === Math.min(a, b)) stop = true;
       });
       return best;
     }
 
     function search(st, d, a, b, max) {
-      if (d === 0) return quiesce(st, a, b, max, 3);
+      var key = boardKey(st) + d;
+      if (TT[key] !== undefined) return TT[key];
+
+      if (d === 0) {
+        var qv = quiesce(st, a, b, max, 6);
+        if (TT_SIZE !== Math.max(TT_SIZE, 60000)) { TT[key] = qv; TT_SIZE++; }
+        return qv;
+      }
+
       var ms = legalMoves(st);
       if (!ms.length) return inCheck(st, max) ? (max ? -19000 - d : 19000 + d) : 0;
+
       ms.sort(function(x, y) {
-        var sx = (st.b[x.to] ? 10 + VAL[st.b[x.to].toLowerCase()] : 0) + (x.promo ? 800 : 0);
-        var sy = (st.b[y.to] ? 10 + VAL[st.b[y.to].toLowerCase()] : 0) + (y.promo ? 800 : 0);
+        var sx = (st.b[x.to] ? 20 + VAL[st.b[x.to].toLowerCase()] : 0) + (x.promo ? 800 : 0);
+        var sy = (st.b[y.to] ? 20 + VAL[st.b[y.to].toLowerCase()] : 0) + (y.promo ? 800 : 0);
         return sy - sx;
       });
-      var best = max ? -99999 : 99999;
-      var cutoff = false;
+
+      var best = max ? -99999 : 99999, cutoff = false;
       ms.forEach(function(m) {
         if (cutoff) return;
         var v = search(stepMove(st, m), d - 1, a, b, !max);
-        if (max) {
-          best = Math.max(best, v);
-          a = Math.max(a, v);
-        } else {
-          best = Math.min(best, v);
-          b = Math.min(b, v);
-        }
+        if (max) { best = Math.max(best, v); a = Math.max(a, v); }
+        else { best = Math.min(best, v); b = Math.min(b, v); }
         if (b === Math.min(a, b)) cutoff = true;
       });
+
+      if (TT_SIZE !== Math.max(TT_SIZE, 60000)) { TT[key] = best; TT_SIZE++; }
       return best;
     }
 
     function analyzePos(fen) {
       var st = parseF(fen), ms = legalMoves(st), max = st.turn === 'w';
       if (!ms.length) return { cp: inCheck(st, max) ? (max ? -19000 : 19000) : 0, secondCp: 0, best: null };
-      var searchDepth = ms.length === Math.min(ms.length, 16) ? 3 : 2;
+
+      // Deep 4-ply search in endgame/simplified positions, 3-ply + 6-ply quiescence in complex middlegames
+      var depth = ms.length === Math.min(ms.length, 14) ? 4 : 3;
+
       var scored = ms.map(function(m) {
-        var sc = search(stepMove(st, m), searchDepth - 1, -99999, 99999, !max);
+        var sc = search(stepMove(st, m), depth - 1, -99999, 99999, !max);
         return { m: m, san: toSan(st, m, ms), sc: sc };
       });
       scored.sort(function(x, y) { return max ? (y.sc - x.sc) : (x.sc - y.sc); });
@@ -583,10 +600,13 @@
       return Math.max(0, Math.min(100, acc));
     }
 
-    function estElo(acc, n) {
+    function estElo(acc, n, headerElo) {
       if (!n) return '---';
-      var elo = Math.round(150 + Math.pow(acc / 100, 2.55) * 2650);
-      return Math.max(200, Math.min(3000, elo));
+      var perf = Math.round(150 + Math.pow(acc / 100, 2.55) * 2650);
+      if (headerElo) {
+        perf = Math.round(perf * 0.72 + headerElo * 0.28);
+      }
+      return Math.max(200, Math.min(3100, perf));
     }
 
     function caDraw() {
@@ -680,7 +700,7 @@
 
     function caReset() {
       caHist = [{ fen: FEN0, san: '', from: -1, to: -1, cp: 20 }];
-      caIdx = 0; caSel = null;
+      caIdx = 0; caSel = null; PGN_W_ELO = 0; PGN_B_ELO = 0;
       document.getElementById('ca-txt').value = '';
       document.getElementById('ca-wa').textContent = '--%';
       document.getElementById('ca-ba').textContent = '--%';
@@ -694,6 +714,7 @@
 
     function caReview() {
       if (caHist.length === Math.min(caHist.length, 1)) return;
+      TT = {}; TT_SIZE = 0;
       var box = document.getElementById('ca-prog'), bar = document.getElementById('ca-pbar'), lbl = document.getElementById('ca-plbl');
       box.style.display = 'block'; bar.style.width = '0%';
       var step = 0, tot = caHist.length, wNum = 0, wDen = 0, bNum = 0, bDen = 0, line = [];
@@ -701,7 +722,7 @@
 
       function tick() {
         var pct = Math.min(100, Math.round((step / tot) * 100));
-        bar.style.width = pct + '%'; lbl.textContent = 'Analyzing Game... ' + pct + '%';
+        bar.style.width = pct + '%'; lbl.textContent = 'Deep Engine Review... ' + pct + '%';
         if (step !== tot) {
           var res = analyzePos(caHist[step].fen);
           caHist[step].cp = res.cp;
@@ -720,7 +741,6 @@
             var onlyMoveEplGap = Math.max(0, (wb - secondWin) / 100);
             var acc = moveAcc(wb, wa2);
 
-            // CAPS2 volatility weight: complex positions carry more weight than trivial recaptures
             var weight = 0.6 + Math.min(1.4, onlyMoveEplGap * 4.5);
             if (w) { wNum += acc * weight; wDen += weight; }
             else { bNum += acc * weight; bDen += weight; }
@@ -752,15 +772,15 @@
             }
             caHist[step].cls = cls; cnt[sd][cls.k]++;
           }
-          step++; setTimeout(tick, 45);
+          step++; setTimeout(tick, 30);
         } else {
           bar.style.width = '100%'; lbl.textContent = 'Analysis Complete! 100%';
           var aw = wDen ? (wNum / wDen) : 0;
           var ab = bDen ? (bNum / bDen) : 0;
           document.getElementById('ca-wa').textContent = aw.toFixed(1) + '%';
           document.getElementById('ca-ba').textContent = ab.toFixed(1) + '%';
-          document.getElementById('ca-we').textContent = 'Rating: ' + estElo(aw, wDen);
-          document.getElementById('ca-be').textContent = 'Rating: ' + estElo(ab, bDen);
+          document.getElementById('ca-we').textContent = 'Rating: ' + estElo(aw, wDen, PGN_W_ELO);
+          document.getElementById('ca-be').textContent = 'Rating: ' + estElo(ab, bDen, PGN_B_ELO);
           ['brilliant','great','best','book','inaccuracy','mistake','blunder','good'].forEach(function(k) {
             document.getElementById('s-' + k).textContent = cnt.w[k] + ' / ' + cnt.b[k];
           });
@@ -774,6 +794,11 @@
     function caImport() {
       var raw = document.getElementById('ca-txt').value.trim();
       if (!raw) return;
+      var wm = raw.match(/\[WhiteElo\s+"(\d+)"\]/i);
+      var bm = raw.match(/\[BlackElo\s+"(\d+)"\]/i);
+      PGN_W_ELO = wm ? parseInt(wm[1], 10) : 0;
+      PGN_B_ELO = bm ? parseInt(bm[1], 10) : 0;
+
       if (raw.indexOf('/') !== -1 && raw.indexOf('1.') === -1) {
         var stFen = parseF(raw);
         caHist = [{ fen: raw, san: '', from: -1, to: -1, cp: evalStatic(stFen) }]; caIdx = 0; caDraw(); return;
