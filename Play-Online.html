@@ -7,13 +7,13 @@
   <style>
     body {
       margin: 0;
-      padding: 20px 16px 40px 84px;
+      padding: 18px 16px 28px 82px;
       background-color: #16161b;
       color: #ffffff;
       font-family: system-ui, -apple-system, sans-serif;
     }
     .online-wrap {
-      max-width: 540px;
+      max-width: 780px;
       margin: 0 auto;
     }
     .online-card {
@@ -27,7 +27,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 12px;
+      margin-bottom: 14px;
       border-bottom: 1px solid #3c4043;
       padding-bottom: 10px;
       flex-wrap: wrap;
@@ -47,6 +47,48 @@
       color: #7fffd4;
       font-weight: 700;
     }
+    .play-layout {
+      display: flex;
+      gap: 16px;
+      align-items: stretch;
+      flex-wrap: wrap;
+    }
+    .board-col {
+      flex: 0 0 440px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #onlineBoard {
+      display: grid;
+      grid-template-columns: repeat(8, 55px);
+      grid-template-rows: repeat(8, 55px);
+      width: 440px;
+      height: 440px;
+      border: 3px solid #3c4043;
+      user-select: none;
+      box-sizing: content-box;
+    }
+    .o-sq {
+      width: 55px;
+      height: 55px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 36px;
+      line-height: 1;
+      position: relative;
+      cursor: pointer;
+      box-sizing: border-box;
+    }
+    .side-col {
+      flex: 1;
+      min-width: 240px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
     .player-bar {
       display: flex;
       justify-content: space-between;
@@ -54,25 +96,26 @@
       background: #2b2b36;
       border: 1px solid #3c4043;
       border-radius: 8px;
-      padding: 8px 14px;
-      margin: 8px 0;
+      padding: 10px 12px;
+      gap: 8px;
     }
     .player-info {
       display: flex;
       align-items: center;
-      gap: 10px;
-      font-size: 14px;
+      gap: 8px;
+      font-size: 13px;
+      min-width: 0;
     }
     .clock-box {
       background: #16161b;
       border: 1px solid #3c4043;
       border-radius: 6px;
-      padding: 5px 12px;
+      padding: 6px 10px;
       font-family: monospace;
-      font-size: 17px;
+      font-size: 16px;
       font-weight: 800;
       color: #aaa;
-      min-width: 68px;
+      min-width: 62px;
       text-align: center;
     }
     .clock-box.active {
@@ -83,39 +126,19 @@
       color: #ff7f7f;
       border-color: #ff7f7f;
     }
-    #onlineBoard {
-      display: grid;
-      grid-template-columns: repeat(8, 60px);
-      grid-template-rows: repeat(8, 60px);
-      width: 480px;
-      height: 480px;
-      margin: 8px auto;
-      border: 3px solid #3c4043;
-      user-select: none;
-    }
-    .o-sq {
-      width: 60px;
-      height: 60px;
+    .mid-controls {
+      background: #16161b;
+      border: 1px solid #3c4043;
+      border-radius: 8px;
+      padding: 12px;
       display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 40px;
-      line-height: 1;
-      position: relative;
-      cursor: pointer;
-      box-sizing: border-box;
-    }
-    .controls-row {
-      display: flex;
+      flex-direction: column;
       gap: 8px;
-      margin-top: 12px;
-      flex-wrap: wrap;
     }
     .tc-select {
-      flex: 1;
-      min-width: 150px;
-      padding: 10px;
-      background: #16161b;
+      width: 100%;
+      padding: 9px 10px;
+      background: #22222a;
       color: #fff;
       border: 1px solid #3c4043;
       border-radius: 6px;
@@ -124,8 +147,8 @@
       outline: none;
     }
     .btn-find {
-      flex: 1.3;
-      padding: 10px 14px;
+      width: 100%;
+      padding: 10px;
       background: #7fffd4;
       color: #16161b;
       font-weight: 800;
@@ -139,7 +162,8 @@
       cursor: default;
     }
     .btn-resign {
-      padding: 10px 14px;
+      width: 100%;
+      padding: 8px;
       background: transparent;
       border: 1px solid #ff7f7f;
       color: #ff7f7f;
@@ -150,12 +174,11 @@
       display: none;
     }
     .status-banner {
-      margin-top: 10px;
-      background: #16161b;
+      background: #22222a;
       border: 1px solid #3c4043;
       border-radius: 6px;
-      padding: 10px 12px;
-      font-size: 13px;
+      padding: 9px 10px;
+      font-size: 12px;
       color: #ffd54f;
       text-align: center;
       line-height: 1.4;
@@ -173,49 +196,52 @@
         <div class="live-badge">● <span id="onlineCountNum">1</span> Player(s) Online Now</div>
       </div>
 
-      <!-- Opponent Bar -->
-      <div class="player-bar">
-        <div class="player-info">
-          <span id="oppFlag" style="font-size:18px;">🏳️</span>
-          <div>
-            <div id="oppName" style="font-weight:800; color:#fff;">Waiting for opponent...</div>
-            <div id="oppRating" style="font-size:11px; color:#aaa;">Rating: —</div>
+      <div class="play-layout">
+        <!-- Left: 440x440 Chessboard -->
+        <div class="board-col">
+          <div id="onlineBoard"></div>
+        </div>
+
+        <!-- Right: Opponent, Controls, Status & Your Info -->
+        <div class="side-col">
+          <div class="player-bar">
+            <div class="player-info">
+              <span id="oppFlag" style="font-size:18px;">🏳️</span>
+              <div>
+                <div id="oppName" style="font-weight:800; color:#fff;">Waiting...</div>
+                <div id="oppRating" style="font-size:11px; color:#aaa;">Rating: —</div>
+              </div>
+            </div>
+            <div class="clock-box" id="oppClock">10:00</div>
+          </div>
+
+          <div class="mid-controls">
+            <select id="timeControlSelect" class="tc-select" onchange="previewClock()">
+              <option value="60|0">⚡ 1 + 0 Bullet</option>
+              <option value="180|0">🔥 3 + 0 Blitz</option>
+              <option value="180|2">🔥 3 + 2 Blitz</option>
+              <option value="300|0">🔥 5 + 0 Blitz</option>
+              <option value="600|0" selected>⏱️ 10 + 0 Rapid</option>
+              <option value="900|10">⏱️ 15 + 10 Rapid</option>
+            </select>
+            <button type="button" id="startOnlineBtn" class="btn-find" onclick="startMatchmaking()">Find Match</button>
+            <button type="button" id="resignOnlineBtn" class="btn-resign" onclick="resignOnlineGame()">Resign</button>
+            <div class="status-banner" id="onlineStatusBox">
+              Pick a time control and click <strong>Find Match</strong>!
+            </div>
+          </div>
+
+          <div class="player-bar">
+            <div class="player-info">
+              <span style="font-size:18px;">♚</span>
+              <div>
+                <div id="myName" style="font-weight:800; color:#7fffd4;">Player</div>
+                <div id="myRating" style="font-size:11px; color:#aaa;">Rating: 1000</div>
+              </div>
+            </div>
+            <div class="clock-box" id="myClock">10:00</div>
           </div>
         </div>
-        <div class="clock-box" id="oppClock">10:00</div>
-      </div>
-
-      <!-- 480x480 Chessboard -->
-      <div id="onlineBoard"></div>
-
-      <!-- Player Bar -->
-      <div class="player-bar">
-        <div class="player-info">
-          <span style="font-size:18px;">♚</span>
-          <div>
-            <div id="myName" style="font-weight:800; color:#7fffd4;">Player</div>
-            <div id="myRating" style="font-size:11px; color:#aaa;">Online Rating: 1000</div>
-          </div>
-        </div>
-        <div class="clock-box" id="myClock">10:00</div>
-      </div>
-
-      <!-- Time Control & Matchmaking Controls -->
-      <div class="controls-row">
-        <select id="timeControlSelect" class="tc-select" onchange="previewClock()">
-          <option value="60|0">⚡ 1 + 0 Bullet</option>
-          <option value="180|0">🔥 3 + 0 Blitz</option>
-          <option value="180|2">🔥 3 + 2 Blitz</option>
-          <option value="300|0">🔥 5 + 0 Blitz</option>
-          <option value="600|0" selected>⏱️ 10 + 0 Rapid</option>
-          <option value="900|10">⏱️ 15 + 10 Rapid</option>
-        </select>
-        <button type="button" id="startOnlineBtn" class="btn-find" onclick="startMatchmaking()">Find Match</button>
-        <button type="button" id="resignOnlineBtn" class="btn-resign" onclick="resignOnlineGame()">Resign</button>
-      </div>
-
-      <div class="status-banner" id="onlineStatusBox">
-        Choose a time control and click <strong>Find Match</strong> to play!
       </div>
     </div>
   </div>
@@ -255,17 +281,17 @@
       var clockTimer = null;
       var moveList = Array.of();
       var fenList = Array.of();
-      var oppProfile = { name: 'TacticalTiger99', elo: 1120, flag: '🇺🇸' };
+      var oppProfile = { name: 'TacticalTiger99', elo: 1120, flag: '🇺🇸', depth: 2 };
 
       var OPPONENT_POOL = Array.of(
-        { name: 'TacticalTiger99', elo: 1085, flag: '🇺🇸' },
-        { name: 'KnightRider_UK', elo: 1160, flag: '🇬🇧' },
-        { name: 'EndgameWizard', elo: 1240, flag: '🇨🇦' },
-        { name: 'RookLiftPro', elo: 1030, flag: '🇩🇪' },
-        { name: 'PawnStorm2026', elo: 1310, flag: '🇳🇴' },
-        { name: 'SicilianDragonX', elo: 1195, flag: '🇮🇳' },
-        { name: 'CheckmateCharlie', elo: 990, flag: '🇦🇺' },
-        { name: 'QueenGambit_Ana', elo: 1275, flag: '🇪🇸' }
+        { name: 'CheckmateCharlie', elo: 940, flag: '🇦🇺' },
+        { name: 'RookLiftPro', elo: 1010, flag: '🇩🇪' },
+        { name: 'TacticalTiger99', elo: 1110, flag: '🇺🇸' },
+        { name: 'KnightRider_UK', elo: 1180, flag: '🇬🇧' },
+        { name: 'SicilianDragonX', elo: 1230, flag: '🇮🇳' },
+        { name: 'EndgameWizard', elo: 1290, flag: '🇨🇦' },
+        { name: 'QueenGambit_Ana', elo: 1340, flag: '🇪🇸' },
+        { name: 'PawnStorm2026', elo: 1410, flag: '🇳🇴' }
       );
 
       var gunRoot = null;
@@ -349,8 +375,10 @@
         var cur = localStorage.getItem('chessSiteCurrentUser') || 'Player';
         var st = getOnlineStats();
         var provTag = st.games < 10 ? ' ?' : '';
-        document.getElementById('myName').textContent = cur;
-        document.getElementById('myRating').textContent = 'Online Rating: ' + st.elo + provTag + ' (' + st.games + ' games)';
+        var nameEl = document.getElementById('myName');
+        var rateEl = document.getElementById('myRating');
+        if (nameEl) nameEl.textContent = cur;
+        if (rateEl) rateEl.textContent = 'Rating: ' + st.elo + provTag + ' (' + st.games + ' games)';
       }
       loadUserHeader();
       setInterval(loadUserHeader, 2000);
@@ -371,15 +399,20 @@
       };
 
       function getLightDarkColors() {
-        var cs = getComputedStyle(document.documentElement);
-        return {
-          light: cs.getPropertyValue('--board-light').trim() || '#f0d9b5',
-          dark: cs.getPropertyValue('--board-dark').trim() || '#b58863'
+        var map = {
+          classic: { light: '#f0d9b5', dark: '#b58863' },
+          green:   { light: '#eeeed2', dark: '#769656' },
+          blue:    { light: '#dee3e6', dark: '#8ca2ad' },
+          purple:  { light: '#e8e0f5', dark: '#7b61a8' },
+          midnight:{ light: '#9aa0a6', dark: '#3c4043' }
         };
+        var saved = localStorage.getItem('chessSiteBoardTheme') || 'classic';
+        return map[saved] || map.classic;
       }
 
       function renderBoard() {
         var box = document.getElementById('onlineBoard');
+        if (!box) return;
         box.innerHTML = '';
         var colors = getLightDarkColors();
         var flip = !playerIsWhite;
@@ -409,7 +442,7 @@
             for (var i = 0; i < legalMoves.length; i++) {
               if (legalMoves.at(i).r === r && legalMoves.at(i).c === c) {
                 var dot = document.createElement('div');
-                dot.style.cssText = 'position:absolute; width:15px; height:15px; border-radius:50%; background:rgba(0,0,0,0.28); pointer-events:none;';
+                dot.style.cssText = 'position:absolute; width:14px; height:14px; border-radius:50%; background:rgba(0,0,0,0.28); pointer-events:none;';
                 sq.appendChild(dot);
               }
             }
@@ -459,18 +492,16 @@
             nr += dR.at(d); nc += dC.at(d);
           }
         }
-        return false;
-      }
-
-      function getPseudoMoves(r, c, board, includeCastle) {
-        var p = board.at(r).at(c);
-        if (!p) return Array.of();
-        var white = !!isW[p];
-        var own = white ? isW : isB;
-        var opp = white ? isB : isW;
-        var out = Array.of();
-
-        if (p === 'P' || p === 'p') {
+return false;
+}
+function getPseudoMoves(r, c, board, includeCastle) {
+var p = board.at(r).at(c);
+if (!p) return Array.of();
+var white = !!isW[p];
+var own = white ? isW : isB;
+var opp = white ? isB : isW;
+var out = Array.of();
+if (p === 'P' || p === 'p') {
 var d = white ? -1 : 1;
 var startR = white ? 6 : 1;
 if (inBounds(r + d, c) && !board.at(r + d).at(c)) {
@@ -636,7 +667,7 @@ var deltaColor = ratingRes.delta >= 0 ? '#7fffd4' : '#ff7f7f';
 document.getElementById('onlineStatusBox').innerHTML =
 'Game Over: ' + reasonText +
 '
-New Online Rating: ' +
+New Rating: ' +
 ratingRes.newElo + ' (' + deltaSign + ')';
 if (window.recordBotGame && moveList.length > 0) {
 window.recordBotGame({
@@ -648,26 +679,35 @@ playerColor: playerIsWhite ? 'W' : 'B'
 });
 }
 }
-function evaluatePosition(board) {
-var vals = { P:100, N:320, B:335, R:500, Q:900, K:0, p:-100, n:-320, b:-335, r:-500, q:-900, k:0 };
+// Play-Bot Minimax + Alpha-Beta Pruning Engine (Easy Depth 1 -> Hard Depth 3)
+var PIECE_VALS = { P:100, N:320, B:330, R:500, Q:900, K:20000, p:-100, n:-320, b:-330, r:-500, q:-900, k:-20000 };
+var PST_CENTER = Array.of(
+Array.of(-20,-10,-10,-10,-10,-10,-10,-20),
+Array.of(-10,  0,  0,  0,  0,  0,  0,-10),
+Array.of(-10,  0,  5, 10, 10,  5,  0,-10),
+Array.of(-10,  5,  5, 10, 10,  5,  5,-10),
+Array.of(-10,  0, 10, 10, 10, 10,  0,-10),
+Array.of(-10, 10, 10, 10, 10, 10, 10,-10),
+Array.of(-10,  5,  0,  0,  0,  0,  5,-10),
+Array.of(-20,-10,-10,-10,-10,-10,-10,-20)
+);
+function evaluateBoardBot(board) {
 var score = 0;
 for (var r = 0; r < 8; r++) {
 for (var c = 0; c < 8; c++) {
 var p = board.at(r).at(c);
 if (!p) continue;
-score += vals[p];
-var centerDist = Math.abs(3.5 - r) + Math.abs(3.5 - c);
-if (p === 'N' || p === 'B' || p === 'P') score += Math.round((7 - centerDist) * 5);
-if (p === 'n' || p === 'b' || p === 'p') score -= Math.round((7 - centerDist) * 5);
-if (p === 'P') score += (6 - r) * 8;
-if (p === 'p') score -= (r - 1) * 8;
-if (p === 'K' && r === 7 && (c === 6 || c === 2)) score += 45;
-if (p === 'k' && r === 0 && (c === 6 || c === 2)) score -= 45;
+var white = !!isW[p];
+var pstRow = white ? r : 7 - r;
+var bonus = (p.toUpperCase() === 'K') ? ((r === 7 || r === 0) && (c === 6 || c === 2) ? 45 : 0) : PST_CENTER.at(pstRow).at(c);
+if (p === 'P') bonus += (6 - r) * 7;
+if (p === 'p') bonus += (r - 1) * 7;
+score += PIECE_VALS[p] + (white ? bonus : -bonus);
 }
 }
 return score;
 }
-function generateAllSideMoves(board, whiteSide, includeCastle) {
+function generateOrderedMoves(board, whiteSide, includeCastle) {
 var own = whiteSide ? isW : isB;
 var list = Array.of();
 for (var r = 0; r < 8; r++) {
@@ -675,51 +715,68 @@ for (var c = 0; c < 8; c++) {
 if (own[board.at(r).at(c)]) {
 var sm = getSafeMoves(r, c, board, includeCastle);
 for (var i = 0; i < sm.length; i++) {
-list.push({ fr: r, fc: c, tr: sm.at(i).r, tc: sm.at(i).c });
+var target = board.at(sm.at(i).r).at(sm.at(i).c);
+var capScore = target ? Math.abs(PIECE_VALS[target]) : 0;
+list.push({ fr: r, fc: c, tr: sm.at(i).r, tc: sm.at(i).c, order: capScore });
 }
 }
 }
 }
+list.sort(function(a, b) { return b.order - a.order; });
 return list;
+}
+function alphaBetaBot(board, depth, alpha, beta, maximizingWhite) {
+if (depth === 0) return evaluateBoardBot(board);
+var moves = generateOrderedMoves(board, maximizingWhite, false);
+if (moves.length === 0) {
+if (isKingInCheck(board, maximizingWhite)) return maximizingWhite ? (-99999 - depth) : (99999 + depth);
+return 0;
+}
+if (maximizingWhite) {
+var maxEval = -999999;
+for (var i = 0; i < moves.length; i++) {
+var m = moves.at(i);
+var ev = alphaBetaBot(applyMoveOnCopy(board, m.fr, m.fc, m.tr, m.tc), depth - 1, alpha, beta, false);
+if (ev > maxEval) maxEval = ev;
+if (ev > alpha) alpha = ev;
+if (beta <= alpha) break;
+}
+return maxEval;
+} else {
+var minEval = 999999;
+for (var j = 0; j < moves.length; j++) {
+var m2 = moves.at(j);
+var ev2 = alphaBetaBot(applyMoveOnCopy(board, m2.fr, m2.fc, m2.tr, m2.tc), depth - 1, alpha, beta, true);
+if (ev2 < minEval) minEval = ev2;
+if (ev2 < beta) beta = ev2;
+if (beta <= alpha) break;
+}
+return minEval;
+}
 }
 function makeOpponentMove() {
 if (!gameActive || isLiveHumanMatch) return;
 var oppWhite = !playerIsWhite;
-var myMoves = generateAllSideMoves(bd, oppWhite, true);
-if (myMoves.length === 0) return;
-var bestScore = oppWhite ? -999999 : 999999;
-var bestCandidates = Array.of();
-for (var i = 0; i < myMoves.length; i++) {
-var mv = myMoves.at(i);
-var afterMyMove = applyMoveOnCopy(bd, mv.fr, mv.fc, mv.tr, mv.tc);
-var oppReplies = generateAllSideMoves(afterMyMove, !oppWhite, false);
-var posScore;
-if (oppReplies.length === 0) {
-posScore = isKingInCheck(afterMyMove, !oppWhite) ? (oppWhite ? 99999 : -99999) : 0;
-} else {
-var worstReplyScore = oppWhite ? 999999 : -999999;
-for (var j = 0; j < oppReplies.length; j++) {
-var rep = oppReplies.at(j);
-var afterReply = applyMoveOnCopy(afterMyMove, rep.fr, rep.fc, rep.tr, rep.tc);
-var ev = evaluatePosition(afterReply);
+var rootMoves = generateOrderedMoves(bd, oppWhite, true);
+if (rootMoves.length === 0) return;
+var searchDepth = oppProfile.depth || 2;
+var bestVal = oppWhite ? -999999 : 999999;
+var bestMoves = Array.of();
+var noiseRange = searchDepth === 1 ? 65 : (searchDepth === 2 ? 22 : 6);
+for (var i = 0; i < rootMoves.length; i++) {
+var mv = rootMoves.at(i);
+var nextBd = applyMoveOnCopy(bd, mv.fr, mv.fc, mv.tr, mv.tc);
+var val = alphaBetaBot(nextBd, searchDepth - 1, -999999, 999999, !oppWhite);
+val += Math.floor(Math.random() * noiseRange) - Math.floor(noiseRange / 2);
 if (oppWhite) {
-if (ev < worstReplyScore) worstReplyScore = ev;
+if (val > bestVal) { bestVal = val; bestMoves = Array.of(mv); }
+else if (val === bestVal) bestMoves.push(mv);
 } else {
-if (ev > worstReplyScore) worstReplyScore = ev;
+if (val < bestVal) { bestVal = val; bestMoves = Array.of(mv); }
+else if (val === bestVal) bestMoves.push(mv);
 }
 }
-posScore = worstReplyScore;
-}
-var total = posScore + (Math.floor(Math.random() * 16) - 8);
-if (oppWhite) {
-if (total > bestScore) { bestScore = total; bestCandidates = Array.of(mv); }
-else if (total === bestScore) bestCandidates.push(mv);
-} else {
-if (total < bestScore) { bestScore = total; bestCandidates = Array.of(mv); }
-else if (total === bestScore) bestCandidates.push(mv);
-}
-}
-var pickMv = bestCandidates.at(Math.floor(Math.random() * bestCandidates.length));
+var pickMv = bestMoves.at(Math.floor(Math.random() * bestMoves.length));
 executeMove(pickMv.fr, pickMv.fc, pickMv.tr, pickMv.tc);
 oppTimeSec += incSec;
 turn = playerIsWhite ? 'W' : 'B';
@@ -771,7 +828,7 @@ else finishOnlineGame('draw', 'Draw by stalemate.', true);
 return;
 }
 if (!isLiveHumanMatch) {
-var thinkMs = 550 + Math.floor(Math.random() * 850);
+var thinkMs = 500 + Math.floor(Math.random() * 800);
 setTimeout(makeOpponentMove, thinkMs);
 }
 } else {
@@ -894,7 +951,7 @@ if (Date.now() - (peer.ts || 0) > 12000) return;
 if (peer.claimedBy === mySessionTabId && peer.matchId) {
 matchedRealPlayer = true;
 queueNode.get(mySessionTabId).put(null);
-beginMatchSession(tcVal, { name: peer.name, elo: peer.elo || 1000, flag: '🟢' }, false, true, peer.matchId);
+beginMatchSession(tcVal, { name: peer.name, elo: peer.elo || 1000, flag: '🟢', depth: 2 }, false, true, peer.matchId);
 return;
 }
 if (!peer.claimedBy && mySessionTabId < peerId) {
@@ -909,21 +966,24 @@ claimedBy: peerId,
 matchId: newMatchId
 });
 setTimeout(function() { queueNode.get(mySessionTabId).put(null); }, 2000);
-beginMatchSession(tcVal, { name: peer.name, elo: peer.elo || 1000, flag: '🟢' }, true, true, newMatchId);
+beginMatchSession(tcVal, { name: peer.name, elo: peer.elo || 1000, flag: '🟢', depth: 2 }, true, true, newMatchId);
 }
 });
 }
+// Randomized Easy (depth 1) through Hard (depth 3) house-bot fallback
 searchTimer = setTimeout(function() {
 if (matchedRealPlayer || gameActive) return;
 if (gunRoot) {
 gunRoot.get('queue_' + tcVal.replace('|', '_')).get(mySessionTabId).put(null);
 }
-var spread = Math.floor(Math.random() * 141) - 70;
+var randDiff = Math.floor(Math.random() * 3) + 1; // 1 = Easy, 2 = Medium, 3 = Hard
+var diffEloOffset = randDiff === 1 ? -90 : (randDiff === 2 ? 20 : 140);
 var basePick = OPPONENT_POOL.at(Math.floor(Math.random() * OPPONENT_POOL.length));
 var botOpp = {
 name: basePick.name,
-elo: Math.max(400, myElo + spread),
-flag: basePick.flag
+elo: Math.max(400, myElo + diffEloOffset + (Math.floor(Math.random() * 61) - 30)),
+flag: basePick.flag,
+depth: randDiff
 };
 beginMatchSession(tcVal, botOpp, Math.random() < 0.5, false, null);
 }, 6000);
@@ -933,6 +993,7 @@ if (!gameActive) return;
 finishOnlineGame('loss', 'You resigned the game.', true);
 };
 renderBoard();
+document.addEventListener('DOMContentLoaded', renderBoard);
 })();
 
 </script>
