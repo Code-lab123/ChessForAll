@@ -3,19 +3,9 @@
   var SESSION_KEY = 'chessSiteCurrentUser';
   var LAST_ACTIVE_KEY = 'chessSiteLastActive';
   var FORTY_DAYS_MS = 40 * 24 * 60 * 60 * 1000;
-  var CLUB_ROOM_ID = 'club_chess_global_users_v1';
 
-  var gunNode = null;
-  var gunInstance = null;
-  var gunReadyCallbacks = [];
-  var relayConnected = false;
-
-  var RELAY_PEERS = [
-    'https://peer.ooo',
-    'https://wallie.io',
-    'https://gun.eco',
-    'https://onrender.com'
-  ];
+  // Free, zero-signup HTTPS key-value relay using ntfy.sh cached messages per username
+  var TOPIC_PREFIX = 'sageridge_chess_u_v1_';
 
   function getUsers() {
     try {
@@ -25,128 +15,83 @@
     }
   }
 
-  function updateRelayBadge() {
-    var el = document.getElementById('gunRelayStatus');
-    if (!el) return;
-    if (relayConnected) {
-      el.style.color = '#7fffd4';
-      el.textContent = '🟢 Sync Relay Connected';
-    } else {
-      el.style.color = '#f7c631';
-      el.textContent = '🟡 Connecting to Sync Relay... (If stuck, network may block WebSockets)';
+  function safeSetLocalDB(db) {
+    try {
+      localStorage.setItem(USERS_KEY, JSON.stringify(db));
+    } catch (e) {
+      Object.keys(db).forEach(function(k) {
+        if (Array.isArray(db[k].botGames)) {
+          db[k].botGames = db[k].botGames.slice(-25).map(function(g) {
+            return { botName: g.botName, result: g.result, moves: g.moves, pgn: g.pgn, playerColor: g.playerColor, date: g.date };
+          });
+        }
+      });
+      try { localStorage.setItem(USERS_KEY, JSON.stringify(db)); } catch (e2) {}
     }
   }
 
-  function syncUserToGun(key, userObj) {
-    if (!userObj) return;
+  function safeTopicName(key) {
+    return TOPIC_PREFIX + key.toLowerCase().replace(/[^a-z0-9_-]/g, '_');
+  }
+
+  // Pushes account JSON over standard HTTPS (works on school & home Wi-Fi, no signup needed)
+  async function syncUserToCloud(key, userObj) {
+    if (!userObj) return false;
     userObj._syncTs = Date.now();
-    withGun(function(node) {
-      try {
-        node.get(key).put({
-          payload: JSON.stringify(userObj),
-          updatedAt: userObj._syncTs
-        });
-      } catch (e) {}
-    });
+    try {
+      var res = await fetch('https://ntfy.sh' + safeTopicName(key), {
+        method: 'POST',
+        body: JSON.stringify(userObj)
+      });
+      return res.ok;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  // Fetches the latest saved account snapshot from ntfy.sh cache (falls back to localStorage)
+  async function fetchUserFromCloud(key) {
+    try {
+      var res = await fetch('https://ntfy.sh' + safeTopicName(key) + '/json?poll=1&since=all');
+      if (res.ok) {
+        var text = await res.text();
+        var lines = text.trim().split('\n').filter(Boolean);
+        var latestUser = null;
+        for (var i = 0; i < lines.length; i++) {
+          try {
+            var packet = JSON.parse(lines[i]);
+            if (packet && packet.message) {
+              var parsed = JSON.parse(packet.message);
+              if (parsed && parsed.displayName) {
+                if (!latestUser || (parsed._syncTs || 0) >= (latestUser._syncTs || 0)) {
+                  latestUser = parsed;
+                }
+              }
+            }
+          } catch (e) {}
+        }
+        if (latestUser) {
+          var db = getUsers();
+          var local = db[key];
+          if (!local || (latestUser._syncTs || 0) > (local._syncTs || 0)) {
+            db[key] = latestUser;
+            safeSetLocalDB(db);
+            return latestUser;
+          }
+          return local;
+        }
+      }
+    } catch (e) {}
+    var localDb = getUsers();
+    return localDb[key] || null;
   }
 
   function saveUsers(db) {
-    localStorage.setItem(USERS_KEY, JSON.stringify(db));
-    var keys = Object.keys(db);
-    for (var i = 0; i < keys.length; i++) {
-      syncUserToGun(keys[i], db[keys[i]]);
-    }
-  }
-
-  function initGun() {
-    if (gunNode) return gunNode;
-    if (typeof window.Gun !== 'function') return null;
-    try {
-      gunInstance = window.Gun({
-        peers: RELAY_PEERS,
-        localStorage: false
-      });
-
-      gunInstance.on('hi', function() {
-        relayConnected = true;
-        updateRelayBadge();
-      });
-
-      gunInstance.on('bye', function() {
-        var peers = (gunInstance._ && gunInstance._.opt && gunInstance._.opt.peers) || {};
-        relayConnected = Object.keys(peers).some(function(p) {
-          return peers[p].wire && peers[p].wire.readyState === 1;
-        });
-        updateRelayBadge();
-      });
-
-      gunNode = gunInstance.get(CLUB_ROOM_ID);
-
-      while (gunReadyCallbacks.length) {
-        var cb = gunReadyCallbacks.shift();
-        try { cb(gunNode); } catch (e) {}
-      }
-      return gunNode;
-    } catch (e) {
-      return null;
-    }
-  }
-
-  function withGun(cb) {
-    var node = initGun();
-    if (node) {
-      cb(node);
-      return;
-    }
-    gunReadyCallbacks.push(cb);
-    if (!document.getElementById('gun-cdn-script')) {
-      var s = document.createElement('script');
-      s.id = 'gun-cdn-script';
-      s.src = 'https://jsdelivr.net';
-      s.onload = initGun;
-      (document.head || document.documentElement).appendChild(s);
-    }
-  }
-
-  function fetchUserFromGun(key) {
-    return new Promise(function(resolve) {
-      var settled = false;
-      var sub = null;
-
-      function finish(userObj) {
-        if (settled) return;
-        settled = true;
-        clearTimeout(timer);
-        if (sub && typeof sub.off === 'function') {
-          try { sub.off(); } catch (e) {}
-        }
-        resolve(userObj);
-      }
-
-      var timer = setTimeout(function() {
-        var db = getUsers();
-        finish(db[key] || null);
-      }, 5000);
-
-      withGun(function(node) {
-        sub = node.get(key).on(function(data) {
-          if (data && data.payload) {
-            try {
-              var remoteUser = JSON.parse(data.payload);
-              if (remoteUser && remoteUser.displayName) {
-                var db = getUsers();
-                db[key] = remoteUser;
-                localStorage.setItem(USERS_KEY, JSON.stringify(db));
-                finish(remoteUser);
-              }
-            } catch (e) {}
-          }
-        });
-      });
+    safeSetLocalDB(db);
+    Object.keys(db).forEach(function(k) {
+      syncUserToCloud(k, db[k]);
     });
   }
-
-  withGun(function() {});
 
   function encodePwDisplay(pw) {
     try { return btoa(unescape(encodeURIComponent(pw))); } catch (e) { return pw; }
@@ -258,8 +203,8 @@
       db[key].bestStreak = Math.max(db[key].bestStreak || 0, nextStreak);
       db[key].onlineElo = nextOnlineElo;
       db[key].onlineGames = nextOnlineGames;
-      localStorage.setItem(USERS_KEY, JSON.stringify(db));
-      syncUserToGun(key, db[key]);
+      safeSetLocalDB(db);
+      syncUserToCloud(key, db[key]);
     }
   }
   setInterval(saveWidgetStatsToUser, 2500);
@@ -271,46 +216,63 @@
     var key = current.toLowerCase();
     if (!db[key]) return;
     ensureUserDefaults(db[key], current);
+
     db[key].botGames.push({
       botName: gameData.botName || 'Club Bot',
       result: gameData.result || 'draw',
       moves: gameData.moves || [],
-      fens: gameData.fens || [],
       pgn: gameData.pgn || '',
       playerColor: gameData.playerColor || 'W',
       date: Date.now()
     });
-    localStorage.setItem(USERS_KEY, JSON.stringify(db));
-    syncUserToGun(key, db[key]);
+    safeSetLocalDB(db);
+    syncUserToCloud(key, db[key]);
   };
 
   window.ChessAuth = {
     getUsers: getUsers,
     saveUsers: saveUsers,
-    fetchUserFromGun: fetchUserFromGun,
+    fetchUserFromCloud: fetchUserFromCloud,
     getCurrentUsername: function() { return localStorage.getItem(SESSION_KEY) || ''; },
     getCurrentAccount: function() {
-var u = localStorage.getItem(SESSION_KEY) || '';
-if (!u) return null;
-var db = getUsers();
-return db[u.toLowerCase()] ? ensureUserDefaults(db[u.toLowerCase()], u) : null;
-},
-encodePwDisplay: encodePwDisplay,
-decodePwDisplay: decodePwDisplay,
-hashPassword: hashPassword,
-saveWidgetStatsToUser: saveWidgetStatsToUser
-};
-function renderUserBadge(username) {
-var old = document.getElementById('chessUserBadge');
-if (old) old.remove();
-if (!username) return;
-var badge = document.createElement('div');
-badge.id = 'chessUserBadge';
-badge.style.cssText = 'position:fixed; top:12px; right:16px; background:#1e1e24; border:1px solid #3c4043; border-radius:20px; padding:6px 14px; display:flex; align-items:center; gap:10px; font-family:system-ui,-apple-system,sans-serif; font-size:13px; color:#fff; z-index:9998; box-shadow:0 4px 12px rgba(0,0,0,0.4);';
-var link = document.createElement('a');
-link.href = 'Account.html';
-link.style.cssText = 'color:#fff; text-decoration:none; font-weight:700;';
+      var u = localStorage.getItem(SESSION_KEY) || '';
+      if (!u) return null;
+      var db = getUsers();
+      return db[u.toLowerCase()] ? ensureUserDefaults(db[u.toLowerCase()], u) : null;
+    },
+    encodePwDisplay: encodePwDisplay,
+    decodePwDisplay: decodePwDisplay,
+    hashPassword: hashPassword,
+    saveWidgetStatsToUser: saveWidgetStatsToUser
+  };
+
+  function renderUserBadge(username) {
+    var old = document.getElementById('chessUserBadge');
+    if (old) old.remove();
+    if (!username) return;
+
+    var badge = document.createElement('div');
+    badge.id = 'chessUserBadge';
+    badge.style.cssText = 'position:fixed; top:12px; right:16px; background:#1e1e24; border:1px solid #3c4043; border-radius:20px; padding:6px 14px; display:flex; align-items:center; gap:8px; font-family:system-ui,-apple-system,sans-serif; font-size:13px; color:#fff; z-index:9998; box-shadow:0 4px 12px rgba(0,0,0,0.4);';
+
+    var link = document.createElement('a');
+    link.href = 'Account.html';
+    link.style.cssText = 'color:#fff; text-decoration:none; font-weight:700;';
 link.innerHTML = '♚ ' + username + '';
+var backupBtn = document.createElement('button');
+backupBtn.type = 'button';
+backupBtn.textContent = 'Backup Code';
+backupBtn.title = 'Copy account backup code to transfer to any device';
+backupBtn.style.cssText = 'background:transparent; border:1px solid #7fffd4; color:#7fffd4; border-radius:12px; padding:2px 8px; font-size:11px; font-weight:700; cursor:pointer;';
+backupBtn.onclick = function() {
+saveWidgetStatsToUser();
+var db = getUsers();
+var acct = db[username.toLowerCase()];
+if (!acct) return;
+var code = btoa(unescape(encodeURIComponent(JSON.stringify(acct))));
+if (navigator.clipboard) navigator.clipboard.writeText(code);
+prompt('Account Backup Code copied! Save this or paste it on another device using "Restore Code":', code);
+};
 var outBtn = document.createElement('button');
 outBtn.type = 'button';
 outBtn.textContent = 'Log Out';
@@ -323,6 +285,7 @@ badge.remove();
 showAuthModal();
 };
 badge.appendChild(link);
+badge.appendChild(backupBtn);
 badge.appendChild(outBtn);
 document.body.appendChild(badge);
 }
@@ -340,10 +303,6 @@ logo.style.cssText = 'text-align:center; font-size:52px; color:#7fffd4; margin-b
 var heading = document.createElement('h2');
 heading.textContent = 'Welcome Back';
 heading.style.cssText = 'text-align:center; font-size:25px; font-weight:800; margin:0 0 18px 0; color:#fff;';
-var statusBanner = document.createElement('div');
-statusBanner.id = 'gunRelayStatus';
-statusBanner.style.cssText = 'text-align:center; font-size:11px; margin:-10px 0 14px 0; color:#f7c631;';
-statusBanner.textContent = '🟡 Connecting to Sync Relay...';
 var tabBar = document.createElement('div');
 tabBar.style.cssText = 'display:flex; background:#16161b; border-radius:8px; padding:4px; margin-bottom:18px; border:1px solid #3c4043; gap:4px;';
 var tabSignup = document.createElement('button');
@@ -377,20 +336,44 @@ var submitBtn = document.createElement('button');
 submitBtn.type = 'submit';
 submitBtn.textContent = 'Log In';
 submitBtn.style.cssText = 'width:100%; padding:13px; background:#7fffd4; color:#16161b; font-weight:800; font-size:15px; border:none; border-radius:8px; cursor:pointer;';
+var restoreBtn = document.createElement('button');
+restoreBtn.type = 'button';
+restoreBtn.textContent = 'Restore from Backup Code';
+restoreBtn.style.cssText = 'width:100%; margin-top:10px; padding:9px; background:transparent; color:#aaa; border:1px solid #3c4043; font-size:12px; font-weight:600; border-radius:8px; cursor:pointer;';
+restoreBtn.onclick = function() {
+var code = prompt('Paste your Account Backup Code here:');
+if (!code) return;
+try {
+var acct = JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
+if (!acct || !acct.displayName) throw new Error();
+ensureUserDefaults(acct, acct.displayName);
+var db = getUsers();
+var k = acct.displayName.toLowerCase();
+db[k] = acct;
+safeSetLocalDB(db);
+syncUserToCloud(k, acct);
+startSession(acct.displayName);
+loadUserStatsIntoWidget(acct.displayName);
+overlay.remove();
+renderUserBadge(acct.displayName);
+} catch (e) {
+msgEl.style.color = '#ff7f7f';
+msgEl.textContent = '❌ Invalid backup code.';
+}
+};
 form.appendChild(uLabel);
 form.appendChild(userInp);
 form.appendChild(pLabel);
 form.appendChild(passInp);
 form.appendChild(msgEl);
 form.appendChild(submitBtn);
+form.appendChild(restoreBtn);
 card.appendChild(logo);
 card.appendChild(heading);
-card.appendChild(statusBanner);
 card.appendChild(tabBar);
 card.appendChild(form);
 overlay.appendChild(card);
 document.body.appendChild(overlay);
-updateRelayBadge();
 var activeTabCss = 'flex:1; padding:10px; border:none; background:#2b2b36; color:#7fffd4; font-weight:700; font-size:14px; border-radius:6px; cursor:pointer;';
 var idleTabCss = 'flex:1; padding:10px; border:none; background:transparent; color:#aaa; font-weight:700; font-size:14px; border-radius:6px; cursor:pointer;';
 function setMode(newMode) {
@@ -413,46 +396,18 @@ userInp.placeholder = 'Enter your username';
 setMode('login');
 tabSignup.onclick = function() { setMode('signup'); };
 tabLogin.onclick = function() { setMode('login'); };
-var checkTimer = null;
-userInp.oninput = function() {
-if (mode !== 'signup') return;
-clearTimeout(checkTimer);
-var raw = userInp.value.trim();
-if (!raw) { msgEl.textContent = ''; return; }
-msgEl.style.color = '#aaa';
-msgEl.textContent = 'Checking availability...';
-checkTimer = setTimeout(async function() {
-var existing = await fetchUserFromGun(raw.toLowerCase());
-if (userInp.value.trim().toLowerCase() !== raw.toLowerCase()) return;
-if (existing) {
-msgEl.style.color = '#ff7f7f';
-msgEl.textContent = '❌ Username "' + raw + '" is already taken.';
-} else {
-msgEl.style.color = '#7fffd4';
-msgEl.textContent = '✓ Username "' + raw + '" is available!';
-}
-}, 350);
-};
 form.onsubmit = async function(e) {
 e.preventDefault();
 var rawUser = userInp.value.trim();
 var rawPass = passInp.value;
 var key = rawUser.toLowerCase();
-if (rawUser.length < 3) {
-msgEl.style.color = '#ff7f7f';
-msgEl.textContent = 'Username must be at least 3 characters.';
-return;
-}
-if (rawPass.length < 4) {
-msgEl.style.color = '#ff7f7f';
-msgEl.textContent = 'Password must be at least 4 characters.';
-return;
-}
+if (rawUser.length < 3) { msgEl.style.color = '#ff7f7f'; msgEl.textContent = 'Username must be at least 3 characters.'; return; }
+if (rawPass.length < 4) { msgEl.style.color = '#ff7f7f'; msgEl.textContent = 'Password must be at least 4 characters.'; return; }
 submitBtn.disabled = true;
 msgEl.style.color = '#7fffd4';
-msgEl.textContent = mode === 'login' ? 'Searching sync network...' : 'Creating account...';
+msgEl.textContent = mode === 'login' ? 'Checking account...' : 'Creating account...';
 var hashed = await hashPassword(rawPass);
-var remoteUser = await fetchUserFromGun(key);
+var remoteUser = await fetchUserFromCloud(key);
 var db = getUsers();
 if (mode === 'signup') {
 if (remoteUser) {
@@ -467,8 +422,8 @@ passwordHash: hashed,
 pwDisplay: encodePwDisplay(rawPass)
 }, rawUser);
 db[key] = newUser;
-localStorage.setItem(USERS_KEY, JSON.stringify(db));
-syncUserToGun(key, newUser);
+safeSetLocalDB(db);
+await syncUserToCloud(key, newUser);
 startSession(newUser.displayName);
 loadUserStatsIntoWidget(newUser.displayName);
 overlay.remove();
@@ -476,7 +431,7 @@ renderUserBadge(newUser.displayName);
 } else {
 if (!remoteUser) {
 msgEl.style.color = '#ff7f7f';
-msgEl.textContent = '❌ Account "' + rawUser + '" not found on network.';
+msgEl.textContent = '❌ Account "' + rawUser + '" not found.';
 submitBtn.disabled = false;
 return;
 }
@@ -491,8 +446,7 @@ return;
 }
 ensureUserDefaults(remoteUser, rawUser);
 db[key] = remoteUser;
-localStorage.setItem(USERS_KEY, JSON.stringify(db));
-syncUserToGun(key, remoteUser);
+safeSetLocalDB(db);
 startSession(remoteUser.displayName);
 loadUserStatsIntoWidget(remoteUser.displayName);
 overlay.remove();
@@ -505,12 +459,13 @@ var activeUser = getValidSessionUser();
 if (activeUser) {
 loadUserStatsIntoWidget(activeUser);
 renderUserBadge(activeUser);
-fetchUserFromGun(activeUser.toLowerCase()).then(function(fresh) {
-if (fresh) {
-loadUserStatsIntoWidget(fresh.displayName);
-} else {
+var key = activeUser.toLowerCase();
 var db = getUsers();
-if (db[activeUser.toLowerCase()]) syncUserToGun(activeUser.toLowerCase(), db[activeUser.toLowerCase()]);
+fetchUserFromCloud(key).then(function(cloudUser) {
+if ((!cloudUser || (db[key] && (db[key]._syncTs || 0) >= (cloudUser._syncTs || 0))) && db[key]) {
+syncUserToCloud(key, db[key]);
+} else if (cloudUser) {
+loadUserStatsIntoWidget(cloudUser.displayName);
 }
 });
 } else {
