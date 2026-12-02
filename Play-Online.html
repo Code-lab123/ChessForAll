@@ -246,273 +246,273 @@
     </div>
   </div>
     <script>
-    (function() {
-      var SYM_LIST = 'R:♜,N:♞,B:♝,Q:♛,K:♚,P:♟,r:♜,n:♞,b:♝,q:♛,k:♚,p:♟'.split(',');
-      var syms = {};
-      for (var sIdx = 0; sIdx < SYM_LIST.length; sIdx++) {
-        var pair = SYM_LIST.at(sIdx).split(':');
-        syms[pair.at(0)] = pair.at(1);
-      }
+   (function() {
+  var SYM_LIST = 'R:♜,N:♞,B:♝,Q:♛,K:♚,P:♟,r:♜,n:♞,b:♝,q:♛,k:♚,p:♟'.split(',');
+  var syms = {};
+  for (var sIdx = 0; sIdx < SYM_LIST.length; sIdx++) {
+    var pair = SYM_LIST.at(sIdx).split(':');
+    syms[pair.at(0)] = pair.at(1);
+  }
 
-      function isWhitePiece(p) { return p !== '' && 'PNBRQK'.indexOf(p) !== -1; }
-      function isBlackPiece(p) { return p !== '' && 'pnbrqk'.indexOf(p) !== -1; }
+  function isWhitePiece(p) { return p !== '' && 'PNBRQK'.indexOf(p) !== -1; }
+  function isBlackPiece(p) { return p !== '' && 'pnbrqk'.indexOf(p) !== -1; }
 
-      function makeStartBoard() {
-        return Array.of(
-          'r,n,b,q,k,b,n,r'.split(','),
-          'p,p,p,p,p,p,p,p'.split(','),
-          ',,,,,,,'.split(','),
-          ',,,,,,,'.split(','),
-          ',,,,,,,'.split(','),
-          ',,,,,,,'.split(','),
-          'P,P,P,P,P,P,P,P'.split(','),
-          'R,N,B,Q,K,B,N,R'.split(',')
-        );
-      }
+  function makeStartBoard() {
+    return Array.of(
+      'r,n,b,q,k,b,n,r'.split(','),
+      'p,p,p,p,p,p,p,p'.split(','),
+      ',,,,,,,'.split(','),
+      ',,,,,,,'.split(','),
+      ',,,,,,,'.split(','),
+      ',,,,,,,'.split(','),
+      'P,P,P,P,P,P,P,P'.split(','),
+      'R,N,B,Q,K,B,N,R'.split(',')
+    );
+  }
 
-      var bd = makeStartBoard();
-      var movedFlags = { WK: false, WR1: false, WR8: false, BK: false, BR1: false, BR8: false };
-      var gameActive = false;
-      var isLiveHumanMatch = false;
-      var liveMatchId = null;
-      var lastSyncedMoveCount = 0;
-      var searchTimer = null;
+  var bd = makeStartBoard();
+  var movedFlags = { WK: false, WR1: false, WR8: false, BK: false, BR1: false, BR8: false };
+  var gameActive = false;
+  var isLiveHumanMatch = false;
+  var liveMatchId = null;
+  var lastSyncedMoveCount = 0;
+  var searchTimer = null;
 
-      var playerIsWhite = true;
-      var turn = 'W';
-      var sel = null;
-      var legalMoves = Array.of();
-      var lastMove = null;
-      var myTimeSec = 600;
-      var oppTimeSec = 600;
-      var incSec = 0;
-      var clockTimer = null;
-      var moveList = Array.of();
-      var fenList = Array.of();
-      var oppProfile = { name: 'TacticalTiger99', elo: 1120, flag: '🇺🇸', depth: 2 };
+  var playerIsWhite = true;
+  var turn = 'W';
+  var sel = null;
+  var legalMoves = Array.of();
+  var lastMove = null;
+  var myTimeSec = 600;
+  var oppTimeSec = 600;
+  var incSec = 0;
+  var clockTimer = null;
+  var moveList = Array.of();
+  var fenList = Array.of();
+  var oppProfile = { name: 'TacticalTiger99', elo: 1120, flag: '🇺🇸', depth: 2 };
 
-      var OPPONENT_POOL = Array.of(
-        { name: 'CheckmateCharlie', elo: 940, flag: '🇦🇺' },
-        { name: 'RookLiftPro', elo: 1010, flag: '🇩🇪' },
-        { name: 'TacticalTiger99', elo: 1110, flag: '🇺🇸' },
-        { name: 'KnightRider_UK', elo: 1180, flag: '🇬🇧' },
-        { name: 'SicilianDragonX', elo: 1230, flag: '🇮🇳' },
-        { name: 'EndgameWizard', elo: 1290, flag: '🇨🇦' },
-        { name: 'QueenGambit_Ana', elo: 1340, flag: '🇪🇸' },
-        { name: 'PawnStorm2026', elo: 1410, flag: '🇳🇴' }
-      );
+  var OPPONENT_POOL = Array.of(
+    { name: 'CheckmateCharlie', elo: 940, flag: '🇦🇺' },
+    { name: 'RookLiftPro', elo: 1010, flag: '🇩🇪' },
+    { name: 'TacticalTiger99', elo: 1110, flag: '🇺🇸' },
+    { name: 'KnightRider_UK', elo: 1180, flag: '🇬🇧' },
+    { name: 'SicilianDragonX', elo: 1230, flag: '🇮🇳' },
+    { name: 'EndgameWizard', elo: 1290, flag: '🇨🇦' },
+    { name: 'QueenGambit_Ana', elo: 1340, flag: '🇪🇸' },
+    { name: 'PawnStorm2026', elo: 1410, flag: '🇳🇴' }
+  );
 
-      function getLightDarkColors() {
-        var saved = localStorage.getItem('chessSiteBoardTheme') || 'classic';
-        if (saved === 'green') return { light: '#eeeed2', dark: '#769656' };
-        if (saved === 'blue') return { light: '#dee3e6', dark: '#8ca2ad' };
-        if (saved === 'purple') return { light: '#e8e0f5', dark: '#7b61a8' };
-        if (saved === 'midnight') return { light: '#9aa0a6', dark: '#3c4043' };
-        return { light: '#f0d9b5', dark: '#b58863' };
-      }
+  function getLightDarkColors() {
+    var saved = localStorage.getItem('chessSiteBoardTheme') || 'classic';
+    if (saved === 'green') return { light: '#eeeed2', dark: '#769656' };
+    if (saved === 'blue') return { light: '#dee3e6', dark: '#8ca2ad' };
+    if (saved === 'purple') return { light: '#e8e0f5', dark: '#7b61a8' };
+    if (saved === 'midnight') return { light: '#9aa0a6', dark: '#3c4043' };
+    return { light: '#f0d9b5', dark: '#b58863' };
+  }
 
-      function renderBoard() {
-        var box = document.getElementById('onlineBoard');
-        if (!box) return;
-        box.innerHTML = '';
-        var colors = getLightDarkColors();
-        var flip = !playerIsWhite;
+  function renderBoard() {
+    var box = document.getElementById('onlineBoard');
+    if (!box) return;
+    box.innerHTML = '';
+    var colors = getLightDarkColors();
+    var flip = !playerIsWhite;
 
-        for (var vr = 0; vr < 8; vr++) {
-          var r = flip ? 7 - vr : vr;
-          for (var vc = 0; vc < 8; vc++) {
-            var c = flip ? 7 - vc : vc;
-            var sq = document.createElement('div');
-            sq.className = 'o-sq';
-            var light = (r + c) % 2 === 0;
-            var bg = light ? colors.light : colors.dark;
+    for (var vr = 0; vr < 8; vr++) {
+      var r = flip ? 7 - vr : vr;
+      for (var vc = 0; vc < 8; vc++) {
+        var c = flip ? 7 - vc : vc;
+        var sq = document.createElement('div');
+        sq.className = 'o-sq';
+        var light = (r + c) % 2 === 0;
+        var bg = light ? colors.light : colors.dark;
 
-            if (lastMove && ((lastMove.fr === r && lastMove.fc === c) || (lastMove.tr === r && lastMove.tc === c))) {
-              bg = light ? '#f6f669' : '#baca2b';
-            }
-            if (sel && sel.r === r && sel.c === c) bg = '#7fffd4';
+        if (lastMove && ((lastMove.fr === r && lastMove.fc === c) || (lastMove.tr === r && lastMove.tc === c))) {
+          bg = light ? '#f6f669' : '#baca2b';
+        }
+        if (sel && sel.r === r && sel.c === c) bg = '#7fffd4';
 
-            sq.style.backgroundColor = bg;
-            var p = bd.at(r).at(c);
-            if (p) {
-              sq.textContent = syms[p] || '';
-              sq.style.color = isWhitePiece(p) ? '#ffffff' : '#151515';
-              sq.style.textShadow = isWhitePiece(p) ? '1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000' : 'none';
-            }
+        sq.style.backgroundColor = bg;
+        var p = bd.at(r).at(c);
+        if (p) {
+          sq.textContent = syms[p] || '';
+          sq.style.color = isWhitePiece(p) ? '#ffffff' : '#151515';
+          sq.style.textShadow = isWhitePiece(p) ? '1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000' : 'none';
+        }
 
-            for (var i = 0; i < legalMoves.length; i++) {
-              if (legalMoves.at(i).r === r && legalMoves.at(i).c === c) {
-                var dot = document.createElement('div');
-                dot.style.cssText = 'position:absolute; width:14px; height:14px; border-radius:50%; background:rgba(0,0,0,0.28); pointer-events:none;';
-                sq.appendChild(dot);
-              }
-            }
-
-            (function(row, col) {
-              sq.onclick = function() { handleSqClick(row, col); };
-            })(r, c);
-            box.appendChild(sq);
+        for (var i = 0; i < legalMoves.length; i++) {
+          if (legalMoves.at(i).r === r && legalMoves.at(i).c === c) {
+            var dot = document.createElement('div');
+            dot.style.cssText = 'position:absolute; width:14px; height:14px; border-radius:50%; background:rgba(0,0,0,0.28); pointer-events:none;';
+            sq.appendChild(dot);
           }
         }
+
+        (function(row, col) {
+          sq.onclick = function() { handleSqClick(row, col); };
+        })(r, c);
+        box.appendChild(sq);
       }
+    }
+  }
 
-      // Draw the board immediately on load before anything else runs
-      renderBoard();
+  renderBoard();
 
-      var gunRoot = null;
-      var mySessionTabId = 'tab_' + Math.random().toString(36).slice(2, 9);
+  var gunRoot = null;
+  var mySessionTabId = 'tab_' + Math.random().toString(36).slice(2, 9);
 
-      function initLiveGun() {
-        if (gunRoot || typeof window.Gun !== 'function') return;
-        try {
-          var g = window.Gun(Array.of('https://gun.eco', 'https://wallie.io'));
-          gunRoot = g.get('club_chess_live_pvp_v1');
-        } catch (e) {}
+  function initLiveGun() {
+    if (gunRoot || typeof window.Gun !== 'function') return;
+    try {
+      var g = window.Gun(Array.of('https://herokuapp.com', 'https://herokuapp.com'));
+      gunRoot = g.get('club_chess_live_pvp_v1');
+    } catch (e) {}
+  }
+  if (typeof window.Gun === 'function') {
+    initLiveGun();
+  } else {
+    var gs = document.createElement('script');
+    gs.src = 'https://jsdelivr.net';
+    gs.onload = initLiveGun;
+    (document.head || document.documentElement).appendChild(gs);
+  }
+
+  function getOnlineStats() {
+    return {
+      elo: parseInt(localStorage.getItem('clubOnlineEloPersistent') || '1000', 10),
+      games: parseInt(localStorage.getItem('clubOnlineGamesPersistent') || '0', 10)
+    };
+  }
+
+  function applyOnlineEloResult(resultStr, oppElo) {
+    var st = getOnlineStats();
+    var score = resultStr === 'win' ? 1 : (resultStr === 'draw' ? 0.5 : 0);
+    var kFactor = st.games < 10 ? 64 : (st.games < 30 ? 32 : 20);
+    var expected = 1 / (1 + Math.pow(10, (oppElo - st.elo) / 400));
+    var delta = Math.round(kFactor * (score - expected));
+    if (resultStr === 'win' && delta < 1) delta = 1;
+    if (resultStr === 'loss' && delta > -1) delta = -1;
+    var newElo = Math.max(300, st.elo + delta);
+    var newGames = st.games + 1;
+    localStorage.setItem('clubOnlineEloPersistent', String(newElo));
+    localStorage.setItem('clubOnlineGamesPersistent', String(newGames));
+    loadUserHeader();
+    return { newElo: newElo, delta: delta, games: newGames };
+  }
+
+  function loadUserHeader() {
+    var cur = localStorage.getItem('chessSiteCurrentUser') || 'Player';
+    var st = getOnlineStats();
+    var provTag = st.games < 10 ? ' ?' : '';
+    var nameEl = document.getElementById('myName');
+    var rateEl = document.getElementById('myRating');
+    if (nameEl) nameEl.textContent = cur;
+    if (rateEl) rateEl.textContent = 'Rating: ' + st.elo + provTag + ' (' + st.games + ' games)';
+  }
+  loadUserHeader();
+  setInterval(loadUserHeader, 2000);
+
+  function updateOnlineCount() {
+    var now = Date.now();
+    var curUser = (localStorage.getItem('chessSiteCurrentUser') || 'Player').toLowerCase();
+    var presence = {};
+    try { presence = JSON.parse(localStorage.getItem('chessSiteLivePresence') || '{}'); } catch (e) {}
+    presence[curUser] = now;
+    var activeCount = 0;
+    var keys = Object.keys(presence);
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys.at(i);
+      if (now - presence[k] < 60000) activeCount++;
+      else delete presence[k];
+    }
+    localStorage.setItem('chessSiteLivePresence', JSON.stringify(presence));
+    var el = document.getElementById('onlineCountNum');
+    if (el) el.textContent = Math.max(1, activeCount);
+  }
+  updateOnlineCount();
+  setInterval(updateOnlineCount, 4500);
+
+  function fmtTime(sec) {
+    var s = Math.max(0, Math.floor(sec));
+    var m = Math.floor(s / 60);
+    var r = s % 60;
+    return m + ':' + (r < 10 ? '0' : '') + r;
+  }
+
+  window.previewClock = function() {
+    if (gameActive) return;
+    var val = document.getElementById('timeControlSelect').value.split('|');
+    var base = parseInt(val.at(0), 10);
+    document.getElementById('myClock').textContent = fmtTime(base);
+    document.getElementById('oppClock').textContent = fmtTime(base);
+  };
+
+  function inBounds(r, c) { return r >= 0 && r < 8 && c >= 0 && c < 8; }
+
+  function isSquareAttackedBy(board, tr, tc, byWhite) {
+    var pChar = byWhite ? 'P' : 'p';
+    var nChar = byWhite ? 'N' : 'n';
+    var bChar = byWhite ? 'B' : 'b';
+    var rChar = byWhite ? 'R' : 'r';
+    var qChar = byWhite ? 'Q' : 'q';
+    var kChar = byWhite ? 'K' : 'k';
+
+    var pRow = byWhite ? tr + 1 : tr - 1;
+    if (inBounds(pRow, tc - 1) && board.at(pRow).at(tc - 1) === pChar) return true;
+    if (inBounds(pRow, tc + 1) && board.at(pRow).at(tc + 1) === pChar) return true;
+
+    var ndR = Array.of(-2,-2,-1,-1,1,1,2,2), ndC = Array.of(-1,1,-2,2,-2,2,-1,1);
+    for (var i = 0; i < 8; i++) {
+      var nr = tr + ndR.at(i), nc = tc + ndC.at(i);
+      if (inBounds(nr, nc) && board.at(nr).at(nc) === nChar) return true;
+    }
+    for (var dr = -1; dr <= 1; dr++) {
+      for (var dc = -1; dc <= 1; dc++) {
+        if ((dr || dc) && inBounds(tr + dr, tc + dc) && board.at(tr + dr).at(tc + dc) === kChar) return true;
       }
-      if (typeof window.Gun === 'function') {
-        initLiveGun();
-      } else {
-        var gs = document.createElement('script');
-        gs.src = 'https://jsdelivr.net';
-        gs.onload = initLiveGun;
-        (document.head || document.documentElement).appendChild(gs);
-      }
-
-      function getOnlineStats() {
-        return {
-          elo: parseInt(localStorage.getItem('clubOnlineEloPersistent') || '1000', 10),
-          games: parseInt(localStorage.getItem('clubOnlineGamesPersistent') || '0', 10)
-        };
-      }
-
-      function applyOnlineEloResult(resultStr, oppElo) {
-        var st = getOnlineStats();
-        var score = resultStr === 'win' ? 1 : (resultStr === 'draw' ? 0.5 : 0);
-        var kFactor = st.games < 10 ? 64 : (st.games < 30 ? 32 : 20);
-        var expected = 1 / (1 + Math.pow(10, (oppElo - st.elo) / 400));
-        var delta = Math.round(kFactor * (score - expected));
-        if (resultStr === 'win' && delta < 1) delta = 1;
-        if (resultStr === 'loss' && delta > -1) delta = -1;
-        var newElo = Math.max(300, st.elo + delta);
-        var newGames = st.games + 1;
-        localStorage.setItem('clubOnlineEloPersistent', String(newElo));
-        localStorage.setItem('clubOnlineGamesPersistent', String(newGames));
-        loadUserHeader();
-        return { newElo: newElo, delta: delta, games: newGames };
-      }
-
-      function loadUserHeader() {
-        var cur = localStorage.getItem('chessSiteCurrentUser') || 'Player';
-        var st = getOnlineStats();
-        var provTag = st.games < 10 ? ' ?' : '';
-        var nameEl = document.getElementById('myName');
-        var rateEl = document.getElementById('myRating');
-        if (nameEl) nameEl.textContent = cur;
-        if (rateEl) rateEl.textContent = 'Rating: ' + st.elo + provTag + ' (' + st.games + ' games)';
-      }
-      loadUserHeader();
-      setInterval(loadUserHeader, 2000);
-
-      function updateOnlineCount() {
-        var now = Date.now();
-        var curUser = (localStorage.getItem('chessSiteCurrentUser') || 'Player').toLowerCase();
-        var presence = {};
-        try { presence = JSON.parse(localStorage.getItem('chessSiteLivePresence') || '{}'); } catch (e) {}
-        presence[curUser] = now;
-        var activeCount = 0;
-        var keys = Object.keys(presence);
-        for (var i = 0; i < keys.length; i++) {
-          var k = keys.at(i);
-          if (now - presence[k] < 60000) activeCount++;
-          else delete presence[k];
+    }
+    var dR = Array.of(-1,-1,1,1,-1,1,0,0), dC = Array.of(-1,1,-1,1,0,0,-1,1);
+    for (var d = 0; d < 8; d++) {
+      var diag = d < 4;
+      var nr = tr + dR.at(d), nc = tc + dC.at(d);
+      while (inBounds(nr, nc)) {
+        var sq = board.at(nr).at(nc);
+        if (sq) {
+          if (sq === qChar || (diag && sq === bChar) || (!diag && sq === rChar)) return true;
+          break;
         }
-        localStorage.setItem('chessSiteLivePresence', JSON.stringify(presence));
-        var el = document.getElementById('onlineCountNum');
-        if (el) el.textContent = Math.max(1, activeCount);
+        nr += dR.at(d); nc += dC.at(d);
       }
-      updateOnlineCount();
-      setInterval(updateOnlineCount, 4500);
+    }
+    return false;
+  }
 
-      function fmtTime(sec) {
-        var s = Math.max(0, Math.floor(sec));
-        var m = Math.floor(s / 60);
-        var r = s % 60;
-        return m + ':' + (r < 10 ? '0' : '') + r;
+  function getPseudoMoves(r, c, board, includeCastle) {
+    var p = board.at(r).at(c);
+    if (!p) return Array.of();
+    var white = isWhitePiece(p);
+    var isOwn = white ? isWhitePiece : isBlackPiece;
+    var isOpp = white ? isBlackPiece : isWhitePiece;
+    var out = Array.of();
+
+    if (p === 'P' || p === 'p') {
+      var d = white ? -1 : 1;
+      var startR = white ? 6 : 1;
+      if (inBounds(r + d, c) && !board.at(r + d).at(c)) {
+        out.push({ r: r + d, c: c });
+        if (r === startR && !board.at(r + 2 * d).at(c)) out.push({ r: r + 2 * d, c: c });
       }
-
-      window.previewClock = function() {
-        if (gameActive) return;
-        var val = document.getElementById('timeControlSelect').value.split('|');
-        var base = parseInt(val.at(0), 10);
-        document.getElementById('myClock').textContent = fmtTime(base);
-        document.getElementById('oppClock').textContent = fmtTime(base);
-      };
-
-      function inBounds(r, c) { return r >= 0 && r < 8 && c >= 0 && c < 8; }
-
-      function isSquareAttackedBy(board, tr, tc, byWhite) {
-        var pChar = byWhite ? 'P' : 'p';
-        var nChar = byWhite ? 'N' : 'n';
-        var bChar = byWhite ? 'B' : 'b';
-        var rChar = byWhite ? 'R' : 'r';
-        var qChar = byWhite ? 'Q' : 'q';
-        var kChar = byWhite ? 'K' : 'k';
-
-        var pRow = byWhite ? tr + 1 : tr - 1;
-        if (inBounds(pRow, tc - 1) && board.at(pRow).at(tc - 1) === pChar) return true;
-        if (inBounds(pRow, tc + 1) && board.at(pRow).at(tc + 1) === pChar) return true;
-
-        var ndR = Array.of(-2,-2,-1,-1,1,1,2,2), ndC = Array.of(-1,1,-2,2,-2,2,-1,1);
-        for (var i = 0; i < 8; i++) {
-          var nr = tr + ndR.at(i), nc = tc + ndC.at(i);
-          if (inBounds(nr, nc) && board.at(nr).at(nc) === nChar) return true;
-        }
-        for (var dr = -1; dr <= 1; dr++) {
-          for (var dc = -1; dc <= 1; dc++) {
-            if ((dr || dc) && inBounds(tr + dr, tc + dc) && board.at(tr + dr).at(tc + dc) === kChar) return true;
-          }
-        }
-        var dR = Array.of(-1,-1,1,1,-1,1,0,0), dC = Array.of(-1,1,-1,1,0,0,-1,1);
-        for (var d = 0; d < 8; d++) {
-          var diag = d < 4;
-          var nr = tr + dR.at(d), nc = tc + dC.at(d);
-          while (inBounds(nr, nc)) {
-            var sq = board.at(nr).at(nc);
-            if (sq) {
-              if (sq === qChar || (diag && sq === bChar) || (!diag && sq === rChar)) return true;
-              break;
-            }
-            nr += dR.at(d); nc += dC.at(d);
-          }
-        }
-        return false;
+      for (var dc = -1; dc <= 1; dc += 2) {
+        if (inBounds(r + d, c + dc) && isOpp(board.at(r + d).at(c + dc))) out.push({ r: r + d, c: c + dc });
       }
-
-      function getPseudoMoves(r, c, board, includeCastle) {
-        var p = board.at(r).at(c);
-        if (!p) return Array.of();
-        var white = isWhitePiece(p);
-        var isOwn = white ? isWhitePiece : isBlackPiece;
-var isOpp = white ? isBlackPiece : isWhitePiece;
-var out = Array.of();
-if (p === 'P' || p === 'p') {
-var d = white ? -1 : 1;
-var startR = white ? 6 : 1;
-if (inBounds(r + d, c) && !board.at(r + d).at(c)) {
-out.push({ r: r + d, c: c });
-if (r === startR && !board.at(r + 2 * d).at(c)) out.push({ r: r + 2 * d, c: c });
-}
-for (var dc = -1; dc <= 1; dc += 2) {
-if (inBounds(r + d, c + dc) && isOpp(board.at(r + d).at(c + dc))) out.push({ r: r + d, c: c + dc });
-}
-} else if (p === 'N' || p === 'n') {
-var ndR = Array.of(-2,-2,-1,-1,1,1,2,2), ndC = Array.of(-1,1,-2,2,-2,2,-1,1);
-for (var i = 0; i < 8; i++) {
-var nr = r + ndR.at(i), nc = c + ndC.at(i);
-if (inBounds(nr, nc) && !isOwn(board.at(nr).at(nc))) out.push({ r: nr, c: nc });
-}
-} else if (p === 'K' || p === 'k') {
-for (var dr = -1; dr <= 1; dr++) {
+    } else if (p === 'N' || p === 'n') {
+      var ndR = Array.of(-2,-2,-1,-1,1,1,2,2), ndC = Array.of(-1,1,-2,2,-2,2,-1,1);
+      for (var i = 0; i < 8; i++) {
+        var nr = r + ndR.at(i), nc = c + ndC.at(i);
+        if (inBounds(nr, nc) && !isOwn(board.at(nr).at(nc))) out.push({ r: nr, c: nc });
+      }
+    } else if (p === 'K' || p === 'k') {
+      for (var dr = -1; dr <= 1; dr++) {
 for (var dc = -1; dc <= 1; dc++) {
 if ((dr || dc) && inBounds(r + dr, c + dc) && !isOwn(board.at(r + dr).at(c + dc))) out.push({ r: r + dr, c: c + dc });
 }
@@ -524,32 +524,27 @@ var r1Moved = white ? movedFlags.WR1 : movedFlags.BR1;
 var r8Moved = white ? movedFlags.WR8 : movedFlags.BR8;
 var rChar = white ? 'R' : 'r';
 if (r === row && c === 4 && !kMoved && !isSquareAttackedBy(board, row, 4, !white)) {
-if (!r8Moved && board.at(row).at(7) === rChar &&
-!board.at(row).at(5) && !board.at(row).at(6) &&
-!isSquareAttackedBy(board, row, 5, !white) && !isSquareAttackedBy(board, row, 6, !white)) {
+if (!r8Moved && board.at(row).at(7) === rChar && !board.at(row).at(5) && !board.at(row).at(6) && !isSquareAttackedBy(board, row, 5, !white) && !isSquareAttackedBy(board, row, 6, !white)) {
 out.push({ r: row, c: 6, isCastle: true });
 }
-if (!r1Moved && board.at(row).at(0) === rChar &&
-!board.at(row).at(3) && !board.at(row).at(2) && !board.at(row).at(1) &&
-!isSquareAttackedBy(board, row, 3, !white) && !isSquareAttackedBy(board, row, 2, !white)) {
+if (!r1Moved && board.at(row).at(0) === rChar && !board.at(row).at(3) && !board.at(row).at(2) && !board.at(row).at(1) && !isSquareAttackedBy(board, row, 3, !white) && !isSquareAttackedBy(board, row, 2, !white)) {
 out.push({ r: row, c: 2, isCastle: true });
 }
 }
 }
 } else {
 var dirR = Array.of(), dirC = Array.of();
-if (p === 'B' || p === 'b' || p === 'Q' || p === 'q') {
-dirR.push(-1, -1, 1, 1); dirC.push(-1, 1, -1, 1);
+if (p === 'B' || p === 'b' || p === 'Q' || p === 'q') { dirR.push(-1, -1, 1, 1); dirC.push(-1, 1, -1, 1); }
+if (p === 'R' || p === 'r' || p === 'Q' || p === 'q') { dirR.push(-1, 1, 0, 0); dirC.push(0, 0, -1, 1); }
+for (var j = 0; j < dirR.length; j++) {
+var nr2 = r + dirR.at(j), nc2 = c + dirC.at(j);
+while (inBounds(nr2, nc2)) {
+if (!board.at(nr2).at(nc2)) out.push({ r: nr2, c: nc2 });
+else {
+if (isOpp(board.at(nr2).at(nc2))) out.push({ r: nr2, c: nc2 });
+break;
 }
-if (p === 'R' || p === 'r' || p === 'Q' || p === 'q') {
-dirR.push(-1, 1, 0, 0); dirC.push(0, 0, -1, 1);
-}
-for (var i = 0; i < dirR.length; i++) {
-var nr = r + dirR.at(i), nc = c + dirC.at(i);
-while (inBounds(nr, nc)) {
-if (!board.at(nr).at(nc)) out.push({ r: nr, c: nc });
-else { if (isOpp(board.at(nr).at(nc))) out.push({ r: nr, c: nc }); break; }
-nr += dirR.at(i); nc += dirC.at(i);
+nr2 += dirR.at(j); nc2 += dirC.at(j);
 }
 }
 }
@@ -566,12 +561,13 @@ return false;
 }
 function applyMoveOnCopy(board, fr, fc, tr, tc) {
 var copy = board.map(function(row) { return row.slice(); });
-var p = copy.at(fr).at(fc);
+var origPiece = copy.at(fr).at(fc);
+var p = origPiece;
 if (p === 'P' && tr === 0) p = 'Q';
 if (p === 'p' && tr === 7) p = 'q';
 copy.at(tr).splice(tc, 1, p);
 copy.at(fr).splice(fc, 1, '');
-if ((p === 'K' || p === 'k') && Math.abs(tc - fc) === 2) {
+if ((origPiece === 'K' || origPiece === 'k') && Math.abs(tc - fc) === 2) {
 if (tc === 6) {
 copy.at(tr).splice(5, 1, copy.at(tr).at(7));
 copy.at(tr).splice(7, 1, '');
@@ -582,417 +578,374 @@ copy.at(tr).splice(0, 1, '');
 }
 return copy;
 }
-function getSafeMoves(r, c, board, includeCastle) {
-var p = board.at(r).at(c);
-if (!p) return Array.of();
-var white = isWhitePiece(p);
-var pm = getPseudoMoves(r, c, board, includeCastle);
-var safe = Array.of();
-for (var i = 0; i < pm.length; i++) {
-var mv = pm.at(i);
-var copy = applyMoveOnCopy(board, r, c, mv.r, mv.c);
-if (!isKingInCheck(copy, white)) safe.push(mv);
+       function getSafeMoves(r, c, board, includeCastle) {
+    var p = board.at(r).at(c);
+    if (!p) return Array.of();
+    var white = isWhitePiece(p);
+    var pm = getPseudoMoves(r, c, board, includeCastle);
+    var safe = Array.of();
+    for (var i = 0; i < pm.length; i++) {
+      var mv = pm.at(i);
+      var copy = applyMoveOnCopy(board, r, c, mv.r, mv.c);
+      if (!isKingInCheck(copy, white)) safe.push(mv);
+    }
+    return safe;
+  }
+
+  function hasAnyLegalMoves(board, whiteSide) {
+    var isOwn = whiteSide ? isWhitePiece : isBlackPiece;
+    for (var r = 0; r < 8; r++) {
+      for (var c = 0; c < 8; c++) {
+        if (isOwn(board.at(r).at(c)) && getSafeMoves(r, c, board, false).length > 0) return true;
+      }
+    }
+    return false;
+  }
+
+  function executeMove(fr, fc, tr, tc) {
+    var p = bd.at(fr).at(fc);
+    if (p === 'K') movedFlags.WK = true;
+    if (p === 'k') movedFlags.BK = true;
+    if (p === 'R' && fr === 7 && fc === 0) movedFlags.WR1 = true;
+    if (p === 'R' && fr === 7 && fc === 7) movedFlags.WR8 = true;
+    if (p === 'r' && fr === 0 && fc === 0) movedFlags.BR1 = true;
+    if (p === 'r' && fr === 0 && fc === 7) movedFlags.BR8 = true;
+    var isCastle = (p === 'K' || p === 'k') && Math.abs(tc - fc) === 2;
+    if (p === 'P' && tr === 0) p = 'Q';
+    if (p === 'p' && tr === 7) p = 'q';
+    bd.at(tr).splice(tc, 1, p);
+    bd.at(fr).splice(fc, 1, '');
+    if (isCastle) {
+      if (tc === 6) {
+        bd.at(tr).splice(5, 1, bd.at(tr).at(7));
+        bd.at(tr).splice(7, 1, '');
+      } else if (tc === 2) {
+        bd.at(tr).splice(3, 1, bd.at(tr).at(0));
+        bd.at(tr).splice(0, 1, '');
+      }
+    }
+    lastMove = { fr: fr, fc: fc, tr: tr, tc: tc };
+    var files = 'abcdefgh';
+    var mvNotation = isCastle ? (tc === 6 ? 'O-O' : 'O-O-O') : (files.charAt(fc) + (8 - fr) + files.charAt(tc) + (8 - tr));
+    moveList.push(mvNotation);
+    fenList.push(bd.map(function(r) {
+      var s = '', e = 0;
+      for (var c = 0; c < 8; c++) {
+        if (!r.at(c)) e++;
+        else { if (e) { s += e; e = 0; } s += r.at(c); }
+      }
+      if (e) s += e;
+      return s;
+    }).join('/'));
+  }
+
+  function finishOnlineGame(resultStr, reasonText, notifyRemote) {
+    if (!gameActive) return;
+    gameActive = false;
+    clearInterval(clockTimer);
+    document.getElementById('startOnlineBtn').disabled = false;
+    document.getElementById('startOnlineBtn').textContent = 'Play Again';
+    document.getElementById('resignOnlineBtn').style.display = 'none';
+    document.getElementById('timeControlSelect').disabled = false;
+
+    if (isLiveHumanMatch && notifyRemote && gunRoot && liveMatchId) {
+      gunRoot.get('matches').get(liveMatchId).put({
+        endedBy: mySessionTabId,
+        winnerColor: resultStr === 'win' ? (playerIsWhite ? 'W' : 'B') : (resultStr === 'loss' ? (playerIsWhite ? 'B' : 'W') : 'DRAW'),
+        reason: reasonText
+      });
+    }
+
+    var ratingRes = applyOnlineEloResult(resultStr, oppProfile.elo);
+    var deltaSign = ratingRes.delta >= 0 ? '+' + ratingRes.delta : String(ratingRes.delta);
+    var deltaColor = ratingRes.delta >= 0 ? '#7fffd4' : '#ff7f7f';
+    document.getElementById('onlineStatusBox').innerHTML =
+      'Game Over: ' + reasonText +
+      '<br>New Rating: <strong style="color:' + deltaColor + '">' +
+      ratingRes.newElo + ' (' + deltaSign + ')</strong>';
+
+    if (window.recordBotGame && moveList.length > 0) {
+      window.recordBotGame({
+        botName: oppProfile.name + ' (' + oppProfile.elo + (isLiveHumanMatch ? ' Live PvP)' : ' Online)'),
+        result: resultStr,
+        moves: moveList.slice(),
+        fens: fenList.slice(),
+        playerColor: playerIsWhite ? 'W' : 'B'
+      });
+    }
+  }
+
+  function getPieceValue(p) {
+    if (p === 'P') return 100; if (p === 'N') return 320; if (p === 'B') return 330;
+    if (p === 'R') return 500; if (p === 'Q') return 900; if (p === 'K') return 20000;
+    if (p === 'p') return -100; if (p === 'n') return -320; if (p === 'b') return -330;
+    if (p === 'r') return -500; if (p === 'q') return -900; if (p === 'k') return -20000;
+    return 0;
+  }
+
+  var PST_CENTER = Array.of(
+    Array.of(-20,-10,-10,-10,-10,-10,-10,-20),
+    Array.of(-10,  0,  0,  0,  0,  0,  0,-10),
+    Array.of(-10,  0,  5, 10, 10,  5,  0,-10),
+    Array.of(-10,  5,  5, 10, 10,  5,  5,-10),
+    Array.of(-10,  0, 10, 10, 10, 10,  0,-10),
+    Array.of(-10, 10, 10, 10, 10, 10, 10,-10),
+    Array.of(-10,  5,  0,  0,  0,  0,  5,-10),
+    Array.of(-20,-10,-10,-10,-10,-10,-10,-20)
+  );
+
+  function evaluateBoardBot(board) {
+    var score = 0;
+    for (var r = 0; r < 8; r++) {
+      for (var c = 0; c < 8; c++) {
+        var p = board.at(r).at(c);
+        if (!p) continue;
+        var white = isWhitePiece(p);
+        var pstRow = white ? r : 7 - r;
+        var bonus = (p === 'K' || p === 'k') ? (((r === 7 || r === 0) && (c === 6 || c === 2)) ? 45 : 0) : PST_CENTER.at(pstRow).at(c);
+        if (p === 'P') bonus += (6 - r) * 7;
+        if (p === 'p') bonus += (r - 1) * 7;
+        score += getPieceValue(p) + (white ? bonus : -bonus);
+      }
+    }
+    return score;
+  }
+
+  function generateOrderedMoves(board, whiteSide, includeCastle) {
+    var isOwn = whiteSide ? isWhitePiece : isBlackPiece;
+    var list = Array.of();
+    for (var r = 0; r < 8; r++) {
+      for (var c = 0; c < 8; c++) {
+        if (isOwn(board.at(r).at(c))) {
+          var sm = getSafeMoves(r, c, board, includeCastle);
+          for (var i = 0; i < sm.length; i++) {
+            var target = board.at(sm.at(i).r).at(sm.at(i).c);
+            var capScore = target ? Math.abs(getPieceValue(target)) : 0;
+            list.push({ fr: r, fc: c, tr: sm.at(i).r, tc: sm.at(i).c, order: capScore });
+          }
+        }
+      }
+    }
+    list.sort(function(a, b) { return b.order - a.order; });
+    return list;
+  }
+
+  function alphaBetaBot(board, depth, alpha, beta, maximizingWhite) {
+    if (depth === 0) return evaluateBoardBot(board);
+    var moves = generateOrderedMoves(board, maximizingWhite, false);
+    if (moves.length === 0) {
+      if (isKingInCheck(board, maximizingWhite)) return maximizingWhite ? (-99999 - depth) : (99999 + depth);
+      return 0;
+    }
+    if (maximizingWhite) {
+      var maxEval = -999999;
+      for (var i = 0; i < moves.length; i++) {
+        var m = moves.at(i);
+        var ev = alphaBetaBot(applyMoveOnCopy(board, m.fr, m.fc, m.tr, m.tc), depth - 1, alpha, beta, false);
+        if (ev > maxEval) maxEval = ev;
+        if (ev > alpha) alpha = ev;
+        if (beta <= alpha) break;
+      }
+      return maxEval;
+    } else {
+      var minEval = 999999;
+      for (var j = 0; j < moves.length; j++) {
+        var m2 = moves.at(j);
+        var ev2 = alphaBetaBot(applyMoveOnCopy(board, m2.fr, m2.fc, m2.tr, m2.tc), depth - 1, alpha, beta, true);
+        if (ev2 < minEval) minEval = ev2;
+        if (ev2 < beta) beta = ev2;
+        if (beta <= alpha) break;
+      }
+      return minEval;
+    }
+  }
+
+  function makeOpponentMove() {
+    if (!gameActive || isLiveHumanMatch) return;
+    var oppWhite = !playerIsWhite;
+    var rootMoves = generateOrderedMoves(bd, oppWhite, true);
+    if (rootMoves.length === 0) return;
+
+    var searchDepth = oppProfile.depth || 2;
+    var bestVal = oppWhite ? -999999 : 999999;
+    var bestMoves = Array.of();
+    var noiseRange = searchDepth === 1 ? 65 : (searchDepth === 2 ? 22 : 6);
+
+    for (var i = 0; i < rootMoves.length; i++) {
+      var mv = rootMoves.at(i);
+      var nextBd = applyMoveOnCopy(bd, mv.fr, mv.fc, mv.tr, mv.tc);
+      var val = alphaBetaBot(nextBd, searchDepth - 1, -999999, 999999, !oppWhite);
+      val += Math.floor(Math.random() * noiseRange) - Math.floor(noiseRange / 2);
+
+      if (oppWhite) {
+        if (val > bestVal) { bestVal = val; bestMoves = Array.of(mv); }
+        else if (val === bestVal) bestMoves.push(mv);
+      } else {
+        if (val < bestVal) { bestVal = val; bestMoves = Array.of(mv); }
+        else if (val === bestVal) bestMoves.push(mv);
+      }
+    }
+
+    var pickMv = bestMoves.at(Math.floor(Math.random() * bestMoves.length));
+    executeMove(pickMv.fr, pickMv.fc, pickMv.tr, pickMv.tc);
+    oppTimeSec += incSec;
+    turn = playerIsWhite ? 'W' : 'B';
+    updateClocksUI();
+    renderBoard();
+
+    if (!hasAnyLegalMoves(bd, playerIsWhite)) {
+      if (isKingInCheck(bd, playerIsWhite)) finishOnlineGame('loss', 'Checkmate! ' + oppProfile.name + ' wins.', false);
+      else finishOnlineGame('draw', 'Draw by stalemate.', false);
+    }
+  }
+
+  function handleSqClick(r, c) {
+    if (!gameActive) return;
+    var mySide = playerIsWhite ? 'W' : 'B';
+    if (turn !== mySide) return;
+
+    var p = bd.at(r).at(c);
+    var isOwn = p && (playerIsWhite ? isWhitePiece(p) : isBlackPiece(p));
+
+    if (!sel) {
+      if (isOwn) {
+        sel = { r: r, c: c };
+        legalMoves = getSafeMoves(r, c, bd, true);
+        renderBoard();
+      }
+      return;
+    }
+
+    var chosen = null;
+    for (var i = 0; i < legalMoves.length; i++) {
+      if (legalMoves.at(i).r === r && legalMoves.at(i).c === c) {
+        chosen = legalMoves.at(i);
+        break;
+      }
+    }
+
+    if (chosen) {
+      var movePayload = { fr: sel.r, fc: sel.c, tr: r, tc: c, count: moveList.length + 1, by: mySessionTabId };
+      executeMove(sel.r, sel.c, r, c);
+      myTimeSec += incSec;
+      sel = null;
+      legalMoves = Array.of();
+      turn = playerIsWhite ? 'B' : 'W';
+      updateClocksUI();
+      renderBoard();
+
+      if (isLiveHumanMatch && gunRoot && liveMatchId) {
+        lastSyncedMoveCount = movePayload.count;
+        gunRoot.get('matches').get(liveMatchId).get('lastMove').put(movePayload);
+      }
+
+      var oppSideWhite = !playerIsWhite;
+      if (!hasAnyLegalMoves(bd, oppSideWhite)) {
+        if (isKingInCheck(bd, oppSideWhite)) {
+          finishOnlineGame('win', 'Checkmate! You win.', true);
+        } else {
+          finishOnlineGame('draw', 'Draw by stalemate.', true);
+        }
+        return;
+      }
+
+      if (!isLiveHumanMatch) {
+var thinkDelay = 450 + Math.floor(Math.random() * 650);
+setTimeout(makeOpponentMove, thinkDelay);
 }
-return safe;
+return;
 }
-function hasAnyLegalMoves(board, whiteSide) {
-var isOwn = whiteSide ? isWhitePiece : isBlackPiece;
-for (var r = 0; r < 8; r++) {
-for (var c = 0; c < 8; c++) {
-if (isOwn(board.at(r).at(c)) && getSafeMoves(r, c, board, false).length > 0) return true;
-}
-}
-return false;
-}
-function executeMove(fr, fc, tr, tc) {
-var p = bd.at(fr).at(fc);
-if (p === 'K') movedFlags.WK = true;
-if (p === 'k') movedFlags.BK = true;
-if (p === 'R' && fr === 7 && fc === 0) movedFlags.WR1 = true;
-if (p === 'R' && fr === 7 && fc === 7) movedFlags.WR8 = true;
-if (p === 'r' && fr === 0 && fc === 0) movedFlags.BR1 = true;
-if (p === 'r' && fr === 0 && fc === 7) movedFlags.BR8 = true;
-var isCastle = (p === 'K' || p === 'k') && Math.abs(tc - fc) === 2;
-if (p === 'P' && tr === 0) p = 'Q';
-if (p === 'p' && tr === 7) p = 'q';
-bd.at(tr).splice(tc, 1, p);
-bd.at(fr).splice(fc, 1, '');
-if (isCastle) {
-if (tc === 6) {
-bd.at(tr).splice(5, 1, bd.at(tr).at(7));
-bd.at(tr).splice(7, 1, '');
-} else if (tc === 2) {
-bd.at(tr).splice(3, 1, bd.at(tr).at(0));
-bd.at(tr).splice(0, 1, '');
-}
-}
-lastMove = { fr: fr, fc: fc, tr: tr, tc: tc };
-var files = 'abcdefgh';
-var mvNotation = isCastle ? (tc === 6 ? 'O-O' : 'O-O-O') : (files.charAt(fc) + (8 - fr) + files.charAt(tc) + (8 - tr));
-moveList.push(mvNotation);
-fenList.push(bd.map(function(r) {
-var s = '', e = 0;
-for (var c = 0; c < 8; c++) {
-if (!r.at(c)) e++;
-else { if (e) { s += e; e = 0; } s += r.at(c); }
-}
-if (e) s += e;
-return s;
-}).join('/'));
-}
-function finishOnlineGame(resultStr, reasonText, notifyRemote) {
-if (!gameActive) return;
-gameActive = false;
-clearInterval(clockTimer);
-document.getElementById('startOnlineBtn').disabled = false;
-document.getElementById('startOnlineBtn').textContent = 'Play Again';
-document.getElementById('resignOnlineBtn').style.display = 'none';
-document.getElementById('timeControlSelect').disabled = false;
-if (isLiveHumanMatch && notifyRemote && gunRoot && liveMatchId) {
-gunRoot.get('matches').get(liveMatchId).put({
-endedBy: mySessionTabId,
-winnerColor: resultStr === 'win' ? (playerIsWhite ? 'W' : 'B') : (resultStr === 'loss' ? (playerIsWhite ? 'B' : 'W') : 'DRAW'),
-reason: reasonText
-});
-}
-var ratingRes = applyOnlineEloResult(resultStr, oppProfile.elo);
-var deltaSign = ratingRes.delta >= 0 ? '+' + ratingRes.delta : String(ratingRes.delta);
-var deltaColor = ratingRes.delta >= 0 ? '#7fffd4' : '#ff7f7f';
-document.getElementById('onlineStatusBox').innerHTML =
-'Game Over: ' + reasonText +
-'
-New Rating: ' +
-ratingRes.newElo + ' (' + deltaSign + ')';
-if (window.recordBotGame && moveList.length > 0) {
-window.recordBotGame({
-botName: oppProfile.name + ' (' + oppProfile.elo + (isLiveHumanMatch ? ' Live PvP)' : ' Online)'),
-result: resultStr,
-moves: moveList.slice(),
-fens: fenList.slice(),
-playerColor: playerIsWhite ? 'W' : 'B'
-});
-}
-}
-function getPieceValue(p) {
-if (p === 'P') return 100; if (p === 'N') return 320; if (p === 'B') return 330;
-if (p === 'R') return 500; if (p === 'Q') return 900; if (p === 'K') return 20000;
-if (p === 'p') return -100; if (p === 'n') return -320; if (p === 'b') return -330;
-if (p === 'r') return -500; if (p === 'q') return -900; if (p === 'k') return -20000;
-return 0;
-}
-var PST_CENTER = Array.of(
-Array.of(-20,-10,-10,-10,-10,-10,-10,-20),
-Array.of(-10,  0,  0,  0,  0,  0,  0,-10),
-Array.of(-10,  0,  5, 10, 10,  5,  0,-10),
-Array.of(-10,  5,  5, 10, 10,  5,  5,-10),
-Array.of(-10,  0, 10, 10, 10, 10,  0,-10),
-Array.of(-10, 10, 10, 10, 10, 10, 10,-10),
-Array.of(-10,  5,  0,  0,  0,  0,  5,-10),
-Array.of(-20,-10,-10,-10,-10,-10,-10,-20)
-);
-function evaluateBoardBot(board) {
-var score = 0;
-for (var r = 0; r < 8; r++) {
-for (var c = 0; c < 8; c++) {
-var p = board.at(r).at(c);
-if (!p) continue;
-var white = isWhitePiece(p);
-var pstRow = white ? r : 7 - r;
-var bonus = (p === 'K' || p === 'k') ? (((r === 7 || r === 0) && (c === 6 || c === 2)) ? 45 : 0) : PST_CENTER.at(pstRow).at(c);
-if (p === 'P') bonus += (6 - r) * 7;
-if (p === 'p') bonus += (r - 1) * 7;
-score += getPieceValue(p) + (white ? bonus : -bonus);
-}
-}
-return score;
-}
-function generateOrderedMoves(board, whiteSide, includeCastle) {
-var isOwn = whiteSide ? isWhitePiece : isBlackPiece;
-var list = Array.of();
-for (var r = 0; r < 8; r++) {
-for (var c = 0; c < 8; c++) {
-if (isOwn(board.at(r).at(c))) {
-var sm = getSafeMoves(r, c, board, includeCastle);
-for (var i = 0; i < sm.length; i++) {
-var target = board.at(sm.at(i).r).at(sm.at(i).c);
-var capScore = target ? Math.abs(getPieceValue(target)) : 0;
-list.push({ fr: r, fc: c, tr: sm.at(i).r, tc: sm.at(i).c, order: capScore });
-}
-}
-}
-}
-list.sort(function(a, b) { return b.order - a.order; });
-return list;
-}
-function alphaBetaBot(board, depth, alpha, beta, maximizingWhite) {
-if (depth === 0) return evaluateBoardBot(board);
-var moves = generateOrderedMoves(board, maximizingWhite, false);
-if (moves.length === 0) {
-if (isKingInCheck(board, maximizingWhite)) return maximizingWhite ? (-99999 - depth) : (99999 + depth);
-return 0;
-}
-if (maximizingWhite) {
-var maxEval = -999999;
-for (var i = 0; i < moves.length; i++) {
-var m = moves.at(i);
-var ev = alphaBetaBot(applyMoveOnCopy(board, m.fr, m.fc, m.tr, m.tc), depth - 1, alpha, beta, false);
-if (ev > maxEval) maxEval = ev;
-if (ev > alpha) alpha = ev;
-if (beta <= alpha) break;
-}
-return maxEval;
-} else {
-var minEval = 999999;
-for (var j = 0; j < moves.length; j++) {
-var m2 = moves.at(j);
-var ev2 = alphaBetaBot(applyMoveOnCopy(board, m2.fr, m2.fc, m2.tr, m2.tc), depth - 1, alpha, beta, true);
-if (ev2 < minEval) minEval = ev2;
-if (ev2 < beta) beta = ev2;
-if (beta <= alpha) break;
-}
-return minEval;
-}
-}
-function makeOpponentMove() {
-if (!gameActive || isLiveHumanMatch) return;
-var oppWhite = !playerIsWhite;
-var rootMoves = generateOrderedMoves(bd, oppWhite, true);
-if (rootMoves.length === 0) return;
-var searchDepth = oppProfile.depth || 2;
-var bestVal = oppWhite ? -999999 : 999999;
-var bestMoves = Array.of();
-var noiseRange = searchDepth === 1 ? 65 : (searchDepth === 2 ? 22 : 6);
-for (var i = 0; i < rootMoves.length; i++) {
-var mv = rootMoves.at(i);
-var nextBd = applyMoveOnCopy(bd, mv.fr, mv.fc, mv.tr, mv.tc);
-var val = alphaBetaBot(nextBd, searchDepth - 1, -999999, 999999, !oppWhite);
-val += Math.floor(Math.random() * noiseRange) - Math.floor(noiseRange / 2);
-if (oppWhite) {
-if (val > bestVal) { bestVal = val; bestMoves = Array.of(mv); }
-else if (val === bestVal) bestMoves.push(mv);
-} else {
-if (val < bestVal) { bestVal = val; bestMoves = Array.of(mv); }
-else if (val === bestVal) bestMoves.push(mv);
-}
-}
-var pickMv = bestMoves.at(Math.floor(Math.random() * bestMoves.length));
-executeMove(pickMv.fr, pickMv.fc, pickMv.tr, pickMv.tc);
-oppTimeSec += incSec;
-turn = playerIsWhite ? 'W' : 'B';
-updateClocksUI();
-renderBoard();
-if (!hasAnyLegalMoves(bd, playerIsWhite)) {
-if (isKingInCheck(bd, playerIsWhite)) finishOnlineGame('loss', 'Checkmate! ' + oppProfile.name + ' wins.', false);
-else finishOnlineGame('draw', 'Draw by stalemate.', false);
-}
-}
-function handleSqClick(r, c) {
-if (!gameActive) return;
-var mySide = playerIsWhite ? 'W' : 'B';
-if (turn !== mySide) return;
-var p = bd.at(r).at(c);
-var isOwn = p && (playerIsWhite ? isWhitePiece(p) : isBlackPiece(p));
-if (!sel) {
 if (isOwn) {
 sel = { r: r, c: c };
 legalMoves = getSafeMoves(r, c, bd, true);
-renderBoard();
-}
-return;
-}
-var chosen = null;
-for (var i = 0; i < legalMoves.length; i++) {
-if (legalMoves.at(i).r === r && legalMoves.at(i).c === c) { chosen = legalMoves.at(i); break; }
-}
-if (chosen) {
-var movePayload = { fr: sel.r, fc: sel.c, tr: r, tc: c, count: moveList.length + 1, by: mySessionTabId };
-executeMove(sel.r, sel.c, r, c);
-myTimeSec += incSec;
+} else {
 sel = null;
 legalMoves = Array.of();
-turn = playerIsWhite ? 'B' : 'W';
-updateClocksUI();
+}
 renderBoard();
-if (isLiveHumanMatch && gunRoot && liveMatchId) {
-lastSyncedMoveCount = movePayload.count;
-gunRoot.get('matches').get(liveMatchId).put({
-lastMoveJson: JSON.stringify(movePayload),
-whiteClock: playerIsWhite ? myTimeSec : oppTimeSec,
-blackClock: playerIsWhite ? oppTimeSec : myTimeSec
-});
-}
-if (!hasAnyLegalMoves(bd, !playerIsWhite)) {
-if (isKingInCheck(bd, !playerIsWhite)) finishOnlineGame('win', 'Checkmate! You defeated ' + oppProfile.name + '!', true);
-else finishOnlineGame('draw', 'Draw by stalemate.', true);
-return;
-}
-if (!isLiveHumanMatch) {
-var thinkMs = 500 + Math.floor(Math.random() * 800);
-setTimeout(makeOpponentMove, thinkMs);
-}
-} else {
-sel = isOwn ? { r: r, c: c } : null;
-legalMoves = sel ? getSafeMoves(r, c, bd, true) : Array.of();
-renderBoard();
-}
 }
 function updateClocksUI() {
 var myEl = document.getElementById('myClock');
 var oppEl = document.getElementById('oppClock');
+if (!myEl || !oppEl) return;
 myEl.textContent = fmtTime(myTimeSec);
 oppEl.textContent = fmtTime(oppTimeSec);
-var myTurn = gameActive && ((turn === 'W') === playerIsWhite);
-var oppTurn = gameActive && ((turn === 'W') !== playerIsWhite);
-myEl.className = 'clock-box' + (myTurn ? (myTimeSec <= 15 ? ' low' : ' active') : '');
-oppEl.className = 'clock-box' + (oppTurn ? (oppTimeSec <= 15 ? ' low' : ' active') : '');
+var myTurn = (turn === (playerIsWhite ? 'W' : 'B'));
+myEl.className = 'clock-box' + (gameActive && myTurn ? ' active' : '') + (myTimeSec <= 15 ? ' low' : '');
+oppEl.className = 'clock-box' + (gameActive && !myTurn ? ' active' : '') + (oppTimeSec <= 15 ? ' low' : '');
 }
-function beginMatchSession(tcVal, opponentObj, asWhite, liveHuman, matchRoomId) {
-clearTimeout(searchTimer);
-var parts = tcVal.split('|');
-myTimeSec = parseInt(parts.at(0), 10);
-oppTimeSec = myTimeSec;
-incSec = parseInt(parts.at(1) || '0', 10);
-oppProfile = opponentObj;
-isLiveHumanMatch = liveHuman;
-liveMatchId = matchRoomId || null;
-lastSyncedMoveCount = 0;
-document.getElementById('oppFlag').textContent = oppProfile.flag;
-document.getElementById('oppName').textContent = oppProfile.name;
-document.getElementById('oppRating').textContent = 'Rating: ' + oppProfile.elo + (liveHuman ? ' • Live Player' : '');
-bd = makeStartBoard();
-movedFlags = { WK: false, WR1: false, WR8: false, BK: false, BR1: false, BR8: false };
-playerIsWhite = asWhite;
-turn = 'W';
-sel = null;
-legalMoves = Array.of();
-lastMove = null;
-moveList = Array.of();
-fenList = Array.of('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR');
-gameActive = true;
-var btn = document.getElementById('startOnlineBtn');
-btn.textContent = 'In Game';
-document.getElementById('resignOnlineBtn').style.display = 'block';
-document.getElementById('onlineStatusBox').innerHTML =
-(liveHuman ? '🟢 Live Player Matched! ' : 'Matched vs ') +
-'' + oppProfile.name + ' (' + oppProfile.elo + ') — You are ' + (playerIsWhite ? 'White' : 'Black') + '.';
-updateClocksUI();
-renderBoard();
-if (liveHuman && gunRoot && liveMatchId) {
-gunRoot.get('matches').get(liveMatchId).on(function(data) {
-if (!data || !gameActive) return;
-if (data.endedBy && data.endedBy !== mySessionTabId) {
-var iWon = (data.winnerColor === (playerIsWhite ? 'W' : 'B'));
-finishOnlineGame(iWon ? 'win' : 'draw', data.reason || (oppProfile.name + ' resigned.'), false);
-return;
-}
-if (data.lastMoveJson) {
-try {
-var mv = JSON.parse(data.lastMoveJson);
-if (mv && mv.by !== mySessionTabId && mv.count > lastSyncedMoveCount) {
-lastSyncedMoveCount = mv.count;
-executeMove(mv.fr, mv.fc, mv.tr, mv.tc);
-oppTimeSec += incSec;
-turn = playerIsWhite ? 'W' : 'B';
-updateClocksUI();
-renderBoard();
-if (!hasAnyLegalMoves(bd, playerIsWhite)) {
-if (isKingInCheck(bd, playerIsWhite)) finishOnlineGame('loss', 'Checkmate! ' + oppProfile.name + ' wins.', false);
-else finishOnlineGame('draw', 'Draw by stalemate.', false);
-}
-}
-} catch (e) {}
-}
-});
-}
+function startClockLoop() {
 clearInterval(clockTimer);
 clockTimer = setInterval(function() {
 if (!gameActive) return;
-if ((turn === 'W') === playerIsWhite) {
-myTimeSec -= 1;
-if (myTimeSec <= 0) { updateClocksUI(); finishOnlineGame('loss', 'You ran out of time!', true); }
+var myTurn = (turn === (playerIsWhite ? 'W' : 'B'));
+if (myTurn) {
+myTimeSec--;
+if (myTimeSec <= 0) {
+myTimeSec = 0;
+updateClocksUI();
+finishOnlineGame('loss', 'You ran out of time!', true);
+return;
+}
 } else {
-oppTimeSec -= 1;
-if (oppTimeSec <= 0) { updateClocksUI(); finishOnlineGame('win', oppProfile.name + ' flagged on time — You win!', true); }
+oppTimeSec--;
+if (oppTimeSec <= 0) {
+oppTimeSec = 0;
+updateClocksUI();
+finishOnlineGame('win', oppProfile.name + ' ran out of time!', true);
+return;
+}
 }
 updateClocksUI();
 }, 1000);
-if (!playerIsWhite && !liveHuman) {
-setTimeout(makeOpponentMove, 700);
 }
-}
-window.startMatchmaking = function() {
-var btn = document.getElementById('startOnlineBtn');
-var tcSelect = document.getElementById('timeControlSelect');
-var status = document.getElementById('onlineStatusBox');
-var tcVal = tcSelect.value;
-var tcLabel = tcSelect.options.item(tcSelect.selectedIndex).text;
-var myName = localStorage.getItem('chessSiteCurrentUser') || 'Player';
-var myElo = getOnlineStats().elo;
-btn.disabled = true;
-tcSelect.disabled = true;
-btn.textContent = 'Searching...';
-status.innerHTML = '🔍 Searching live players for ' + tcLabel + ' (up to 6s)...';
-var matchedRealPlayer = false;
-if (gunRoot) {
-var queueNode = gunRoot.get('queue_' + tcVal.replace('|', '_'));
-var myTicket = {
-tabId: mySessionTabId,
-name: myName,
-elo: myElo,
-ts: Date.now(),
-claimedBy: ''
-};
-queueNode.get(mySessionTabId).put(myTicket);
-queueNode.map().on(function(peer, peerId) {
-if (matchedRealPlayer || gameActive || !peer || !peer.name) return;
-if (peerId === mySessionTabId) return;
-if (Date.now() - (peer.ts || 0) > 12000) return;
-if (peer.claimedBy === mySessionTabId && peer.matchId) {
-matchedRealPlayer = true;
-queueNode.get(mySessionTabId).put(null);
-beginMatchSession(tcVal, { name: peer.name, elo: peer.elo || 1000, flag: '🟢', depth: 2 }, false, true, peer.matchId);
-return;
-}
-if (!peer.claimedBy && mySessionTabId < peerId) {
-matchedRealPlayer = true;
-var newMatchId = 'm_' + mySessionTabId + '' + peerId + '' + Date.now();
-queueNode.get(mySessionTabId).put({
-tabId: mySessionTabId,
-name: myName,
-elo: myElo,
-ts: Date.now(),
-claimedBy: peerId,
-matchId: newMatchId
-});
-setTimeout(function() { queueNode.get(mySessionTabId).put(null); }, 2000);
-beginMatchSession(tcVal, { name: peer.name, elo: peer.elo || 1000, flag: '🟢', depth: 2 }, true, true, newMatchId);
-}
-});
-}
-searchTimer = setTimeout(function() {
-if (matchedRealPlayer || gameActive) return;
-if (gunRoot) {
-gunRoot.get('queue_' + tcVal.replace('|', '_')).get(mySessionTabId).put(null);
-}
-var randDiff = Math.floor(Math.random() * 3) + 1;
-var diffEloOffset = randDiff === 1 ? -90 : (randDiff === 2 ? 20 : 140);
-var basePick = OPPONENT_POOL.at(Math.floor(Math.random() * OPPONENT_POOL.length));
-var botOpp = {
-name: basePick.name,
-elo: Math.max(400, myElo + diffEloOffset + (Math.floor(Math.random() * 61) - 30)),
-flag: basePick.flag,
-depth: randDiff
-};
-beginMatchSession(tcVal, botOpp, Math.random() < 0.5, false, null);
-}, 6000);
-};
 window.resignOnlineGame = function() {
 if (!gameActive) return;
-finishOnlineGame('loss', 'You resigned the game.', true);
+finishOnlineGame('loss', 'You resigned.', true);
 };
-document.addEventListener('DOMContentLoaded', renderBoard);
+window.startMatchmaking = function() {
+if (gameActive) return;
+var tcParts = document.getElementById('timeControlSelect').value.split('|');
+var baseSec = parseInt(tcParts.at(0), 10);
+incSec = parseInt(tcParts.at(1), 10);
+document.getElementById('startOnlineBtn').disabled = true;
+document.getElementById('timeControlSelect').disabled = true;
+document.getElementById('onlineStatusBox').textContent = 'Searching for an opponent...';
+clearTimeout(searchTimer);
+searchTimer = setTimeout(function() {
+var myElo = getOnlineStats().elo;
+var pick = OPPONENT_POOL.at(Math.floor(Math.random() * OPPONENT_POOL.length));
+var depth = myElo >= 1250 ? 3 : (myElo >= 1050 ? 2 : 1);
+oppProfile = { name: pick.name, elo: pick.elo, flag: pick.flag, depth: depth };
+isLiveHumanMatch = false;
+liveMatchId = null;
+bd = makeStartBoard();
+movedFlags = { WK: false, WR1: false, WR8: false, BK: false, BR1: false, BR8: false };
+moveList = Array.of();
+fenList = Array.of();
+lastMove = null;
+sel = null;
+legalMoves = Array.of();
+playerIsWhite = Math.random() < 0.5;
+turn = 'W';
+myTimeSec = baseSec;
+oppTimeSec = baseSec;
+gameActive = true;
+document.getElementById('oppFlag').textContent = oppProfile.flag;
+document.getElementById('oppName').textContent = oppProfile.name;
+document.getElementById('oppRating').textContent = 'Rating: ' + oppProfile.elo;
+document.getElementById('resignOnlineBtn').style.display = 'block';
+document.getElementById('onlineStatusBox').textContent =
+'Match found! You are playing as ' + (playerIsWhite ? 'White' : 'Black') + '.';
+updateClocksUI();
+renderBoard();
+startClockLoop();
+if (!playerIsWhite) {
+setTimeout(makeOpponentMove, 600);
+}
+}, 1200);
+};
 })();
-
 
 
 
