@@ -1,31 +1,1072 @@
 <!DOCTYPE html>
-<html>
-  <link href="Style.css" rel="stylesheet">
+<html lang="en">
 <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link href="Style.css" rel="stylesheet">
   <h1 id="Title2">Analysis</h1>
+  <style>
+    /* Isolated 'ca-' classes so Style.css never overrides the board or layout */
+    .ca-shell {
+      max-width: 1200px;
+      margin: 20px auto;
+      padding: 0 16px;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: #e8e6e3;
+    }
+
+    .ca-workspace {
+      display: grid;
+      grid-template-columns: 32px minmax(300px, 540px) minmax(320px, 1fr);
+      gap: 16px;
+      background: #161512;
+      border: 1px solid #3c3a37;
+      border-radius: 10px;
+      padding: 18px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      align-items: start;
+    }
+
+    @media (max-width: 920px) {
+      .ca-workspace {
+        grid-template-columns: 28px 1fr;
+      }
+      .ca-sidebar-panel {
+        grid-column: 1 / -1;
+      }
+    }
+
+    /* Evaluation Bar */
+    .ca-eval-wrap {
+      height: 100%;
+      min-height: 360px;
+      max-height: 540px;
+      aspect-ratio: 1 / 16.8;
+      background: #262421;
+      border: 1px solid #3c3a37;
+      border-radius: 6px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .ca-eval-white {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 50%;
+      background: #f0f0f0;
+      transition: height 0.35s ease;
+    }
+
+    .ca-eval-score {
+      position: relative;
+      z-index: 2;
+      font-size: 11px;
+      font-weight: 800;
+      text-align: center;
+      padding: 4px 1px;
+      font-family: monospace;
+    }
+
+    .ca-eval-top { color: #ffffff; }
+    .ca-eval-bot { color: #161512; }
+
+    /* Chess Board */
+    .ca-board-box {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      grid-template-rows: repeat(8, 1fr);
+      border: 2px solid #3c3a37;
+      border-radius: 6px;
+      overflow: hidden;
+      user-select: none;
+      position: relative;
+    }
+
+    .ca-sq {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: clamp(26px, 5vw, 48px);
+      line-height: 1;
+    }
+
+    .ca-light { background: #ebecd0; }
+    .ca-dark { background: #739552; }
+    .ca-selected { background: #f5f682 !important; }
+    .ca-last-from, .ca-last-to { background: rgba(245, 246, 130, 0.65) !important; }
+
+    .ca-hint::after {
+      content: "";
+      width: 28%;
+      height: 28%;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.22);
+      position: absolute;
+    }
+
+    .ca-piece-w {
+      color: #ffffff;
+      text-shadow: 0 1px 2px #000, 0 0 2px #000;
+    }
+
+    .ca-piece-b {
+      color: #181715;
+      text-shadow: 0 1px 0 rgba(255,255,255,0.25);
+    }
+
+    .ca-coord-rank {
+      position: absolute;
+      top: 2px;
+      left: 3px;
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    .ca-coord-file {
+      position: absolute;
+      bottom: 1px;
+      right: 3px;
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    .ca-light .ca-coord-rank, .ca-light .ca-coord-file { color: #739552; }
+    .ca-dark .ca-coord-rank, .ca-dark .ca-coord-file { color: #ebecd0; }
+
+    .ca-move-badge {
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      font-size: 11px;
+      font-weight: 900;
+      padding: 1px 4px;
+      border-radius: 50%;
+      color: #fff;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.6);
+      z-index: 3;
+    }
+
+    /* Right Panel */
+    .ca-sidebar-panel {
+      background: #211f1c;
+      border: 1px solid #3c3a37;
+      border-radius: 8px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .ca-tabs {
+      display: flex;
+      gap: 6px;
+      border-bottom: 1px solid #3c3a37;
+      padding-bottom: 8px;
+    }
+
+    .ca-tab {
+      background: #2b2926;
+      color: #bababa;
+      border: 1px solid #3c3a37;
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .ca-tab.active {
+      background: #81b64c;
+      color: #ffffff;
+      border-color: #81b64c;
+    }
+
+    /* Progress Bar Overlay */
+    .ca-progress-box {
+      display: none;
+      background: #262421;
+      border: 1px solid #81b64c;
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .ca-progress-track {
+      width: 100%;
+      height: 14px;
+      background: #161512;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 8px 0 4px 0;
+      border: 1px solid #3c3a37;
+    }
+
+    .ca-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #5d8c32, #81b64c, #a3d165);
+      transition: width 0.12s linear;
+    }
+
+    /* Accuracy & Game Rating Card */
+    .ca-report-card {
+      background: #262421;
+      border: 1px solid #3c3a37;
+      border-radius: 8px;
+      padding: 12px;
+    }
+
+    .ca-acc-row {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      text-align: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .ca-acc-box {
+      background: #161512;
+      padding: 8px;
+      border-radius: 6px;
+      border: 1px solid #3c3a37;
+    }
+
+    .ca-acc-num {
+      font-size: 22px;
+      font-weight: 800;
+      display: block;
+    }
+
+    .ca-rating-pill {
+      display: inline-block;
+      margin-top: 4px;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 700;
+      background: #312e2b;
+      color: #81b64c;
+    }
+
+    .ca-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 4px 12px;
+      font-size: 12px;
+      border-top: 1px solid #3c3a37;
+      padding-top: 8px;
+    }
+
+    .ca-stat-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Move List */
+    .ca-movelist {
+      height: 170px;
+      overflow-y: auto;
+      background: #161512;
+      border: 1px solid #3c3a37;
+      border-radius: 6px;
+      padding: 8px;
+      font-family: monospace;
+      font-size: 13px;
+      display: flex;
+      flex-wrap: wrap;
+      align-content: flex-start;
+      gap: 4px;
+    }
+
+    .ca-move-chip {
+      padding: 3px 6px;
+      border-radius: 4px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .ca-move-chip:hover { background: #2b2926; }
+    .ca-move-chip.current { background: #3c3a37; font-weight: 700; color: #fff; }
+
+    /* Controls & Import */
+    .ca-nav-bar {
+      display: flex;
+      gap: 6px;
+      justify-content: space-between;
+    }
+
+    .ca-btn {
+      background: #2b2926;
+      color: #ffffff;
+      border: 1px solid #3c3a37;
+      padding: 8px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13px;
+      flex: 1;
+    }
+
+    .ca-btn:hover { background: #3c3a37; }
+    .ca-btn-primary {
+      background: #81b64c;
+      border-color: #81b64c;
+      color: #ffffff;
+    }
+    .ca-btn-primary:hover { background: #6fa03e; }
+
+    .ca-textarea {
+      width: 100%;
+      height: 85px;
+      background: #161512;
+      color: #e8e6e3;
+      border: 1px solid #3c3a37;
+      border-radius: 6px;
+      padding: 8px;
+      font-family: monospace;
+      font-size: 12px;
+      box-sizing: border-box;
+      resize: vertical;
+    }
+
+    .ca-best-banner {
+      background: #262421;
+      border-left: 4px solid #81b64c;
+      padding: 8px 10px;
+      border-radius: 4px;
+      font-size: 13px;
+    }
+
+    /* Classification Colors */
+    .c-brilliant { background: #1baca6; }
+    .c-great { background: #5c8bb0; }
+    .c-best { background: #96bc4b; }
+    .c-excellent { background: #96bc4b; }
+    .c-good { background: #a3b899; }
+    .c-book { background: #a88865; }
+    .c-inaccuracy { background: #f7c631; color: #161512; }
+    .c-mistake { background: #e58f2a; }
+    .c-blunder { background: #ca3431; }
+  </style>
 </head>
 <body>
   <script src="auth.js"></script>
-<div style="width: 100%; max-width: 800px; margin: 20px auto; background-color: #161512; padding: 25px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.5); text-align: center; border: 1px solid #262421;">
-  <h3 style="color: #3a3636; margin-top: 0; font-family: sans-serif;">Interactive Analysis Board</h3>
-  <p style="color: #000000; font-size: 14px; font-family: sans-serif; margin-bottom: 20px;">
-  Study Openings, Learn, and Analyze any position you wish!
-  </p>
-  <a href="https://lichess.org/study/UnDLehCN/VNu0TVUg" 
-     target="_blank" 
-     rel="noopener noreferrer" 
-     style="display: inline-block; background-color: #215f7a; color: #fff; padding: 12px 30px; text-decoration: none; font-weight: bold; border-radius: 4px; font-family: sans-serif; transition: background 0.2s;">
-    Open Interactive Analysis
-  </a>
-</div>
 
+  <section class="ca-shell">
+    <section class="ca-workspace">
+      <!-- Left Eval Bar -->
+      <section class="ca-eval-wrap" title="Position Evaluation">
+        <span class="ca-eval-white" id="ca-eval-bar"></span>
+        <span class="ca-eval-score ca-eval-top" id="ca-eval-top">0.0</span>
+        <span class="ca-eval-score ca-eval-bot" id="ca-eval-bot">0.0</span>
+      </section>
 
+      <!-- Center Chess Board -->
+      <section class="ca-board-box" id="ca-board"></section>
 
+      <!-- Right Review & Controls Panel -->
+      <section class="ca-sidebar-panel">
+        <nav class="ca-tabs">
+          <button type="button" class="ca-tab active" onclick="caSwitchTab('review', this)">Game Review</button>
+          <button type="button" class="ca-tab" onclick="caSwitchTab('import', this)">Load PGN / FEN</button>
+        </nav>
 
+        <!-- Animated Progress Bar -->
+        <section class="ca-progress-box" id="ca-progress-box">
+          <strong id="ca-progress-label">Analyzing Game... 0%</strong>
+          <span class="ca-progress-track"><span class="ca-progress-fill" id="ca-progress-fill"></span></span>
+          <small style="color:#b0aea9;">Evaluating move accuracy & estimated ratings</small>
+        </section>
+
+        <!-- Tab 1: Review -->
+        <section id="ca-tab-review" style="display:flex; flex-direction:column; gap:10px;">
+          <section class="ca-report-card">
+            <section class="ca-acc-row">
+              <span class="ca-acc-box">
+                <small>WHITE ACCURACY</small>
+                <span class="ca-acc-num" id="ca-w-acc">--%</span>
+                <span class="ca-rating-pill" id="ca-w-elo">Rating: ---</span>
+              </span>
+              <strong>VS</strong>
+              <span class="ca-acc-box">
+                <small>BLACK ACCURACY</small>
+                <span class="ca-acc-num" id="ca-b-acc">--%</span>
+                <span class="ca-rating-pill" id="ca-b-elo">Rating: ---</span>
+              </span>
+            </section>
+
+            <section class="ca-stats-grid" id="ca-stats-grid">
+              <span class="ca-stat-line"><span><b style="color:#1baca6;">!!</b> Brilliant</span><span id="st-brilliant">0 / 0</span></span>
+              <span class="ca-stat-line"><span><b style="color:#5c8bb0;">!</b> Great</span><span id="st-great">0 / 0</span></span>
+              <span class="ca-stat-line"><span><b style="color:#96bc4b;">★</b> Best</span><span id="st-best">0 / 0</span></span>
+              <span class="ca-stat-line"><span><b style="color:#a88865;">📖</b> Book</span><span id="st-book">0 / 0</span></span>
+              <span class="ca-stat-line"><span><b style="color:#f7c631;">?!</b> Inaccuracy</span><span id="st-inaccuracy">0 / 0</span></span>
+              <span class="ca-stat-line"><span><b style="color:#e58f2a;">?</b> Mistake</span><span id="st-mistake">0 / 0</span></span>
+              <span class="ca-stat-line"><span><b style="color:#ca3431;">??</b> Blunder</span><span id="st-blunder">0 / 0</span></span>
+              <span class="ca-stat-line"><span><b>✓</b> Good/Exc</span><span id="st-good">0 / 0</span></span>
+            </section>
+          </section>
+
+          <section class="ca-best-banner" id="ca-move-feedback">
+            Play moves on the board or load a PGN/FEN, then click <b>Run Game Review</b>.
+          </section>
+
+          <section class="ca-movelist" id="ca-movelist"></section>
+
+          <section class="ca-nav-bar">
+            <button type="button" class="ca-btn" onclick="caGoTo(0)" title="Start">|&lt;</button>
+            <button type="button" class="ca-btn" onclick="caStep(-1)" title="Previous">&lt;</button>
+            <button type="button" class="ca-btn" onclick="caStep(1)" title="Next">&gt;</button>
+            <button type="button" class="ca-btn" onclick="caGoTo(caHistory.length - 1)" title="End">&gt;|</button>
+            <button type="button" class="ca-btn" onclick="caFlipBoard()" title="Flip Board">⇅</button>
+          </section>
+
+          <section class="ca-nav-bar">
+            <button type="button" class="ca-btn ca-btn-primary" onclick="caRunReview()">★ Run Game Review</button>
+            <button type="button" class="ca-btn" onclick="caResetBoard()">Reset</button>
+          </section>
+        </section>
+
+        <!-- Tab 2: Import PGN / FEN -->
+        <section id="ca-tab-import" style="display:none; flex-direction:column; gap:10px;">
+          <label style="font-size:13px; font-weight:600;">Paste PGN or FEN String:</label>
+          <textarea class="ca-textarea" id="ca-import-input" placeholder="Paste PGN (e.g. 1. e4 e5 2. Nf3 Nc6...) or FEN here..."></textarea>
+          <section class="ca-nav-bar">
+            <button type="button" class="ca-btn ca-btn-primary" onclick="caLoadInput()">Load & Analyze</button>
+            <button type="button" class="ca-btn" onclick="caLoadSample()">Sample Game</button>
+          </section>
+          <small style="color:#9e9c98;">Supports standard PGN move lists with headers and standard 6-field FEN strings.</small>
+        </section>
+      </section>
+    </section>
+  </section>
 
   <br>
   <hr>
   <script src="sidebar.js"></script>
+  <p id="contact">If there is any errors or fixes that you would like to add, contact psmith@sageridge.org</p>
+
+  <script>
+    const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+    const UNICODE = {
+      K: '♔', Q: '♕', R: '♖', B: '♗', N: '♘', P: '♙',
+      k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟'
+    };
+
+    const PIECE_VAL = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 20000 };
+
+    const PST = {
+      p: [
+         0,  0,  0,  0,  0,  0,  0,  0,
+        50, 50, 50, 50, 50, 50, 50, 50,
+        10, 10, 20, 30, 30, 20, 10, 10,
+         5,  5, 10, 25, 25, 10,  5,  5,
+         0,  0,  0, 20, 20,  0,  0,  0,
+         5, -5,-10,  0,  0,-10, -5,  5,
+         5, 10, 10,-20,-20, 10, 10,  5,
+         0,  0,  0,  0,  0,  0,  0,  0
+      ],
+      n: [
+        -50,-40,-30,-30,-30,-30,-40,-50,
+        -40,-20,  0,  0,  0,  0,-20,-40,
+        -30,  0, 10, 15, 15, 10,  0,-30,
+        -30,  5, 15, 20, 20, 15,  5,-30,
+        -30,  0, 15, 20, 20, 15,  0,-30,
+        -30,  5, 10, 15, 15, 10,  5,-30,
+        -40,-20,  0,  5,  5,  0,-20,-40,
+        -50,-40,-30,-30,-30,-30,-40,-50
+      ],
+      b: [
+        -20,-10,-10,-10,-10,-10,-10,-20,
+        -10,  0,  0,  0,  0,  0,  0,-10,
+        -10,  0,  5, 10, 10,  5,  0,-10,
+        -10,  5,  5, 10, 10,  5,  5,-10,
+        -10,  0, 10, 10, 10, 10,  0,-10,
+        -10, 10, 10, 10, 10, 10, 10,-10,
+        -10,  5,  0,  0,  0,  0,  5,-10,
+        -20,-10,-10,-10,-10,-10,-10,-20
+      ],
+      r: [
+          0,  0,  0,  0,  0,  0,  0,  0,
+          5, 10, 10, 10, 10, 10, 10,  5,
+         -5,  0,  0,  0,  0,  0,  0, -5,
+         -5,  0,  0,  0,  0,  0,  0, -5,
+         -5,  0,  0,  0,  0,  0,  0, -5,
+         -5,  0,  0,  0,  0,  0,  0, -5,
+         -5,  0,  0,  0,  0,  0,  0, -5,
+          0,  0,  0,  5,  5,  0,  0,  0
+      ],
+      q: [
+        -20,-10,-10, -5, -5,-10,-10,-20,
+        -10,  0,  0,  0,  0,  0,  0,-10,
+        -10,  0,  5,  5,  5,  5,  0,-10,
+         -5,  0,  5,  5,  5,  5,  0, -5,
+          0,  0,  5,  5,  5,  5,  0, -5,
+        -10,  5,  5,  5,  5,  5,  0,-10,
+        -10,  0,  5,  0,  0,  0,  0,-10,
+        -20,-10,-10, -5, -5,-10,-10,-20
+      ],
+      k: [
+        -30,-40,-40,-50,-50,-40,-40,-30,
+        -30,-40,-40,-50,-50,-40,-40,-30,
+        -30,-40,-40,-50,-50,-40,-40,-30,
+        -30,-40,-40,-50,-50,-40,-40,-30,
+        -20,-30,-30,-40,-40,-30,-30,-20,
+        -10,-20,-20,-20,-20,-20,-20,-10,
+         20, 20,  0,  0,  0,  0, 20, 20,
+         20, 30, 10,  0,  0, 10, 30, 20
+      ]
+    };
+
+    const BOOK_LINES = [
+      "e4", "d4", "c4", "Nf3",
+      "e4 e5", "e4 c5", "e4 e6", "e4 c6", "e4 d5", "e4 Nf6", "e4 g6", "e4 d6",
+      "e4 e5 Nf3", "e4 e5 Nf3 Nc6", "e4 e5 Nf3 Nc6 Bb5", "e4 e5 Nf3 Nc6 Bc4",
+      "e4 e5 Nf3 Nc6 d4", "e4 e5 Nc3", "e4 e5 f4",
+      "d4 d5", "d4 Nf6", "d4 f5", "d4 d5 c4", "d4 d5 Bf4", "d4 Nf6 c4",
+      "d4 Nf6 c4 g6", "d4 Nf6 c4 e6", "d4 Nf6 c4 c5"
+    ];
+
+    let caHistory = [];
+    let caIndex = 0;
+    let caSelected = null;
+    let caFlipped = false;
+
+    function parseFen(fen) {
+      const parts = fen.trim().split(/\s+/);
+      const rows = parts[0].split('/');
+      const board = new Array(64).fill(null);
+      for (let r = 0; r < 8; r++) {
+        let c = 0;
+        for (const ch of rows[r]) {
+          if (!isNaN(ch)) c += parseInt(ch, 10);
+          else { board[r * 8 + c] = ch; c++; }
+        }
+      }
+      return {
+        board,
+        turn: parts[1] || 'w',
+        castling: parts[2] || '-',
+        ep: parts[3] || '-'
+      };
+    }
+
+    function toFen(state) {
+      let rows = [];
+      for (let r = 0; r < 8; r++) {
+        let row = '', empty = 0;
+        for (let c = 0; c < 8; c++) {
+          const p = state.board[r * 8 + c];
+          if (!p) empty++;
+          else { if (empty) { row += empty; empty = 0; } row += p; }
+        }
+        if (empty) row += empty;
+        rows.push(row);
+      }
+      return `${rows.join('/')} ${state.turn} ${state.castling} ${state.ep} 0 1`;
+    }
+
+    function isWhite(p) { return p && p === p.toUpperCase(); }
+    function sqName(idx) { return 'abcdefgh'[idx % 8] + (8 - Math.floor(idx / 8)); }
+    function nameToSq(name) {
+      if (!name || name === '-') return -1;
+      return (8 - parseInt(name[1], 10)) * 8 + (name.charCodeAt(0) - 97);
+    }
+
+    function generatePseudoMoves(state) {
+      const moves = [];
+      const wTurn = state.turn === 'w';
+      const b = state.board;
+
+      for (let i = 0; i < 64; i++) {
+        const p = b[i];
+        if (!p || isWhite(p) !== wTurn) continue;
+        const r = Math.floor(i / 8), c = i % 8;
+        const type = p.toLowerCase();
+
+        if (type === 'p') {
+          const dir = wTurn ? -1 : 1;
+          const startRow = wTurn ? 6 : 1;
+          const promoRow = wTurn ? 0 : 7;
+          const f1 = (r + dir) * 8 + c;
+          if (r + dir >= 0 && r + dir < 8 && !b[f1]) {
+            if (r + dir === promoRow) ['q','r','b','n'].forEach(pr => moves.push({ from: i, to: f1, promo: wTurn ? pr.toUpperCase() : pr }));
+            else moves.push({ from: i, to: f1 });
+            const f2 = (r + dir * 2) * 8 + c;
+            if (r === startRow && !b[f2]) moves.push({ from: i, to: f2 });
+          }
+          for (const dc of [-1, 1]) {
+            if (c + dc < 0 || c + dc > 7 || r + dir < 0 || r + dir > 7) continue;
+            const target = (r + dir) * 8 + (c + dc);
+            const epSq = nameToSq(state.ep);
+            if ((b[target] && isWhite(b[target]) !== wTurn) || target === epSq) {
+              if (r + dir === promoRow) ['q','r','b','n'].forEach(pr => moves.push({ from: i, to: target, promo: wTurn ? pr.toUpperCase() : pr }));
+              else moves.push({ from: i, to: target, isEp: target === epSq });
+            }
+          }
+        } else if (type === 'n') {
+          [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]].forEach(([dr, dc]) => {
+            const nr = r + dr, nc = c + dc;
+            if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) {
+              const t = nr * 8 + nc;
+              if (!b[t] || isWhite(b[t]) !== wTurn) moves.push({ from: i, to: t });
+            }
+          });
+        } else if (type === 'k') {
+          for (let dr = -1; dr <= 1; dr++) {
+            for (let dc = -1; dc <= 1; dc++) {
+              if (!dr && !dc) continue;
+              const nr = r + dr, nc = c + dc;
+              if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) {
+                const t = nr * 8 + nc;
+                if (!b[t] || isWhite(b[t]) !== wTurn) moves.push({ from: i, to: t });
+              }
+}
+}
+if (wTurn && i === 60) {
+if (state.castling.includes('K') && !b[61] && !b[62]) moves.push({ from: 60, to: 62, castle: 'K' });
+if (state.castling.includes('Q') && !b[59] && !b[58] && !b[57]) moves.push({ from: 60, to: 58, castle: 'Q' });
+} else if (!wTurn && i === 4) {
+if (state.castling.includes('k') && !b[5] && !b[6]) moves.push({ from: 4, to: 6, castle: 'k' });
+if (state.castling.includes('q') && !b[3] && !b[2] && !b[1]) moves.push({ from: 4, to: 2, castle: 'q' });
+}
+} else {
+const dirs = [];
+if (type === 'r' || type === 'q') dirs.push([-1,0],[1,0],[0,-1],[0,1]);
+if (type === 'b' || type === 'q') dirs.push([-1,-1],[-1,1],[1,-1],[1,1]);
+for (const [dr, dc] of dirs) {
+let nr = r + dr, nc = c + dc;
+while (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) {
+const t = nr * 8 + nc;
+if (!b[t]) moves.push({ from: i, to: t });
+else {
+if (isWhite(b[t]) !== wTurn) moves.push({ from: i, to: t });
+break;
+}
+nr += dr; nc += dc;
+}
+}
+}
+}
+return moves;
+}
+function applyMove(state, m) {
+const next = {
+board: state.board.slice(),
+turn: state.turn === 'w' ? 'b' : 'w',
+castling: state.castling,
+ep: '-'
+};
+const piece = next.board[m.from];
+next.board[m.from] = null;
+next.board[m.to] = m.promo || piece;
+if (m.isEp) {
+const capSq = m.to + (state.turn === 'w' ? 8 : -8);
+next.board[capSq] = null;
+}
+if (piece.toLowerCase() === 'p' && Math.abs(m.to - m.from) === 16) {
+next.ep = sqName((m.from + m.to) / 2);
+}
+if (m.castle === 'K') { next.board[61] = 'R'; next.board[63] = null; }
+if (m.castle === 'Q') { next.board[59] = 'R'; next.board[56] = null; }
+if (m.castle === 'k') { next.board[5] = 'r'; next.board[7] = null; }
+if (m.castle === 'q') { next.board[3] = 'r'; next.board[0] = null; }
+if (piece === 'K') next.castling = next.castling.replace(/[KQ]/g, '');
+if (piece === 'k') next.castling = next.castling.replace(/[kq]/g, '');
+if (m.from === 63 || m.to === 63) next.castling = next.castling.replace('K', '');
+if (m.from === 56 || m.to === 56) next.castling = next.castling.replace('Q', '');
+if (m.from === 7 || m.to === 7) next.castling = next.castling.replace('k', '');
+if (m.from === 0 || m.to === 0) next.castling = next.castling.replace('q', '');
+if (!next.castling) next.castling = '-';
+return next;
+}
+function isKingInCheck(state, whiteKing) {
+const kingChar = whiteKing ? 'K' : 'k';
+const kSq = state.board.indexOf(kingChar);
+if (kSq === -1) return true;
+const oppState = { ...state, turn: whiteKing ? 'b' : 'w' };
+const oppMoves = generatePseudoMoves(oppState);
+return oppMoves.some(m => m.to === kSq);
+}
+function generateLegalMoves(state) {
+const wTurn = state.turn === 'w';
+return generatePseudoMoves(state).filter(m => {
+if (m.castle) {
+if (isKingInCheck(state, wTurn)) return false;
+const mid = (m.from + m.to) / 2;
+const midState = applyMove(state, { from: m.from, to: mid });
+if (isKingInCheck(midState, wTurn)) return false;
+}
+const next = applyMove(state, m);
+return !isKingInCheck(next, wTurn);
+});
+}
+function moveToSan(state, m, legalMoves) {
+if (m.castle === 'K' || m.castle === 'k') return 'O-O';
+if (m.castle === 'Q' || m.castle === 'q') return 'O-O-O';
+const piece = state.board[m.from];
+const type = piece.toUpperCase();
+const isCap = !!state.board[m.to] || m.isEp;
+let san = '';
+if (type === 'P') {
+if (isCap) san += 'abcdefgh'[m.from % 8] + 'x';
+san += sqName(m.to);
+if (m.promo) san += '=' + m.promo.toUpperCase();
+} else {
+san += type;
+const same = legalMoves.filter(o => o.from !== m.from && o.to === m.to && state.board[o.from] === piece);
+if (same.length) {
+if (!same.some(o => o.from % 8 === m.from % 8)) san += 'abcdefgh'[m.from % 8];
+else san += (8 - Math.floor(m.from / 8));
+}
+if (isCap) san += 'x';
+san += sqName(m.to);
+}
+const next = applyMove(state, m);
+if (isKingInCheck(next, next.turn === 'w')) {
+san += generateLegalMoves(next).length === 0 ? '#' : '+';
+}
+return san;
+}
+function evaluateBoard(state) {
+let score = 0;
+for (let i = 0; i < 64; i++) {
+const p = state.board[i];
+if (!p) continue;
+const w = isWhite(p);
+const type = p.toLowerCase();
+const pstIdx = w ? i : (7 - Math.floor(i / 8)) * 8 + (i % 8);
+const val = PIECE_VAL[type] + (PST[type] ? PST[type][pstIdx] : 0);
+score += w ? val : -val;
+}
+return score;
+}
+function minimax(state, depth, alpha, beta, maximizing) {
+if (depth === 0) return evaluateBoard(state);
+const moves = generateLegalMoves(state);
+if (moves.length === 0) {
+if (isKingInCheck(state, maximizing)) return maximizing ? -19000 - depth : 19000 + depth;
+return 0;
+}
+moves.sort((a, b) => (state.board[b.to] ? 1 : 0) - (state.board[a.to] ? 1 : 0));
+if (maximizing) {
+let maxEval = -Infinity;
+for (const m of moves) {
+const ev = minimax(applyMove(state, m), depth - 1, alpha, beta, false);
+if (ev > maxEval) maxEval = ev;
+if (ev > alpha) alpha = ev;
+if (beta <= alpha) break;
+}
+return maxEval;
+} else {
+let minEval = Infinity;
+for (const m of moves) {
+const ev = minimax(applyMove(state, m), depth - 1, alpha, beta, true);
+if (ev < minEval) minEval = ev;
+if (ev < beta) beta = ev;
+if (beta <= alpha) break;
+}
+return minEval;
+}
+}
+function analyzePosition(fen, depth = 2) {
+const state = parseFen(fen);
+const moves = generateLegalMoves(state);
+const maxing = state.turn === 'w';
+if (moves.length === 0) {
+const score = isKingInCheck(state, maxing) ? (maxing ? -19000 : 19000) : 0;
+return { evalCp: score, bestSan: null };
+}
+let bestMove = moves[0];
+let bestScore = maxing ? -Infinity : Infinity;
+for (const m of moves) {
+const sc = minimax(applyMove(state, m), depth - 1, -Infinity, Infinity, !maxing);
+if ((maxing && sc > bestScore) || (!maxing && sc < bestScore)) {
+bestScore = sc;
+bestMove = m;
+}
+}
+return { evalCp: bestScore, bestSan: moveToSan(state, bestMove, moves) };
+}
+function cpToWinPercent(cp) {
+const clamped = Math.max(-1000, Math.min(1000, cp));
+return 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * clamped)) - 1);
+}
+function moveAccuracyFromWinLoss(winBefore, winAfter) {
+const diff = Math.max(0, winBefore - winAfter);
+const acc = 103.1668 * Math.exp(-0.04354 * diff) - 3.1669;
+return Math.max(0, Math.min(100, acc));
+}
+function estimateElo(avgAcc, movesCount) {
+if (movesCount === 0) return "---";
+const base = Math.round(350 + Math.pow(avgAcc / 100, 2.35) * 2350);
+return Math.max(400, Math.min(2850, base));
+}
+function caRenderBoard() {
+const boardEl = document.getElementById('ca-board');
+const entry = caHistory[caIndex];
+const state = parseFen(entry.fen);
+const legal = caSelected !== null ? generateLegalMoves(state).filter(m => m.from === caSelected) : [];
+const targets = new Set(legal.map(m => m.to));
+boardEl.innerHTML = '';
+for (let i = 0; i < 64; i++) {
+const sqIdx = caFlipped ? 63 - i : i;
+const r = Math.floor(sqIdx / 8), c = sqIdx % 8;
+const isLight = (r + c) % 2 === 0;
+const sq = document.createElement('span');
+sq.className = ca-sq ${isLight ? 'ca-light' : 'ca-dark'};
+if (caSelected === sqIdx) sq.classList.add('ca-selected');
+if (entry.from === sqIdx || entry.to === sqIdx) sq.classList.add('ca-last-to');
+if (targets.has(sqIdx)) sq.classList.add('ca-hint');
+if (c === (caFlipped ? 7 : 0)) {
+const rk = document.createElement('span');
+rk.className = 'ca-coord-rank';
+rk.textContent = 8 - r;
+sq.appendChild(rk);
+}
+if (r === (caFlipped ? 0 : 7)) {
+const fl = document.createElement('span');
+fl.className = 'ca-coord-file';
+fl.textContent = 'abcdefgh'[c];
+sq.appendChild(fl);
+}
+const p = state.board[sqIdx];
+if (p) {
+const pieceSpan = document.createElement('span');
+pieceSpan.className = isWhite(p) ? 'ca-piece-w' : 'ca-piece-b';
+pieceSpan.textContent = UNICODE[p];
+sq.appendChild(pieceSpan);
+}
+if (entry.to === sqIdx && entry.classif) {
+const badge = document.createElement('span');
+badge.className = ca-move-badge ${entry.classif.css};
+badge.textContent = entry.classif.symbol;
+sq.appendChild(badge);
+}
+sq.onclick = () => caClickSquare(sqIdx);
+boardEl.appendChild(sq);
+}
+const cp = entry.evalCp || 0;
+const winPct = cpToWinPercent(cp);
+document.getElementById('ca-eval-bar').style.height = ${winPct}%;
+const formatted = Math.abs(cp) > 15000
+? (cp > 0 ? 'M' : '-M')
+: (cp >= 0 ? +${(cp / 100).toFixed(1)} : (cp / 100).toFixed(1));
+document.getElementById('ca-eval-top').textContent = cp < 0 ? formatted : '';
+document.getElementById('ca-eval-bot').textContent = cp >= 0 ? formatted : '';
+caRenderMoveList();
+const fb = document.getElementById('ca-move-feedback');
+if (caIndex === 0) {
+fb.innerHTML = 'Starting position. Click pieces to play or press Run Game Review.';
+} else if (entry.classif) {
+fb.innerHTML = <b>${entry.san}</b> is <span style="font-weight:700;">${entry.classif.label}</span> +
+(entry.bestSan && entry.bestSan !== entry.san ?  &nbsp;|&nbsp; Best was <b>${entry.bestSan}</b> : '');
+} else {
+fb.innerHTML = Move played: <b>${entry.san}</b>;
+}
+}
+function caRenderMoveList() {
+const list = document.getElementById('ca-movelist');
+list.innerHTML = '';
+for (let i = 1; i < caHistory.length; i++) {
+if (i % 2 === 1) {
+const num = document.createElement('span');
+num.style.color = '#8c8a86';
+num.textContent = ${Math.ceil(i / 2)}.;
+list.appendChild(num);
+}
+const item = caHistory[i];
+const chip = document.createElement('span');
+chip.className = ca-move-chip ${i === caIndex ? 'current' : ''};
+chip.textContent = item.san + (item.classif ?  ${item.classif.symbol} : '');
+chip.onclick = () => caGoTo(i);
+list.appendChild(chip);
+}
+list.scrollTop = list.scrollHeight;
+}
+function caClickSquare(sqIdx) {
+const entry = caHistory[caIndex];
+const state = parseFen(entry.fen);
+const legal = generateLegalMoves(state);
+if (caSelected !== null) {
+const chosen = legal.find(m => m.from === caSelected && m.to === sqIdx);
+if (chosen) {
+const san = moveToSan(state, chosen, legal);
+const nextState = applyMove(state, chosen);
+const nextFen = toFen(nextState);
+const quickEval = evaluateBoard(nextState);
+caHistory = caHistory.slice(0, caIndex + 1);
+caHistory.push({ fen: nextFen, san, from: chosen.from, to: chosen.to, evalCp: quickEval });
+caIndex = caHistory.length - 1;
+caSelected = null;
+caRenderBoard();
+return;
+}
+}
+const p = state.board[sqIdx];
+if (p && isWhite(p) === (state.turn === 'w')) caSelected = sqIdx;
+else caSelected = null;
+caRenderBoard();
+}
+function caGoTo(idx) {
+caIndex = Math.max(0, Math.min(caHistory.length - 1, idx));
+caSelected = null;
+caRenderBoard();
+}
+function caStep(delta) { caGoTo(caIndex + delta); }
+function caFlipBoard() { caFlipped = !caFlipped; caRenderBoard(); }
+function caResetBoard() {
+caHistory = [{ fen: START_FEN, san: '', from: -1, to: -1, evalCp: 20 }];
+caIndex = 0;
+caSelected = null;
+document.getElementById('ca-w-acc').textContent = '--%';
+document.getElementById('ca-b-acc').textContent = '--%';
+document.getElementById('ca-w-elo').textContent = 'Rating: ---';
+document.getElementById('ca-b-elo').textContent = 'Rating: ---';
+caRenderBoard();
+}
+function caSwitchTab(tab, btn) {
+document.querySelectorAll('.ca-tab').forEach(t => t.classList.remove('active'));
+btn.classList.add('active');
+document.getElementById('ca-tab-review').style.display = tab === 'review' ? 'flex' : 'none';
+document.getElementById('ca-tab-import').style.display = tab === 'import' ? 'flex' : 'none';
+}
+function caRunReview() {
+if (caHistory.length < 2) return;
+const box = document.getElementById('ca-progress-box');
+const fill = document.getElementById('ca-progress-fill');
+const label = document.getElementById('ca-progress-label');
+box.style.display = 'block';
+fill.style.width = '0%';
+let step = 0;
+const total = caHistory.length;
+const wAccs = [], bAccs = [];
+const counts = {
+w: { brilliant:0, great:0, best:0, book:0, inaccuracy:0, mistake:0, blunder:0, good:0 },
+b: { brilliant:0, great:0, best:0, book:0, inaccuracy:0, mistake:0, blunder:0, good:0 }
+};
+const lineSoFar = [];
+function processNextMove() {
+const pct = Math.min(100, Math.round((step / total) * 100));
+fill.style.width = pct + '%';
+label.textContent = Analyzing Game... ${pct}%;
+if (step < total) {
+const res = analyzePosition(caHistory[step].fen, 2);
+caHistory[step].evalCp = res.evalCp;
+caHistory[step].bestSan = res.bestSan;
+if (step > 0) {
+lineSoFar.push(caHistory[step].san);
+const isW = step % 2 === 1;
+const side = isW ? 'w' : 'b';
+const prevCp = caHistory[step - 1].evalCp;
+const currCp = res.evalCp;
+const winBefore = isW ? cpToWinPercent(prevCp) : 100 - cpToWinPercent(prevCp);
+const winAfter = isW ? cpToWinPercent(currCp) : 100 - cpToWinPercent(currCp);
+const winLoss = Math.max(0, winBefore - winAfter);
+const acc = moveAccuracyFromWinLoss(winBefore, winAfter);
+if (isW) wAccs.push(acc); else bAccs.push(acc);
+let classif;
+const prefix = lineSoFar.join(' ');
+if (BOOK_LINES.includes(prefix)) {
+classif = { key: 'book', label: 'Book Move', symbol: '📖', css: 'c-book' };
+} else if (winLoss <= 1.5 && caHistory[step - 1].bestSan === caHistory[step].san && Math.abs(currCp - prevCp) > 120) {
+classif = { key: 'brilliant', label: 'Brilliant Move!!', symbol: '!!', css: 'c-brilliant' };
+} else if (winLoss <= 2.0 && caHistory[step - 1].bestSan === caHistory[step].san) {
+classif = { key: 'best', label: 'Best Move', symbol: '★', css: 'c-best' };
+} else if (winLoss <= 4.5) {
+classif = { key: 'great', label: 'Great / Excellent', symbol: '!', css: 'c-great' };
+} else if (winLoss <= 9.0) {
+classif = { key: 'good', label: 'Good Move', symbol: '✓', css: 'c-good' };
+} else if (winLoss <= 16.0) {
+classif = { key: 'inaccuracy', label: 'Inaccuracy', symbol: '?!', css: 'c-inaccuracy' };
+} else if (winLoss <= 26.0) {
+classif = { key: 'mistake', label: 'Mistake', symbol: '?', css: 'c-mistake' };
+} else {
+classif = { key: 'blunder', label: 'Blunder', symbol: '??', css: 'c-blunder' };
+}
+caHistory[step].classif = classif;
+counts[side][classif.key]++;
+}
+step++;
+setTimeout(processNextMove, 55);
+} else {
+fill.style.width = '100%';
+label.textContent = 'Analysis Complete! 100%';
+const avgW = wAccs.length ? (wAccs.reduce((a,b) => a + b, 0) / wAccs.length) : 0;
+const avgB = bAccs.length ? (bAccs.reduce((a,b) => a + b, 0) / bAccs.length) : 0;
+document.getElementById('ca-w-acc').textContent = avgW.toFixed(1) + '%';
+document.getElementById('ca-b-acc').textContent = avgB.toFixed(1) + '%';
+document.getElementById('ca-w-elo').textContent = 'Rating: ' + estimateElo(avgW, wAccs.length);
+document.getElementById('ca-b-elo').textContent = 'Rating: ' + estimateElo(avgB, bAccs.length);
+['brilliant','great','best','book','inaccuracy','mistake','blunder','good'].forEach(k => {
+document.getElementById('st-' + k).textContent = ${counts.w[k]} / ${counts.b[k]};
+});
+setTimeout(() => { box.style.display = 'none'; }, 600);
+caRenderBoard();
+}
+}
+processNextMove();
+}
+function caLoadInput() {
+const raw = document.getElementById('ca-import-input').value.trim();
+if (!raw) return;
+if (raw.includes('/') && raw.split(/\s+/).length >= 4 && !raw.includes('1.')) {
+caHistory = [{ fen: raw, san: '', from: -1, to: -1, evalCp: 0 }];
+caIndex = 0;
+caSwitchTab('review', document.querySelectorAll('.ca-tab')[0]);
+caRenderBoard();
+return;
+}
+const cleaned = raw
+.replace(/[^]]/g, ' ')
+.replace(/{[^}]}/g, ' ')
+.replace(/\d+.(..)?/g, ' ')
+.replace(/(1-0|0-1|1/2-1/2|*)/g, ' ')
+.trim();
+const tokens = cleaned.split(/\s+/).filter(Boolean);
+const newHist = [{ fen: START_FEN, san: '', from: -1, to: -1, evalCp: 20 }];
+let currState = parseFen(START_FEN);
+for (const tok of tokens) {
+const cleanTok = tok.replace(/[+#!?]/g, '');
+const legal = generateLegalMoves(currState);
+const match = legal.find(m => moveToSan(currState, m, legal).replace(/[+#!?]/g, '') === cleanTok);
+if (!match) break;
+const san = moveToSan(currState, match, legal);
+currState = applyMove(currState, match);
+newHist.push({ fen: toFen(currState), san, from: match.from, to: match.to, evalCp: 0 });
+}
+caHistory = newHist;
+caIndex = newHist.length - 1;
+caSwitchTab('review', document.querySelectorAll('.ca-tab')[0]);
+caRenderBoard();
+caRunReview();
+}
+function caLoadSample() {
+document.getElementById('ca-import-input').value =
+"1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. Ng5 d5 5. exd5 Na5 6. Bb5+ c6 7. dxc6 bxc6 8. Be2 h6 9. Nf3 e4 10. Ne5 Bd6";
+caLoadInput();
+}
+// Keyboard arrow support
+document.addEventListener('keydown', function(e) {
+if (document.activeElement.tagName === 'TEXTAREA' || document.activeElement.tagName === 'INPUT') return;
+if (e.key === 'ArrowLeft') caStep(-1);
+if (e.key === 'ArrowRight') caStep(1);
+});
+caResetBoard();
+  </script>
 
           <p id="contact">If there is any errors or fixes that you would like to add, contact psmith@sageridge.org</p>
 </body>
