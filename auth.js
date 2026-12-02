@@ -18,7 +18,7 @@
     }
   }
 
-  function syncFromCloud() {
+    function syncFromCloud() {
     if (!GITHUB_GIST_ID) {
       cloudStatus = 'local';
       if (window.ChessAuth) window.ChessAuth.cloudStatus = cloudStatus;
@@ -46,12 +46,26 @@
         if (cloudUsers && typeof cloudUsers === 'object') {
           var localUsers = getUsers();
           var merged = Object.assign({}, cloudUsers, localUsers);
+          var needsUpload = false;
+
+          // Keep newest version of each user
           Object.keys(cloudUsers).forEach(function(k) {
             if (!localUsers[k] || (cloudUsers[k].lastUpdated || 0) > (localUsers[k].lastUpdated || 0)) {
               merged[k] = cloudUsers[k];
             }
           });
+
+          // Check if this computer has local accounts not yet in the cloud
+          Object.keys(localUsers).forEach(function(k) {
+            if (!cloudUsers[k]) {
+              needsUpload = true;
+            }
+          });
+
           localStorage.setItem(USERS_KEY, JSON.stringify(merged));
+          if (needsUpload) {
+            pushAllToCloud(merged);
+          }
         }
       })
       .catch(function() {
@@ -59,6 +73,7 @@
         if (window.ChessAuth) window.ChessAuth.cloudStatus = cloudStatus;
       });
   }
+
 
   function pushAllToCloud(db) {
     if (!GITHUB_GIST_ID) return;
