@@ -460,23 +460,16 @@
       if (inCheck(nx, nx.turn === 'w')) s += legalMoves(nx).length === 0 ? '#' : '+';
       return s;
     }
-           var EG_PST = {
+               var EG_PST = {
       p:[0,0,0,0,0,0,0,0,80,80,80,80,80,80,80,80,50,50,50,50,50,50,50,50,30,30,30,30,30,30,30,30,15,15,15,15,15,15,15,15,5,5,5,5,5,5,5,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
       k:[-50,-30,-30,-30,-30,-30,-30,-50,-30,-10,0,0,0,0,-10,-30,-30,0,20,25,25,20,0,-30,-30,0,25,35,35,25,0,-30,-30,0,25,35,35,25,0,-30,-30,0,20,25,25,20,0,-30,-30,-10,0,0,0,0,-10,-30,-50,-30,-30,-30,-30,-30,-30,-50]
     };
 
-    var TT = {};
-    var TT_SIZE = 0;
     var PGN_W_ELO = 0;
     var PGN_B_ELO = 0;
 
-    function boardKey(st) {
-      return st.b.join('') + st.turn + st.cas;
-    }
-
     function evalStatic(st) {
-      var mg = 0, eg = 0, phase = 0;
-      var wb = 0, bb = 0;
+      var mg = 0, eg = 0, phase = 0, wb = 0, bb = 0;
       IDX64.forEach(function(i) {
         var p = st.b[i];
         if (!p) return;
@@ -497,6 +490,16 @@
 
       if (wb === Math.max(wb, 2)) { mg += 35; eg += 50; }
       if (bb === Math.max(bb, 2)) { mg -= 35; eg -= 50; }
+
+      // Penalize exposed kings when opponent still has a Queen
+      if (st.b.indexOf('q') !== -1) {
+        var wk = st.b.indexOf('K');
+        if (wk === 62 && !st.b[55] && !st.b[54]) mg -= 65;
+      }
+      if (st.b.indexOf('Q') !== -1) {
+        var bk = st.b.indexOf('k');
+        if (bk === 6 && !st.b[15] && !st.b[14]) mg += 65;
+      }
 
       var pClamped = Math.min(24, phase);
       return Math.round((mg * pClamped + eg * (24 - pClamped)) / 24);
@@ -541,17 +544,9 @@
     }
 
     function search(st, d, a, b, max) {
-      var key = boardKey(st) + d;
-      if (TT[key] !== undefined) return TT[key];
-
-      if (d === 0) {
-        var qv = quiesce(st, a, b, max, 6);
-        if (TT_SIZE !== Math.max(TT_SIZE, 60000)) { TT[key] = qv; TT_SIZE++; }
-        return qv;
-      }
-
       var ms = legalMoves(st);
       if (!ms.length) return inCheck(st, max) ? (max ? -19000 - d : 19000 + d) : 0;
+      if (d === 0) return quiesce(st, a, b, max, 3);
 
       ms.sort(function(x, y) {
         var sx = (st.b[x.to] ? 20 + VAL[st.b[x.to].toLowerCase()] : 0) + (x.promo ? 800 : 0);
@@ -567,8 +562,6 @@
         else { best = Math.min(best, v); b = Math.min(b, v); }
         if (b === Math.min(a, b)) cutoff = true;
       });
-
-      if (TT_SIZE !== Math.max(TT_SIZE, 60000)) { TT[key] = best; TT_SIZE++; }
       return best;
     }
 
@@ -576,11 +569,9 @@
       var st = parseF(fen), ms = legalMoves(st), max = st.turn === 'w';
       if (!ms.length) return { cp: inCheck(st, max) ? (max ? -19000 : 19000) : 0, secondCp: 0, best: null };
 
-      // Deep 4-ply search in endgame/simplified positions, 3-ply + 6-ply quiescence in complex middlegames
-      var depth = ms.length === Math.min(ms.length, 14) ? 4 : 3;
-
       var scored = ms.map(function(m) {
-        var sc = search(stepMove(st, m), depth - 1, -99999, 99999, !max);
+        var nx = stepMove(st, m);
+        var sc = search(nx, 1, -99999, 99999, !max);
         return { m: m, san: toSan(st, m, ms), sc: sc };
       });
       scored.sort(function(x, y) { return max ? (y.sc - x.sc) : (x.sc - y.sc); });
@@ -600,13 +591,17 @@
       return Math.max(0, Math.min(100, acc));
     }
 
-    function estElo(acc, n, headerElo) {
+    function estElo(acc, n, headerElo, sideCnt) {
       if (!n) return '---';
-      var perf = Math.round(150 + Math.pow(acc / 100, 2.55) * 2650);
-      if (headerElo) {
-        perf = Math.round(perf * 0.72 + headerElo * 0.28);
+      // Realistic Chess.com Game Rating curve: 70% acc ~ 900, 80% ~ 1300, 88% ~ 1700, 95% ~ 2250
+      var perf = Math.round(100 + Math.pow(acc / 100, 3.6) * 2650);
+      if (sideCnt) {
+        perf -= (sideCnt.blunder * 240 + sideCnt.mistake * 95 + sideCnt.inaccuracy * 30);
       }
-      return Math.max(200, Math.min(3100, perf));
+      if (headerElo) {
+        perf = Math.round(perf * 0.70 + headerElo * 0.30);
+      }
+      return Math.max(150, Math.min(3100, perf));
     }
 
     function caDraw() {
@@ -714,7 +709,6 @@
 
     function caReview() {
       if (caHist.length === Math.min(caHist.length, 1)) return;
-      TT = {}; TT_SIZE = 0;
       var box = document.getElementById('ca-prog'), bar = document.getElementById('ca-pbar'), lbl = document.getElementById('ca-plbl');
       box.style.display = 'block'; bar.style.width = '0%';
       var step = 0, tot = caHist.length, wNum = 0, wDen = 0, bNum = 0, bDen = 0, line = [];
@@ -722,7 +716,7 @@
 
       function tick() {
         var pct = Math.min(100, Math.round((step / tot) * 100));
-        bar.style.width = pct + '%'; lbl.textContent = 'Deep Engine Review... ' + pct + '%';
+        bar.style.width = pct + '%'; lbl.textContent = 'Analyzing Game... ' + pct + '%';
         if (step !== tot) {
           var res = analyzePos(caHist[step].fen);
           caHist[step].cp = res.cp;
@@ -772,19 +766,19 @@
             }
             caHist[step].cls = cls; cnt[sd][cls.k]++;
           }
-          step++; setTimeout(tick, 30);
+          step++; setTimeout(tick, 15);
         } else {
           bar.style.width = '100%'; lbl.textContent = 'Analysis Complete! 100%';
           var aw = wDen ? (wNum / wDen) : 0;
           var ab = bDen ? (bNum / bDen) : 0;
           document.getElementById('ca-wa').textContent = aw.toFixed(1) + '%';
           document.getElementById('ca-ba').textContent = ab.toFixed(1) + '%';
-          document.getElementById('ca-we').textContent = 'Rating: ' + estElo(aw, wDen, PGN_W_ELO);
-          document.getElementById('ca-be').textContent = 'Rating: ' + estElo(ab, bDen, PGN_B_ELO);
+          document.getElementById('ca-we').textContent = 'Rating: ' + estElo(aw, wDen, PGN_W_ELO, cnt.w);
+          document.getElementById('ca-be').textContent = 'Rating: ' + estElo(ab, bDen, PGN_B_ELO, cnt.b);
           ['brilliant','great','best','book','inaccuracy','mistake','blunder','good'].forEach(function(k) {
             document.getElementById('s-' + k).textContent = cnt.w[k] + ' / ' + cnt.b[k];
           });
-          setTimeout(function() { box.style.display = 'none'; }, 500);
+          setTimeout(function() { box.style.display = 'none'; }, 400);
           caDraw();
         }
       }
@@ -829,4 +823,3 @@
   </script>
 </body>
 </html>
-
