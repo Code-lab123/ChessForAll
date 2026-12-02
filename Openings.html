@@ -1,127 +1,329 @@
 <!DOCTYPE html>
 <html lang="en">
-  <link href="Style.css" rel="stylesheet">
 <head>
-  <h1 id="Title2">openings1</h1>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chess Openings</title>
+  <link href="Style.css" rel="stylesheet">
+  <style>
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #161512;
+      color: #e8e6e3;
+      margin: 0;
+      padding: 2rem;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    #Title2 {
+      font-size: 2.5rem;
+      margin-bottom: 1rem;
+      color: #ffffff;
+      letter-spacing: 1px;
+    }
+
+    /* Search Bar & Filters */
+    .controls {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 2.5rem;
+    }
+
+    #searchBar {
+      width: 100%;
+      max-width: 500px;
+      padding: 0.85rem 1.25rem;
+      font-size: 1rem;
+      border-radius: 8px;
+      border: 1px solid #3c3a37;
+      background-color: #262421;
+      color: #ffffff;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    #searchBar:focus {
+      border-color: #81b64c;
+      box-shadow: 0 0 0 3px rgba(129, 182, 76, 0.2);
+    }
+
+    .filter-buttons {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .filter-btn {
+      background: #262421;
+      color: #bababa;
+      border: 1px solid #3c3a37;
+      padding: 0.4rem 1rem;
+      border-radius: 20px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: all 0.2s;
+    }
+
+    .filter-btn:hover, .filter-btn.active {
+      background: #81b64c;
+      color: #ffffff;
+      border-color: #81b64c;
+    }
+
+    /* Openings Grid */
+    .openings-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 1.5rem;
+    }
+
+    .opening-card {
+      background-color: #262421;
+      border: 1px solid #3c3a37;
+      border-radius: 10px;
+      overflow: hidden;
+      text-decoration: none;
+      color: inherit;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+
+    .opening-card:hover {
+      transform: translateY(-5px);
+      border-color: #81b64c;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+    }
+
+    .board-wrapper {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-bottom: 1px solid #3c3a37;
+      display: block;
+    }
+
+    .board-wrapper svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .card-content {
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .card-title {
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: #ffffff;
+      margin: 0;
+    }
+
+    .card-moves {
+      font-family: monospace;
+      font-size: 0.85rem;
+      color: #9e9c98;
+    }
+
+    .badge {
+      align-self: flex-start;
+      font-size: 0.75rem;
+      padding: 0.15rem 0.5rem;
+      border-radius: 4px;
+      font-weight: 600;
+      margin-top: 0.25rem;
+    }
+
+    .badge-white {
+      background-color: #e8e6e3;
+      color: #161512;
+    }
+
+    .badge-black {
+      background-color: #161512;
+      color: #e8e6e3;
+      border: 1px solid #4a4744;
+    }
+
+    #noResults {
+      text-align: center;
+      color: #9e9c98;
+      display: none;
+      margin: 2rem 0;
+      font-size: 1.1rem;
+    }
+
+    footer {
+      margin-top: 4rem;
+      text-align: center;
+      color: #8c8a86;
+      font-size: 0.9rem;
+    }
+
+    footer hr {
+      border: 0;
+      border-top: 1px solid #3c3a37;
+      margin-bottom: 1.5rem;
+    }
+  </style>
 </head>
 <body>
-<script src="auth.js"></script>
-<a href="Sicillian.html" class="openings1">The Sicillian</a>
-  
-  <br>
- <div class="dashed-line"></div>
+  <script src="auth.js"></script>
 
-  <br>
-  
-<a href="Perc.html" class="openings1">The Perc and Modern Defense</a>
+  <div class="container">
+    <header>
+      <h1 id="Title2">Chess Openings</h1>
+      <div class="controls">
+        <input type="text" id="searchBar" placeholder="Search openings by name or moves (e.g. Sicilian, 1. e4)..." onkeyup="filterOpenings()">
+        <div class="filter-buttons">
+          <button class="filter-btn active" onclick="setCategory('all', this)">All</button>
+          <button class="filter-btn" onclick="setCategory('white', this)">White</button>
+          <button class="filter-btn" onclick="setCategory('black', this)">Black</button>
+        </div>
+      </div>
+    </header>
 
-    <br>
-    <div class="dashed-line"></div>
+    <main>
+      <div class="openings-grid" id="openingsGrid"></div>
+      <p id="noResults">No openings found matching your search.</p>
+    </main>
 
-    <br>
-<a href="London.html" class="openings1">The London</a>
+    <footer>
+      <hr>
+      <p id="contact">If there are any errors or fixes that you would like to add, contact <a href="mailto:psmith@sageridge.org" style="color: #81b64c;">psmith@sageridge.org</a></p>
+    </footer>
+  </div>
 
-    <br>
-    <div class="dashed-line"></div>
+  <script src="sidebar.js"></script>
 
-    <br>
-<a href="Queens-Gambit.html" class="openings1">The Queens Gambit</a>
-  
-    <br>
-   <div class="dashed-line"></div>
+  <script>
+    const openingsData = [
+      { name: "The Sicilian", url: "Sicillian.html", moves: "1. e4 c5", side: "black", fen: "rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR" },
+      { name: "The Pirc & Modern Defense", url: "Perc.html", moves: "1. e4 d6 2. d4 Nf6", side: "black", fen: "rnbqkb1r/ppp1pppp/3p1n2/8/3PP3/8/PPP2PPP/RNBQKBNR" },
+      { name: "The London System", url: "London.html", moves: "1. d4 d5 2. Bf4", side: "white", fen: "rnbqkbnr/ppp1pppp/8/3p4/3P1B2/8/PPP1PPPP/RN1QKBNR" },
+      { name: "The Queen's Gambit", url: "Queens-Gambit.html", moves: "1. d4 d5 2. c4", side: "white", fen: "rnbqkbnr/ppp1pppp/8/3p4/2PP4/8/PP2PPPP/RNBQKBNR" },
+      { name: "The Slav Defense", url: "Slav.html", moves: "1. d4 d5 2. c4 c6", side: "black", fen: "rnbqkbnr/pp2pppp/2p5/3p4/2PP4/8/PP2PPPP/RNBQKBNR" },
+      { name: "The Scandinavian", url: "Scandinavian.html", moves: "1. e4 d5", side: "black", fen: "rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR" },
+      { name: "Ruy Lopez", url: "Ruy_Lopez.html", moves: "1. e4 e5 2. Nf3 Nc6 3. Bb5", side: "white", fen: "r1bqkbnr/pppp1ppp/2n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R" },
+      { name: "The Italian Game", url: "Italian.html", moves: "1. e4 e5 2. Nf3 Nc6 3. Bc4", side: "white", fen: "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R" },
+      { name: "The 2 Knights Defense", url: "2Knights.html", moves: "1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6", side: "black", fen: "r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R" },
+      { name: "The French Defense", url: "French-Defense.html", moves: "1. e4 e6", side: "black", fen: "rnbqkbnr/pppp1ppp/4p3/8/4P3/8/PPPP1PPP/RNBQKBNR" },
+      { name: "The Caro-Kann", url: "Caro-Kann.html", moves: "1. e4 c6", side: "black", fen: "rnbqkbnr/pp1ppppp/2p5/8/4P3/8/PPPP1PPP/RNBQKBNR" },
+      { name: "The English", url: "English.html", moves: "1. c4", side: "white", fen: "rnbqkbnr/pppppppp/8/8/2P5/8/PP1PPPPP/RNBQKBNR" },
+      { name: "The King's Indian", url: "Kings-Indian.html", moves: "1. d4 Nf6 2. c4 g6", side: "black", fen: "rnbqkb1r/pppppp1p/5np1/8/2PP4/8/PP2PPPP/RNBQKBNR" },
+      { name: "The Petrov Defense", url: "Petrov.html", moves: "1. e4 e5 2. Nf3 Nf6", side: "black", fen: "rnbqkb1r/pppp1ppp/5n2/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R" },
+      { name: "The Vienna Game", url: "Vienna.html", moves: "1. e4 e5 2. Nc3", side: "white", fen: "rnbqkbnr/pppp1ppp/8/4p3/4P3/2N5/PPPP1PPP/R1BQKBNR" },
+      { name: "The Nimzo-Indian", url: "Nimzo-Indian.html", moves: "1. d4 Nf6 2. c4 e6 3. Nc3 Bb4", side: "black", fen: "rnbqk2r/pppp1ppp/4pn2/8/1bPP4/2N5/PP2PPPP/R1BQKBNR" },
+      { name: "The Benoni", url: "Benoni.html", moves: "1. d4 Nf6 2. c4 c5 3. d5", side: "black", fen: "rnbqkb1r/pp1ppppp/5n2/2pP4/2P5/8/PP2PPPP/RNBQKBNR" }
+    ];
 
-    <br>
-  
-<a href="Slav.html" class="openings1">The Slav Defense</a>
+    // Generates a crisp SVG chess board from a FEN string
+    function createBoardSVG(fen, flip) {
+      const pieceUnicode = {
+        K: '♔', Q: '♕', R: '♖', B: '♗', N: '♘', P: '♙',
+        k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟'
+      };
 
-   <br>
-    <div class="dashed-line"></div>
+      const rows = fen.split('/');
+      const board = rows.map(row => {
+        const expanded = [];
+        for (const char of row) {
+          if (isNaN(char)) {
+            expanded.push(char);
+          } else {
+            for (let i = 0; i < parseInt(char, 10); i++) expanded.push(null);
+          }
+        }
+        return expanded;
+      });
 
-    <br>
-  
-<a href="Scandinavian.html" class="openings1">The Scandinavian</a>
- 
-   <br>
-    <div class="dashed-line"></div>
+      let svg = `<svg viewBox="0 0 800 800" xmlns="http://w3.org">`;
 
-    <br>
-  
-<a href="Ruy_Lopez.html" class="openings1">Ruy Lopez</a>
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const boardR = flip ? 7 - r : r;
+          const boardC = flip ? 7 - c : c;
+          const isLight = (boardR + boardC) % 2 === 0;
+          const fill = isLight ? '#ebecd0' : '#739552'; // Classic tournament green/cream board
+          const x = c * 100;
+          const y = r * 100;
 
-  <br>
-   <div class="dashed-line"></div>
+          svg += `<rect x="${x}" y="${y}" width="100" height="100" fill="${fill}" />`;
 
-    <br>
-  
-<a href="Italian.html" class="openings1">The Italian Game</a>
-  
-    <br>
-    <div class="dashed-line"></div>
+          const piece = board[boardR][boardC];
+          if (piece) {
+            const isWhite = piece === piece.toUpperCase();
+            // Render solid glyphs with clean contrast outlines
+            const glyph = pieceUnicode[piece.toLowerCase()];
+            const pieceFill = isWhite ? '#ffffff' : '#1b1a18';
+            const strokeColor = isWhite ? '#1b1a18' : '#000000';
+            const strokeWidth = isWhite ? '3' : '1';
 
-    <br>
+            svg += `<text x="${x + 50}" y="${y + 78}" font-size="82" text-anchor="middle" fill="${pieceFill}" stroke="${strokeColor}" stroke-width="${strokeWidth}" font-family="Arial Unicode MS, Segoe UI Symbol, DejaVu Sans, sans-serif">${glyph}</text>`;
+          }
+        }
+      }
 
- <a href="2Knights.html" class="openings1"> The 2 Knights Defense</a>
-  
-  <br>
-    <div class="dashed-line"></div>
+      svg += `</svg>`;
+      return svg;
+    }
 
-    <br>
-  
-  <a href="French-Defense.html" class="openings1">The French Defense</a>
-    
-  <br>
-    <div class="dashed-line"></div>
+    let currentCategory = 'all';
 
-    <br>
-  
-  <a href="Caro-Kann.html" class="openings1">The Caro-Kann</a>
-  
-  <br>
-    <div class="dashed-line"></div>
+    function renderOpenings(data) {
+      const grid = document.getElementById('openingsGrid');
+      const noResults = document.getElementById('noResults');
+      grid.innerHTML = '';
 
-    <br>
-  
- <a href="English.html" class="openings1">The English</a>
-  
-  <br>
-    <div class="dashed-line"></div>
+      if (data.length === 0) {
+        noResults.style.display = 'block';
+        return;
+      }
 
-    <br>
-  
- <a href="Kings-Indian.html" class="openings1">The Kings-Indian</a>
-  
-   <br>
-  <div class="dashed-line"></div>
+      noResults.style.display = 'none';
 
-  <br>
-  
-  <a href="Petrov.html" class="openings1">The Petrov Defense</a>
+      data.forEach(opening => {
+        const card = document.createElement('a');
+        card.href = opening.url;
+        card.className = 'opening-card openings1';
 
-    <br>
-    <div class="dashed-line"></div>
-
-    <br>
-
-  <a href="Vienna.html" class="openings1">The Vienna Game</a>
-
-     <br>
-   <div class="dashed-line"></div>
-
-    <br>
-
-  <a href="Nimzo-Indian.html" class="openings1">The Nimzo Indian</a>
-
-    <br>
-    <div class="dashed-line"></div>
-
-    <br>
-
-  <a href="Benoni.html" class="openings1">The Benoni</a>
-
-  <br>
-  <hr>
-   <script src="sidebar.js"></script>
-
-         <p id="contact">If there is any errors or fixes that you would like to add, contact psmith@sageridge.org</p>
+const badgeClass = opening.side === 'white' ? 'badge-white' : 'badge-black';
+const sideLabel = opening.side === 'white' ? 'White' : 'Black';
+// Automatically flips the board perspective when playing as Black
+const boardSVG = createBoardSVG(opening.fen, opening.side === 'black');
+card.innerHTML = <div class="board-wrapper">${boardSVG}</div> <div class="card-content"> <h2 class="card-title">${opening.name}</h2> <span class="card-moves">${opening.moves}</span> <span class="badge ${badgeClass}">${sideLabel}</span> </div>;
+grid.appendChild(card);
+});
+}
+function filterOpenings() {
+const query = document.getElementById('searchBar').value.toLowerCase();
+const filtered = openingsData.filter(opening => {
+const matchesSearch = opening.name.toLowerCase().includes(query) || opening.moves.toLowerCase().includes(query);
+const matchesCategory = currentCategory === 'all' || opening.side === currentCategory;
+return matchesSearch && matchesCategory;
+});
+renderOpenings(filtered);
+}
+function setCategory(category, btnElement) {
+currentCategory = category;
+document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+btnElement.classList.add('active');
+filterOpenings();
+}
+renderOpenings(openingsData);
+</script>
 </body>
 </html>
