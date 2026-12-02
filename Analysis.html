@@ -824,9 +824,25 @@
     var cl = toks[i].replace(/[+#!?]/g, '').replace(/0-0-0/g, 'O-O-O').replace(/0-0/g, 'O-O');
     if (!cl) continue;
     var ms = legalMoves(st);
-    var m = ms.find(function(x) {
-      return toSan(st, x, ms).replace(/[+#!?]/g, '') === cl;
-    });
+    var m = null;
+
+    // 1. Check UCI / Coordinate notation (e.g., "e2e4", "e7e8q")
+    if (/^[a-h][1-8][a-h][1-8][qrbn]?$/i.test(cl)) {
+      var fSq = nSq(cl.slice(0, 2));
+      var tSq = nSq(cl.slice(2, 4));
+      var pr = cl[4] ? cl[4].toLowerCase() : null;
+      m = ms.find(function(x) {
+        return x.from === fSq && x.to === tSq && (!pr || (x.promo && x.promo.toLowerCase() === pr));
+      });
+    }
+
+    // 2. Fallback to Standard Algebraic Notation (e.g., "e4", "Nf3", "O-O")
+    if (!m) {
+      m = ms.find(function(x) {
+        return toSan(st, x, ms).replace(/[+#!?]/g, '') === cl;
+      });
+    }
+
     if (!m) {
       badMove = toks[i];
       break;
@@ -835,6 +851,7 @@
     st = stepMove(st, m);
     nh.push({ fen: toF(st), san: san, from: m.from, to: m.to, cp: 0 });
   }
+
 
   if (nh.length === 1 && badMove) {
     document.getElementById('ca-note').innerHTML = '<b style="color:#ca3431;">Error:</b> Could not parse move <b>' + badMove + '</b>.';
