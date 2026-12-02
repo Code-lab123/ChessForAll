@@ -3,322 +3,205 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Chess Openings</title>
   <link href="Style.css" rel="stylesheet">
+  <h1 id="Title2">Chess Openings</h1>
   <style>
-    /* Unique class & ID names (co- prefix) so Style.css won't collide */
-    body.co-body-theme {
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background-color: #161512;
-      color: #e8e6e3;
-      margin: 0;
-      padding: 2rem;
-    }
-
-    .co-shell {
+    .co-wrap {
       max-width: 1100px;
-      margin: 0 auto;
+      margin: 0 auto 2rem auto;
+      padding: 0 1.5rem;
+      font-family: system-ui, -apple-system, sans-serif;
     }
 
-    .co-top-banner {
+    .co-search-box {
       text-align: center;
-      margin-bottom: 2rem;
+      margin: 1.5rem 0 2rem 0;
     }
 
-    #co-main-heading {
-      font-size: 2.5rem;
-      margin: 0 0 1.25rem 0;
-      color: #ffffff;
-      letter-spacing: 1px;
-    }
-
-    /* Search Bar & Filters */
-    .co-toolbar {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 1rem;
-      margin-bottom: 2.5rem;
-    }
-
-    #co-search-input {
+    #co-search {
       width: 100%;
       max-width: 500px;
-      padding: 0.85rem 1.25rem;
+      padding: 0.8rem 1.2rem;
       font-size: 1rem;
       border-radius: 8px;
-      border: 1px solid #3c3a37;
-      background-color: #262421;
-      color: #ffffff;
-      outline: none;
-      box-sizing: border-box;
-      transition: border-color 0.2s, box-shadow 0.2s;
-    }
-
-    #co-search-input:focus {
-      border-color: #81b64c;
-      box-shadow: 0 0 0 3px rgba(129, 182, 76, 0.2);
-    }
-
-    .co-pill-group {
-      display: flex;
-      gap: 0.5rem;
-    }
-
-    .co-pill-btn {
+      border: 2px solid #3c3a37;
       background: #262421;
-      color: #bababa;
-      border: 1px solid #3c3a37;
-      padding: 0.4rem 1rem;
-      border-radius: 20px;
-      cursor: pointer;
-      font-size: 0.9rem;
-      transition: all 0.2s;
-    }
-
-    .co-pill-btn:hover, .co-pill-btn.co-active {
-      background: #81b64c;
       color: #ffffff;
-      border-color: #81b64c;
+      box-sizing: border-box;
     }
 
-    /* Openings Grid */
-    #co-deck-grid {
+    .co-deck {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
       gap: 1.5rem;
-      width: 100%;
     }
 
-    .co-tile {
-      background-color: #262421;
+    .co-item {
+      background: #262421;
       border: 1px solid #3c3a37;
       border-radius: 10px;
       overflow: hidden;
-      text-decoration: none;
-      color: #e8e6e3;
+      text-decoration: none !important;
+      color: #ffffff !important;
       display: flex;
       flex-direction: column;
-      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+      transition: transform 0.2s ease, border-color 0.2s ease;
     }
 
-    .co-tile:hover {
+    .co-item:hover {
       transform: translateY(-5px);
       border-color: #81b64c;
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
     }
 
-    .co-diagram-box {
+    .co-pic {
       width: 100%;
       aspect-ratio: 1 / 1;
+      display: block;
+      background: #739552;
       border-bottom: 1px solid #3c3a37;
-      display: block;
     }
 
-    .co-diagram-box svg {
-      width: 100%;
-      height: 100%;
-      display: block;
-    }
-
-    .co-tile-body {
-      padding: 1rem;
+    .co-meta {
+      padding: 0.9rem 1rem;
       display: flex;
       flex-direction: column;
-      gap: 0.35rem;
+      gap: 0.3rem;
+      text-align: left;
     }
 
-    .co-tile-name {
-      font-size: 1.15rem;
-      font-weight: 600;
+    .co-title {
+      font-size: 1.1rem;
+      font-weight: 700;
       color: #ffffff;
-      margin: 0;
     }
 
-    .co-tile-notation {
+    .co-sub {
       font-family: monospace;
       font-size: 0.85rem;
-      color: #9e9c98;
+      color: #b0aea9;
     }
 
-    .co-side-tag {
+    .co-pill {
       align-self: flex-start;
       font-size: 0.75rem;
       padding: 0.15rem 0.5rem;
       border-radius: 4px;
       font-weight: 600;
-      margin-top: 0.25rem;
+      margin-top: 0.2rem;
     }
 
-    .co-tag-white {
-      background-color: #e8e6e3;
-      color: #161512;
-    }
-
-    .co-tag-black {
-      background-color: #161512;
-      color: #e8e6e3;
-      border: 1px solid #4a4744;
-    }
-
-    #co-empty-msg {
-      text-align: center;
-      color: #9e9c98;
-      display: none;
-      margin: 2rem 0;
-      font-size: 1.1rem;
-    }
-
-    .co-bottom-bar {
-      margin-top: 4rem;
-      text-align: center;
-      color: #8c8a86;
-      font-size: 0.9rem;
-    }
-
-    .co-bottom-bar hr {
-      border: 0;
-      border-top: 1px solid #3c3a37;
-      margin-bottom: 1.5rem;
-    }
+    .co-w { background: #e8e6e3; color: #161512; }
+    .co-b { background: #161512; color: #e8e6e3; border: 1px solid #555; }
   </style>
 </head>
-<body class="co-body-theme">
-  <div class="co-shell">
-    <div class="co-top-banner">
-      <h1 id="co-main-heading">Chess Openings</h1>
-      <div class="co-toolbar">
-        <input type="text" id="co-search-input" placeholder="Search openings by name or moves (e.g. Sicilian, 1. e4)..." oninput="coFilterList()">
-        <div class="co-pill-group">
-          <button type="button" class="co-pill-btn co-active" onclick="coSwitchSide('all', this)">All</button>
-          <button type="button" class="co-pill-btn" onclick="coSwitchSide('white', this)">White</button>
-          <button type="button" class="co-pill-btn" onclick="coSwitchSide('black', this)">Black</button>
-        </div>
-      </div>
-    </div>
+<body>
+  <script src="auth.js"></script>
 
-    <div id="co-deck-grid"></div>
-    <p id="co-empty-msg">No openings found matching your search.</p>
+  <section class="co-wrap">
+    <p class="co-search-box">
+      <input type="text" id="co-search" placeholder="Search openings by name or moves (e.g. Sicilian, 1. e4)..." oninput="coSearch()">
+    </p>
 
-    <div class="co-bottom-bar">
-      <hr>
-      <p id="co-contact-line">If there are any errors or fixes that you would like to add, contact <a href="mailto:psmith@sageridge.org" style="color: #81b64c;">psmith@sageridge.org</a></p>
-    </div>
-  </div>
+    <section class="co-deck" id="co-deck">
+      <a href="Sicillian.html" class="co-item">
+        <img class="co-pic" src="https://lichess1.org" alt="The Sicilian">
+        <span class="co-meta"><strong class="co-title">The Sicilian</strong><span class="co-sub">1. e4 c5</span><span class="co-pill co-b">Black</span></span>
+      </a>
+
+      <a href="Perc.html" class="co-item">
+        <img class="co-pic" src="https://lichess1.org" alt="The Pirc and Modern Defense">
+        <span class="co-meta"><strong class="co-title">The Pirc & Modern Defense</strong><span class="co-sub">1. e4 d6 2. d4 Nf6</span><span class="co-pill co-b">Black</span></span>
+      </a>
+
+      <a href="London.html" class="co-item">
+        <img class="co-pic" src="https://lichess1.org" alt="The London System">
+        <span class="co-meta"><strong class="co-title">The London System</strong><span class="co-sub">1. d4 d5 2. Bf4</span><span class="co-pill co-w">White</span></span>
+      </a>
+
+      <a href="Queens-Gambit.html" class="co-item">
+        <img class="co-pic" src="https://lichess1.org" alt="The Queen's Gambit">
+        <span class="co-meta"><strong class="co-title">The Queen's Gambit</strong><span class="co-sub">1. d4 d5 2. c4</span><span class="co-pill co-w">White</span></span>
+      </a>
+
+      <a href="Slav.html" class="co-item">
+        <img class="co-pic" src="https://lichess1.org" alt="The Slav Defense">
+        <span class="co-meta"><strong class="co-title">The Slav Defense</strong><span class="co-sub">1. d4 d5 2. c4 c6</span><span class="co-pill co-b">Black</span></span>
+      </a>
+
+      <a href="Scandinavian.html" class="co-item">
+        <img class="co-pic" src="https://lichess1.org" alt="The Scandinavian">
+        <span class="co-meta"><strong class="co-title">The Scandinavian</strong><span class="co-sub">1. e4 d5</span><span class="co-pill co-b">Black</span></span>
+      </a>
+
+      <a href="Ruy_Lopez.html" class="co-item">
+        <img class="co-pic" src="https://lichess1.org" alt="Ruy Lopez">
+        <span class="co-meta"><strong class="co-title">Ruy Lopez</strong><span class="co-sub">1. e4 e5 2. Nf3 Nc6 3. Bb5</span><span class="co-pill co-w">White</span></span>
+      </a>
+
+      <a href="Italian.html" class="co-item">
+        <img class="co-pic" src="https://lichess1.org" alt="The Italian Game">
+        <span class="co-meta"><strong class="co-title">The Italian Game</strong><span class="co-sub">1. e4 e5 2. Nf3 Nc6 3. Bc4</span><span class="co-pill co-w">White</span></span>
+      </a>
+
+      <a href="2Knights.html" class="co-item">
+        <img class="co-pic" src="https://lichess1.org" alt="The 2 Knights Defense">
+        <span class="co-meta"><strong class="co-title">The 2 Knights Defense</strong><span class="co-sub">1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6</span><span class="co-pill co-b">Black</span></span>
+      </a>
+
+      <a href="French-Defense.html" class="co-item">
+        <img class="co-pic" src="https://lichess1.org" alt="The French Defense">
+        <span class="co-meta"><strong class="co-title">The French Defense</strong><span class="co-sub">1. e4 e6</span><span class="co-pill co-b">Black</span></span>
+      </a>
+
+      <a href="Caro-Kann.html" class="co-item">
+        <img class="co-pic" src="https://lichess1.org" alt="The Caro-Kann">
+        <span class="co-meta"><strong class="co-title">The Caro-Kann</strong><span class="co-sub">1. e4 c6</span><span class="co-pill co-b">Black</span></span>
+      </a>
+
+      <a href="English.html" class="co-item">
+        <img class="co-pic" src="https://lichess1.org" alt="The English">
+        <span class="co-meta"><strong class="co-title">The English</strong><span class="co-sub">1. c4</span><span class="co-pill co-w">White</span></span>
+      </a>
+
+      <a href="Kings-Indian.html" class="co-item">
+        <img class="co-pic" src="https://lichess1.org" alt="The King's Indian">
+        <span class="co-meta"><strong class="co-title">The King's Indian</strong><span class="co-sub">1. d4 Nf6 2. c4 g6</span><span class="co-pill co-b">Black</span></span>
+      </a>
+
+      <a href="Petrov.html" class="co-item">
+        <img class="co-pic" src="https://lichess1.org" alt="The Petrov Defense">
+        <span class="co-meta"><strong class="co-title">The Petrov Defense</strong><span class="co-sub">1. e4 e5 2. Nf3 Nf6</span><span class="co-pill co-b">Black</span></span>
+      </a>
+
+      <a href="Vienna.html" class="co-item">
+        <img class="co-pic" src="https://lichess1.org" alt="The Vienna Game">
+        <span class="co-meta"><strong class="co-title">The Vienna Game</strong><span class="co-sub">1. e4 e5 2. Nc3</span><span class="co-pill co-w">White</span></span>
+      </a>
+
+      <a href="Nimzo-Indian.html" class="co-item">
+        <img class="co-pic" src="https://lichess1.org" alt="The Nimzo-Indian">
+        <span class="co-meta"><strong class="co-title">The Nimzo-Indian</strong><span class="co-sub">1. d4 Nf6 2. c4 e6 3. Nc3 Bb4</span><span class="co-pill co-b">Black</span></span>
+      </a>
+
+      <a href="Benoni.html" class="co-item">
+        <img class="co-pic" src="https://lichess1.org" alt="The Benoni">
+        <span class="co-meta"><strong class="co-title">The Benoni</strong><span class="co-sub">1. d4 Nf6 2. c4 c5 3. d5</span><span class="co-pill co-b">Black</span></span>
+      </a>
+    </section>
+  </section>
+
+  <hr>
+  <script src="sidebar.js"></script>
+  <p id="contact">If there is any errors or fixes that you would like to add, contact psmith@sageridge.org</p>
 
   <script>
-    const coOpeningsList = [
-      { name: "The Sicilian", url: "Sicillian.html", moves: "1. e4 c5", side: "black", fen: "rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR" },
-      { name: "The Pirc & Modern Defense", url: "Perc.html", moves: "1. e4 d6 2. d4 Nf6", side: "black", fen: "rnbqkb1r/ppp1pppp/3p1n2/8/3PP3/8/PPP2PPP/RNBQKBNR" },
-      { name: "The London System", url: "London.html", moves: "1. d4 d5 2. Bf4", side: "white", fen: "rnbqkbnr/ppp1pppp/8/3p4/3P1B2/8/PPP1PPPP/RN1QKBNR" },
-      { name: "The Queen's Gambit", url: "Queens-Gambit.html", moves: "1. d4 d5 2. c4", side: "white", fen: "rnbqkbnr/ppp1pppp/8/3p4/2PP4/8/PP2PPPP/RNBQKBNR" },
-      { name: "The Slav Defense", url: "Slav.html", moves: "1. d4 d5 2. c4 c6", side: "black", fen: "rnbqkbnr/pp2pppp/2p5/3p4/2PP4/8/PP2PPPP/RNBQKBNR" },
-      { name: "The Scandinavian", url: "Scandinavian.html", moves: "1. e4 d5", side: "black", fen: "rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR" },
-      { name: "Ruy Lopez", url: "Ruy_Lopez.html", moves: "1. e4 e5 2. Nf3 Nc6 3. Bb5", side: "white", fen: "r1bqkbnr/pppp1ppp/2n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R" },
-      { name: "The Italian Game", url: "Italian.html", moves: "1. e4 e5 2. Nf3 Nc6 3. Bc4", side: "white", fen: "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R" },
-      { name: "The 2 Knights Defense", url: "2Knights.html", moves: "1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6", side: "black", fen: "r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R" },
-      { name: "The French Defense", url: "French-Defense.html", moves: "1. e4 e6", side: "black", fen: "rnbqkbnr/pppp1ppp/4p3/8/4P3/8/PPPP1PPP/RNBQKBNR" },
-      { name: "The Caro-Kann", url: "Caro-Kann.html", moves: "1. e4 c6", side: "black", fen: "rnbqkbnr/pp1ppppp/2p5/8/4P3/8/PPPP1PPP/RNBQKBNR" },
-      { name: "The English", url: "English.html", moves: "1. c4", side: "white", fen: "rnbqkbnr/pppppppp/8/8/2P5/8/PP1PPPPP/RNBQKBNR" },
-      { name: "The King's Indian", url: "Kings-Indian.html", moves: "1. d4 Nf6 2. c4 g6", side: "black", fen: "rnbqkb1r/pppppp1p/5np1/8/2PP4/8/PP2PPPP/RNBQKBNR" },
-      { name: "The Petrov Defense", url: "Petrov.html", moves: "1. e4 e5 2. Nf3 Nf6", side: "black", fen: "rnbqkb1r/pppp1ppp/5n2/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R" },
-      { name: "The Vienna Game", url: "Vienna.html", moves: "1. e4 e5 2. Nc3", side: "white", fen: "rnbqkbnr/pppp1ppp/8/4p3/4P3/2N5/PPPP1PPP/R1BQKBNR" },
-      { name: "The Nimzo-Indian", url: "Nimzo-Indian.html", moves: "1. d4 Nf6 2. c4 e6 3. Nc3 Bb4", side: "black", fen: "rnbqk2r/pppp1ppp/4pn2/8/1bPP4/2N5/PP2PPPP/R1BQKBNR" },
-      { name: "The Benoni", url: "Benoni.html", moves: "1. d4 Nf6 2. c4 c5 3. d5", side: "black", fen: "rnbqkb1r/pp1ppppp/5n2/2pP4/2P5/8/PP2PPPP/RNBQKBNR" }
-    ];
-
-    function coBuildBoard(fen, flip) {
-      const pieceUnicode = {
-        K: '♔', Q: '♕', R: '♖', B: '♗', N: '♘', P: '♙',
-        k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟'
-      };
-
-      const rows = fen.split('/');
-      const board = rows.map(row => {
-        const expanded = [];
-        for (const char of row) {
-          if (isNaN(char)) {
-            expanded.push(char);
-          } else {
-            for (let i = 0; i < parseInt(char, 10); i++) expanded.push(null);
-          }
-        }
-        return expanded;
-      });
-
-      let svg = `<svg viewBox="0 0 800 800" xmlns="http://w3.org">`;
-
-      for (let r = 0; r < 8; r++) {
-        for (let c = 0; c < 8; c++) {
-          const boardR = flip ? 7 - r : r;
-          const boardC = flip ? 7 - c : c;
-          const isLight = (boardR + boardC) % 2 === 0;
-          const fill = isLight ? '#ebecd0' : '#739552';
-          const x = c * 100;
-          const y = r * 100;
-
-          svg += `<rect x="${x}" y="${y}" width="100" height="100" fill="${fill}" />`;
-
-          const piece = board[boardR][boardC];
-          if (piece) {
-            const isWhite = piece === piece.toUpperCase();
-            const glyph = pieceUnicode[piece.toLowerCase()];
-            const pieceFill = isWhite ? '#ffffff' : '#1b1a18';
-            const strokeColor = isWhite ? '#1b1a18' : '#000000';
-            const strokeWidth = isWhite ? '3' : '1';
-
-            svg += `<text x="${x + 50}" y="${y + 78}" font-size="82" text-anchor="middle" fill="${pieceFill}" stroke="${strokeColor}" stroke-width="${strokeWidth}" font-family="Arial Unicode MS, Segoe UI Symbol, DejaVu Sans, sans-serif">${glyph}</text>`;
-          }
-        }
+    function coSearch() {
+      var q = document.getElementById('co-search').value.toLowerCase();
+      var cards = document.getElementsByClassName('co-item');
+      for (var i = 0; i < cards.length; i++) {
+        cards[i].style.display = cards[i].textContent.toLowerCase().indexOf(q) > -1 ? 'flex' : 'none';
       }
-
-      svg += `</svg>`;
-      return svg;
     }
-
-    let coActiveSide = 'all';
-
-    function coDrawGrid(data) {
-      const grid = document.getElementById('co-deck-grid');
-      const noResults = document.getElementById('co-empty-msg');
-      if (!grid) return;
-
-      grid.innerHTML = '';
-
-      if (data.length === 0) {
-        noResults.style.display = 'block';
-        return;
-      }
-
-      noResults.style.display = 'none';
-
-      data.forEach(opening => {
-        const card = document.createElement('a');
-        card.href = opening.url;
-card.className = 'co-tile';
-const badgeClass = opening.side === 'white' ? 'co-tag-white' : 'co-tag-black';
-const sideLabel = opening.side === 'white' ? 'White' : 'Black';
-const boardSVG = coBuildBoard(opening.fen, opening.side === 'black');
-card.innerHTML = <div class="co-diagram-box">${boardSVG}</div> <div class="co-tile-body"> <h2 class="co-tile-name">${opening.name}</h2> <span class="co-tile-notation">${opening.moves}</span> <span class="co-side-tag ${badgeClass}">${sideLabel}</span> </div>;
-grid.appendChild(card);
-});
-}
-function coFilterList() {
-const query = document.getElementById('co-search-input').value.toLowerCase();
-const filtered = coOpeningsList.filter(opening => {
-const matchesSearch = opening.name.toLowerCase().includes(query) || opening.moves.toLowerCase().includes(query);
-const matchesCategory = coActiveSide === 'all' || opening.side === coActiveSide;
-return matchesSearch && matchesCategory;
-});
-coDrawGrid(filtered);
-}
-function coSwitchSide(category, btnElement) {
-coActiveSide = category;
-document.querySelectorAll('.co-pill-btn').forEach(btn => btn.classList.remove('co-active'));
-btnElement.classList.add('co-active');
-coFilterList();
-}
-coDrawGrid(coOpeningsList);
-</script>
+  </script>
 </body>
 </html>
