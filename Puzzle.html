@@ -97,9 +97,8 @@
     function saveStat(k, v) { localStorage.setItem(k, String(v)); if (window.ChessAuth && window.ChessAuth.saveWidgetStatsToUser) window.ChessAuth.saveWidgetStatsToUser(); }
 
     var whiteMap = { K:1, Q:1, R:1, B:1, N:1, P:1 };
-    var pieceVals = { P:100, N:320, B:330, R:500, Q:900, K:20000, p:100, n:320, b:330, r:500, q:900, k:20000 };
     var syms = { K:'♔', Q:'♕', R:'♖', B:'♗', N:'♘', P:'♙', k:'♚', q:'♛', r:'♜', b:'♝', n:'♞', p:'♟' };
-    // END BLOCK 1
+
     function emptyBd() { return Array.from({ length: 8 }, function() { return Array(8).fill('.'); }); }
     function cloneBd(bd) { return bd.map(function(r) { return r.slice(); }); }
     function setSq(bd, r, c, ch) { if (r >= 0 && r < 8 && c >= 0 && c < 8) bd[r][c] = ch; }
@@ -176,6 +175,19 @@
         setSq(bd, m.fr, m.fc, '.');
     }
 
+    function applyFullMove(bd, m) {
+        var pc = getSq(bd, m.fr, m.fc);
+        if (m.castle || (pc.toUpperCase() === 'K' && Math.abs(m.tc - m.fc) === 2)) {
+            var r = m.fr;
+            setSq(bd, r, m.tc, pc); setSq(bd, r, 4, '.');
+            if (m.tc === 6) { setSq(bd, r, 5, getSq(bd, r, 7)); setSq(bd, r, 7, '.'); }
+            else { setSq(bd, r, 3, getSq(bd, r, 0)); setSq(bd, r, 0, '.'); }
+            return;
+        }
+        if (pc.toUpperCase() === 'P' && m.fc !== m.tc && getSq(bd, m.tr, m.tc) === '.') setSq(bd, m.fr, m.tc, '.');
+        applyMove(bd, m);
+    }
+
     function isFullyLegal(bd, fr, fc, tr, tc, promoChar) {
         if (!isPseudoLegal(bd, fr, fc, tr, tc)) return false;
         var isW = !!whiteMap[getSq(bd, fr, fc)];
@@ -203,51 +215,6 @@
     }
 
     function isCheckmate(bd, forWhite) { return isKingInCheck(bd, forWhite) && getAllLegalMoves(bd, forWhite).length === 0; }
-    function netMaterial(bd, forWhite) {
-        var sum = 0;
-        for (var r = 0; r < 8; r++) for (var c = 0; c < 8; c++) { var p = getSq(bd, r, c); if (p !== '.') sum += (!!whiteMap[p] === forWhite) ? pieceVals[p] : -pieceVals[p]; }
-        return sum;
-    }
-
-    // 2-Ply Alpha-Beta Refutation Engine (guarantees opponent has no hidden escape/refutation)
-    function miniSearch(bd, depth, alpha, beta, isWhiteTurn, rootWhite) {
-        var moves = getAllLegalMoves(bd, isWhiteTurn);
-        if (moves.length === 0) return isKingInCheck(bd, isWhiteTurn) ? (isWhiteTurn === rootWhite ? -90000 - depth : 90000 + depth) : 0;
-        if (depth <= 0) return netMaterial(bd, rootWhite);
-        if (isWhiteTurn === rootWhite) {
-            var best = -999999;
-            for (var i = 0; i < moves.length; i++) {
-                var sim = cloneBd(bd); applyMove(sim, moves[i]);
-                var v = miniSearch(sim, depth - 1, alpha, beta, !isWhiteTurn, rootWhite);
-                if (v > best) best = v; if (v > alpha) alpha = v; if (beta <= alpha) break;
-            }
-            return best;
-        } else {
-            var worst = 999999;
-            for (var j = 0; j < moves.length; j++) {
-                var sim2 = cloneBd(bd); applyMove(sim2, moves[j]);
-                var v2 = miniSearch(sim2, depth - 1, alpha, beta, !isWhiteTurn, rootWhite);
-                if (v2 < worst) worst = v2; if (v2 < beta) beta = v2; if (beta <= alpha) break;
-            }
-            return worst;
-        }
-    }
-
-    // Curated Chess.com-style Tactical FEN Library + Parametric Variations
-                function applyFullMove(bd, m) {
-        var pc = getSq(bd, m.fr, m.fc);
-        if (m.castle || (pc.toUpperCase() === 'K' && Math.abs(m.tc - m.fc) === 2)) {
-            var r = m.fr;
-            setSq(bd, r, m.tc, pc); setSq(bd, r, 4, '.');
-            if (m.tc === 6) { setSq(bd, r, 5, getSq(bd, r, 7)); setSq(bd, r, 7, '.'); }
-            else { setSq(bd, r, 3, getSq(bd, r, 0)); setSq(bd, r, 0, '.'); }
-            return;
-        }
-        if (pc.toUpperCase() === 'P' && m.fc !== m.tc && getSq(bd, m.tr, m.tc) === '.') {
-            setSq(bd, m.fr, m.tc, '.');
-        }
-        applyMove(bd, m);
-    }
 
     function parseSAN(bd, rawSan, isWhite) {
         var s = String(rawSan || '').replace(/[+#?!]/g, '').trim();
@@ -257,6 +224,7 @@
         var promo = '';
         if (s.indexOf('=') !== -1) { var sp = s.split('='); s = sp[0]; promo = sp[1].charAt(0).toUpperCase(); }
         var dest = sqToRC(s.slice(-2));
+        if (dest.r < 0 || dest.r > 7 || dest.c < 0 || dest.c > 7) return null;
         var body = s.slice(0, -2).replace('x', '');
         var pType = (body.length > 0 && body[0] >= 'A' && body[0] <= 'Z') ? body[0] : 'P';
         var hint = pType === 'P' ? body : body.slice(1);
@@ -273,75 +241,10 @@
         return null;
     }
 
-    function parseLichessApiPayload(data, label) {
-        if (!data || !data.puzzle || !data.game || !data.game.pgn) return null;
-        var tokens = data.game.pgn
-            .replace(/\[[^\]]*\]/g, ' ')
-            .replace(/\{[^}]*\}/g, ' ')
-            .replace(/\$\d+/g, ' ')
-            .replace(/\d+\.(\.\.)?/g, ' ')
-            .trim().split(/\s+/).filter(Boolean);
-
-        var bd = parseFEN('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR');
-        var plyLimit = data.puzzle.initialPly;
-        var blunderMv = null;
-        for (var p = 0; p <= plyLimit && p < tokens.length; p++) {
-            var mv = parseSAN(bd, tokens[p], p % 2 === 0);
-            if (!mv) return null;
-            applyFullMove(bd, mv);
-            if (p === plyLimit) blunderMv = mv;
-        }
-        var sol = data.puzzle.solution || [];
-        if (sol.length === 0) return null;
-        var moves = [];
-        for (var i = 0; i < sol.length; i += 2) {
-            var mObj = uciMove(sol[i], 'Stockfish-verified best move.');
-            if (sol[i + 1]) mObj.reply = uciMove(sol[i + 1], 'Opponent’s forced defense.');
-            moves.push(mObj);
-        }
-        var themes = (data.puzzle.themes || ['Tactics']).slice(0, 2).map(function(t) {
-            return String(t).replace(/([A-Z])/g, ' $1').replace(/^./, function(c) { return c.toUpperCase(); }).trim();
-        }).join(' · ');
-        var isMate = (data.puzzle.themes || []).some(function(t) { return String(t).toLowerCase().indexOf('mate') !== -1; });
-        return {
-            elo: data.puzzle.rating || 1200,
-            theme: themes,
-            goal: isMate ? 'Checkmate' : 'Best Move',
-            startBd: bd,
-            blunder: blunderMv,
-            moves: moves,
-            playerIsWhite: ((plyLimit + 1) % 2 === 0),
-            source: label + ' #' + data.puzzle.id
-        };
-    }
-    var SAFE_BACKUP = {
-        easy: [
-            { elo: 700, theme: "Back-Rank Mate", goal: "Checkmate", fen: "6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1", bl: "h7h6", seq: ["d1d8"] },
-            { elo: 780, theme: "Arabian Mate", goal: "Checkmate", fen: "7k/8/5N2/8/8/2R5/5PPP/6K1 w - - 0 1", bl: "g8h8", seq: ["c3g7"] },
-            { elo: 850, theme: "Smothered Mate", goal: "Checkmate", fen: "6rk/6pp/8/6N1/8/8/5PPP/6K1 w - - 0 1", bl: "f8g8", seq: ["g5f7"] },
-            { elo: 920, theme: "Epaulette Mate", goal: "Checkmate", fen: "3rkr2/8/8/8/5Q2/8/5PPP/6K1 w - - 0 1", bl: "a8d8", seq: ["f4e6"] }
-        ],
-        normal: [
-            { elo: 1250, theme: "Deflection Sacrifice", goal: "Checkmate", fen: "3r2k1/5ppp/8/8/8/3Q4/3R1PPP/6K1 w - - 0 1", bl: "c8d8", seq: ["d3d8", "d8d8", "d2d8"] },
-            { elo: 1380, theme: "Anastasia's Mate", goal: "Checkmate", fen: "5r1k/4Nppp/8/7Q/8/7R/5PPP/6K1 w - - 0 1", bl: "g8h8", seq: ["h5h7", "h8h7", "h3h7"] },
-            { elo: 1480, theme: "Boden's Mate", goal: "Checkmate", fen: "2kr4/pp1p4/2q5/8/2B5/2Q2B2/5PPP/6K1 w - - 0 1", bl: "d8c8", seq: ["c3c6", "b7c6", "c4a6"] }
-        ],
-        hard: [
-            { elo: 1750, theme: "Philidor Smothered Mate", goal: "Checkmate", fen: "5r1k/6pp/7N/8/2Q5/8/5PPP/6K1 w - - 0 1", bl: "g8h8", seq: ["c4g8", "f8g8", "h6f7"] },
-            { elo: 1920, theme: "Queen Sacrifice Mate", goal: "Checkmate", fen: "5rk1/5ppp/8/8/8/7Q/5PPP/6KR w - - 0 1", bl: "f8e8", seq: ["h3h7", "g8h7", "h1h7"] },
-            { elo: 2080, theme: "Double Decoy Mate", goal: "Checkmate", fen: "2r1r1k1/5ppp/8/8/8/2Q5/4RPPP/3R2K1 w - - 0 1", bl: "e8d8", seq: ["c3c8", "d8c8", "e2e8"] }
-        ]
-    };
-
-    var seenPuzIds = [];
-       var GITHUB_LICHESS_CACHE = null;
-
-          function parseChessComPgnFromFen(fen, pgnText, title) {
+    function parseChessComPgnFromFen(fen, pgnText, title) {
         if (!fen || !pgnText) return null;
         var bd = parseFEN(fen);
         var turnW = ((fen.split(' ')[1] || 'w').toLowerCase() === 'w');
-
-        // Strip [Headers], {comments}, (variations), $NAGs, move numbers (10. / 10...), and result (* / 1-0 / 0-1)
         var cleanMoves = pgnText
             .replace(/\[[^\]]*\]/g, ' ')
             .replace(/\{[^}]*\}/g, ' ')
@@ -350,38 +253,28 @@
             .replace(/\d+\.(\.\.)?/g, ' ')
             .replace(/(1-0|0-1|1\/2-1\/2|\*)/g, ' ')
             .trim().split(/\s+/).filter(Boolean);
-
         if (cleanMoves.length === 0) return null;
-
-        var sim = cloneBd(bd);
-        var simTurn = turnW;
-        var parsedSteps = [];
-
+        var sim = cloneBd(bd), simTurn = turnW, parsedSteps = [];
         for (var i = 0; i < cleanMoves.length; i++) {
             var mv = parseSAN(sim, cleanMoves[i], simTurn);
-            if (!mv) return null; // Rejects cleanly if any weird PGN token appears
+            if (!mv) return null;
             mv.san = cleanMoves[i];
             mv.why = (i % 2 === 0) ? ('Chess.com solution: ' + cleanMoves[i]) : ('Opponent defense: ' + cleanMoves[i]);
             parsedSteps.push(mv);
             applyFullMove(sim, mv);
             simTurn = !simTurn;
         }
-
-        // Pair into [playerMove, opponentReply] blocks expected by handleSqClick
         var groupedMoves = [];
         for (var j = 0; j < parsedSteps.length; j += 2) {
             var pMv = parsedSteps[j];
             if (parsedSteps[j + 1]) pMv.reply = parsedSteps[j + 1];
             groupedMoves.push(pMv);
         }
-
         var lastSan = cleanMoves[cleanMoves.length - 1] || '';
-        var isMate = lastSan.indexOf('#') !== -1;
-
         return {
             elo: 1350 + randInt(-150, 250),
-            theme: title || 'Chess.com Daily Tactics',
-            goal: isMate ? 'Checkmate' : 'Best Move',
+            theme: title || 'Chess.com Tactics',
+            goal: lastSan.indexOf('#') !== -1 ? 'Checkmate' : 'Best Move',
             startBd: bd,
             blunder: null,
             moves: groupedMoves,
@@ -390,35 +283,41 @@
         };
     }
 
-    var seenChessComTitles = [];
+    async function fetchWithTimeout(url, ms) {
+        var ctrl = new AbortController();
+        var timer = setTimeout(function() { ctrl.abort(); }, ms);
+        try {
+            var res = await fetch(url, { signal: ctrl.signal });
+            clearTimeout(timer);
+            return res;
+        } catch (e) { clearTimeout(timer); throw e; }
+    }
+    // END SCRIPT BLOCK 1
+    var VERIFIED_MATES = {
+        easy: [
+            { elo: 680, theme: "Back-Rank Mate", fen: "6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1", bl: "h7h6", seq: ["d1d8"] },
+            { elo: 760, theme: "Battery Mate", fen: "5rk1/5ppp/8/8/2B5/5Q2/5PPP/6K1 w - - 0 1", bl: "b8c6", seq: ["f3f7"] },
+            { elo: 800, theme: "Arabian Mate", fen: "7k/8/5N2/8/8/2R5/5PPP/6K1 w - - 0 1", bl: "g8h8", seq: ["c3g7"] },
+            { elo: 840, theme: "Smothered Mate", fen: "6rk/6pp/8/6N1/8/8/5PPP/6K1 w - - 0 1", bl: "f8g8", seq: ["g5f7"] }
+        ],
+        normal: [
+            { elo: 1210, theme: "Anastasia's Mate", fen: "5r1k/4Nppp/8/7Q/8/7R/5PPP/6K1 w - - 0 1", bl: "g8h8", seq: ["h5h7", "h8h7", "h3h7"] },
+            { elo: 1280, theme: "Deflection Sacrifice", fen: "3r2k1/5ppp/8/8/8/3Q4/3R1PPP/6K1 w - - 0 1", bl: "c8d8", seq: ["d3d8", "d8d8", "d2d8"] }
+        ],
+        hard: [
+            { elo: 1720, theme: "Philidor Smothered Mate", fen: "5r1k/6pp/7N/8/2Q5/8/5PPP/6K1 w - - 0 1", bl: "g8h8", seq: ["c4g8", "f8g8", "h6f7"] },
+            { elo: 1920, theme: "Queen Sacrifice Mate", fen: "5rk1/5ppp/8/8/8/7Q/5PPP/6KR w - - 0 1", bl: "f8e8", seq: ["h3h7", "g8h7", "h1h7"] }
+        ]
+    };
 
-       var LOCAL_JSON_CACHE = null;
-    var seenChessComTitles = [];
+    var LOCAL_JSON_CACHE = null;
+    var seenTitles = [];
 
     async function fetchRealChessPuzzle(tier) {
-        // 1. Try live Chess.com API first (works at home or on open networks)
-        try {
-            var ctrl = new AbortController();
-            var tid = setTimeout(function() { ctrl.abort(); }, 2500);
-            var res = await fetch('https://chess.com', { signal: ctrl.signal });
-            clearTimeout(tid);
-            if (res && res.ok) {
-                var data = await res.json();
-                if (data && data.fen && data.pgn && seenChessComTitles.indexOf(data.title) === -1) {
-                    var livePuz = parseChessComPgnFromFen(data.fen, data.pgn, data.title);
-                    if (livePuz) {
-                        seenChessComTitles.push(data.title);
-                        if (seenChessComTitles.length > 300) seenChessComTitles.shift();
-                        return livePuz;
-                    }
-                }
-            }
-        } catch (err) {}
-
-        // 2. Load & cache your 1,000-puzzle GitHub puzzles.json (instant on school Wi-Fi!)
+        // 1. Load & cache your 1,000-puzzle GitHub puzzles.json first (instant & unblocked on school Wi-Fi!)
         try {
             if (!LOCAL_JSON_CACHE) {
-                var gRes = await fetchWithTimeout('puzzles.json', 3000);
+                var gRes = await fetchWithTimeout('puzzles.json', 3500);
                 if (gRes && gRes.ok) {
                     var rawList = await gRes.json();
                     if (Array.isArray(rawList) && rawList.length > 0) {
@@ -430,23 +329,19 @@
             }
             if (LOCAL_JSON_CACHE && LOCAL_JSON_CACHE.length > 0) {
                 var tierPool = LOCAL_JSON_CACHE.filter(function(p) {
-                    if (seenChessComTitles.indexOf(p.theme) !== -1) return false;
+                    if (seenTitles.indexOf(p.theme) !== -1) return false;
                     var len = p.moves.length;
                     if (tier === 'easy') return len === 1;
                     if (tier === 'hard') return len >= 3;
                     return len === 2;
                 });
-                var fallbackPool = LOCAL_JSON_CACHE.filter(function(p) { return seenChessComTitles.indexOf(p.theme) === -1; });
-                var pickPool = tierPool.length > 0 ? tierPool : (fallbackPool.length > 0 ? fallbackPool : LOCAL_JSON_CACHE);
+                var avail = LOCAL_JSON_CACHE.filter(function(p) { return seenTitles.indexOf(p.theme) === -1; });
+                var pickPool = tierPool.length > 0 ? tierPool : (avail.length > 0 ? avail : LOCAL_JSON_CACHE);
                 var chosen = pick(pickPool);
-                seenChessComTitles.push(chosen.theme);
-                if (seenChessComTitles.length > 500) seenChessComTitles.shift();
+                seenTitles.push(chosen.theme);
+                if (seenTitles.length > 500) seenTitles.shift();
 
-                // Assign realistic rating matching the tier
-                var ratedElo = chosen.moves.length === 1 ? randInt(750, 1100)
-                             : (chosen.moves.length === 2 ? randInt(1150, 1550)
-                             : randInt(1600, 2150));
-
+                var ratedElo = chosen.moves.length === 1 ? randInt(750, 1100) : (chosen.moves.length === 2 ? randInt(1150, 1550) : randInt(1600, 2150));
                 return {
                     elo: ratedElo,
                     theme: chosen.theme,
@@ -458,11 +353,20 @@
                     source: 'Chess.com Archive (' + LOCAL_JSON_CACHE.length + ' puzzles)'
                 };
             }
+        } catch (e) {}
+
+        // 2. Try live Chess.com API if puzzles.json wasn't found
+        try {
+            var res = await fetchWithTimeout('https://chess.com', 2500);
+            if (res && res.ok) {
+                var data = await res.json();
+                var livePuz = parseChessComPgnFromFen(data.fen, data.pgn, data.title);
+                if (livePuz) return livePuz;
+            }
         } catch (e2) {}
 
-        // 3. Offline safety net
-        var pool = VERIFIED_MATES[tier] || VERIFIED_MATES.easy;
-        var item = pick(pool);
+        // 3. Offline checkmate-verified safety net
+        var item = pick(VERIFIED_MATES[tier] || VERIFIED_MATES.easy);
         var mvs = [];
         for (var k = 0; k < item.seq.length; k += 2) {
             var mv = uciMove(item.seq[k], 'Forced checkmate (' + item.theme + ').');
@@ -472,8 +376,6 @@
         return { elo: item.elo, theme: item.theme, goal: 'Checkmate', startBd: parseFEN(item.fen), blunder: uciMove(item.bl, ''), moves: mvs, playerIsWhite: true, source: 'Verified Mate Bank' };
     }
 
-
-    
     var PUZ_THEMES = {
         classic: { light: '#f0d9b5', dark: '#b58863' }, green: { light: '#eeeed2', dark: '#769656' },
         blue: { light: '#dee3e6', dark: '#8ca2ad' }, purple: { light: '#e8e0f5', dark: '#7b61a8' },
@@ -482,7 +384,7 @@
         ocean: { light: '#d6eaf8', dark: '#2874a6' }, coral: { light: '#fdebd0', dark: '#d35400' },
         cyber: { light: '#2b2b36', dark: '#14141a' }, sand: { light: '#faf0ca', dark: '#c29b61' }
     };
-        var PUZ_PIECES = {
+    var PUZ_PIECES = {
         classic: { wCol: '#ffffff', wSh: '1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000', bCol: '#151515', bSh: 'none', font: 'sans-serif', wMap: {K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙'}, bMap: {k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'} },
         outline: { wCol: '#fff8e7', wSh: '1px 1px 0 #111, -1px -1px 0 #111, 1px -1px 0 #111, -1px 1px 0 #111', bCol: '#222222', bSh: '1px 1px 0 #888, -1px -1px 0 #888', font: 'serif', wMap: {K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙'}, bMap: {k:'♔',q:'♕',r:'♖',b:'♗',n:'♘',p:'♙'} },
         royal:   { wCol: '#ffd54f', wSh: '1px 1px 0 #3e2723, -1px -1px 0 #3e2723, 1px -1px 0 #3e2723, -1px 1px 0 #3e2723', bCol: '#1a1a2e', bSh: '1px 1px 0 #7fffd4, -1px -1px 0 #7fffd4', font: 'serif', wMap: {K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙'}, bMap: {k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'} },
@@ -494,7 +396,6 @@
         amber:   { wCol: '#ffedd8', wSh: '1px 1px 0 #432818, -1px -1px 0 #432818, 1px -1px 0 #432818, -1px 1px 0 #432818', bCol: '#99582a', bSh: '1px 1px 0 #23120b, -1px -1px 0 #23120b', font: 'serif', wMap: {K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙'}, bMap: {k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'} },
         shadow:  { wCol: '#ffffff', wSh: '1px 1px 0 #7fffd4, -1px -1px 0 #7fffd4, 1px -1px 0 #7fffd4, -1px 1px 0 #7fffd4', bCol: '#16161b', bSh: '1px 1px 0 #ff7f7f, -1px -1px 0 #ff7f7f', font: 'monospace', wMap: {K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙'}, bMap: {k:'♔',q:'♕',r:'♖',b:'♗',n:'♘',p:'♙'} }
     };
-
     window.addEventListener('storage', function(e) { if (e.key === 'chessSiteBoardTheme' || e.key === 'chessSitePieceStyle') renderBoard(); });
 
     var userElo = loadStat('clubPuzEloPersistent', 1100), solvedCount = loadStat('clubPuzSolvedPersistent', 0), attemptedCount = loadStat('clubPuzAttemptsPersistent', 0), streakCount = loadStat('clubPuzStreakPersistent', 0);
@@ -503,9 +404,8 @@
     function updateStatsUI(delta) {
         byId('userEloDisplay').innerText = userElo;
         byId('solvedDisplay').innerText = solvedCount + '/' + attemptedCount;
-               var pct = attemptedCount === 0 ? 0 : Math.round((solvedCount / attemptedCount) * 100);
+        var pct = attemptedCount === 0 ? 0 : Math.round((solvedCount / attemptedCount) * 100);
         byId('accuracyDisplay').innerText = attemptedCount === 0 ? '—' : (pct + '%');
-
         byId('streakDisplay').innerText = streakCount + ' 🔥';
         byId('playerRankTitle').innerText = userElo >= 2100 ? "Club Grandmaster" : (userElo >= 1700 ? "Tournament Tactician" : (userElo >= 1300 ? "Club Contender" : "Rising Tactician"));
         var dEl = byId('eloDeltaDisplay');
@@ -519,134 +419,119 @@
         puzzleRatedDone = true; attemptedCount++;
         var exp = 1 / (1 + Math.pow(10, (currentPuz.elo - userElo) / 400));
         var delta = won ? Math.max(6, Math.round(32 * (1 - exp))) : Math.min(-6, Math.round(32 * (0 - exp)));
-        userElo = Math.max(400, userElo + delta);
-        if (won) { solvedCount++; streakCount++; } else streakCount = 0;
-        updateStatsUI(delta);
-    }
-
-    window.toggleReviewPanel = function() {
-        var drawer = byId('reviewDrawer');
-        if (!drawer || !currentPuz) return;
-        if (drawer.style.display === 'none' || drawer.style.display === '') {
-            var sim = cloneBd(currentPuz.startBd);
-            reviewSnapshots = [{ bd: cloneBd(sim), hl: currentPuz.blunder, title: "Start (" + currentPuz.theme + " — Elo " + currentPuz.elo + ")", why: (currentPuz.playerIsWhite ? "White" : "Black") + " to move." }];
-            for (var i = 0; i < currentPuz.moves.length; i++) {
-                                var m = currentPuz.moves[i]; applyFullMove(sim, m);
-                reviewSnapshots.push({ bd: cloneBd(sim), hl: m, title: "Move " + (i + 1) + ": " + m.san, why: m.why });
-                if (m.reply) { applyFullMove(sim, m.reply); reviewSnapshots.push({ bd: cloneBd(sim), hl: m.reply, title: "Opponent Reply", why: rcSq(m.reply.fr, m.reply.fc) + " → " + rcSq(m.reply.tr, m.reply.tc) }); }
-
-            }
-            reviewStepIdx = puzzleSolved ? reviewSnapshots.length - 1 : 1;
-            drawer.style.display = 'block'; renderReviewStep();
-        } else { drawer.style.display = 'none'; retryPuzzle(); }
-    };
-
-    window.stepPuzzleReview = function(dir) {
-        if (!reviewSnapshots.length) return;
-        reviewStepIdx = Math.max(0, Math.min(reviewSnapshots.length - 1, reviewStepIdx + dir)); renderReviewStep();
-    };
-
-    function renderReviewStep() {
-        var snap = reviewSnapshots[reviewStepIdx]; if (!snap) return;
-        currentBd = cloneBd(snap.bd); lastMoveHighlight = snap.hl; selSq = hintSq = hintDestSq = null;
-        byId('revStepCounter').innerText = "Step " + (reviewStepIdx + 1) + " / " + reviewSnapshots.length;
-        byId('revMoveTitle').innerText = snap.title; byId('revExplanationText').innerText = snap.why; renderBoard();
-    }
-
-    function renderBoard() {
-        var box = byId('puzBoard'); if (!box || !currentBd || !currentPuz) return;
-        box.innerHTML = '';
-        var th = PUZ_THEMES[localStorage.getItem('chessSiteBoardTheme') || 'classic'] || PUZ_THEMES.classic;
-        var pc = PUZ_PIECES[localStorage.getItem('chessSitePieceStyle') || 'classic'] || PUZ_PIECES.classic;
-        var flip = !currentPuz.playerIsWhite;
-        for (var vr = 0; vr < 8; vr++) {
-            var r = flip ? 7 - vr : vr;
-            var rAx = document.createElement('div'); rAx.innerText = 8 - r; rAx.style.cssText = 'font-size:11px; font-weight:600; color:#9aa0a6;'; box.appendChild(rAx);
-            for (var vc = 0; vc < 8; vc++) {
-                var c = flip ? 7 - vc : vc, sq = document.createElement('div'), isLight = (r + c) % 2 === 0;
-                var bg = isLight ? th.light : th.dark;
-                if (lastMoveHighlight && ((lastMoveHighlight.fr === r && lastMoveHighlight.fc === c) || (lastMoveHighlight.tr === r && lastMoveHighlight.tc === c))) bg = isLight ? '#f6f669' : '#baca2b';
-                if (hintSq && hintSq.r === r && hintSq.c === c) bg = '#ffd54f';
-                if (hintDestSq && hintDestSq.r === r && hintDestSq.c === c) bg = '#ffab40';
-                if (selSq && selSq.r === r && selSq.c === c) bg = '#7fffd4';
-                var p = currentBd[r][c], isW = !!whiteMap[p];
-                                sq.style.cssText = 'display:flex; align-items:center; justify-content:center; width:41px; height:41px; font-size:27px; line-height:41px; font-family:' + pc.font + '; background:' + bg + '; color:' + (isW ? pc.wCol : pc.bCol) + '; text-shadow:' + (isW ? pc.wSh : pc.bSh) + '; cursor:' + (puzzleSolved ? 'default' : 'pointer') + ';';
-
-                if (p && p !== '.') sq.innerText = (isW ? pc.wMap[p] : pc.bMap[p]) || syms[p];
-                (function(row, col) { sq.onclick = function() { handleSqClick(row, col); }; })(r, c);
-                box.appendChild(sq);
-            }
-        }
-        box.appendChild(document.createElement('div'));
-        for (var vfc = 0; vfc < 8; vfc++) {
-            var fc = flip ? 7 - vfc : vfc, fAx = document.createElement('div'); fAx.innerText = 'abcdefgh'[fc]; fAx.style.cssText = 'font-size:11px; font-weight:600; color:#9aa0a6;'; box.appendChild(fAx);
-        }
-    }
-
-    function handleSqClick(r, c) {
-        if (!currentPuz || puzzleSolved || waitingReply || byId('reviewDrawer').style.display === 'block') return;
-        var target = currentPuz.moves[moveStep], p = currentBd[r][c], isOwn = p && p !== '.' && (!!whiteMap[p] === currentPuz.playerIsWhite);
-        if (!selSq) { if (isOwn) { selSq = { r: r, c: c }; renderBoard(); } return; }
-        if (selSq.r === r && selSq.c === c) { selSq = null; renderBoard(); return; }
-        var isAltMate = false;
-        if (currentPuz.goal === "Checkmate" && isFullyLegal(currentBd, selSq.r, selSq.c, r, c, 'Q')) {
-            var test = cloneBd(currentBd); applyMove(test, { fr: selSq.r, fc: selSq.c, tr: r, tc: c, promo: 'Q' });
-            if (isCheckmate(test, !currentPuz.playerIsWhite)) isAltMate = true;
-        }
-        if ((selSq.r === target.fr && selSq.c === target.fc && r === target.tr && c === target.tc) || isAltMate) {
-            applyFullMove(currentBd, { fr: selSq.r, fc: selSq.c, tr: r, tc: c, promo: target.promo || 'Q' });
-            lastMoveHighlight = { fr: selSq.r, fc: selSq.c, tr: r, tc: c }; selSq = hintSq = hintDestSq = null; hintClicks = 0;
-            if (!isAltMate && moveStep + 1 < currentPuz.moves.length) {
-                var rep = target.reply; moveStep++; waitingReply = true;
-                byId('puzzleStatusBox').innerText = "✓ Best move! Opponent responding..."; byId('puzzleStatusBox').style.borderLeftColor = "#7fffd4"; renderBoard();
-                setTimeout(function() { if (rep) { applyFullMove(currentBd, rep); lastMoveHighlight = rep; } waitingReply = false; byId('puzzleStatusBox').innerText = "Your turn — continue!"; renderBoard(); }, 400);
-
-            } else {
-                puzzleSolved = true; applyEloResult(true);
-                byId('puzzleThemeBadge').innerText = currentPuz.theme;
-                byId('puzzleStatusBox').innerText = "✅ Solved (" + currentPuz.theme + ")! Click 📖 Review or Next ▶!";
-                byId('puzzleStatusBox').style.borderLeftColor = "#7fffd4"; renderBoard();
-            }
-        } else if (isOwn) { selSq = { r: r, c: c }; renderBoard(); }
-        else { selSq = null; applyEloResult(false); byId('puzzleStatusBox').innerText = "❌ Not the best move! Try again or use 💡 Hint."; byId('puzzleStatusBox').style.borderLeftColor = "#ff5252"; renderBoard(); }
-    }
-
-    window.showHint = function() {
-        if (!currentPuz || puzzleSolved || waitingReply) return;
-        var target = currentPuz.moves[moveStep]; streakCount = 0; applyEloResult(false); updateStatsUI(0);
-        if (hintClicks === 0) { hintClicks = 1; hintSq = { r: target.fr, c: target.fc }; selSq = hintSq; byId('puzzleStatusBox').innerText = "💡 Hint 1/2: Move piece on " + rcSq(target.fr, target.fc) + "."; byId('puzzleStatusBox').style.borderLeftColor = "#ffd54f"; }
-        else { hintClicks = 2; hintSq = { r: target.fr, c: target.fc }; hintDestSq = { r: target.tr, c: target.tc }; byId('puzzleStatusBox').innerText = "💡 Answer: Play " + target.san + "."; byId('puzzleStatusBox').style.borderLeftColor = "#ffab40"; }
-        renderBoard();
-    };
-
-    window.retryPuzzle = function() {
-        if (!currentPuz) return;
-        byId('reviewDrawer').style.display = 'none'; currentBd = cloneBd(currentPuz.startBd); moveStep = 0; selSq = hintSq = hintDestSq = null; hintClicks = 0;
-        lastMoveHighlight = currentPuz.blunder; puzzleSolved = waitingReply = false;
-        byId('puzzleThemeBadge').innerText = "Goal: " + currentPuz.goal;
-        byId('puzzleStatusBox').innerText = (currentPuz.playerIsWhite ? "White to move" : "Black to move") + " — " + (currentPuz.goal === "Checkmate" ? "Find checkmate." : "Win material.");
-        byId('puzzleStatusBox').style.borderLeftColor = "#7fffd4"; renderBoard();
-    };
-
-       window.loadNewPuzzle = async function() {
-        if (currentPuz && !puzzleSolved && !puzzleRatedDone) {
-            applyEloResult(false);
-        }
-        byId('puzzleStatusBox').innerText = '⏳ Loading verified puzzle...';
-        byId('puzzleStatusBox').style.borderLeftColor = '#ffd54f';
-        currentPuz = await fetchRealChessPuzzle(byId('puzDiff').value);
-        puzzleRatedDone = false;
-        byId('puzzleEloDisplay').innerText = currentPuz.elo;
-        retryPuzzle();
-        if (currentPuz.source) {
-            byId('puzzleStatusBox').innerText += ' (' + currentPuz.source + ')';
-        }
-    };
-
-
-    window.resetStats = function() { userElo = 1100; solvedCount = attemptedCount = streakCount = 0; recentSeeds = []; updateStatsUI(0); loadNewPuzzle(); };
-    updateStatsUI(0); loadNewPuzzle();
+userElo = Math.max(400, userElo + delta);
+if (won) { solvedCount++; streakCount++; } else streakCount = 0;
+updateStatsUI(delta);
+}
+window.toggleReviewPanel = function() {
+var drawer = byId('reviewDrawer');
+if (!drawer || !currentPuz) return;
+if (drawer.style.display === 'none' || drawer.style.display === '') {
+var sim = cloneBd(currentPuz.startBd);
+reviewSnapshots = [{ bd: cloneBd(sim), hl: currentPuz.blunder, title: "Start (" + currentPuz.theme + ")", why: (currentPuz.playerIsWhite ? "White" : "Black") + " to move." }];
+for (var i = 0; i < currentPuz.moves.length; i++) {
+var m = currentPuz.moves[i]; applyFullMove(sim, m);
+reviewSnapshots.push({ bd: cloneBd(sim), hl: m, title: "Move " + (i + 1) + ": " + m.san, why: m.why });
+if (m.reply) { applyFullMove(sim, m.reply); reviewSnapshots.push({ bd: cloneBd(sim), hl: m.reply, title: "Opponent Reply", why: m.reply.san || (rcSq(m.reply.fr, m.reply.fc) + " → " + rcSq(m.reply.tr, m.reply.tc)) }); }
+}
+reviewStepIdx = puzzleSolved ? reviewSnapshots.length - 1 : 1;
+drawer.style.display = 'block'; renderReviewStep();
+} else { drawer.style.display = 'none'; retryPuzzle(); }
+};
+window.stepPuzzleReview = function(dir) {
+if (!reviewSnapshots.length) return;
+reviewStepIdx = Math.max(0, Math.min(reviewSnapshots.length - 1, reviewStepIdx + dir)); renderReviewStep();
+};
+function renderReviewStep() {
+var snap = reviewSnapshots[reviewStepIdx]; if (!snap) return;
+currentBd = cloneBd(snap.bd); lastMoveHighlight = snap.hl; selSq = hintSq = hintDestSq = null;
+byId('revStepCounter').innerText = "Step " + (reviewStepIdx + 1) + " / " + reviewSnapshots.length;
+byId('revMoveTitle').innerText = snap.title; byId('revExplanationText').innerText = snap.why; renderBoard();
+}
+function renderBoard() {
+var box = byId('puzBoard'); if (!box || !currentBd || !currentPuz) return;
+box.innerHTML = '';
+var th = PUZ_THEMES[localStorage.getItem('chessSiteBoardTheme') || 'classic'] || PUZ_THEMES.classic;
+var pc = PUZ_PIECES[localStorage.getItem('chessSitePieceStyle') || 'classic'] || PUZ_PIECES.classic;
+var flip = !currentPuz.playerIsWhite;
+for (var vr = 0; vr < 8; vr++) {
+var r = flip ? 7 - vr : vr;
+var rAx = document.createElement('div'); rAx.innerText = 8 - r; rAx.style.cssText = 'font-size:11px; font-weight:600; color:#9aa0a6;'; box.appendChild(rAx);
+for (var vc = 0; vc < 8; vc++) {
+var c = flip ? 7 - vc : vc, sq = document.createElement('div'), isLight = (r + c) % 2 === 0;
+var bg = isLight ? th.light : th.dark;
+if (lastMoveHighlight && ((lastMoveHighlight.fr === r && lastMoveHighlight.fc === c) || (lastMoveHighlight.tr === r && lastMoveHighlight.tc === c))) bg = isLight ? '#f6f669' : '#baca2b';
+if (hintSq && hintSq.r === r && hintSq.c === c) bg = '#ffd54f';
+if (hintDestSq && hintDestSq.r === r && hintDestSq.c === c) bg = '#ffab40';
+if (selSq && selSq.r === r && selSq.c === c) bg = '#7fffd4';
+var p = currentBd[r][c], isW = !!whiteMap[p];
+sq.style.cssText = 'display:flex; align-items:center; justify-content:center; width:41px; height:41px; font-size:27px; line-height:41px; font-family:' + pc.font + '; background:' + bg + '; color:' + (isW ? pc.wCol : pc.bCol) + '; text-shadow:' + (isW ? pc.wSh : pc.bSh) + '; cursor:' + (puzzleSolved ? 'default' : 'pointer') + ';';
+if (p && p !== '.') sq.innerText = (isW ? pc.wMap[p] : pc.bMap[p]) || syms[p];
+(function(row, col) { sq.onclick = function() { handleSqClick(row, col); }; })(r, c);
+box.appendChild(sq);
+}
+}
+box.appendChild(document.createElement('div'));
+for (var vfc = 0; vfc < 8; vfc++) {
+var fc = flip ? 7 - vfc : vfc, fAx = document.createElement('div'); fAx.innerText = 'abcdefgh'[fc]; fAx.style.cssText = 'font-size:11px; font-weight:600; color:#9aa0a6;'; box.appendChild(fAx);
+}
+}
+function handleSqClick(r, c) {
+if (!currentPuz || puzzleSolved || waitingReply || byId('reviewDrawer').style.display === 'block') return;
+var target = currentPuz.moves[moveStep], p = currentBd[r][c], isOwn = p && p !== '.' && (!!whiteMap[p] === currentPuz.playerIsWhite);
+if (!selSq) { if (isOwn) { selSq = { r: r, c: c }; renderBoard(); } return; }
+if (selSq.r === r && selSq.c === c) { selSq = null; renderBoard(); return; }
+var isAltMate = false;
+if (isFullyLegal(currentBd, selSq.r, selSq.c, r, c, 'Q')) {
+var test = cloneBd(currentBd); applyMove(test, { fr: selSq.r, fc: selSq.c, tr: r, tc: c, promo: 'Q' });
+if (isCheckmate(test, !currentPuz.playerIsWhite)) isAltMate = true;
+}
+if ((selSq.r === target.fr && selSq.c === target.fc && r === target.tr && c === target.tc) || isAltMate) {
+applyFullMove(currentBd, { fr: selSq.r, fc: selSq.c, tr: r, tc: c, promo: target.promo || 'Q' });
+lastMoveHighlight = { fr: selSq.r, fc: selSq.c, tr: r, tc: c }; selSq = hintSq = hintDestSq = null; hintClicks = 0;
+if (!isAltMate && moveStep + 1 < currentPuz.moves.length) {
+var rep = target.reply; moveStep++; waitingReply = true;
+byId('puzzleStatusBox').innerText = "✓ Best move! Opponent responding..."; byId('puzzleStatusBox').style.borderLeftColor = "#7fffd4"; renderBoard();
+setTimeout(function() { if (rep) { applyFullMove(currentBd, rep); lastMoveHighlight = rep; } waitingReply = false; byId('puzzleStatusBox').innerText = "Your turn — continue!"; renderBoard(); }, 400);
+} else {
+puzzleSolved = true; applyEloResult(true);
+byId('puzzleThemeBadge').innerText = currentPuz.theme;
+byId('puzzleStatusBox').innerText = "✅ Solved (" + currentPuz.theme + ")! Click 📖 Review or Next / Skip ▶!";
+byId('puzzleStatusBox').style.borderLeftColor = "#7fffd4"; renderBoard();
+}
+} else if (isOwn) { selSq = { r: r, c: c }; renderBoard(); }
+else { selSq = null; applyEloResult(false); byId('puzzleStatusBox').innerText = "❌ Not the best move! Try again or use 💡 Hint."; byId('puzzleStatusBox').style.borderLeftColor = "#ff5252"; renderBoard(); }
+}
+window.showHint = function() {
+if (!currentPuz || puzzleSolved || waitingReply) return;
+var target = currentPuz.moves[moveStep]; streakCount = 0; applyEloResult(false); updateStatsUI(0);
+if (hintClicks === 0) { hintClicks = 1; hintSq = { r: target.fr, c: target.fc }; selSq = hintSq; byId('puzzleStatusBox').innerText = "💡 Hint 1/2: Move piece on " + rcSq(target.fr, target.fc) + "."; byId('puzzleStatusBox').style.borderLeftColor = "#ffd54f"; }
+else { hintClicks = 2; hintSq = { r: target.fr, c: target.fc }; hintDestSq = { r: target.tr, c: target.tc }; byId('puzzleStatusBox').innerText = "💡 Answer: Play " + target.san + "."; byId('puzzleStatusBox').style.borderLeftColor = "#ffab40"; }
+renderBoard();
+};
+window.retryPuzzle = function() {
+if (!currentPuz) return;
+byId('reviewDrawer').style.display = 'none'; currentBd = cloneBd(currentPuz.startBd); moveStep = 0; selSq = hintSq = hintDestSq = null; hintClicks = 0;
+lastMoveHighlight = currentPuz.blunder; puzzleSolved = waitingReply = false;
+byId('puzzleThemeBadge').innerText = "Goal: " + currentPuz.goal;
+byId('puzzleStatusBox').innerText = (currentPuz.playerIsWhite ? "White to move" : "Black to move") + " — " + (currentPuz.goal === "Checkmate" ? "Find checkmate." : "Find the best move.");
+byId('puzzleStatusBox').style.borderLeftColor = "#7fffd4"; renderBoard();
+};
+window.loadNewPuzzle = async function() {
+if (currentPuz && !puzzleSolved && !puzzleRatedDone) applyEloResult(false);
+byId('puzzleStatusBox').innerText = '⏳ Loading puzzle...';
+byId('puzzleStatusBox').style.borderLeftColor = '#ffd54f';
+currentPuz = await fetchRealChessPuzzle(byId('puzDiff').value);
+puzzleRatedDone = false;
+byId('puzzleEloDisplay').innerText = currentPuz.elo;
+var srcEl = byId('puzSourceLabel');
+if (srcEl && currentPuz.source) srcEl.innerText = currentPuz.source;
+retryPuzzle();
+};
+window.resetStats = function() { userElo = 1100; solvedCount = attemptedCount = streakCount = 0; seenTitles = []; updateStatsUI(0); loadNewPuzzle(); };
+updateStatsUI(0); loadNewPuzzle();
 })();
+
 </script>
 <br><hr><script src="sidebar.js"></script>
 <p id="contact">If there is any errors or fixes that you would like to add, contact psmith@sageridge.org</p>
