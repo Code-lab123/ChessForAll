@@ -423,8 +423,9 @@
     function updateStatsUI(delta) {
         byId('userEloDisplay').innerText = userElo;
         byId('solvedDisplay').innerText = solvedCount + '/' + attemptedCount;
-        var pct = attemptedCount === 0 ? 100 : Math.round((solvedCount / attemptedCount) * 100);
-        byId('accuracyDisplay').innerText = pct + '%';
+               var pct = attemptedCount === 0 ? 0 : Math.round((solvedCount / attemptedCount) * 100);
+        byId('accuracyDisplay').innerText = attemptedCount === 0 ? '—' : (pct + '%');
+
         byId('streakDisplay').innerText = streakCount + ' 🔥';
         byId('playerRankTitle').innerText = userElo >= 2100 ? "Club Grandmaster" : (userElo >= 1700 ? "Tournament Tactician" : (userElo >= 1300 ? "Club Contender" : "Rising Tactician"));
         var dEl = byId('eloDeltaDisplay');
