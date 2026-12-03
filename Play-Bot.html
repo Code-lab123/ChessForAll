@@ -33,7 +33,11 @@
 
     <!-- Right Side: Chess Board & In-Board Report Overlay -->
     <div style="text-align: center; width: 400px; color: #fff; font-family: sans-serif; background-color: #1e1e24; padding: 15px; border-radius: 8px; position: relative; box-sizing: border-box;">
-        <div id="msg" style="font-weight: bold; margin-bottom: 10px; font-size: 16px; font-family: sans-serif;">Your Turn (White)</div>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px;">
+            <div id="msg" style="font-weight: bold; font-size: 16px; font-family: sans-serif; text-align: left;">Your Turn (White)</div>
+            <div id="botEloPill" style="background: #2b2b36; border: 1px solid #3c4043; color: #90caf9; font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 999px; white-space: nowrap;">🤖 Elo: 1000</div>
+        </div>
+
         <div style="margin-bottom: 10px; display: flex; justify-content: center; gap: 10px; flex-wrap: wrap;">
             <div>
                 <label for="diff" style="font-size: 13px; font-weight: bold; margin-right: 4px;">Difficulty:</label>
@@ -2558,6 +2562,24 @@ document.getElementById('msg').innerText = "Your Turn (White)";
         }
         return rows.join('/');
     }
+    var eloAwardedThisGame = false;
+
+    function updateBotEloBadge(delta) {
+        var pill = document.getElementById('botEloPill');
+        if (!pill) return;
+        var elo = 1000;
+        if (window.ChessAuth) {
+            var me = window.ChessAuth.getCurrentAccount();
+            if (me && typeof me.botElo === 'number') elo = me.botElo;
+        }
+        if (typeof delta === 'number') {
+            var sign = delta >= 0 ? '+' : '';
+            pill.innerText = '🤖 Elo: ' + elo + ' (' + sign + delta + ')';
+        } else {
+            pill.innerText = '🤖 Elo: ' + elo;
+        }
+    }
+    setTimeout(updateBotEloBadge, 250);
 
     function showGameReport(titleText) {
         var ov = document.getElementById('reportOverlay');
@@ -2578,24 +2600,53 @@ document.getElementById('msg').innerText = "Your Turn (White)";
         }
 
         // Save completed game to the logged-in user's Account.html Game History
-        if (!gameSavedToAccount && moveHistory.length > 0 && window.recordBotGame) {
+              // Save completed game to the logged-in user's Account.html Game History
+        if (!gameSavedToAccount && moveHistory.length > 0) {
             gameSavedToAccount = true;
             var pColor = document.getElementById('pColor').value;
-            var diffLabel = document.getElementById('diff').options[document.getElementById('diff').selectedIndex].text;
+            var diffSelect = document.getElementById('diff');
+            var diffLabel = diffSelect.options[diffSelect.selectedIndex].text;
+            var botRating = parseInt(diffSelect.value, 10) || 1200;
             var outcomeStr = 'draw';
-            if (gameResult === '1-0') outcomeStr = (pColor === 'W') ? 'win' : 'loss';
-            else if (gameResult === '0-1') outcomeStr = (pColor === 'B') ? 'win' : 'loss';
+            var actualScore = 0.5;
+            if (gameResult === '1-0') {
+                outcomeStr = (pColor === 'W') ? 'win' : 'loss';
+                actualScore = (pColor === 'W') ? 1 : 0;
+            } else if (gameResult === '0-1') {
+                outcomeStr = (pColor === 'B') ? 'win' : 'loss';
+                actualScore = (pColor === 'B') ? 1 : 0;
+            }
 
-                       window.recordBotGame({
-                botName: 'Club Bot — ' + diffLabel,
-                result: outcomeStr,
-                moves: moveHistory.slice(),
-                fens: fensForHistory,
-                pgn: getPGN(),
-                playerColor: pColor
-            });
+            if (window.recordBotGame) {
+                window.recordBotGame({
+                    botName: 'Club Bot — ' + diffLabel,
+                    result: outcomeStr,
+                    moves: moveHistory.slice(),
+                    fens: fensForHistory,
+                    pgn: getPGN(),
+                    playerColor: pColor
+                });
+            }
 
+            // Update & cloud-sync botElo once per game (prevents undo farming)
+            if (!eloAwardedThisGame && moveHistory.length >= 2 && window.ChessAuth) {
+                eloAwardedThisGame = true;
+                var me = window.ChessAuth.getCurrentAccount();
+                var db = window.ChessAuth.getUsers() || {};
+                var myKey = me && me.displayName ? me.displayName.toLowerCase() : '';
+                if (myKey && db[myKey]) {
+                    var curElo = (typeof db[myKey].botElo === 'number') ? db[myKey].botElo : 1000;
+                    var expected = 1 / (1 + Math.pow(10, (botRating - curElo) / 400));
+                    var delta = Math.round(32 * (actualScore - expected));
+                    if (outcomeStr === 'win' && delta < 1) delta = 1;
+                    if (outcomeStr === 'loss' && delta > -1) delta = -1;
+                    db[myKey].botElo = Math.max(100, curElo + delta);
+                    window.ChessAuth.saveUsers(db);
+                    updateBotEloBadge(delta);
+                }
+            }
         }
+
 
         finalizeGameReport(titleText, deepEvals, ov);
     }
@@ -2894,8 +2945,11 @@ ov.style.display = 'flex';
         }
     }
     
-    function rst() {
+       function rst() {
       gameSavedToAccount = false;
+      eloAwardedThisGame = false;
+      updateBotEloBadge();
+
         bd = JSON.parse(JSON.stringify(start));
         sel = null; moves = []; turn = 'W';
         boardHistory = [];
