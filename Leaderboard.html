@@ -13,7 +13,7 @@
       font-family: system-ui, -apple-system, sans-serif;
     }
     .lb-wrap {
-      max-width: 760px;
+      max-width: 780px;
       margin: 0 auto;
     }
     .lb-card {
@@ -59,46 +59,41 @@
       color: #16161b;
       border-color: #7fffd4;
     }
-    table.lb-table {
-      display: table !important;
-      width: 100% !important;
-      border-collapse: collapse !important;
-      font-size: 13px;
+    .lb-grid-head,
+    .lb-grid-row {
+      display: grid;
+      grid-template-columns: 42px 1.8fr 85px 85px 95px 85px 68px;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
     }
-    table.lb-table thead {
-      display: table-header-group !important;
-    }
-    table.lb-table tbody {
-      display: table-row-group !important;
-    }
-    table.lb-table tr {
-      display: table-row !important;
-    }
-    table.lb-table th,
-    table.lb-table td {
-      display: table-cell !important;
-      padding: 11px 10px;
-      border-bottom: 1px solid #2b2b36;
-      text-align: left;
-      vertical-align: middle;
-    }
-    table.lb-table th {
+    .lb-grid-head {
       color: #888;
       font-size: 11px;
+      font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.5px;
       border-bottom: 1px solid #3c4043;
+      margin-bottom: 8px;
     }
-    .lb-row-me {
-      background: rgba(127, 255, 212, 0.08);
+    .lb-grid-row {
+      background: #25252e;
+      border: 1px solid #32343d;
+      border-radius: 8px;
+      margin-bottom: 8px;
+      font-size: 13px;
+    }
+    .lb-grid-row.lb-row-me {
+      background: rgba(127, 255, 212, 0.09);
+      border-color: rgba(127, 255, 212, 0.35);
     }
     .rank-medal {
       font-weight: 900;
       font-size: 15px;
-      width: 38px;
     }
     .elo-pill {
-      background: #2b2b36;
+      background: #1e1e24;
+      border: 1px solid #3c4043;
       color: #7fffd4;
       padding: 4px 10px;
       border-radius: 12px;
@@ -108,7 +103,7 @@
     }
     .friend-tag {
       font-size: 10px;
-      background: #2b2b36;
+      background: #1e1e24;
       color: #ffd54f;
       padding: 2px 6px;
       border-radius: 4px;
@@ -116,7 +111,7 @@
       font-weight: 700;
     }
     .view-btn {
-      padding: 5px 10px;
+      padding: 6px 11px;
       background: #2b2b36;
       color: #fff;
       border: 1px solid #3c4043;
@@ -193,20 +188,17 @@
         </div>
       </div>
 
-      <table class="lb-table">
-        <thead>
-          <tr>
-            <th>#</th>
-            <th>Player</th>
-            <th>Rating</th>
-            <th>Puzzle Acc</th>
-            <th>Games (W-L)</th>
-            <th>Best Streak</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody id="lbBody"></tbody>
-      </table>
+      <div class="lb-grid-head">
+        <div>#</div>
+        <div>Player</div>
+        <div>Rating</div>
+        <div>Puzzle Acc</div>
+        <div>Games (W-L)</div>
+        <div>Best Streak</div>
+        <div>Account</div>
+      </div>
+
+      <div id="lbBody"></div>
     </div>
   </div>
 
@@ -304,8 +296,8 @@
           statusEl.textContent = '⚠️ auth.js not loaded';
           return;
         }
-if (window.ChessAuth.cloudStatus === 'online') {
-statusEl.style.color = '#7fffd4';
+        if (window.ChessAuth.cloudStatus === 'online') {
+          statusEl.style.color = '#7fffd4';
 statusEl.textContent = '🟢 Live Sync';
 } else if (window.ChessAuth.cloudStatus === 'blocked') {
 statusEl.style.color = '#ffd54f';
@@ -375,6 +367,8 @@ tbody.innerHTML = html;
 renderLeaderboard();
 setInterval(renderLeaderboard, 2500);
 })();
+
+
 </script>
 </body>
 </html>
