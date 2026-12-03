@@ -876,6 +876,34 @@ return score;
         }
         return legal;
     }
+    var CLUB_THEMES = {
+        classic: { light: '#f0d9b5', dark: '#b58863' },
+        green:   { light: '#eeeed2', dark: '#769656' },
+        blue:    { light: '#dee3e6', dark: '#8ca2ad' },
+        purple:  { light: '#e8e0f5', dark: '#7b61a8' },
+        midnight:{ light: '#9aa0a6', dark: '#3c4043' },
+        walnut:  { light: '#d7ba89', dark: '#6f4e37' },
+        emerald: { light: '#e3f5ee', dark: '#2e8b6e' },
+        crimson: { light: '#f5dede', dark: '#a63a3a' },
+        ocean:   { light: '#d6eaf8', dark: '#2874a6' },
+        coral:   { light: '#fdebd0', dark: '#d35400' },
+        cyber:   { light: '#2b2b36', dark: '#14141a' },
+        sand:    { light: '#faf0ca', dark: '#c29b61' }
+    };
+
+    var CLUB_PIECES = {
+        classic: { wCol: '#ffffff', wSh: '1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000', bCol: '#151515', bSh: 'none', font: 'sans-serif', wMap: {K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙'}, bMap: {k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'} },
+        outline: { wCol: '#fff8e7', wSh: '1px 1px 0 #111, -1px -1px 0 #111, 1px -1px 0 #111, -1px 1px 0 #111', bCol: '#222222', bSh: '1px 1px 0 #888, -1px -1px 0 #888', font: 'serif', wMap: {K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙'}, bMap: {k:'♔',q:'♕',r:'♖',b:'♗',n:'♘',p:'♙'} },
+        royal:   { wCol: '#ffd54f', wSh: '1px 1px 0 #3e2723, -1px -1px 0 #3e2723, 1px -1px 0 #3e2723, -1px 1px 0 #3e2723', bCol: '#1a1a2e', bSh: '1px 1px 0 #7fffd4, -1px -1px 0 #7fffd4', font: 'serif', wMap: {K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙'}, bMap: {k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'} },
+        neon:    { wCol: '#7fffd4', wSh: '1px 1px 0 #0d2b24, -1px -1px 0 #0d2b24, 1px -1px 0 #0d2b24, -1px 1px 0 #0d2b24', bCol: '#ff7f7f', bSh: '1px 1px 0 #3b1010, -1px -1px 0 #3b1010', font: 'sans-serif', wMap: {K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙'}, bMap: {k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'} },
+        minimal: { wCol: '#f5f5f5', wSh: '1px 1px 0 #333, -1px -1px 0 #333, 1px -1px 0 #333, -1px 1px 0 #333', bCol: '#2c2c34', bSh: '1px 1px 0 #000, -1px -1px 0 #000', font: 'monospace', wMap: {K:'♚',Q:'♛',R:'♜',B:'♝',N:'♞',P:'♟'}, bMap: {k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'} }
+    };
+
+    window.addEventListener('storage', function(e) {
+        if (e.key === 'chessSiteBoardTheme' || e.key === 'chessSitePieceStyle') {
+            if (typeof draw === 'function') draw();
+        }
+    });
 
       function draw() {
         updateActionBtn();
@@ -906,9 +934,12 @@ return score;
                 td.style.fontSize = '30px';
                 td.style.lineHeight = '45px';
                 td.style.cursor = 'pointer';
-                td.style.fontFamily = 'sans-serif';
+                                var activeTheme = CLUB_THEMES[localStorage.getItem('chessSiteBoardTheme') || 'classic'] || CLUB_THEMES.classic;
+                var activePiece = CLUB_PIECES[localStorage.getItem('chessSitePieceStyle') || 'classic'] || CLUB_PIECES.classic;
+
+                td.style.fontFamily = activePiece.font;
                 td.style.position = 'relative';
-                td.style.backgroundColor = isLight ? '#f0d9b5' : '#b58863';
+                td.style.backgroundColor = isLight ? activeTheme.light : activeTheme.dark;
 
                 if (lastMove && ((lastMove.fr === r && lastMove.fc === c) || (lastMove.tr === r && lastMove.tc === c))) {
                     td.style.backgroundColor = isLight ? '#f6f669' : '#baca2b';
@@ -919,15 +950,18 @@ return score;
                 }
 
                 if (bd[r][c]) {
-                    td.innerText = syms[bd[r][c]];
-                    if (isWhiteMap[bd[r][c]]) {
-                        td.style.color = '#ffffff';
-                        td.style.textShadow = '1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 0 1px 0 #000, 1px 0 0 #000, 0 -1px 0 #000, -1px 0 0 #000';
+                    var pc = bd[r][c];
+                    if (isWhiteMap[pc]) {
+                        td.innerText = activePiece.wMap[pc] || syms[pc];
+                        td.style.color = activePiece.wCol;
+                        td.style.textShadow = activePiece.wSh;
                     } else {
-                        td.style.color = '#151515';
-                        td.style.textShadow = 'none';
+                        td.innerText = activePiece.bMap[pc] || syms[pc];
+                        td.style.color = activePiece.bCol;
+                        td.style.textShadow = activePiece.bSh;
                     }
                 }
+
 
                                 if (cIdx === 0) {
                     var rankLbl = document.createElement('div');
