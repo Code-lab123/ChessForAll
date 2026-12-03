@@ -208,8 +208,9 @@ var GIST_API_URL = atob('aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9naXN0cy8=') + GITHUB_GIS
     }
 
     var db = getUsers();
-    var user = db[username.toLowerCase()];
-    if (!user) return;
+       var u = (window.ChessAuth && window.ChessAuth.getUser) ? window.ChessAuth.getUser() : null;
+    if (!u) return;
+
     ensureUserDefaults(user, username);
     localStorage.setItem('clubPuzEloPersistent', String(user.elo));
     localStorage.setItem('clubPuzSolvedPersistent', String(user.solved));
