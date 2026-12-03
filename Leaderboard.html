@@ -202,255 +202,228 @@
   <script src="auth.js"></script>
   <script src="sidebar.js"></script>
 
-  <div class="lb-wrap">
+   <div class="lb-wrap">
     <div class="lb-card">
       <div class="lb-header">
         <div>
           <h1 class="lb-title">🏆 Club Leaderboard</h1>
-          <div style="font-size:12px; color:#aaa; margin-top:3px;">
-            Compare your Elo, puzzle accuracy, and game record · <span id="syncStatus" style="color:#ffd54f; font-weight:700;">Checking sync...</span>
-          </div>
+          <div style="font-size:12px; color:#888; margin-top:3px;">Rankings across Puzzles, Puzzle Rush, Online & Bot Play</div>
         </div>
         <div class="lb-controls">
-          <button type="button" class="lb-tab active" id="modeOnlineBtn" onclick="setSortMode('online')">🌐 Online Elo</button>
-          <button type="button" class="lb-tab" id="modePuzzleBtn" onclick="setSortMode('puzzle')">🧩 Puzzle Elo</button>
-          <button type="button" class="lb-tab" id="modeBotBtn" onclick="setSortMode('bot')">🤖 Bot Elo</button>
-          <button type="button" class="lb-tab active" id="filterAllBtn" onclick="setFilterMode('all')">All Players</button>
-          <button type="button" class="lb-tab" id="filterFriendsBtn" onclick="setFilterMode('friends')">👥 Friends Only</button>
+          <button type="button" class="lb-tab active" data-cat="puzzles" onclick="switchLbCategory('puzzles')">🧩 Puzzles</button>
+          <button type="button" class="lb-tab" data-cat="rush" onclick="switchLbCategory('rush')">⚡ Puzzle Rush</button>
+          <button type="button" class="lb-tab" data-cat="online" onclick="switchLbCategory('online')">🌐 Online</button>
+          <button type="button" class="lb-tab" data-cat="bot" onclick="switchLbCategory('bot')">🤖 Bot</button>
+          <button type="button" class="lb-tab" data-cat="games" onclick="switchLbCategory('games')">⚔️ Wins</button>
         </div>
       </div>
 
-      <div class="lb-grid-head">
+      <div class="lb-grid-head" id="lbGridHead">
         <div>#</div>
         <div>Player</div>
-        <div>Rating</div>
-        <div>Puzzle Acc</div>
-        <div>Games (W-L)</div>
-        <div>Best Streak</div>
-        <div>Account</div>
+        <div id="lbColMain">Puzzle Elo</div>
+        <div id="lbColSub1">Solved</div>
+        <div id="lbColSub2">Rush (3m)</div>
+        <div id="lbColSub3">Streak</div>
+        <div>Profile</div>
       </div>
 
-      <div id="lbBody"></div>
+      <div id="lbRowsContainer">
+        <div style="text-align:center; padding:24px; color:#888;">⏳ Loading club rankings...</div>
+      </div>
     </div>
   </div>
 
-  <div class="modal-backdrop" id="profileModal" onclick="if(event.target === this) closePlayerModal()">
+  <!-- Player View Modal -->
+  <div class="modal-backdrop" id="lbPlayerModal" onclick="if(event.target===this)this.classList.remove('open')">
     <div class="modal-card">
-      <div class="modal-top">
-        <div>
-          <h2 id="modalPlayerName" style="margin:0; font-size:19px; color:#7fffd4;">Player</h2>
-          <div id="modalPlayerMeta" style="font-size:12px; color:#aaa; margin-top:3px;"></div>
-        </div>
-        <button type="button" class="view-btn" onclick="closePlayerModal()">✕</button>
-      </div>
-      <div class="stat-grid" id="modalStatGrid"></div>
-      <div id="modalRecentGames"></div>
+      <div id="lbPlayerModalBody"></div>
+      <button type="button" class="view-btn" style="width:100%; padding:9px; margin-top:6px;" onclick="document.getElementById('lbPlayerModal').classList.remove('open')">Close</button>
     </div>
   </div>
 
   <script>
-    (function() {
-      var sortMode = 'online';
-      var filterMode = 'all';
+  (function() {
+    var activeCat = 'puzzles';
+    var cachedPlayers = [];
 
-      function el(tag, className, text) {
-        var node = document.createElement(tag);
-        if (className) node.className = className;
-        if (text !== undefined && text !== null) node.textContent = String(text);
-        return node;
+    function escHtml(s) {
+      return String(s || '').replace(/[&<>"']/g, function(c) {
+        return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c];
+      });
+    }
+
+    function formatAvatarHtml(u, sz) {
+      var av = (u && u.avatar) || '♚';
+      if (av.indexOf('http') === 0 || av.indexOf('data:image') === 0) {
+        return '<img src="' + escHtml(av) + '" style="width:' + sz + 'px; height:' + sz + 'px; border-radius:50%; object-fit:cover; border:1.5px solid #7fffd4; flex-shrink:0;">';
+      }
+      return '<span style="font-size:' + Math.round(sz * 0.8) + 'px; line-height:1;">' + escHtml(av) + '</span>';
+    }
+
+    function sortPlayers(list, cat) {
+      return list.slice().sort(function(a, b) {
+        if (cat === 'rush') return (b.rush3 || 0) - (a.rush3 || 0) || (b.rush5 || 0) - (a.rush5 || 0) || (b.rushSurv || 0) - (a.rushSurv || 0);
+        if (cat === 'online') return (b.onlineElo || 1000) - (a.onlineElo || 1000);
+        if (cat === 'bot') return (b.botElo || 1000) - (a.botElo || 1000);
+        if (cat === 'games') return ((b.botWins || 0) + (b.onlineWins || 0)) - ((a.botWins || 0) + (a.onlineWins || 0));
+        return (b.elo || 1100) - (a.elo || 1100);
+      });
+    }
+
+    function renderLbRows() {
+      var box = document.getElementById('lbRowsContainer');
+      if (!box) return;
+      if (!cachedPlayers.length) {
+        box.innerHTML = '<div style="text-align:center; padding:24px; color:#888;">No players found yet.</div>';
+        return;
       }
 
-      function getBotElo(u) {
-        if (typeof u.botElo === 'number') return u.botElo;
-        if (typeof u.botRating === 'number') return u.botRating;
-        return 1000;
+      // Update column headers based on active tab
+      if (activeCat === 'rush') {
+        document.getElementById('lbColMain').textContent = '⚡ 3-Min';
+        document.getElementById('lbColSub1').textContent = '⏱️ 5-Min';
+        document.getElementById('lbColSub2').textContent = '♾️ Surv';
+        document.getElementById('lbColSub3').textContent = 'Puz Elo';
+      } else if (activeCat === 'online') {
+        document.getElementById('lbColMain').textContent = 'Online Elo';
+        document.getElementById('lbColSub1').textContent = 'Peak';
+        document.getElementById('lbColSub2').textContent = 'Rush (3m)';
+        document.getElementById('lbColSub3').textContent = 'Puz Elo';
+      } else if (activeCat === 'bot') {
+        document.getElementById('lbColMain').textContent = 'Bot Elo';
+        document.getElementById('lbColSub1').textContent = 'Wins';
+        document.getElementById('lbColSub2').textContent = 'Losses';
+        document.getElementById('lbColSub3').textContent = 'Draws';
+      } else if (activeCat === 'games') {
+        document.getElementById('lbColMain').textContent = 'Total Wins';
+        document.getElementById('lbColSub1').textContent = 'Bot Elo';
+        document.getElementById('lbColSub2').textContent = 'Online Elo';
+        document.getElementById('lbColSub3').textContent = 'Rush (3m)';
+      } else {
+        document.getElementById('lbColMain').textContent = 'Puzzle Elo';
+        document.getElementById('lbColSub1').textContent = 'Solved';
+        document.getElementById('lbColSub2').textContent = 'Rush (3m)';
+        document.getElementById('lbColSub3').textContent = 'Streak';
       }
 
-      window.setSortMode = function(m) {
-        sortMode = m;
-        document.getElementById('modeOnlineBtn').classList.toggle('active', m === 'online');
-        document.getElementById('modePuzzleBtn').classList.toggle('active', m === 'puzzle');
-        document.getElementById('modeBotBtn').classList.toggle('active', m === 'bot');
-        renderLeaderboard();
-      };
+      var sorted = sortPlayers(cachedPlayers, activeCat);
+      var me = (window.ChessAuth && window.ChessAuth.getUser) ? window.ChessAuth.getUser() : null;
+      var myName = me ? (me.username || '').toLowerCase() : '';
 
-      window.setFilterMode = function(f) {
-        filterMode = f;
-        document.getElementById('filterAllBtn').classList.toggle('active', f === 'all');
-        document.getElementById('filterFriendsBtn').classList.toggle('active', f === 'friends');
-        renderLeaderboard();
-      };
+      box.innerHTML = sorted.map(function(u, idx) {
+        var rankTxt = idx === 0 ? '🥇' : (idx === 1 ? '🥈' : (idx === 2 ? '🥉' : '#' + (idx + 1)));
+        var isMe = myName && (u.username || '').toLowerCase() === myName;
+        var safeName = escHtml(u.displayName || u.username || 'Player');
+        var mainVal, c1, c2, c3;
 
-      window.openPlayerModal = function(key) {
-        if (!window.ChessAuth) return;
-        var db = window.ChessAuth.getUsers() || {};
-        var u = db[key];
-        if (!u) return;
-
-        var displayName = u.displayName || key;
-        var acc = (!u.attempts) ? '—' : Math.round((u.solved / u.attempts) * 100) + '%';
-        var games = Array.isArray(u.botGames) ? u.botGames : [];
-        var wins = games.filter(function(g) { return g.result === 'win'; }).length;
-        var losses = games.filter(function(g) { return g.result === 'loss'; }).length;
-
-        document.getElementById('modalPlayerName').textContent = '♚ ' + displayName;
-        document.getElementById('modalPlayerMeta').textContent = (u.friends ? u.friends.length : 0) + ' friends';
-
-        var grid = document.getElementById('modalStatGrid');
-        grid.innerHTML = '';
-
-        var stats = [
-          { label: 'Online Elo', val: u.onlineElo || 1000, color: '#7fffd4' },
-          { label: 'Puzzle Elo', val: u.elo || 1100 },
-          { label: 'Bot Elo', val: getBotElo(u), color: '#90caf9' },
-          { label: 'Puzzle Acc', val: acc + ' (' + (u.solved || 0) + '/' + (u.attempts || 0) + ')' },
-          { label: 'Games (W-L)', val: wins + 'W - ' + losses + 'L' },
-          { label: 'Best Streak', val: (u.bestStreak || 0) + ' 🔥' }
-        ];
-
-        for (var s = 0; s < stats.length; s++) {
-          var box = el('div', 'stat-box');
-          box.appendChild(el('div', 'stat-label', stats[s].label));
-          var valNode = el('div', 'stat-val', stats[s].val);
-          if (stats[s].color) valNode.style.color = stats[s].color;
-          box.appendChild(valNode);
-          grid.appendChild(box);
+        if (activeCat === 'rush') {
+          mainVal = '⚡ ' + (u.rush3 || 0);
+          c1 = (u.rush5 || 0);
+          c2 = (u.rushSurv || 0);
+          c3 = (u.elo || 1100);
+        } else if (activeCat === 'online') {
+          mainVal = (u.onlineElo || 1000);
+          c1 = Math.max(u.peakOnlineElo || 1000, u.onlineElo || 1000);
+          c2 = '⚡ ' + (u.rush3 || 0);
+          c3 = (u.elo || 1100);
+        } else if (activeCat === 'bot') {
+          mainVal = (u.botElo || 1000);
+          c1 = (u.botWins || 0) + 'W';
+          c2 = (u.botLosses || 0) + 'L';
+          c3 = (u.botDraws || 0) + 'D';
+        } else if (activeCat === 'games') {
+          mainVal = ((u.botWins || 0) + (u.onlineWins || 0)) + 'W';
+          c1 = (u.botElo || 1000);
+          c2 = (u.onlineElo || 1000);
+          c3 = '⚡ ' + (u.rush3 || 0);
+        } else {
+          mainVal = (u.elo || 1100);
+          c1 = (u.solved || 0);
+          c2 = '⚡ ' + (u.rush3 || 0);
+          c3 = Math.max(u.bestStreak || 0, u.streak || 0) + ' 🔥';
         }
 
-        var recentEl = document.getElementById('modalRecentGames');
-        recentEl.innerHTML = '';
+        return '' +
+          '<div class="lb-grid-row' + (isMe ? ' lb-row-me' : '') + '">' +
+            '<div class="rank-medal">' + rankTxt + '</div>' +
+            '<div class="player-cell">' +
+              formatAvatarHtml(u, 26) +
+              '<strong>' + safeName + '</strong>' +
+              (isMe ? '<span class="mini-tag you">YOU</span>' : '') +
+              ((u.rush3 || 0) >= 15 ? '<span class="mini-tag">⚡ RUSHER</span>' : '') +
+            '</div>' +
+            '<div><span class="elo-pill">' + mainVal + '</span></div>' +
+            '<div>' + c1 + '</div>' +
+            '<div>' + c2 + '</div>' +
+            '<div>' + c3 + '</div>' +
+            '<div><button type="button" class="view-btn" onclick="openLbPlayerModal(' + idx + ')">View</button></div>' +
+          '</div>';
+      }).join('');
+    }
 
-        if (games.length === 0) {
-          var empty = el('div', null, 'No games played yet.');
-          empty.style.fontSize = '12px';
-          empty.style.color = '#888';
-          recentEl.appendChild(empty);
-        } else {
-          var title = el('div', 'stat-label', 'Recent Games');
-          title.style.marginBottom = '6px';
-          recentEl.appendChild(title);
+    window.switchLbCategory = function(cat) {
+      activeCat = cat;
+      var tabs = document.querySelectorAll('.lb-tab');
+      for (var i = 0; i < tabs.length; i++) {
+        tabs[i].classList.toggle('active', tabs[i].getAttribute('data-cat') === cat);
+      }
+      renderLbRows();
+    };
 
-          var slice = games.slice(-5).reverse();
-          for (var i = 0; i < slice.length; i++) {
-var g = slice[i];
-var row = el('div', 'game-row');
-row.appendChild(el('span', null, 'vs ' + (g.botName || g.opponent || 'Match')));
-var resSpan = el('span', null, String(g.result || '').toUpperCase());
-resSpan.style.fontWeight = '800';
-resSpan.style.color = g.result === 'win' ? '#7fffd4' : (g.result === 'loss' ? '#ff7f7f' : '#ffd54f');
-row.appendChild(resSpan);
-recentEl.appendChild(row);
-}
-}
-document.getElementById('profileModal').classList.add('open');
+    window.openLbPlayerModal = function(sortedIdx) {
+      var sorted = sortPlayers(cachedPlayers, activeCat);
+      var u = sorted[sortedIdx];
+      if (!u) return;
+      var acc = (u.attempts && u.attempts > 0) ? Math.round(((u.solved || 0) / u.attempts) * 100) + '%' : '—';
+      var peakPuz = Math.max(u.peakPuzElo || 1100, u.elo || 1100);
+      var bestStrk = Math.max(u.bestStreak || 0, u.streak || 0);
+      var safeName = escHtml(u.displayName || u.username || 'Player');
+      var recentGames = (u.botGames || []).slice(-3).reverse();
+
+      var gamesHtml = recentGames.length === 0 ? '' : '<div style="margin-top:8px;"><div style="font-size:11px; color:#888; text-transform:uppercase; margin-bottom:5px;">Recent Games</div>' +
+        recentGames.map(function(g) {
+          var col = g.result === 'win' ? '#7fffd4' : (g.result === 'loss' ? '#ff7f7f' : '#ffd54f');
+          return '<div class="game-row"><span>vs ' + escHtml(g.opponent || 'Bot') + '</span><strong style="color:' + col + '; text-transform:uppercase;">' + escHtml(g.result || '') + '</strong></div>';
+        }).join('') + '</div>';
+
+      document.getElementById('lbPlayerModalBody').innerHTML = '' +
+        '<div class="modal-top">' +
+          '<div style="display:flex; align-items:center; gap:10px;">' +
+            formatAvatarHtml(u, 40) +
+            '<div>' +
+              '<div style="font-size:18px; font-weight:900;">' + safeName + '</div>' +
+              '<div style="font-size:11px; color:#7fffd4;">Peak Puzzle Elo: ' + peakPuz + '</div>' +
+            '</div>' +
+          '</div>' +
+          '<span class="elo-pill">⚡ ' + (u.rush3 || 0) + '</span>' +
+        '</div>' +
+        '<div class="stat-grid">' +
+          '<div class="stat-box"><div class="stat-label">🧩 Puzzle Elo</div><div class="stat-val" style="color:#7fffd4;">' + (u.elo || 1100) + '</div></div>' +
+          '<div class="stat-box"><div class="stat-label">🌐 Online Elo</div><div class="stat-val" style="color:#7fffd4;">' + (u.onlineElo || 1000) + '</div></div>' +
+'🤖 Bot Elo' + (u.botElo || 1000) + ' (' + (u.botWins || 0) + 'W/' + (u.botLosses || 0) + 'L/' + (u.botDraws || 0) + 'D)' +
+'⚡ Rush (3m / 5m / Surv)' + (u.rush3 || 0) + ' / ' + (u.rush5 || 0) + ' / ' + (u.rushSurv || 0) + '' +
+'🎯 Puzzles & Accuracy' + (u.solved || 0) + '/' + (u.attempts || 0) + ' (' + acc + ')' +
+'🔥 Best Streak' + bestStrk + '' +
+'' +
+gamesHtml;
+document.getElementById('lbPlayerModal').classList.add('open');
 };
-window.closePlayerModal = function() {
-document.getElementById('profileModal').classList.remove('open');
-};
-function updateSyncStatus() {
-var statusEl = document.getElementById('syncStatus');
-if (!statusEl) return;
-if (!window.ChessAuth) {
-statusEl.style.color = '#ff7f7f';
-statusEl.textContent = '⚠️ auth.js not loaded';
-return;
+async function loadClubLeaderboard() {
+if (window.ChessAuth && window.ChessAuth.saveWidgetStatsToUser) {
+await window.ChessAuth.saveWidgetStatsToUser();
 }
-if (window.ChessAuth.cloudStatus === 'online') {
-statusEl.style.color = '#7fffd4';
-statusEl.textContent = '🟢 Live Sync';
-} else if (window.ChessAuth.cloudStatus === 'blocked') {
-statusEl.style.color = '#ffd54f';
-statusEl.textContent = '🟡 Local Device Only (Cloud blocked/offline)';
+if (window.ChessAuth && window.ChessAuth.getAllUsers) {
+cachedPlayers = await window.ChessAuth.getAllUsers();
 } else {
-statusEl.style.color = '#aaa';
-statusEl.textContent = '⚪ Syncing...';
+var db = JSON.parse(localStorage.getItem('chessClubUsersDB_v1') || '{}');
+cachedPlayers = Object.keys(db).map(function(k) { return db[k]; });
 }
+renderLbRows();
 }
-function renderLeaderboard() {
-updateSyncStatus();
-var body = document.getElementById('lbBody');
-if (!window.ChessAuth || !body) return;
-window.ChessAuth.saveWidgetStatsToUser();
-var db = window.ChessAuth.getUsers() || {};
-var me = window.ChessAuth.getCurrentAccount();
-var myKey = me && me.displayName ? me.displayName.toLowerCase() : '';
-var myFriends = me && Array.isArray(me.friends) ? me.friends.map(function(x) { return x.toLowerCase(); }) : [];
-var list = [];
-var keys = Object.keys(db);
-for (var i = 0; i < keys.length; i++) {
-var k = keys[i];
-var u = db[k];
-if (!u || typeof u !== 'object') continue;
-var isMe = (k === myKey);
-var isFriend = myFriends.indexOf(k) !== -1;
-if (filterMode === 'friends' && !isMe && !isFriend) continue;
-list.push({ key: k, user: u, isMe: isMe, isFriend: isFriend });
-}
-list.sort(function(a, b) {
-if (sortMode === 'online') {
-return (b.user.onlineElo || 1000) - (a.user.onlineElo || 1000);
-}
-if (sortMode === 'bot') {
-return getBotElo(b.user) - getBotElo(a.user);
-}
-return (b.user.elo || 1100) - (a.user.elo || 1100);
-});
-body.innerHTML = '';
-if (list.length === 0) {
-var empty = el('div', null, 'No players found yet. Create an account to appear here!');
-empty.style.textAlign = 'center';
-empty.style.color = '#888';
-empty.style.padding = '20px';
-body.appendChild(empty);
-return;
-}
-for (var idx = 0; idx < list.length; idx++) {
-var item = list[idx];
-var u = item.user;
-var displayName = u.displayName || item.key;
-var rankDisplay = idx === 0 ? '🥇' : (idx === 1 ? '🥈' : (idx === 2 ? '🥉' : String(idx + 1)));
-var ratingVal = sortMode === 'online'
-? (u.onlineElo || 1000)
-: (sortMode === 'bot' ? getBotElo(u) : (u.elo || 1100));
-var acc = (!u.attempts) ? '100%' : Math.round((u.solved / u.attempts) * 100) + '%';
-var games = Array.isArray(u.botGames) ? u.botGames : [];
-var wins = games.filter(function(g) { return g.result === 'win'; }).length;
-var losses = games.filter(function(g) { return g.result === 'loss'; }).length;
-var rowDiv = el('div', 'lb-grid-row' + (item.isMe ? ' lb-row-me' : ''));
-// 1. Rank
-rowDiv.appendChild(el('div', 'rank-medal', rankDisplay));
-// 2. Player + badges (YOU, FRIEND, 🤖 Bot Elo)
-var playerCell = el('div', 'player-cell');
-playerCell.appendChild(el('strong', null, '♚ ' + displayName));
-if (item.isMe) playerCell.appendChild(el('span', 'mini-tag you', 'YOU'));
-if (item.isFriend) playerCell.appendChild(el('span', 'mini-tag', 'FRIEND'));
-playerCell.appendChild(el('span', 'mini-tag bot', '🤖 ' + getBotElo(u)));
-rowDiv.appendChild(playerCell);
-// 3. Rating pill
-var ratingCell = el('div');
-ratingCell.appendChild(el('span', 'elo-pill', ratingVal));
-rowDiv.appendChild(ratingCell);
-// 4. Puzzle Acc
-rowDiv.appendChild(el('div', null, acc));
-// 5. Games (W-L)
-rowDiv.appendChild(el('div', null, wins + 'W - ' + losses + 'L'));
-// 6. Best Streak
-rowDiv.appendChild(el('div', null, (u.bestStreak || 0) + ' 🔥'));
-// 7. View button
-var actionCell = el('div');
-var btn = el('button', 'view-btn', 'View');
-btn.type = 'button';
-(function(userKey) {
-btn.onclick = function() { openPlayerModal(userKey); };
-})(item.key);
-actionCell.appendChild(btn);
-rowDiv.appendChild(actionCell);
-body.appendChild(rowDiv);
-}
-}
-renderLeaderboard();
-setInterval(renderLeaderboard, 2500);
+loadClubLeaderboard();
 })();
+
 
 </script>
 </body>
