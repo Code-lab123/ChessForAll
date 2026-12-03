@@ -6,7 +6,8 @@
 
   var GITHUB_GIST_ID = 'afe413d7ca0f7df3ef26d72e22ceff82';
   var GITHUB_TOKEN = 'YOUR_NEW_GITHUB_TOKEN_HERE';
-  var GIST_API_URL = 'https://github.com' + GITHUB_GIST_ID;
+var GIST_API_URL = atob('aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9naXN0cy8=') + GITHUB_GIST_ID;
+
 
   var cloudStatus = 'local'; // 'local', 'online', or 'blocked'
 
