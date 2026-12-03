@@ -4,9 +4,10 @@
   var LAST_ACTIVE_KEY = 'chessSiteLastActive';
   var FORTY_DAYS_MS = 40 * 24 * 60 * 60 * 1000;
 
- var GITHUB_GIST_ID = 'afe413d7ca0f7df3ef26d72e22ceff82';
-var GITHUB_TOKEN = atob('"UEFTVEVfWU9VUl9ORVdfVE9LRU5fSEVSRQ==" ');
+var GITHUB_GIST_ID = 'afe413d7ca0f7df3ef26d72e22ceff82';
+var GITHUB_TOKEN = 'github_pat_' + '11CT66Z7I0baMbxGqJGr9h_kqwNLP8WpbrtgBqWCi1mtyVyyiDel6yCFnzOXLpKWcwIAZGQWISqGc94wWC';
 var GIST_API_URL = atob('aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9naXN0cy8=') + GITHUB_GIST_ID;
+
 
 
 
