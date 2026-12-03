@@ -1094,14 +1094,15 @@
         var user = db[curName.toLowerCase()];
         if (!user) return;
 
-        var elo = parseInt(localStorage.getItem('clubPuzEloPersistent') || String(user.elo || 1100), 10);
+                var elo = parseInt(localStorage.getItem('clubPuzEloPersistent') || String(user.elo || 1100), 10);
         var onlineElo = parseInt(localStorage.getItem('clubOnlineEloPersistent') || String(user.onlineElo || 1000), 10);
         var solved = parseInt(localStorage.getItem('clubPuzSolvedPersistent') || String(user.solved || 0), 10);
         var attempts = parseInt(localStorage.getItem('clubPuzAttemptsPersistent') || String(user.attempts || 0), 10);
-        var acc = attempts === 0 ? 100 : Math.round((solved / attempts) * 100);
+        var acc = attempts === 0 ? 0 : Math.round((solved / attempts) * 100);
         var games = user.botGames || Array.of();
         var wins = games.filter(function(g) { return g.result === 'win'; }).length;
         var losses = games.filter(function(g) { return g.result === 'loss'; }).length;
+
 
         document.getElementById('profUsername').textContent = '♚ ' + (user.displayName || curName);
         document.getElementById('profRank').textContent = getRank(Math.max(elo, onlineElo));
@@ -1109,7 +1110,8 @@
         document.getElementById('profPuzElo').textContent = elo;
         var botEl = document.getElementById('profBotElo');
         if (botEl) botEl.textContent = (typeof user.botElo === 'number') ? user.botElo : 1000;
-        document.getElementById('profAcc').textContent = acc + '%';
+                document.getElementById('profAcc').textContent = attempts === 0 ? '—' : (acc + '%');
+
         document.getElementById('profRecord').textContent = wins + 'W - ' + losses + 'L';
 
 
