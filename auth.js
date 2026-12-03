@@ -231,6 +231,8 @@ var GIST_API_URL = atob('aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9naXN0cy8=') + GITHUB_GIS
     var current = localStorage.getItem(SESSION_KEY) || '';
     if (!current) return;
     localStorage.setItem(LAST_ACTIVE_KEY, String(Date.now()));
+    var u = (typeof user !== 'undefined' ? user : (typeof cur !== 'undefined' ? cur : getCurrentUser()));
+    if (!u) return;
         var r3 = parseInt(localStorage.getItem('clubRushBest_3min') || '0', 10);
     var r5 = parseInt(localStorage.getItem('clubRushBest_5min') || '0', 10);
     var rS = parseInt(localStorage.getItem('clubRushBest_survival') || '0', 10);
