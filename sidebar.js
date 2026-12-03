@@ -79,17 +79,19 @@
     'body { padding-left: 68px; }';
   (document.head || document.documentElement).appendChild(style);
 
-  var links = Array.of(
+    var links = Array.of(
     { href: 'index.html', icon: '🏠', label: 'Home' },
     { href: 'Play-Online.html', icon: HAND_PIECE_SVG, label: 'Play Online' },
     { href: 'Play-Bot.html', icon: '🤖', label: 'Play Bot' },
     { href: 'Puzzle.html', icon: '🧩', label: 'Puzzles' },
+    { href: 'Puzzle-Rush.html', icon: '⚡', label: 'Puzzle Rush' },
     { href: 'Openings.html', icon: '📖', label: 'Openings' },
     { href: 'Analysis.html', icon: '🔍', label: 'Analysis' },
     { href: 'Helpfull-Tips.html', icon: '💡', label: 'Helpful Tips' },
     { href: 'History-of-Chess.html', icon: '🏛️', label: 'History of Chess' },
     { href: 'Account.html', icon: '👤', label: 'Account' }
   );
+
 
   var moreLinks = Array.of(
     { href: 'Leaderboard.html', icon: '🏆', label: 'Leaderboard' },
