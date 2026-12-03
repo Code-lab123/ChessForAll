@@ -338,6 +338,19 @@
     <div class="profile-banner">
       <div>
         <h1 class="profile-title" id="profUsername">♚ Loading...</h1>
+              <!-- Compact Avatar Selector inside Profile Heading -->
+      <div style="margin:8px 0 10px 0; display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+        <span style="font-size:11px; color:#aaa; font-weight:700; margin-right:2px;">Avatar:</span>
+        <div style="display:flex; flex-wrap:wrap; gap:4px;" id="pieceAvatarGrid"></div>
+        <label style="padding:4px 9px; background:#2b2b36; color:#7fffd4; border:1px solid #7fffd4; border-radius:6px; font-size:11px; font-weight:700; cursor:pointer; margin-left:4px;">
+          📷 Photo
+          <input type="file" id="avatarFileInput" accept="image/*" style="display:none;" onchange="handleAvatarUpload(this)">
+        </label>
+        <input type="text" id="avatarUrlInput" placeholder="Image URL..." style="width:130px; padding:4px 8px; background:#16161b; color:#fff; border:1px solid #3c4043; border-radius:6px; font-size:11px;">
+        <button type="button" onclick="saveCustomAvatarUrl()" style="padding:4px 9px; background:#007acc; color:#fff; border:none; border-radius:6px; font-size:11px; font-weight:700; cursor:pointer;">Save</button>
+      </div>
+
+        
         <div class="profile-sub" id="profRank">Rising Tactician</div>
       </div>
       <div style="font-size:12px; color:#7fffd4; background:#2b2b36; padding:6px 12px; border-radius:14px; font-weight:700;">
@@ -1218,7 +1231,15 @@ if (window.ChessAuth && window.ChessAuth.saveWidgetStatsToUser) window.ChessAuth
         var losses = games.filter(function(g) { return g.result === 'loss'; }).length;
 
 
-        document.getElementById('profUsername').textContent = '♚ ' + (user.displayName || curName);
+        var curAv = user.avatar || localStorage.getItem('clubUserAvatar') || '♚';
+var safeName = (user.displayName || curName).replace(/[<>&]/g, '');
+if (curAv.indexOf('http') === 0 || curAv.indexOf('data:image') === 0) {
+    document.getElementById('profUsername').innerHTML = '<img src="' + curAv + '" style="width:34px; height:34px; border-radius:50%; object-fit:cover; vertical-align:middle; margin-right:8px; border:2px solid #7fffd4;">' + safeName;
+} else {
+    document.getElementById('profUsername').textContent = curAv + ' ' + (user.displayName || curName);
+}
+if (typeof renderAvatarPicker === 'function') renderAvatarPicker();
+
         document.getElementById('profRank').textContent = getRank(Math.max(elo, onlineElo));
         document.getElementById('profOnlineElo').textContent = onlineElo;
         document.getElementById('profPuzElo').textContent = elo;
@@ -1430,6 +1451,55 @@ renderAccountAll();
 setInterval(renderAccountAll, 2500);
 })();
 
+var AVATAR_PIECES = ['♔', '♕', '♖', '♗', '♘', '♙', '♚', '♛', '♜', '♝', '♞', '♟'];
+
+function renderAvatarPicker() {
+    var grid = document.getElementById('pieceAvatarGrid');
+    if (!grid) return;
+    var u = (window.ChessAuth && window.ChessAuth.getUser) ? window.ChessAuth.getUser() : {};
+    var cur = (u && u.avatar) || localStorage.getItem('clubUserAvatar') || '♚';
+    grid.innerHTML = AVATAR_PIECES.map(function(p) {
+        var active = (cur === p) ? 'border-color:#7fffd4; background:#252530;' : 'border-color:#3c4043; background:#16161b;';
+        return '<button type="button" onclick="setAccountAvatar(\'' + p + '\')" style="width:30px; height:30px; font-size:17px; border:2px solid; ' + active + ' color:#fff; border-radius:6px; cursor:pointer; padding:0;">' + p + '</button>';
+    }).join('');
+}
+
+window.setAccountAvatar = async function(val) {
+    localStorage.setItem('clubUserAvatar', val);
+    if (window.ChessAuth && window.ChessAuth.getUser) {
+        var u = window.ChessAuth.getUser();
+        if (u) u.avatar = val;
+    }
+    if (window.ChessAuth && window.ChessAuth.saveWidgetStatsToUser) {
+        await window.ChessAuth.saveWidgetStatsToUser();
+    }
+    renderAvatarPicker();
+    if (typeof renderAccountAll === 'function') renderAccountAll();
+};
+
+window.saveCustomAvatarUrl = function() {
+    var url = (document.getElementById('avatarUrlInput').value || '').trim();
+    if (url) setAccountAvatar(url);
+};
+
+window.handleAvatarUpload = function(input) {
+    var file = input && input.files && input.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function(e) {
+        var img = new Image();
+        img.onload = function() {
+            var canvas = document.createElement('canvas');
+            canvas.width = 96; canvas.height = 96;
+            var ctx = canvas.getContext('2d');
+            var minSide = Math.min(img.width, img.height);
+            ctx.drawImage(img, (img.width - minSide) / 2, (img.height - minSide) / 2, minSide, minSide, 0, 0, 96, 96);
+            setAccountAvatar(canvas.toDataURL('image/jpeg', 0.8));
+        };
+        img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+};
 
     </script>
 </body>
