@@ -96,9 +96,11 @@
     }
     .stats-grid {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(5, 1fr);
       gap: 10px;
     }
+
+
     @media (max-width: 600px) {
       .stats-grid { grid-template-columns: repeat(2, 1fr); }
     }
@@ -346,6 +348,8 @@
     <!-- Section Navigation Bar -->
     <div class="acc-tabs" role="tablist">
       <button type="button" class="acc-tab-btn active" data-tab="overview" onclick="switchAccountTab('overview')">📊 Overview</button>
+            <button type="button" class="acc-tab-btn" data-tab="openings" onclick="switchAccountTab('openings')">📖 Openings</button>
+
       <button type="button" class="acc-tab-btn" data-tab="badges" onclick="switchAccountTab('badges')">🏆 Badges</button>
       <button type="button" class="acc-tab-btn" data-tab="friends" onclick="switchAccountTab('friends')">👥 Friends</button>
       <button type="button" class="acc-tab-btn" data-tab="security" onclick="switchAccountTab('security')">🛡️ Security</button>
@@ -366,6 +370,11 @@
             <div class="stat-label">Puzzle Elo</div>
             <div class="stat-val" id="profPuzElo" style="color:#ffd54f;">1100</div>
           </div>
+                    <div class="stat-box">
+            <div class="stat-label">Bot Elo</div>
+            <div class="stat-val" id="profBotElo" style="color:#90caf9;">1000</div>
+          </div>
+
           <div class="stat-box">
             <div class="stat-label">Puzzle Accuracy</div>
             <div class="stat-val" id="profAcc" style="color:#fff;">100%</div>
@@ -383,6 +392,18 @@
           <span style="font-size:11px; color:#aaa; font-weight:600;">Click Review for PGN &amp; replay</span>
         </h2>
         <div class="history-list" id="gameHistoryList"></div>
+      </div>
+    </div>
+    <div id="sec-openings" class="acc-section">
+      <div class="account-card">
+        <h2 class="section-heading">
+          <span>📖 Opening Repertoire &amp; Insights</span>
+          <span id="openingTotalLabel" style="font-size:12px; color:#7fffd4;">0 Classified Games</span>
+        </h2>
+        <div id="openingHeadlineBox" style="background:#252530; border-left:3px solid #7fffd4; border-radius:8px; padding:12px 14px; font-size:13px; color:#e6e6e6; line-height:1.45; margin-bottom:14px;">
+          Play a few games to unlock personalized opening insights!
+        </div>
+        <div id="openingsListBox" style="display:flex; flex-direction:column; gap:10px;"></div>
       </div>
     </div>
 
@@ -544,24 +565,62 @@
         { id: 'midnight', name: 'Midnight Slate', light: '#9aa0a6', dark: '#3c4043' }
       );
 
-      var ACHIEVEMENTS = Array.of(
+           var ACHIEVEMENTS = Array.of(
+        // --- Puzzle Volume ---
         { id: 'first_blood', icon: '🗡️', name: 'First Blood', desc: 'Solve your first puzzle', check: function(s) { return s.solved >= 1; } },
         { id: 'warming_up', icon: '🧩', name: 'Puzzle Apprentice', desc: 'Solve 10 puzzles', check: function(s) { return s.solved >= 10; } },
         { id: 'tactic_fiend', icon: '⚡', name: 'Tactics Fiend', desc: 'Solve 25 puzzles', check: function(s) { return s.solved >= 25; } },
+        { id: 'puzzle_grinder', icon: '⚙️', name: 'Pattern Grinder', desc: 'Solve 50 puzzles', check: function(s) { return s.solved >= 50; } },
         { id: 'century_club', icon: '💯', name: 'Century Solver', desc: 'Solve 100 puzzles', check: function(s) { return s.solved >= 100; } },
+        { id: 'puzzle_maniac', icon: '🧠', name: 'Tactical Maniac', desc: 'Solve 250 puzzles', check: function(s) { return s.solved >= 250; } },
+        { id: 'puzzle_legend', icon: '🌌', name: '500 Club', desc: 'Solve 500 puzzles', check: function(s) { return s.solved >= 500; } },
+
+        // --- Puzzle Streaks & Accuracy ---
         { id: 'hot_hand', icon: '🔥', name: 'Hot Hand', desc: 'Hit a 3-puzzle streak', check: function(s) { return s.bestStreak >= 3; } },
         { id: 'on_fire', icon: '☄️', name: 'Unstoppable', desc: 'Hit a 7-puzzle streak', check: function(s) { return s.bestStreak >= 7; } },
+        { id: 'blazing', icon: '🌋', name: 'Volcanic Run', desc: 'Hit a 10-puzzle streak', check: function(s) { return s.bestStreak >= 10; } },
         { id: 'godlike', icon: '👑', name: 'Tactical Perfection', desc: 'Hit a 15-puzzle streak', check: function(s) { return s.bestStreak >= 15; } },
+        { id: 'untouchable', icon: '💫', name: 'Flawless Mind', desc: 'Hit a 25-puzzle streak', check: function(s) { return s.bestStreak >= 25; } },
+        { id: 'sniper', icon: '🎖️', name: 'Eagle Eye', desc: '85%+ accuracy (min 15 tries)', check: function(s) { return s.attempts >= 15 && s.acc >= 85; } },
+        { id: 'surgeon', icon: '🔬', name: 'Surgical Precision', desc: '92%+ accuracy (min 30 tries)', check: function(s) { return s.attempts >= 30 && s.acc >= 92; } },
+
+        // --- Puzzle Elo ---
         { id: 'elo_1200', icon: '📈', name: 'Club Contender', desc: 'Reach 1200 Puzzle Elo', check: function(s) { return s.elo >= 1200; } },
         { id: 'elo_1500', icon: '🎯', name: 'Sharp Tactician', desc: 'Reach 1500 Puzzle Elo', check: function(s) { return s.elo >= 1500; } },
         { id: 'elo_1800', icon: '🏅', name: 'Tournament Threat', desc: 'Reach 1800 Puzzle Elo', check: function(s) { return s.elo >= 1800; } },
         { id: 'elo_2100', icon: '💎', name: 'Club Grandmaster', desc: 'Reach 2100 Puzzle Elo', check: function(s) { return s.elo >= 2100; } },
-        { id: 'sniper', icon: '🎖️', name: 'Eagle Eye', desc: '85%+ accuracy (min 15 tries)', check: function(s) { return s.attempts >= 15 && s.acc >= 85; } },
-        { id: 'bot_debut', icon: '🤖', name: 'Man vs Machine', desc: 'Finish a Bot or Online game', check: function(s) { return s.botGames.length >= 1; } },
+        { id: 'elo_2400', icon: '👑', name: 'Puzzle Titan', desc: 'Reach 2400 Puzzle Elo', check: function(s) { return s.elo >= 2400; } },
+
+        // --- Bot Elo & Bot Slayers ---
+        { id: 'bot_debut', icon: '🤖', name: 'Man vs Machine', desc: 'Finish your first game', check: function(s) { return s.botGames.length >= 1; } },
         { id: 'bot_slayer', icon: '⚔️', name: 'First Victory', desc: 'Win your first game', check: function(s) { return s.botWins >= 1; } },
+        { id: 'five_wins', icon: '🥉', name: 'Bronze Fighter', desc: 'Win 5 games', check: function(s) { return s.botWins >= 5; } },
+        { id: 'fifteen_wins', icon: '🥈', name: 'Silver Veteran', desc: 'Win 15 games', check: function(s) { return s.botWins >= 15; } },
+        { id: 'thirty_wins', icon: '🥇', name: 'Gold Champion', desc: 'Win 30 games', check: function(s) { return s.botWins >= 30; } },
+        { id: 'beat_800', icon: '🐣', name: 'Warm-Up Complete', desc: 'Beat Easy Bot (800)', check: function(s) { return s.botGames.some(function(g) { return g.result === 'win' && String(g.botName || '').indexOf('800') !== -1; }); } },
+        { id: 'beat_1200', icon: '🛡️', name: 'Club Regular', desc: 'Beat Medium Bot (1200)', check: function(s) { return s.botGames.some(function(g) { return g.result === 'win' && String(g.botName || '').indexOf('1200') !== -1; }); } },
+        { id: 'beat_1600', icon: '🔥', name: 'Circuit Breaker', desc: 'Beat Hard Bot (1600)', check: function(s) { return s.botGames.some(function(g) { return g.result === 'win' && String(g.botName || '').indexOf('1600') !== -1; }); } },
+        { id: 'beat_3200', icon: '👾', name: 'God Slayer', desc: 'Defeat Unbeatable Bot (3200)', check: function(s) { return s.botGames.some(function(g) { return g.result === 'win' && String(g.botName || '').indexOf('3200') !== -1; }); } },
+        { id: 'bot_elo_1150', icon: '🔋', name: 'Silicon Challenger', desc: 'Reach 1150 Bot Elo', check: function(s) { return s.botElo >= 1150; } },
+        { id: 'bot_elo_1350', icon: '🦾', name: 'Machine Hunter', desc: 'Reach 1350 Bot Elo', check: function(s) { return s.botElo >= 1350; } },
+        { id: 'bot_elo_1600', icon: '🏆', name: 'AI Overlord', desc: 'Reach 1600 Bot Elo', check: function(s) { return s.botElo >= 1600; } },
+
+        // --- Online Elo & Match Milestones ---
+        { id: 'online_1150', icon: '🌐', name: 'Online Climber', desc: 'Reach 1150 Online Elo', check: function(s) { return s.onlineElo >= 1150; } },
+        { id: 'online_1350', icon: '🚀', name: 'Arena Contender', desc: 'Reach 1350 Online Elo', check: function(s) { return s.onlineElo >= 1350; } },
+        { id: 'online_1600', icon: '🌠', name: 'Club Legend', desc: 'Reach 1600 Online Elo', check: function(s) { return s.onlineElo >= 1600; } },
+        { id: 'peacemaker', icon: '⚖️', name: 'Fortress Builder', desc: 'Hold a game to a draw', check: function(s) { return s.botDraws >= 1; } },
+        { id: 'marathon', icon: '⏳', name: 'Endgame Grinder', desc: 'Play a game lasting 80+ plies', check: function(s) { return s.botGames.some(function(g) { return (g.moves ? g.moves.length : 0) >= 80; }); } },
+        { id: 'quick_mate', icon: '⚡', name: 'Miniatures Master', desc: 'Win a game in under 30 plies', check: function(s) { return s.botGames.some(function(g) { return g.result === 'win' && (g.moves ? g.moves.length : 99) > 0 && g.moves.length < 30; }); } },
+
+        // --- Social & Club ---
+        { id: 'loyal_member', icon: '🛡️', name: 'Verified Member', desc: 'Create a club account', check: function() { return true; } },
         { id: 'social_butterfly', icon: '🤝', name: 'Club Social', desc: 'Add at least 1 friend', check: function(s) { return s.friendCount >= 1; } },
-        { id: 'loyal_member', icon: '🛡️', name: 'Verified Member', desc: 'Create a club account', check: function() { return true; } }
+        { id: 'squad_leader', icon: '🎉', name: 'Squad Leader', desc: 'Have 5 or more friends', check: function(s) { return s.friendCount >= 5; } },
+        { id: 'group_founder', icon: '💬', name: 'Club Organizer', desc: 'Join or create a group chat', check: function(s) { return s.groupCount >= 1; } },
+        { id: 'stylist', icon: '🎨', name: 'Board Stylist', desc: 'Customize your board theme', check: function(s) { return s.customTheme; } }
       );
+
 
       window.switchAccountTab = function(tabName) {
         var btns = document.querySelectorAll('.acc-tab-btn');
@@ -739,6 +798,133 @@
         if (btn) btn.textContent = pwRevealed ? '🙈 Hide' : '👁️ Show';
         renderAccountAll();
       };
+      var OPENING_BOOK = Array.of(
+        { moves: ['e4', 'e5', 'Nf3', 'Nc6', 'Bb5'], name: 'Ruy Lopez (Spanish Game)', eco: 'C60', feat: 'deep central pressure and long-term positional maneuvering' },
+        { moves: ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5'], name: 'Giuoco Piano (Italian Game)', eco: 'C50', feat: 'rapid kingside development and targeting the weak f7 square' },
+        { moves: ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Nf6'], name: 'Two Knights Defense', eco: 'C55', feat: 'sharp tactical counterattacks against e4 and f7' },
+        { moves: ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4'], name: 'Italian Game', eco: 'C50', feat: 'classical center control and fast kingside castling' },
+        { moves: ['e4', 'e5', 'Nf3', 'Nc6', 'd4'], name: 'Scotch Game', eco: 'C44', feat: 'an early central pawn break to open lines for your pieces' },
+        { moves: ['e4', 'e5', 'Nf3', 'Nf6'], name: "Petrov's Defense", eco: 'C42', feat: 'solid symmetrical counterplay in the center' },
+        { moves: ['e4', 'e5', 'f4'], name: "King's Gambit", eco: 'C30', feat: 'aggressive wing-pawn sacrifices to open the f-file' },
+        { moves: ['e4', 'e5', 'Bc4'], name: "Bishop's Opening", eco: 'C23', feat: 'flexible development keeping f2-f4 ideas open' },
+        { moves: ['e4', 'e5'], name: "King's Pawn Game", eco: 'C20', feat: 'open tactical battles and rapid piece activity' },
+        { moves: ['e4', 'c5', 'Nf3', 'd6', 'd4'], name: 'Open Sicilian (Najdorf / Dragon Setup)', eco: 'B50', feat: 'asymmetrical pawn structure and sharp attacking chances' },
+        { moves: ['e4', 'c5', 'c3'], name: 'Alapin Sicilian', eco: 'B22', feat: 'building a sturdy d4 pawn center against c5' },
+        { moves: ['e4', 'c5'], name: 'Sicilian Defense', eco: 'B20', feat: 'fighting for the d4 square with a flank pawn for dynamic counterplay' },
+        { moves: ['e4', 'e6', 'd4', 'd5'], name: 'French Defense', eco: 'C00', feat: 'a resilient pawn chain and queenside counterstrikes' },
+        { moves: ['e4', 'c6', 'd4', 'd5'], name: 'Caro-Kann Defense', eco: 'B10', feat: 'solid pawn structure with an active light-squared bishop' },
+        { moves: ['e4', 'd5'], name: 'Scandinavian Defense', eco: 'B01', feat: 'immediate central confrontation on move one' },
+        { moves: ['e4', 'd6'], name: 'Pirc Defense', eco: 'B07', feat: 'hypermodern fianchetto setup inviting White to overextend' },
+        { moves: ['d4', 'd5', 'c4', 'e6'], name: "Queen's Gambit Declined", eco: 'D30', feat: 'classical central tension and rock-solid development' },
+        { moves: ['d4', 'd5', 'c4', 'c6'], name: 'Slav Defense', eco: 'D10', feat: 'reinforcing d5 while keeping the c8-bishop free' },
+        { moves: ['d4', 'd5', 'c4', 'dxc4'], name: "Queen's Gambit Accepted", eco: 'D20', feat: 'releasing central tension for free piece development' },
+        { moves: ['d4', 'd5', 'c4'], name: "Queen's Gambit", eco: 'D06', feat: 'challenging Black’s center with the c-pawn' },
+        { moves: ['d4', 'd5', 'Bf4'], name: 'London System', eco: 'D02', feat: 'a reliable dark-square pyramid setup with harmonious development' },
+        { moves: ['d4', 'Nf6', 'c4', 'g6'], name: "King's Indian Defense", eco: 'E60', feat: 'hypermodern kingside fianchetto and explosive kingside attacks' },
+        { moves: ['d4', 'Nf6', 'c4', 'e6', 'Nc3', 'Bb4'], name: 'Nimzo-Indian Defense', eco: 'E20', feat: 'pinning the c3-knight to control e4 and double pawns' },
+        { moves: ['d4', 'Nf6', 'Bf4'], name: 'London System (vs Indian)', eco: 'A45', feat: 'solid dark-square control and low-theory structure' },
+        { moves: ['d4', 'Nf6'], name: 'Indian Defense', eco: 'A45', feat: 'flexible knight development controlling e4' },
+        { moves: ['d4', 'd5'], name: "Queen's Pawn Game", eco: 'D00', feat: 'closed positional maneuvering and central control' },
+        { moves: ['c4'], name: 'English Opening', eco: 'A10', feat: 'flank control over the d5 square and flexible transpositions' },
+        { moves: ['Nf3'], name: 'Réti Opening', eco: 'A04', feat: 'hypermodern central control from the wings' }
+      );
+
+      function detectOpeningFromMoves(mvs) {
+        if (!Array.isArray(mvs) || mvs.length === 0) return null;
+        var clean = mvs.map(function(m) { return String(m || '').replace(/[+#?!]/g, ''); });
+        for (var i = 0; i < OPENING_BOOK.length; i++) {
+          var entry = OPENING_BOOK.at(i);
+          if (clean.length < entry.moves.length) continue;
+          var match = true;
+          for (var k = 0; k < entry.moves.length; k++) {
+            if (clean.at(k) !== entry.moves.at(k)) { match = false; break; }
+          }
+          if (match) return entry;
+        }
+        return { name: 'Unorthodox Opening (' + clean.slice(0, 2).join(' ') + ')', eco: 'A00', feat: 'offbeat early moves taking the game out of standard book theory' };
+      }
+
+      function renderOpeningsSection(games) {
+        var listBox = document.getElementById('openingsListBox');
+        var headBox = document.getElementById('openingHeadlineBox');
+        var totLbl = document.getElementById('openingTotalLabel');
+        if (!listBox || !headBox) return;
+
+        var map = Object.create(null);
+        var classified = 0;
+
+        for (var i = 0; i < games.length; i++) {
+          var g = games.at(i);
+          var op = detectOpeningFromMoves(g.moves);
+          if (!op) continue;
+          classified++;
+          if (!map[op.name]) {
+            map[op.name] = { name: op.name, eco: op.eco, feat: op.feat, total: 0, wins: 0, draws: 0, losses: 0, sampleMoves: (g.moves || Array.of()).slice(0, 6).join(' ') };
+          }
+          map[op.name].total++;
+          if (g.result === 'win') map[op.name].wins++;
+          else if (g.result === 'draw') map[op.name].draws++;
+          else map[op.name].losses++;
+        }
+
+        if (totLbl) totLbl.textContent = classified + ' Classified Game' + (classified === 1 ? '' : 's');
+        listBox.innerHTML = '';
+
+        var arr = Object.keys(map).map(function(k) { return map[k]; }).sort(function(a, b) { return b.total - a.total; });
+        if (arr.length === 0) {
+          headBox.textContent = 'No completed games with move logs yet. Play a game in Play Bot or Play Online to see your opening breakdown!';
+          return;
+        }
+
+        var top = arr.at(0);
+        var topWinPct = Math.round((top.wins / top.total) * 100);
+        headBox.textContent = 'Your signature opening is the ' + top.name + ' (' + top.eco + '), played ' + top.total + ' time' + (top.total === 1 ? '' : 's') + ' with a ' + topWinPct + '% win rate — featuring ' + top.feat + '.';
+
+        for (var j = 0; j < arr.length; j++) {
+          var item = arr.at(j);
+          var wPct = Math.round((item.wins / item.total) * 100);
+          var dPct = Math.round((item.draws / item.total) * 100);
+          var lPct = Math.max(0, 100 - wPct - dPct);
+
+          var card = document.createElement('div');
+          card.style.cssText = 'background:#2b2b36; border:1px solid #3c4043; border-radius:8px; padding:12px 14px;';
+
+          var topRow = document.createElement('div');
+          topRow.style.cssText = 'display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;';
+
+          var titleEl = document.createElement('strong');
+          titleEl.style.cssText = 'color:#7fffd4; font-size:14px;';
+          titleEl.textContent = item.eco + ' · ' + item.name;
+
+          var countEl = document.createElement('span');
+          countEl.style.cssText = 'font-size:12px; color:#ffd54f; font-weight:800;';
+          countEl.textContent = item.total + ' game' + (item.total === 1 ? '' : 's') + ' (' + item.wins + 'W - ' + item.draws + 'D - ' + item.losses + 'L)';
+
+          topRow.appendChild(titleEl);
+          topRow.appendChild(countEl);
+
+          var descEl = document.createElement('div');
+          descEl.style.cssText = 'font-size:12px; color:#dcdcdc; margin-top:5px; line-height:1.4;';
+          descEl.textContent = 'You played an opening featuring ' + item.feat + '.';
+
+          var movesEl = document.createElement('div');
+          movesEl.style.cssText = 'font-family:monospace; font-size:11px; color:#9aa0a6; margin-top:4px;';
+          movesEl.textContent = 'Line: ' + item.sampleMoves;
+
+          var barWrap = document.createElement('div');
+          barWrap.style.cssText = 'display:flex; height:6px; border-radius:4px; overflow:hidden; margin-top:8px; background:#16161b;';
+          var bWin = document.createElement('div'); bWin.style.cssText = 'width:' + wPct + '%; background:#7fffd4;';
+          var bDraw = document.createElement('div'); bDraw.style.cssText = 'width:' + dPct + '%; background:#ffd54f;';
+          var bLoss = document.createElement('div'); bLoss.style.cssText = 'width:' + lPct + '%; background:#ff7f7f;';
+          barWrap.appendChild(bWin); barWrap.appendChild(bDraw); barWrap.appendChild(bLoss);
+
+          card.appendChild(topRow);
+          card.appendChild(descEl);
+          card.appendChild(movesEl);
+          card.appendChild(barWrap);
+          listBox.appendChild(card);
+        }
+      }
 
       function renderThemesGrid() {
         var curTheme = localStorage.getItem('chessSiteBoardTheme') || 'classic';
@@ -805,10 +991,13 @@
 
         document.getElementById('profUsername').textContent = '♚ ' + (user.displayName || curName);
         document.getElementById('profRank').textContent = getRank(Math.max(elo, onlineElo));
-        document.getElementById('profOnlineElo').textContent = onlineElo;
+        d        document.getElementById('profOnlineElo').textContent = onlineElo;
         document.getElementById('profPuzElo').textContent = elo;
+        var botEl = document.getElementById('profBotElo');
+        if (botEl) botEl.textContent = (typeof user.botElo === 'number') ? user.botElo : 1000;
         document.getElementById('profAcc').textContent = acc + '%';
         document.getElementById('profRecord').textContent = wins + 'W - ' + losses + 'L';
+
 
         document.getElementById('secUsernameVal').textContent = user.displayName || curName;
         var rawPw = decodePasswordSafe(user.passwordEnc);
@@ -844,8 +1033,27 @@
           }
           histBox.innerHTML = hHtml;
         }
+        renderOpeningsSection(games);
 
-        var statsObj = { elo: elo, solved: solved, attempts: attempts, bestStreak: user.bestStreak || 0, acc: acc, botGames: games, botWins: wins, friendCount: (user.friends || Array.of()).length };
+                var draws = games.filter(function(g) { return g.result === 'draw'; }).length;
+        var botEloVal = (typeof user.botElo === 'number') ? user.botElo : 1000;
+        var curThemeId = localStorage.getItem('chessSiteBoardTheme') || 'classic';
+        var statsObj = {
+          elo: elo,
+          onlineElo: onlineElo,
+          botElo: botEloVal,
+          solved: solved,
+          attempts: attempts,
+          bestStreak: user.bestStreak || 0,
+          acc: acc,
+          botGames: games,
+          botWins: wins,
+          botDraws: draws,
+          friendCount: (user.friends || Array.of()).length,
+          groupCount: (user.groupChats || Array.of()).length,
+          customTheme: curThemeId !== 'classic'
+        };
+
         var bGrid = document.getElementById('badgesGrid');
         var unlocked = 0;
         var bHtml = '';
@@ -864,25 +1072,57 @@
 
         var fBox = document.getElementById('friendsListBox');
         var fKeys = user.friends || Array.of();
+        fBox.innerHTML = '';
         if (fKeys.length === 0) {
-          fBox.innerHTML = '<div style="font-size:13px; color:#888; text-align:center; padding:14px; background:#16161b; border-radius:8px;">No friends added yet. Click <b>Open Requests &amp; Group Chat</b> above to add friends!</div>';
+          var emptyF = document.createElement('div');
+          emptyF.style.cssText = 'font-size:13px; color:#888; text-align:center; padding:14px; background:#16161b; border-radius:8px;';
+          emptyF.textContent = 'No friends added yet. Click "Open Requests & Group Chat" above to add friends!';
+          fBox.appendChild(emptyF);
         } else {
-          var fHtml = '';
           for (var f = 0; f < fKeys.length; f++) {
-            var fk = fKeys.at(f);
+            var fk = String(fKeys.at(f) || '').toLowerCase();
             var fu = db[fk];
+            if (!fu) {
+              var allK = Object.keys(db);
+              for (var ak = 0; ak < allK.length; ak++) {
+                if (db[allK[ak]] && (db[allK[ak]].displayName || '').toLowerCase() === fk) {
+                  fu = db[allK[ak]];
+                  break;
+                }
+              }
+            }
             if (!fu) continue;
             var fg = fu.botGames || Array.of();
             var fw = fg.filter(function(x) { return x.result === 'win'; }).length;
             var fl = fg.filter(function(x) { return x.result === 'loss'; }).length;
-            fHtml += '<div class="friend-row">' +
-                     '<div><strong style="color:#7fffd4; font-size:14px;">♚ ' + fu.displayName + '</strong>' +
-                     '<div style="font-size:11px; color:#bbb; margin-top:2px;">Online Elo: <b>' + (fu.onlineElo || 1000) + '</b> • Puzzle Elo: <b>' + (fu.elo || 1100) + '</b> • Record: <b>' + fw + 'W-' + fl + 'L</b></div></div>' +
-'💬 Chat';
-}
-fBox.innerHTML = fHtml;
-}
-}
+
+            var rowDiv = document.createElement('div');
+            rowDiv.className = 'friend-row';
+
+            var leftDiv = document.createElement('div');
+            var nameStrong = document.createElement('strong');
+            nameStrong.style.cssText = 'color:#7fffd4; font-size:14px;';
+            nameStrong.textContent = '♚ ' + (fu.displayName || fk);
+
+            var subDiv = document.createElement('div');
+            subDiv.style.cssText = 'font-size:11px; color:#bbb; margin-top:2px;';
+            subDiv.textContent = 'Online: ' + (fu.onlineElo || 1000) + ' • Puzzle: ' + (fu.elo || 1100) + ' • 🤖 Bot: ' + (fu.botElo || 1000) + ' • Record: ' + fw + 'W-' + fl + 'L';
+
+            leftDiv.appendChild(nameStrong);
+            leftDiv.appendChild(subDiv);
+
+            var chatLink = document.createElement('a');
+            chatLink.href = 'Friends.html';
+            chatLink.className = 'btn-secondary';
+            chatLink.style.textDecoration = 'none';
+            chatLink.textContent = '💬 Chat';
+
+            rowDiv.appendChild(leftDiv);
+            rowDiv.appendChild(chatLink);
+            fBox.appendChild(rowDiv);
+          }
+        }
+
 var userForm = document.getElementById('changeUserForm');
 if (userForm) {
 userForm.onsubmit = function(e) {
