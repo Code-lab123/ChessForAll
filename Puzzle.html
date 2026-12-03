@@ -6,9 +6,15 @@
 <title>Chess Club — Rated Tactics Trainer</title>
 <link href="Style.css" rel="stylesheet">
 </head>
-<body style="margin: 0; padding: 0; background-color: transparent; color: #ffffff; font-family: system-ui, -apple-system, sans-serif;">
+<body style="margin: 0; padding: 14px 16px 24px 82px; background-color: #16161b; color: #ffffff; font-family: system-ui, -apple-system, sans-serif;">
 <script src="auth.js"></script>
-<div id="tacticsTrainerWidget" style="max-width: 740px !important; margin: 12px auto !important; background-color: #1e1e24 !important; color: #ffffff !important; font-family: system-ui, -apple-system, sans-serif !important; border: 1px solid #3c4043 !important; border-radius: 12px !important; padding: 14px !important; box-sizing: border-box !important; display: grid !important; grid-template-columns: 346px 1fr !important; gap: 16px !important; align-items: start !important;">
+
+<div style="max-width: 740px; margin: 0 auto 10px auto; display: flex; justify-content: space-between; align-items: center;">
+  <h1 style="margin: 0; font-size: 20px; font-weight: 900; color: #7fffd4; letter-spacing: 0.3px;">🧩 Rated Tactics Trainer</h1>
+  <span style="font-size: 12px; color: #aaa;">Club Chess · Stockfish-Verified Puzzles</span>
+</div>
+
+<div id="tacticsTrainerWidget" style="max-width: 740px !important; margin: 0 auto !important; background-color: #1e1e24 !important; color: #ffffff !important; font-family: system-ui, -apple-system, sans-serif !important; border: 1px solid #3c4043 !important; border-radius: 12px !important; padding: 14px !important; box-sizing: border-box !important; display: grid !important; grid-template-columns: 346px 1fr !important; gap: 16px !important; align-items: start !important;">
     <!-- Left Column: Compact 346x346 Chessboard -->
     <div style="display: flex !important; justify-content: center !important; align-items: center !important;">
         <div id="puzBoard" style="display: inline-grid !important; grid-template-columns: 18px repeat(8, 41px) !important; grid-template-rows: repeat(8, 41px) 18px !important; width: 346px !important; height: 346px !important; user-select: none !important; align-items: center !important; justify-items: center !important;"></div>
@@ -16,9 +22,9 @@
 
     <!-- Right Column: Elo, Stats, Controls & Review -->
     <div style="display: flex !important; flex-direction: column !important; gap: 8px !important; min-width: 0 !important;">
-        <div style="display: flex !important; justify-content: space-between !important; align-items: center !important; border-bottom: 1px solid #3c4043 !important; padding-bottom: 8px !important;">
+        <div style="display: flex !important; justify-content: space-between !important; align-items: center !important; border-bottom: 1px solid #3c4043 !important; padding-bottom: 7px !important;">
             <div>
-                <div style="font-size: 17px !important; font-weight: 800 !important; color: #7fffd4 !important;">🧩 Tactics Trainer</div>
+                <div style="font-size: 15px !important; font-weight: 800 !important; color: #7fffd4 !important;">Puzzle Session</div>
                 <div id="playerRankTitle" style="font-size: 11px !important; color: #aaa !important;">Club Tactician</div>
             </div>
             <div style="text-align: right !important; background: #16161b !important; border: 1px solid #3c4043 !important; border-radius: 6px !important; padding: 4px 10px !important;">
@@ -81,7 +87,7 @@
         </div>
 
         <div style="padding-top: 6px !important; border-top: 1px solid #3c4043 !important; display: flex !important; justify-content: space-between !important; align-items: center !important; font-size: 11px !important; color: #888 !important;">
-            <span id="puzSourceLabel">Verified Tactics</span>
+            <span id="puzSourceLabel">Connecting to Lichess...</span>
             <button type="button" onclick="resetStats()" style="background: transparent !important; border: none !important; color: #ff7f7f !important; cursor: pointer !important; font-size: 11px !important; text-decoration: underline !important;">Reset Stats</button>
         </div>
     </div>
@@ -335,69 +341,37 @@
     var seenPuzIds = [];
        var GITHUB_LICHESS_CACHE = null;
 
-    async function fetchRealChessPuzzle(tier) {
-        // 1. Fetch open-source Lichess verified FEN+UCI puzzle JSON via ://githubusercontent.com (no OAuth needed!)
-        try {
-            if (!GITHUB_LICHESS_CACHE) {
-                var res = await fetchWithTimeout('https://://githubusercontent.com/rebeccaliss/chess-puzzles/main/puzzles.json', 2500);
-                if (res && res.ok) {
-                    var data = await res.json();
-                    if (Array.isArray(data) && data.length > 0) GITHUB_LICHESS_CACHE = data;
+        async function fetchRealChessPuzzle(tier) {
+        var angles = {
+            easy:   ['mateIn1', 'fork', 'pin', 'skewer', 'backRankMate', 'hangingPiece'],
+            normal: ['mateIn2', 'discoveredAttack', 'deflection', 'attraction', 'doubleCheck'],
+            hard:   ['mateIn3', 'sacrifice', 'quietMove', 'clearance', 'smotheredMate']
+        };
+        var diff = tier === 'easy' ? 'easier' : (tier === 'hard' ? 'harder' : 'normal');
+        var ang = pick(angles[tier] || angles.easy);
+
+        var urls = [
+            'https://lichess.org' + ang + '&difficulty=' + diff,
+            'https://lichess.org'
+        ];
+
+        for (var u = 0; u < urls.length; u++) {
+            try {
+                var ctrl = new AbortController();
+                var tid = setTimeout(function() { ctrl.abort(); }, 3000);
+                var res = await fetch(urls[u], { signal: ctrl.signal });
+                clearTimeout(tid);
+                if (!res.ok) continue;
+                var json = await res.json();
+                var parsed = parseLichessApiPayload(json, 'Lichess');
+                if (parsed && (seenPuzIds.indexOf(parsed.source) === -1 || u === urls.length - 1)) {
+                    seenPuzIds.push(parsed.source);
+                    if (seenPuzIds.length > 60) seenPuzIds.shift();
+                    return parsed;
                 }
-            }
-            if (GITHUB_LICHESS_CACHE && GITHUB_LICHESS_CACHE.length > 0) {
-                var pool = GITHUB_LICHESS_CACHE.filter(function(p) {
-                    var r = parseInt(p.Rating || p.rating || 1200, 10);
-                    var id = p.PuzzleId || p.id;
-                    if (seenPuzIds.indexOf(id) !== -1) return false;
-                    if (tier === 'easy') return r < 1200;
-                    if (tier === 'hard') return r >= 1650;
-                    return r >= 1150 && r < 1700;
-                });
-                var item = pick(pool.length > 0 ? pool : GITHUB_LICHESS_CACHE);
-                var fen = item.FEN || item.fen;
-                var movesStr = item.Moves || item.moves;
-                var id = item.PuzzleId || item.id || 'Lichess';
-                var rating = parseInt(item.Rating || item.rating || 1200, 10);
-                var themesRaw = String(item.Themes || item.themes || 'Tactics').split(/[\s,]+/);
+            } catch (e) {}
+        }
 
-                if (fen && movesStr) {
-                    var uciArr = Array.isArray(movesStr) ? movesStr : String(movesStr).trim().split(/\s+/);
-                    var bd = parseFEN(fen);
-                    var turnChar = (fen.split(' ')[1] || 'w').toLowerCase();
-                    var blunderMv = uciMove(uciArr[0], '');
-                    applyFullMove(bd, blunderMv);
-                    turnChar = (turnChar === 'w') ? 'b' : 'w';
-
-                    var solMoves = [];
-                    for (var i = 1; i < uciArr.length; i += 2) {
-                        var mObj = uciMove(uciArr[i], 'Stockfish-verified best move.');
-                        if (uciArr[i + 1]) mObj.reply = uciMove(uciArr[i + 1], 'Opponent’s strongest defense.');
-                        solMoves.push(mObj);
-                    }
-                    seenPuzIds.push(id);
-                    if (seenPuzIds.length > 100) seenPuzIds.shift();
-
-                    var themeTitle = themesRaw.slice(0, 2).map(function(t) {
-                        return t.replace(/([A-Z])/g, ' $1').replace(/^./, function(c) { return c.toUpperCase(); }).trim();
-                    }).join(' · ');
-                    var isMate = themesRaw.some(function(t) { return t.toLowerCase().indexOf('mate') !== -1; });
-
-                    return {
-                        elo: rating,
-                        theme: themeTitle,
-                        goal: isMate ? 'Checkmate' : 'Best Move',
-                        startBd: bd,
-                        blunder: blunderMv,
-                        moves: solMoves,
-                        playerIsWhite: (turnChar === 'w'),
-                        source: 'Lichess #' + id
-                    };
-                }
-            }
-        } catch (err) {}
-
-        // 2. Fallback to our 100% checkmate-verified bank
         var fb = pick(SAFE_BACKUP[tier] || SAFE_BACKUP.easy);
         var mvs = [];
         for (var k = 0; k < fb.seq.length; k += 2) {
@@ -407,7 +381,6 @@
         }
         return { elo: fb.elo, theme: fb.theme, goal: fb.goal, startBd: parseFEN(fb.fen), blunder: uciMove(fb.bl, ''), moves: mvs, playerIsWhite: true, source: 'Verified Mate Bank' };
     }
-
 
 
     
