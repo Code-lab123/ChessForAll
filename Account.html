@@ -515,16 +515,25 @@
       </div>
     </div>
 
-    <div id="sec-themes" class="acc-section">
+       <div id="sec-themes" class="acc-section">
       <div class="account-card">
         <h2 class="section-heading">🎨 Board Color Themes</h2>
         <p style="font-size:12px; color:#aaa; margin:0 0 14px 0;">
-          Choose your preferred chessboard palette. Your selection saves automatically across the site.
+          Choose your preferred chessboard palette. Updates across all open tabs and pages automatically.
         </p>
         <div class="themes-grid" id="themesGrid"></div>
+      </div>
+
+      <div class="account-card">
+        <h2 class="section-heading">♟️ Piece Style Variants</h2>
+        <p style="font-size:12px; color:#aaa; margin:0 0 14px 0;">
+          Pick how chess pieces render on your boards.
+        </p>
+        <div class="themes-grid" id="piecesGrid"></div>
         <div class="feedback-msg" id="themeSaveMsg"></div>
       </div>
     </div>
+
   </div>
 
   <div id="replayModal">
@@ -557,12 +566,27 @@
       var pwRevealed = false;
       var currentReplayPgn = '';
 
-      var BOARD_THEMES = Array.of(
+           var BOARD_THEMES = Array.of(
         { id: 'classic', name: 'Classic Wood', light: '#f0d9b5', dark: '#b58863' },
         { id: 'green', name: 'Tournament Green', light: '#eeeed2', dark: '#769656' },
         { id: 'blue', name: 'Ice Blue', light: '#dee3e6', dark: '#8ca2ad' },
         { id: 'purple', name: 'Royal Purple', light: '#e8e0f5', dark: '#7b61a8' },
-        { id: 'midnight', name: 'Midnight Slate', light: '#9aa0a6', dark: '#3c4043' }
+        { id: 'midnight', name: 'Midnight Slate', light: '#9aa0a6', dark: '#3c4043' },
+        { id: 'walnut', name: 'Dark Walnut', light: '#d7ba89', dark: '#6f4e37' },
+        { id: 'emerald', name: 'Emerald Mint', light: '#e3f5ee', dark: '#2e8b6e' },
+        { id: 'crimson', name: 'Crimson Velvet', light: '#f5dede', dark: '#a63a3a' },
+        { id: 'ocean', name: 'Deep Ocean', light: '#d6eaf8', dark: '#2874a6' },
+        { id: 'coral', name: 'Sunset Coral', light: '#fdebd0', dark: '#d35400' },
+        { id: 'cyber', name: 'Neon Cyber', light: '#2b2b36', dark: '#14141a' },
+        { id: 'sand', name: 'Desert Sand', light: '#faf0ca', dark: '#c29b61' }
+      );
+
+      var PIECE_STYLES = Array.of(
+        { id: 'classic', name: 'Classic Fill', wColor: '#ffffff', wStroke: '#000000', bColor: '#151515', bStroke: 'none', font: 'sans-serif', wSyms: '♔♕♖♗♘♙', bSyms: '♚♛♜♝♞♟' },
+        { id: 'outline', name: 'Crisp Outline', wColor: '#fff8e7', wStroke: '#111111', bColor: '#222222', bStroke: '#888888', font: 'serif', wSyms: '♔♕♖♗♘♙', bSyms: '♔♕♖♗♘♙' },
+        { id: 'royal', name: 'Royal Gold & Obsidian', wColor: '#ffd54f', wStroke: '#3e2723', bColor: '#1a1a2e', bStroke: '#7fffd4', font: 'serif', wSyms: '♔♕♖♗♘♙', bSyms: '♚♛♜♝♞♟' },
+        { id: 'neon', name: 'Cyber Mint & Coral', wColor: '#7fffd4', wStroke: '#0d2b24', bColor: '#ff7f7f', bStroke: '#3b1010', font: 'sans-serif', wSyms: '♔♕♖♗♘♙', bSyms: '♚♛♜♝♞♟' },
+        { id: 'minimal', name: 'Minimalist Mono', wColor: '#f5f5f5', wStroke: '#333333', bColor: '#2c2c34', bStroke: '#000000', font: 'monospace', wSyms: '♚♛♜♝♞♟', bSyms: '♚♛♜♝♞♟' }
       );
 
            var ACHIEVEMENTS = Array.of(
@@ -926,37 +950,122 @@
         }
       }
 
+            function applyThemeVars(themeId, pieceId) {
+        var t = BOARD_THEMES.find(function(x) { return x.id === themeId; }) || BOARD_THEMES.at(0);
+        document.documentElement.style.setProperty('--board-light', t.light);
+        document.documentElement.style.setProperty('--board-dark', t.dark);
+        if (typeof renderReplayBoard === 'function' && replayFrames.length) renderReplayBoard();
+      }
+
       function renderThemesGrid() {
         var curTheme = localStorage.getItem('chessSiteBoardTheme') || 'classic';
+        var curPiece = localStorage.getItem('chessSitePieceStyle') || 'classic';
         var grid = document.getElementById('themesGrid');
-        if (!grid) return;
-        var html = '';
-        for (var i = 0; i < BOARD_THEMES.length; i++) {
-          var t = BOARD_THEMES.at(i);
-          var act = (t.id === curTheme) ? ' active' : '';
-          html += '<div class="theme-card' + act + '" onclick="selectBoardTheme(\'' + t.id + '\', \'' + t.name + '\')">' +
-                  '<div class="theme-swatch">' +
-                  '<div style="background:' + t.light + '; width:32px; height:32px;"></div><div style="background:' + t.dark + '; width:32px; height:32px;"></div>' +
-                  '<div style="background:' + t.dark + '; width:32px; height:32px;"></div><div style="background:' + t.light + '; width:32px; height:32px;"></div>' +
-                  '</div>' +
-                  '<div style="font-size:13px; font-weight:800; color:#fff;">' + t.name + '</div>' +
-                  '<div style="font-size:11px; color:' + (t.id === curTheme ? '#7fffd4' : '#888') + '; margin-top:3px;">' + (t.id === curTheme ? '✓ Active' : 'Click to apply') + '</div>' +
-                  '</div>';
+        var pGrid = document.getElementById('piecesGrid');
+
+        if (grid) {
+          grid.innerHTML = '';
+          for (var i = 0; i < BOARD_THEMES.length; i++) {
+            (function(t) {
+              var isAct = (t.id === curTheme);
+              var card = document.createElement('div');
+              card.className = 'theme-card' + (isAct ? ' active' : '');
+              card.onclick = function() { selectBoardTheme(t.id, t.name); };
+
+              var sw = document.createElement('div');
+              sw.className = 'theme-swatch';
+              var cols = [t.light, t.dark, t.dark, t.light];
+              for (var c = 0; c < 4; c++) {
+                var sq = document.createElement('div');
+                sq.style.cssText = 'background:' + cols[c] + '; width:32px; height:32px;';
+                sw.appendChild(sq);
+              }
+
+              var title = document.createElement('div');
+              title.style.cssText = 'font-size:13px; font-weight:800; color:#fff;';
+              title.textContent = t.name;
+
+              var sub = document.createElement('div');
+              sub.style.cssText = 'font-size:11px; color:' + (isAct ? '#7fffd4' : '#888') + '; margin-top:3px;';
+              sub.textContent = isAct ? '✓ Active' : 'Click to apply';
+
+              card.appendChild(sw);
+              card.appendChild(title);
+              card.appendChild(sub);
+              grid.appendChild(card);
+            })(BOARD_THEMES.at(i));
+          }
         }
-        grid.innerHTML = html;
+
+        if (pGrid) {
+          pGrid.innerHTML = '';
+          for (var j = 0; j < PIECE_STYLES.length; j++) {
+            (function(ps) {
+              var isAct = (ps.id === curPiece);
+              var card = document.createElement('div');
+              card.className = 'theme-card' + (isAct ? ' active' : '');
+              card.onclick = function() { selectPieceStyle(ps.id, ps.name); };
+
+              var preview = document.createElement('div');
+              preview.style.cssText = 'font-size:26px; padding:10px 0; font-family:' + ps.font + '; letter-spacing:4px;';
+              var wSpan = document.createElement('span');
+              wSpan.textContent = '♔♕';
+              wSpan.style.color = ps.wColor;
+              wSpan.style.textShadow = ps.wStroke !== 'none' ? ('1px 1px 0 ' + ps.wStroke + ', -1px -1px 0 ' + ps.wStroke + ', 1px -1px 0 ' + ps.wStroke + ', -1px 1px 0 ' + ps.wStroke) : 'none';
+              var bSpan = document.createElement('span');
+              bSpan.textContent = '♚♞';
+              bSpan.style.color = ps.bColor;
+              bSpan.style.textShadow = ps.bStroke !== 'none' ? ('1px 1px 0 ' + ps.bStroke + ', -1px -1px 0 ' + ps.bStroke + ', 1px -1px 0 ' + ps.bStroke + ', -1px 1px 0 ' + ps.bStroke) : 'none';
+              preview.appendChild(wSpan);
+              preview.appendChild(bSpan);
+
+              var title = document.createElement('div');
+              title.style.cssText = 'font-size:13px; font-weight:800; color:#fff;';
+              title.textContent = ps.name;
+
+              var sub = document.createElement('div');
+              sub.style.cssText = 'font-size:11px; color:' + (isAct ? '#7fffd4' : '#888') + '; margin-top:3px;';
+              sub.textContent = isAct ? '✓ Active' : 'Click to apply';
+
+              card.appendChild(preview);
+              card.appendChild(title);
+              card.appendChild(sub);
+              pGrid.appendChild(card);
+            })(PIECE_STYLES.at(j));
+          }
+        }
       }
 
       window.selectBoardTheme = function(id, label) {
         localStorage.setItem('chessSiteBoardTheme', id);
-        var chosen = BOARD_THEMES.filter(function(x) { return x.id === id; }).at(0);
-        if (chosen) {
-          document.documentElement.style.setProperty('--board-light', chosen.light);
-          document.documentElement.style.setProperty('--board-dark', chosen.dark);
-        }
+        var cur = localStorage.getItem('chessSiteCurrentUser') || '';
+        var db = JSON.parse(localStorage.getItem('chessSiteUsersDB') || '{}');
+        if (cur && db[cur.toLowerCase()]) { db[cur.toLowerCase()].boardTheme = id; saveDbSync(db); }
+        applyThemeVars(id, localStorage.getItem('chessSitePieceStyle') || 'classic');
         renderThemesGrid();
         var msg = document.getElementById('themeSaveMsg');
-        if (msg) { msg.style.color = '#7fffd4'; msg.textContent = '✓ Active board theme updated to ' + label + '!'; }
+        if (msg) { msg.style.color = '#7fffd4'; msg.textContent = '✓ Board theme updated to ' + label + ' across all tabs!'; }
       };
+
+      window.selectPieceStyle = function(id, label) {
+        localStorage.setItem('chessSitePieceStyle', id);
+        var cur = localStorage.getItem('chessSiteCurrentUser') || '';
+        var db = JSON.parse(localStorage.getItem('chessSiteUsersDB') || '{}');
+        if (cur && db[cur.toLowerCase()]) { db[cur.toLowerCase()].pieceStyle = id; saveDbSync(db); }
+        applyThemeVars(localStorage.getItem('chessSiteBoardTheme') || 'classic', id);
+        renderThemesGrid();
+        var msg = document.getElementById('themeSaveMsg');
+        if (msg) { msg.style.color = '#7fffd4'; msg.textContent = '✓ Piece variant updated to ' + label + ' across all tabs!'; }
+      };
+
+      window.addEventListener('storage', function(e) {
+        if (e.key === 'chessSiteBoardTheme' || e.key === 'chessSitePieceStyle') {
+          applyThemeVars(localStorage.getItem('chessSiteBoardTheme') || 'classic', localStorage.getItem('chessSitePieceStyle') || 'classic');
+          renderThemesGrid();
+        }
+      });
+      applyThemeVars(localStorage.getItem('chessSiteBoardTheme') || 'classic', localStorage.getItem('chessSitePieceStyle') || 'classic');
+
 
       window.savePrivacySettings = function() {
         var cur = localStorage.getItem('chessSiteCurrentUser') || '';
