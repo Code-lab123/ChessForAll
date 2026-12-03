@@ -195,6 +195,8 @@ var GIST_API_URL = atob('aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9naXN0cy8=') + GITHUB_GIS
   function loadUserStatsIntoWidget(username) {
         if (!u) return;
     if (u.rush3) localStorage.setItem('clubRushBest_3min', String(Math.max(u.rush3, parseInt(localStorage.getItem('clubRushBest_3min') || '0', 10))));
+        if (u.avatar) localStorage.setItem('clubUserAvatar', u.avatar);
+
     if (u.rush5) localStorage.setItem('clubRushBest_5min', String(Math.max(u.rush5, parseInt(localStorage.getItem('clubRushBest_5min') || '0', 10))));
     if (u.rushSurv) localStorage.setItem('clubRushBest_survival', String(Math.max(u.rushSurv, parseInt(localStorage.getItem('clubRushBest_survival') || '0', 10))));
     if (u.bestStreak) localStorage.setItem('clubBestStreakPersistent', String(Math.max(u.bestStreak, parseInt(localStorage.getItem('clubBestStreakPersistent') || '0', 10))));
@@ -251,6 +253,9 @@ var GIST_API_URL = atob('aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9naXN0cy8=') + GITHUB_GIS
     u.peakPuzElo = Math.max(u.peakPuzElo || 1100, curPuzElo, parseInt(localStorage.getItem('clubPeakPuzElo') || '1100', 10));
     u.peakOnlineElo = Math.max(u.peakOnlineElo || 1000, curOnElo, parseInt(localStorage.getItem('clubPeakOnlineElo') || '1000', 10));
     u.peakBotElo = Math.max(u.peakBotElo || 1000, curBotElo, parseInt(localStorage.getItem('clubPeakBotElo') || '1000', 10));
+    var savedAv = localStorage.getItem('clubUserAvatar');
+    if (savedAv) u.avatar = savedAv;
+    else if (u.avatar) localStorage.setItem('clubUserAvatar', u.avatar);
 
     // Persist unlocked achievements permanently so they never re-lock
     var localAch = JSON.parse(localStorage.getItem('clubUnlockedAchievements') || '{}');
