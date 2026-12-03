@@ -103,6 +103,61 @@
       margin-left: 6px;
       font-weight: 700;
     }
+    .view-btn {
+      padding: 5px 10px;
+      background: #2b2b36;
+      color: #fff;
+      border: 1px solid #3c4043;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .view-btn:hover {
+      border-color: #7fffd4;
+      color: #7fffd4;
+    }
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal-card {
+      background: #1e1e24;
+      border: 1px solid #3c4043;
+      border-radius: 12px;
+      width: 100%;
+      max-width: 440px;
+      padding: 20px;
+      box-sizing: border-box;
+    }
+    .modal-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #3c4043;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+    }
+    .stat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .stat-box {
+      background: #2b2b36;
+      padding: 10px;
+      border-radius: 8px;
+    }
   </style>
 </head>
 <body>
@@ -135,6 +190,7 @@
             <th>Puzzle Acc</th>
             <th>Games (W-L)</th>
             <th>Best Streak</th>
+            <th></th>
           </tr>
         </thead>
         <tbody id="lbBody"></tbody>
@@ -142,10 +198,33 @@
     </div>
   </div>
 
+  <div class="modal-backdrop" id="profileModal" onclick="if(event.target === this) closePlayerModal()">
+    <div class="modal-card">
+      <div class="modal-top">
+        <div>
+          <h2 id="modalPlayerName" style="margin:0; font-size:19px; color:#7fffd4;">Player</h2>
+          <div id="modalPlayerMeta" style="font-size:12px; color:#aaa; margin-top:3px;"></div>
+        </div>
+        <button type="button" class="view-btn" onclick="closePlayerModal()">✕</button>
+      </div>
+      <div class="stat-grid" id="modalStatGrid"></div>
+      <div id="modalRecentGames"></div>
+    </div>
+  </div>
+
   <script>
     (function() {
       var sortMode = 'online';
       var filterMode = 'all';
+
+      function escapeHtml(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
 
       window.setSortMode = function(m) {
         sortMode = m;
@@ -159,6 +238,50 @@
         document.getElementById('filterAllBtn').classList.toggle('active', f === 'all');
         document.getElementById('filterFriendsBtn').classList.toggle('active', f === 'friends');
         renderLeaderboard();
+      };
+
+      window.openPlayerModal = function(key) {
+        if (!window.ChessAuth) return;
+        var db = window.ChessAuth.getUsers() || {};
+        var u = db[key];
+        if (!u) return;
+
+        var displayName = u.displayName || key;
+        var acc = (!u.attempts) ? '—' : Math.round((u.solved / u.attempts) * 100) + '%';
+        var games = u.botGames || [];
+        var wins = games.filter(function(g) { return g.result === 'win'; }).length;
+        var losses = games.filter(function(g) { return g.result === 'loss'; }).length;
+
+        document.getElementById('modalPlayerName').textContent = '♚ ' + displayName;
+        document.getElementById('modalPlayerMeta').textContent = (u.friends ? u.friends.length : 0) + ' friends';
+
+        document.getElementById('modalStatGrid').innerHTML =
+          '<div class="stat-box"><div style="font-size:11px;color:#888;">ONLINE ELO</div><div style="font-size:17px;font-weight:800;color:#7fffd4;">' + (u.onlineElo || 1000) + '</div></div>' +
+          '<div class="stat-box"><div style="font-size:11px;color:#888;">PUZZLE ELO</div><div style="font-size:17px;font-weight:800;">' + (u.elo || 1100) + '</div></div>' +
+          '<div class="stat-box"><div style="font-size:11px;color:#888;">PUZZLE ACC</div><div style="font-size:17px;font-weight:800;">' + acc + ' (' + (u.solved || 0) + '/' + (u.attempts || 0) + ')</div></div>' +
+          '<div class="stat-box"><div style="font-size:11px;color:#888;">RECORD / STREAK</div><div style="font-size:17px;font-weight:800;">' + wins + 'W-' + losses + 'L · ' + (u.bestStreak || 0) + '🔥</div></div>';
+
+        var recentEl = document.getElementById('modalRecentGames');
+        if (games.length === 0) {
+          recentEl.innerHTML = '<div style="font-size:12px;color:#888;">No games played yet.</div>';
+        } else {
+          var slice = games.slice(-5).reverse();
+          var gHtml = '<div style="font-size:11px;color:#888;text-transform:uppercase;margin-bottom:6px;">Recent Games</div>';
+          for (var i = 0; i < slice.length; i++) {
+            var g = slice[i];
+            var col = g.result === 'win' ? '#7fffd4' : (g.result === 'loss' ? '#ff7f7f' : '#ffd54f');
+            gHtml += '<div style="display:flex;justify-content:space-between;font-size:12px;padding:6px 8px;background:#2b2b36;border-radius:6px;margin-bottom:4px;">' +
+              '<span>vs ' + escapeHtml(g.botName || g.opponent || 'Match') + '</span>' +
+              '<span style="font-weight:800;color:' + col + ';">' + escapeHtml(String(g.result || '').toUpperCase()) + '</span></div>';
+          }
+          recentEl.innerHTML = gHtml;
+        }
+
+        document.getElementById('profileModal').classList.add('open');
+      };
+
+      window.closePlayerModal = function() {
+        document.getElementById('profileModal').classList.remove('open');
       };
 
       function updateSyncStatus() {
@@ -176,79 +299,72 @@
           statusEl.style.color = '#ffd54f';
           statusEl.textContent = '🟡 Local Device Only (Cloud blocked/offline)';
         } else {
-          statusEl.style.color = '#aaa';
-          statusEl.textContent = '⚪ Syncing...';
-        }
-      }
+statusEl.style.color = '#aaa';
+statusEl.textContent = '⚪ Syncing...';
+}
+}
+function renderLeaderboard() {
+updateSyncStatus();
+var tbody = document.getElementById('lbBody');
+if (!window.ChessAuth) return;
+window.ChessAuth.saveWidgetStatsToUser();
+var db = window.ChessAuth.getUsers() || {};
+var me = window.ChessAuth.getCurrentAccount();
+var myKey = me && me.displayName ? me.displayName.toLowerCase() : '';
+var myFriends = me && Array.isArray(me.friends) ? me.friends.map(function(x) { return x.toLowerCase(); }) : [];
+var list = [];
+var keys = Object.keys(db);
+for (var i = 0; i < keys.length; i++) {
+var k = keys[i];
+var u = db[k];
+if (!u || typeof u !== 'object') continue;
+var isMe = (k === myKey);
+var isFriend = myFriends.indexOf(k) !== -1;
+if (filterMode === 'friends' && !isMe && !isFriend) continue;
+list.push({ key: k, user: u, isMe: isMe, isFriend: isFriend });
+}
+list.sort(function(a, b) {
+if (sortMode === 'online') {
+return (b.user.onlineElo || 1000) - (a.user.onlineElo || 1000);
+}
+return (b.user.elo || 1100) - (a.user.elo || 1100);
+});
+if (list.length === 0) {
+tbody.innerHTML = 'No players found yet. Create an account to appear here!';
+return;
+}
+var html = '';
+for (var idx = 0; idx < list.length; idx++) {
+var row = list[idx];
+var u = row.user;
+var safeKey = escapeHtml(row.key);
+var displayName = escapeHtml(u.displayName || row.key);
+var rankDisplay = idx === 0 ? '🥇' : (idx === 1 ? '🥈' : (idx === 2 ? '🥉' : (idx + 1)));
+var ratingVal = sortMode === 'online' ? (u.onlineElo || 1000) : (u.elo || 1100);
+var acc = (!u.attempts) ? '100%' : Math.round((u.solved / u.attempts) * 100) + '%';
+var games = u.botGames || [];
+var wins = games.filter(function(g) { return g.result === 'win'; }).length;
+var losses = games.filter(function(g) { return g.result === 'loss'; }).length;
+html += '' +
+'' + rankDisplay + '' +
+'♚ ' + displayName + '' +
+(row.isMe ? 'YOU' : '') +
+(row.isFriend ? 'FRIEND' : '') +
+'' +
+'' + ratingVal + '' +
+'' + acc + '' +
+'' + wins + 'W - ' + losses + 'L' +
+'' + (u.bestStreak || 0) + ' 🔥' +
+'View' +
+'';
+}
+tbody.innerHTML = html;
+}
+renderLeaderboard();
+setInterval(renderLeaderboard, 2500);
+})();
 
-      function renderLeaderboard() {
-        updateSyncStatus();
-        var tbody = document.getElementById('lbBody');
-        if (!window.ChessAuth) return;
 
-        window.ChessAuth.saveWidgetStatsToUser();
-
-        var db = window.ChessAuth.getUsers() || {};
-        var me = window.ChessAuth.getCurrentAccount();
-        var myKey = me && me.displayName ? me.displayName.toLowerCase() : '';
-        var myFriends = me && Array.isArray(me.friends) ? me.friends.map(function(x) { return x.toLowerCase(); }) : [];
-
-        var list = [];
-        var keys = Object.keys(db);
-        for (var i = 0; i < keys.length; i++) {
-          var k = keys[i];
-          var u = db[k];
-          if (!u || typeof u !== 'object') continue;
-
-          var isMe = (k === myKey);
-          var isFriend = myFriends.indexOf(k) !== -1;
-
-          if (filterMode === 'friends' && !isMe && !isFriend) continue;
-          list.push({ key: k, user: u, isMe: isMe, isFriend: isFriend });
-        }
-
-        list.sort(function(a, b) {
-          if (sortMode === 'online') {
-            return (b.user.onlineElo || 1000) - (a.user.onlineElo || 1000);
-          }
-          return (b.user.elo || 1100) - (a.user.elo || 1100);
-        });
-
-        if (list.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:#888; padding:20px;">No players found yet. Create an account to appear here!</td></tr>';
-          return;
-        }
-
-        var html = '';
-        for (var idx = 0; idx < list.length; idx++) {
-          var row = list[idx];
-          var u = row.user;
-          var displayName = u.displayName || row.key;
-          var rankDisplay = idx === 0 ? '🥇' : (idx === 1 ? '🥈' : (idx === 2 ? '🥉' : (idx + 1)));
-          var ratingVal = sortMode === 'online' ? (u.onlineElo || 1000) : (u.elo || 1100);
-          var acc = (!u.attempts) ? '100%' : Math.round((u.solved / u.attempts) * 100) + '%';
-          var games = u.botGames || [];
-          var wins = games.filter(function(g) { return g.result === 'win'; }).length;
-          var losses = games.filter(function(g) { return g.result === 'loss'; }).length;
-
-          html += '<tr class="' + (row.isMe ? 'lb-row-me' : '') + '">' +
-                  '<td class="rank-medal">' + rankDisplay + '</td>' +
-                  '<td><strong>♚ ' + displayName + '</strong>' +
-                  (row.isMe ? '<span class="friend-tag" style="color:#7fffd4;">YOU</span>' : '') +
-                  (row.isFriend ? '<span class="friend-tag">FRIEND</span>' : '') +
-                  '</td>' +
-                  '<td><span class="elo-pill">' + ratingVal + '</span></td>' +
-                  '<td>' + acc + '</td>' +
-                  '<td>' + wins + 'W - ' + losses + 'L</td>' +
-                  '<td>' + (u.bestStreak || 0) + ' 🔥</td>' +
-                  '</tr>';
-        }
-        tbody.innerHTML = html;
-      }
-
-      renderLeaderboard();
-      setInterval(renderLeaderboard, 2500);
-    })();
-  </script>
+</script>
 </body>
 </html>
