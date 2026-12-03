@@ -637,7 +637,27 @@
         { id: 'shadow', name: 'Phantom Outline', wColor: '#ffffff', wStroke: '#7fffd4', bColor: '#16161b', bStroke: '#ff7f7f', font: 'monospace', wSyms: '♔♕♖♗♘♙', bSyms: '♔♕♖♗♘♙' }
 
       );
+ var r3 = Math.max(user.rush3 || 0, parseInt(localStorage.getItem('clubRushBest_3min') || '0', 10));
+        var r5 = Math.max(user.rush5 || 0, parseInt(localStorage.getItem('clubRushBest_5min') || '0', 10));
+        var rS = Math.max(user.rushSurv || 0, parseInt(localStorage.getItem('clubRushBest_survival') || '0', 10));
+        var bestStrk = Math.max(user.bestStreak || 0, parseInt(localStorage.getItem('clubPuzStreakPersistent') || '0', 10), parseInt(localStorage.getItem('clubBestStreakPersistent') || '0', 10));
+        var botElo = parseInt(localStorage.getItem('clubBotEloPersistent') || String(user.botElo || 1000), 10);
+        var peakPuz = Math.max(user.peakPuzElo || 1100, elo, parseInt(localStorage.getItem('clubPeakPuzElo') || '1100', 10));
+        var peakOn = Math.max(user.peakOnlineElo || 1000, onlineElo, parseInt(localStorage.getItem('clubPeakOnlineElo') || '1000', 10));
+        var peakBot = Math.max(user.peakBotElo || 1000, botElo, parseInt(localStorage.getItem('clubPeakBotElo') || '1000', 10));
 
+        // Find highest-rated bot defeated from game history
+        var topBotWin = games.filter(function(g) { return g.result === 'win' && g.opponent; })
+                             .sort(function(a, b) { return (b.oppElo || 0) - (a.oppElo || 0); })[0];
+
+        if (document.getElementById('bestRush3')) document.getElementById('bestRush3').textContent = r3;
+        if (document.getElementById('bestRush5')) document.getElementById('bestRush5').textContent = r5;
+        if (document.getElementById('bestRushSurv')) document.getElementById('bestRushSurv').textContent = rS;
+        if (document.getElementById('bestStreakStat')) document.getElementById('bestStreakStat').textContent = bestStrk + ' 🔥';
+        if (document.getElementById('peakPuzStat')) document.getElementById('peakPuzStat').textContent = peakPuz;
+        if (document.getElementById('peakOnStat')) document.getElementById('peakOnStat').textContent = peakOn;
+        if (document.getElementById('peakBotStat')) document.getElementById('peakBotStat').textContent = peakBot;
+        if (document.getElementById('bestBotDefeated')) document.getElementById('bestBotDefeated').textContent = topBotWin ? topBotWin.opponent : '—';
            var ACHIEVEMENTS = Array.of(
         // --- Puzzle Volume ---
         { id: 'first_blood', icon: '🗡️', name: 'First Blood', desc: 'Solve your first puzzle', check: function(s) { return s.solved >= 1; } },
@@ -1166,27 +1186,7 @@
         var botEl = document.getElementById('profBotElo');
         if (botEl) botEl.textContent = (typeof user.botElo === 'number') ? user.botElo : 1000;
                 document.getElementById('profAcc').textContent = attempts === 0 ? '—' : (acc + '%');
-        var r3 = Math.max(user.rush3 || 0, parseInt(localStorage.getItem('clubRushBest_3min') || '0', 10));
-        var r5 = Math.max(user.rush5 || 0, parseInt(localStorage.getItem('clubRushBest_5min') || '0', 10));
-        var rS = Math.max(user.rushSurv || 0, parseInt(localStorage.getItem('clubRushBest_survival') || '0', 10));
-        var bestStrk = Math.max(user.bestStreak || 0, parseInt(localStorage.getItem('clubPuzStreakPersistent') || '0', 10), parseInt(localStorage.getItem('clubBestStreakPersistent') || '0', 10));
-        var botElo = parseInt(localStorage.getItem('clubBotEloPersistent') || String(user.botElo || 1000), 10);
-        var peakPuz = Math.max(user.peakPuzElo || 1100, elo, parseInt(localStorage.getItem('clubPeakPuzElo') || '1100', 10));
-        var peakOn = Math.max(user.peakOnlineElo || 1000, onlineElo, parseInt(localStorage.getItem('clubPeakOnlineElo') || '1000', 10));
-        var peakBot = Math.max(user.peakBotElo || 1000, botElo, parseInt(localStorage.getItem('clubPeakBotElo') || '1000', 10));
-
-        // Find highest-rated bot defeated from game history
-        var topBotWin = games.filter(function(g) { return g.result === 'win' && g.opponent; })
-                             .sort(function(a, b) { return (b.oppElo || 0) - (a.oppElo || 0); })[0];
-
-        if (document.getElementById('bestRush3')) document.getElementById('bestRush3').textContent = r3;
-        if (document.getElementById('bestRush5')) document.getElementById('bestRush5').textContent = r5;
-        if (document.getElementById('bestRushSurv')) document.getElementById('bestRushSurv').textContent = rS;
-        if (document.getElementById('bestStreakStat')) document.getElementById('bestStreakStat').textContent = bestStrk + ' 🔥';
-        if (document.getElementById('peakPuzStat')) document.getElementById('peakPuzStat').textContent = peakPuz;
-        if (document.getElementById('peakOnStat')) document.getElementById('peakOnStat').textContent = peakOn;
-        if (document.getElementById('peakBotStat')) document.getElementById('peakBotStat').textContent = peakBot;
-        if (document.getElementById('bestBotDefeated')) document.getElementById('bestBotDefeated').textContent = topBotWin ? topBotWin.opponent : '—';
+       
 
         document.getElementById('profRecord').textContent = wins + 'W - ' + losses + 'L';
 
