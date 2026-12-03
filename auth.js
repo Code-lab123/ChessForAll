@@ -5,7 +5,7 @@
   var FORTY_DAYS_MS = 40 * 24 * 60 * 60 * 1000;
 
   var GITHUB_GIST_ID = 'afe413d7ca0f7df3ef26d72e22ceff82';
-  var GITHUB_TOKEN = 'github_pat_11CT66Z7I0WU9itfm2KOEa_s00haxGlI6lowiI5p' + 'VtgMJege41lOcuv7duZjuX0IssZ5P254ZMfCysSQZY';
+  var GITHUB_TOKEN = 'YOUR_NEW_GITHUB_TOKEN_HERE';
   var GIST_API_URL = 'https://github.com' + GITHUB_GIST_ID;
 
   var cloudStatus = 'local'; // 'local', 'online', or 'blocked'
@@ -18,7 +18,7 @@
     }
   }
 
-    function syncFromCloud() {
+  function syncFromCloud() {
     if (!GITHUB_GIST_ID) {
       cloudStatus = 'local';
       if (window.ChessAuth) window.ChessAuth.cloudStatus = cloudStatus;
@@ -73,7 +73,6 @@
         if (window.ChessAuth) window.ChessAuth.cloudStatus = cloudStatus;
       });
   }
-
 
   function pushAllToCloud(db) {
     if (!GITHUB_GIST_ID) return;
