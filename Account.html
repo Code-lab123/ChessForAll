@@ -663,7 +663,7 @@
         if (document.getElementById('peakOnStat')) document.getElementById('peakOnStat').textContent = peakOn;
         if (document.getElementById('peakBotStat')) document.getElementById('peakBotStat').textContent = peakBot;
         if (document.getElementById('bestBotDefeated')) document.getElementById('bestBotDefeated').textContent = topBotWin ? topBotWin.opponent : '—';
-
+if (window.ChessAuth && window.ChessAuth.saveWidgetStatsToUser) window.ChessAuth.saveWidgetStatsToUser();
            var ACHIEVEMENTS = Array.of(
         // --- Puzzle Volume ---
         { id: 'first_blood', icon: '🗡️', name: 'First Blood', desc: 'Solve your first puzzle', check: function(s) { return s.solved >= 1; } },
@@ -731,6 +731,21 @@
              
       );
 
+        var savedAch = JSON.parse(localStorage.getItem('clubUnlockedAchievements') || '{}');
+        var newlyUnlocked = false;
+        for (var aIdx = 0; aIdx < achievements.length; aIdx++) {
+            var achItem = achievements[aIdx];
+            var achKey = achItem.title || achItem.name || ('ach_' + aIdx);
+            if (achItem.ok || achItem.unlocked || savedAch[achKey]) {
+                if (!savedAch[achKey]) { savedAch[achKey] = true; newlyUnlocked = true; }
+                achItem.ok = true;
+                achItem.unlocked = true;
+            }
+        }
+        localStorage.setItem('clubUnlockedAchievements', JSON.stringify(savedAch));
+        if (newlyUnlocked && window.ChessAuth && window.ChessAuth.saveWidgetStatsToUser) {
+            window.ChessAuth.saveWidgetStatsToUser();
+        }
 
       window.switchAccountTab = function(tabName) {
         var btns = document.querySelectorAll('.acc-tab-btn');
