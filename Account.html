@@ -1454,11 +1454,12 @@ setInterval(renderAccountAll, 2500);
 var AVATAR_PIECES = ['♔', '♕', '♖', '♗', '♘', '♙', '♚', '♛', '♜', '♝', '♞', '♟'];
 
 function renderAvatarPicker() {
+  var pieces = ['♔', '♕', '♖', '♗', '♘', '♙', '♚', '♛', '♜', '♝', '♞', '♟'];
     var grid = document.getElementById('pieceAvatarGrid');
     if (!grid) return;
     var u = (window.ChessAuth && window.ChessAuth.getUser) ? window.ChessAuth.getUser() : {};
     var cur = (u && u.avatar) || localStorage.getItem('clubUserAvatar') || '♚';
-    grid.innerHTML = AVATAR_PIECES.map(function(p) {
+    grid.innerHTML = pieces.map(function(p) {
         var active = (cur === p) ? 'border-color:#7fffd4; background:#252530;' : 'border-color:#3c4043; background:#16161b;';
         return '<button type="button" onclick="setAccountAvatar(\'' + p + '\')" style="width:30px; height:30px; font-size:17px; border:2px solid; ' + active + ' color:#fff; border-radius:6px; cursor:pointer; padding:0;">' + p + '</button>';
     }).join('');
