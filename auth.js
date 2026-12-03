@@ -232,7 +232,8 @@ var GIST_API_URL = atob('aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9naXN0cy8=') + GITHUB_GIS
     var current = localStorage.getItem(SESSION_KEY) || '';
     if (!current) return;
     localStorage.setItem(LAST_ACTIVE_KEY, String(Date.now()));
-        var u = user;
+           var u = (window.ChessAuth && window.ChessAuth.getUser) ? window.ChessAuth.getUser() : null;
+
     if (!u) return;
 
         var r3 = parseInt(localStorage.getItem('clubRushBest_3min') || '0', 10);
