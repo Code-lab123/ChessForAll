@@ -413,49 +413,72 @@
       document.getElementById('lbPlayerModal').classList.add('open');
     };
 
-        async function loadClubLeaderboard() {
-      if (window.ChessAuth && window.ChessAuth.saveWidgetStatsToUser) {
-        await window.ChessAuth.saveWidgetStatsToUser();
+            async function loadClubLeaderboard() {
+      var auth = window.ChessAuth || {};
+      if (auth.saveWidgetStatsToUser) {
+        try { await auth.saveWidgetStatsToUser(); } catch (e) {}
       }
-      if (window.ChessAuth && window.ChessAuth.syncFromCloud) {
-        try { await window.ChessAuth.syncFromCloud(); } catch (e) {}
-      }
-
-      var raw = null;
-      if (window.ChessAuth && window.ChessAuth.getLeaderboard) {
-        raw = await window.ChessAuth.getLeaderboard();
-      } else if (window.ChessAuth && window.ChessAuth.getAllUsers) {
-        raw = await window.ChessAuth.getAllUsers();
+      // Call any cloud sync function on window.ChessAuth
+      var syncFns = ['syncFromCloud', 'loadCloud', 'pullCloud', 'refresh', 'sync'];
+      for (var s = 0; s < syncFns.length; s++) {
+        if (typeof auth[syncFns[s]] === 'function') {
+          try { await auth[syncFns[s]](); } catch (e) {}
+        }
       }
 
-      var localDb = JSON.parse(localStorage.getItem('chessClubUsersDB_v1') || '{}');
       var mergedMap = {};
+      function addUsersFromSource(src) {
+        if (!src) return;
+        if (Array.isArray(src)) {
+          src.forEach(function(u) {
+            if (u && typeof u === 'object' && (u.username || u.displayName || u.elo !== undefined)) {
+              var key = String(u.username || u.displayName || Math.random()).toLowerCase();
+              mergedMap[key] = Object.assign({}, mergedMap[key] || {}, u);
+            }
+          });
+        } else if (typeof src === 'object') {
+          Object.keys(src).forEach(function(k) {
+            var u = src[k];
+            if (u && typeof u === 'object' && (u.username || u.displayName || u.elo !== undefined || u.password !== undefined)) {
+              if (!u.username) u.username = k;
+              mergedMap[k.toLowerCase()] = Object.assign({}, mergedMap[k.toLowerCase()] || {}, u);
+            }
+          });
+        }
+      }
 
-      // Merge local DB first
-      Object.keys(localDb).forEach(function(k) {
-        var u = localDb[k] || {};
-        if (!u.username) u.username = k;
-        mergedMap[k.toLowerCase()] = u;
-      });
+      // 1. Check any user-list getter on window.ChessAuth
+      var getterFns = ['getLeaderboard', 'getAllUsers', 'getUsers', 'listUsers', 'getDB'];
+      for (var g = 0; g < getterFns.length; g++) {
+        if (typeof auth[getterFns[g]] === 'function') {
+          try { addUsersFromSource(await auth[getterFns[g]]()); } catch (e) {}
+        }
+      }
 
-      // Merge cloud/auth users on top
-      if (Array.isArray(raw)) {
-        raw.forEach(function(u) {
-          if (!u) return;
-          var key = String(u.username || u.displayName || Math.random()).toLowerCase();
-          mergedMap[key] = Object.assign({}, mergedMap[key] || {}, u);
-        });
-      } else if (raw && typeof raw === 'object') {
-        Object.keys(raw).forEach(function(k) {
-          var u = raw[k] || {};
-          if (!u.username) u.username = k;
-          mergedMap[k.toLowerCase()] = Object.assign({}, mergedMap[k.toLowerCase()] || {}, u);
-        });
+      // 2. Scan all localStorage keys for the user database object
+      for (var i = 0; i < localStorage.length; i++) {
+        var lsKey = localStorage.key(i);
+        try {
+          var parsed = JSON.parse(localStorage.getItem(lsKey));
+          if (parsed && typeof parsed === 'object') {
+            addUsersFromSource(parsed.users ? parsed.users : parsed);
+          }
+        } catch (e) {}
+      }
+
+      // 3. Ensure current logged-in user is always included
+      if (typeof auth.getUser === 'function') {
+        var me = auth.getUser();
+        if (me && (me.username || me.displayName)) {
+          var myKey = String(me.username || me.displayName).toLowerCase();
+          mergedMap[myKey] = Object.assign({}, mergedMap[myKey] || {}, me);
+        }
       }
 
       cachedPlayers = Object.keys(mergedMap).map(function(k) { return mergedMap[k]; });
       renderLbRows();
     }
+
 loadClubLeaderboard();
   })();
   </script>
