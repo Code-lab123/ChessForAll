@@ -64,7 +64,8 @@
         <button type="button" id="hintBtn" onclick="showHint()" style="flex: 0.9; padding: 8px 4px; font-weight: 700; font-size: 12px; cursor: pointer; background: #2b2b36; color: #ffd54f; border: 1px solid #3c4043; border-radius: 4px;">💡 Hint</button>
         <button type="button" onclick="retryPuzzle()" style="flex: 0.9; padding: 8px 4px; font-weight: 700; font-size: 12px; cursor: pointer; background: #555; color: #fff; border: none; border-radius: 4px;">↺ Retry</button>
         <button type="button" id="reviewToggleBtn" onclick="toggleReviewPanel()" style="flex: 1.1; padding: 8px 4px; font-weight: 700; font-size: 12px; cursor: pointer; background: #2b2b36; color: #7fffd4; border: 1px solid #7fffd4; border-radius: 4px;">📖 Review</button>
-        <button type="button" id="nextPuzBtn" onclick="loadNewPuzzle()" style="flex: 1.3; padding: 8px 4px; font-weight: 700; font-size: 12px; cursor: pointer; background: #007acc; color: #fff; border: none; border-radius: 4px;">Next ▶</button>
+                <button type="button" id="nextPuzBtn" onclick="loadNewPuzzle()" style="flex: 1.3; padding: 8px 4px; font-weight: 700; font-size: 12px; cursor: pointer; background: #007acc; color: #fff; border: none; border-radius: 4px;">Next / Skip ▶</button>
+
     </div>
 
     <div id="reviewDrawer" style="display: none; margin-top: 10px; background: #16161b; border: 1px solid #7fffd4; border-radius: 6px; padding: 10px;">
@@ -231,105 +232,114 @@
     }
 
     // Curated Chess.com-style Tactical FEN Library + Parametric Variations
-    var TACTIC_SEEDS = {
-        easy: [
-            { elo: 650, theme: "Back-Rank Mate", goal: "Checkmate", fen: "6k1/5ppp/8/8/8/8/5PPP/3R2K1", bl: "h7h6", seq: ["d1d8"] },
-            { elo: 720, theme: "Royal Knight Fork", goal: "Win Material", fen: "6k1/4q3/8/8/4N3/8/5PPP/6K1", bl: "d8e7", seq: ["e4f6"] },
-            { elo: 780, theme: "Arabian Mate", goal: "Checkmate", fen: "7k/8/5N2/8/8/2R5/5PPP/6K1", bl: "g8h8", seq: ["c3g7"] },
-            { elo: 820, theme: "Seventh-Rank Skewer", goal: "Win Material", fen: "8/2k4q/8/8/R7/8/5PPP/6K1", bl: "d7c7", seq: ["a4a7"] },
-            { elo: 860, theme: "Smothered Corner Mate", goal: "Checkmate", fen: "5rk1/6pp/8/6N1/8/8/5PPP/6K1", bl: "f7f6", seq: ["g5f7"] },
-            { elo: 910, theme: "Epaulette Mate", goal: "Checkmate", fen: "3rkr2/8/8/8/5Q2/8/5PPP/6K1", bl: "a8d8", seq: ["f4e6"] },
-            { elo: 950, theme: "Queen & Bishop Battery", goal: "Checkmate", fen: "5rk1/5ppp/8/8/2B5/5Q2/5PPP/6K1", bl: "b8c6", seq: ["f3f7"] },
-            { elo: 990, theme: "Rook Ladder Mate", goal: "Checkmate", fen: "3k4/R7/8/8/8/8/1R3PPP/6K1", bl: "e8d8", seq: ["b2b8"] },
-            { elo: 1030, theme: "Pin & Win", goal: "Win Material", fen: "4k3/4n3/8/8/1B6/8/4RPPP/6K1", bl: "c6e7", seq: ["b4e7"] },
-            { elo: 1070, theme: "Pawn Promotion Tactics", goal: "Win Material", fen: "8/2P3k1/8/8/8/8/5PPP/6K1", bl: "f7g7", seq: ["c7c8q"] }
-        ],
-        normal: [
-            { elo: 1180, theme: "Anastasia's Mate", goal: "Checkmate", fen: "5r1k/4Nppp/8/8/8/7R/5PPP/6K1", bl: "g8h8", seq: ["h3h7"] },
-            { elo: 1240, theme: "Deflection Sacrifice", goal: "Checkmate", fen: "3r2k1/5ppp/8/8/8/3Q4/3R1PPP/6K1", bl: "c8d8", seq: ["d3d8", "d8d8", "d2d8"] },
-            { elo: 1310, theme: "Discovered Check", goal: "Win Material", fen: "3q3k/7p/8/3B4/8/3R4/5PPP/6K1", bl: "e8d8", seq: ["d5g8"] },
-            { elo: 1360, theme: "Greek Gift Assault", goal: "Checkmate", fen: "r1bq1rk1/pppn1ppp/4pn2/8/3P4/3B1N2/PPP2PPP/R1BQ1RK1", bl: "b8d7", seq: ["d3h7"] },
-            { elo: 1420, theme: "Overloaded Defender", goal: "Win Material", fen: "3r2k1/4qppp/8/8/8/4R3/4QPPP/6K1", bl: "d8d7", seq: ["e3e7"] },
-            { elo: 1480, theme: "Boden's Mate Pattern", goal: "Checkmate", fen: "2kr4/pp1p4/8/8/2B5/5B2/5PPP/6K1", bl: "d8c8", seq: ["c4a6"] },
-            { elo: 1540, theme: "Dovetail Mate", goal: "Checkmate", fen: "3r4/2pkp3/8/4Q3/8/8/5PPP/6K1", bl: "e8d7", seq: ["e5e6"] },
-            { elo: 1590, theme: "Clearance Sacrifice", goal: "Checkmate", fen: "5rk1/4Rppp/8/8/8/5Q2/5PPP/6K1", bl: "f8e8", seq: ["e7e8"] }
-        ],
-        hard: [
-            { elo: 1680, theme: "Philidor Smothered Mate", goal: "Checkmate", fen: "6rk/6pp/7N/8/2Q5/8/5PPP/6K1", bl: "f8g8", seq: ["c4g8", "g8g8", "h6f7"] },
-            { elo: 1760, theme: "Double Rook Infiltration", goal: "Checkmate", fen: "2r3k1/5ppp/8/8/8/8/R4PPP/3R2K1", bl: "c8d8", seq: ["d1d8", "c8d8", "a2a8"] },
-            { elo: 1840, theme: "Queen Sacrifice Mate", goal: "Checkmate", fen: "5rk1/5ppp/8/4N3/8/7Q/5PPP/6K1", bl: "f8e8", seq: ["h3h7", "g8h7", "e5f7"] },
-            { elo: 1930, theme: "Windmill Sequence", goal: "Win Material", fen: "2q3k1/5p1p/8/8/2B5/8/6R1/6K1", bl: "d8c8", seq: ["c4f7", "g8h8", "g2g8"] },
-            { elo: 2050, theme: "Quiet Mating Net", goal: "Checkmate", fen: "7k/5Q1p/7P/8/8/8/5PPP/6K1", bl: "g8h8", seq: ["f7f8"] },
-            { elo: 2150, theme: "Back-Rank Decoy", goal: "Checkmate", fen: "2r1r1k1/5ppp/8/8/8/2Q5/4RPPP/6K1", bl: "e8d8", seq: ["c3c8", "d8c8", "e2e8"] }
-    ]
-};
-// END BLOCK 2
-     function invertBd(bd) {
-        var inv = emptyBd();
-        for (var r = 0; r < 8; r++) for (var c = 0; c < 8; c++) {
-            var ch = getSq(bd, 7 - r, c);
-            setSq(inv, r, c, ch >= 'A' && ch <= 'Z' ? ch.toLowerCase() : (ch >= 'a' && ch <= 'z' ? ch.toUpperCase() : ch));
+     function parseSANMove(bd, san, isWhite) {
+        var clean = san.replace(/[+#?!]/g, '');
+        var legal = getAllLegalMoves(bd, isWhite);
+        if (clean === 'O-O' || clean === 'O-O-O') {
+            var r = isWhite ? 7 : 0, tc = clean === 'O-O' ? 6 : 2;
+            return { fr: r, fc: 4, tr: r, tc: tc, promo: '', castle: true };
         }
-        return inv;
+        var promo = '';
+        if (clean.indexOf('=') !== -1) { promo = clean.split('=')[1].charAt(0); clean = clean.split('=')[0]; }
+        var dest = sqToRC(clean.slice(-2));
+        var body = clean.slice(0, -2).replace('x', '');
+        var pType = (body.length > 0 && body[0] >= 'A' && body[0] <= 'Z') ? body[0] : 'P';
+        var hint = pType === 'P' ? body : body.slice(1);
+        for (var i = 0; i < legal.length; i++) {
+            var m = legal[i], pc = getSq(bd, m.fr, m.fc);
+            if (pc.toUpperCase() !== pType || m.tr !== dest.r || m.tc !== dest.c) continue;
+            if (hint.length === 1) {
+                if (hint >= 'a' && hint <= 'h' && 'abcdefgh'[m.fc] !== hint) continue;
+                if (hint >= '1' && hint <= '8' && String(8 - m.fr) !== hint) continue;
+            } else if (hint.length === 2 && rcSq(m.fr, m.fc) !== hint) continue;
+            m.promo = promo;
+            return m;
+        }
+        return null;
     }
-    function mirrorBd(bd) { var m = emptyBd(); for (var r = 0; r < 8; r++) for (var c = 0; c < 8; c++) setSq(m, r, 7 - c, getSq(bd, r, c)); return m; }
-    function invMv(m) { return { fr: 7 - m.fr, fc: m.fc, tr: 7 - m.tr, tc: m.tc, promo: m.promo || '' }; }
-    function mirMv(m) { return { fr: m.fr, fc: 7 - m.fc, tr: m.tr, tc: 7 - m.tc, promo: m.promo || '' }; }
 
-    var recentSeeds = [];
-    function buildVerifiedPuzzle(tier) {
-        var pool = TACTIC_SEEDS[tier] || TACTIC_SEEDS.easy;
-        for (var tries = 0; tries < 40; tries++) {
-            var seed = pick(pool);
-            if (recentSeeds.indexOf(seed.theme) !== -1 && tries < 25) continue;
-            var bd = parseFEN(seed.fen);
-            var moves = [];
-            for (var i = 0; i < seed.seq.length; i += 2) {
-                var mv = uciMove(seed.seq[i], "Best tactical continuation (" + seed.theme + ").");
-                if (seed.seq[i + 1]) mv.reply = uciMove(seed.seq[i + 1], "Forced defensive reply.");
-                moves.push(mv);
-            }
-            var bl = seed.bl ? uciMove(seed.bl, "") : null;
-            if (Math.random() < 0.5) {
-                bd = mirrorBd(bd);
-                if (bl) bl = mirMv(bl);
-                moves = moves.map(function(m) {
-                    var mm = mirMv(m); mm.san = rcSq(mm.fr, mm.fc) + " → " + rcSq(mm.tr, mm.tc) + (mm.promo ? "=" + mm.promo : ""); mm.why = m.why;
-                    if (m.reply) mm.reply = mirMv(m.reply);
-                    return mm;
-                });
-            }
-            var playBlack = Math.random() < 0.45;
-            if (playBlack) {
-                bd = invertBd(bd);
-                if (bl) bl = invMv(bl);
-                moves = moves.map(function(m) {
-                    var nm = invMv(m); nm.san = rcSq(nm.fr, nm.fc) + " → " + rcSq(nm.tr, nm.tc) + (nm.promo ? "=" + nm.promo : ""); nm.why = m.why;
-                    if (m.reply) nm.reply = invMv(m.reply);
-                    return nm;
-                });
-            }
-            var isW = !playBlack;
-            if (isKingInCheck(bd, isW) || isKingInCheck(bd, !isW)) continue;
-            var sim = cloneBd(bd), startMat = netMaterial(sim, isW), valid = true;
-            for (var k = 0; k < moves.length; k++) {
-                if (!isFullyLegal(sim, moves[k].fr, moves[k].fc, moves[k].tr, moves[k].tc, moves[k].promo || 'Q')) { valid = false; break; }
-                applyMove(sim, moves[k]);
-                if (moves[k].reply) {
-                    if (!isFullyLegal(sim, moves[k].reply.fr, moves[k].reply.fc, moves[k].reply.tr, moves[k].reply.tc, 'Q')) { valid = false; break; }
-                    applyMove(sim, moves[k].reply);
-                }
-            }
-            if (!valid) continue;
-            if (seed.goal === "Checkmate" && !isCheckmate(sim, !isW)) continue;
-            if (seed.goal === "Win Material" && netMaterial(sim, isW) <= startMat && miniSearch(sim, 1, -99999, 99999, !isW, isW) <= startMat + 150) continue;
-            recentSeeds.push(seed.theme);
-            if (recentSeeds.length > 5) recentSeeds.shift();
-            return { elo: seed.elo + randInt(-25, 25), theme: seed.theme, goal: seed.goal, startBd: bd, blunder: bl, moves: moves, playerIsWhite: isW };
+    function applyFullMove(bd, m) {
+        if (m.castle) {
+            var r = m.fr; setSq(bd, r, m.tc, getSq(bd, r, 4)); setSq(bd, r, 4, '.');
+            if (m.tc === 6) { setSq(bd, r, 5, getSq(bd, r, 7)); setSq(bd, r, 7, '.'); }
+            else { setSq(bd, r, 3, getSq(bd, r, 0)); setSq(bd, r, 0, '.'); }
+            return;
         }
-        var fb = TACTIC_SEEDS.easy[0];
-        return { elo: 650, theme: fb.theme, goal: fb.goal, startBd: parseFEN(fb.fen), blunder: uciMove(fb.bl), moves: [uciMove(fb.seq[0], "Back-rank checkmate.")], playerIsWhite: true };
+        var pc = getSq(bd, m.fr, m.fc);
+        if (pc.toUpperCase() === 'P' && m.fc !== m.tc && getSq(bd, m.tr, m.tc) === '.') setSq(bd, m.fr, m.tc, '.');
+        applyMove(bd, m);
     }
+
+    var FALLBACK_SEEDS = [
+        { elo: 750, theme: "Back-Rank Mate", goal: "Checkmate", fen: "6k1/5ppp/8/8/8/8/5PPP/3R2K1", bl: "h7h6", seq: ["d1d8"] },
+        { elo: 1250, theme: "Deflection Sacrifice", goal: "Checkmate", fen: "3r2k1/5ppp/8/8/8/3Q4/3R1PPP/6K1", bl: "c8d8", seq: ["d3d8", "d8d8", "d2d8"] },
+        { elo: 1750, theme: "Philidor Smothered Mate", goal: "Checkmate", fen: "6rk/6pp/7N/8/2Q5/8/5PPP/6K1", bl: "f8g8", seq: ["c4g8", "g8g8", "h6f7"] }
+    ];
+
+    async function fetchRealChessPuzzle(tier) {
+        var angleMap = {
+            easy:   ['mateIn1', 'fork', 'pin', 'skewer', 'hangingPiece', 'backRankMate'],
+            normal: ['mateIn2', 'discoveredAttack', 'deflection', 'attraction', 'doubleCheck', 'trappedPiece'],
+            hard:   ['mateIn3', 'sacrifice', 'quietMove', 'clearance', 'interference', 'smotheredMate']
+        };
+        var angle = pick(angleMap[tier] || angleMap.easy);
+        var diffParam = tier === 'easy' ? 'easier' : (tier === 'hard' ? 'harder' : 'normal');
+        try {
+            var ctrl = new AbortController();
+            var timer = setTimeout(function() { ctrl.abort(); }, 3500);
+            var res = await fetch('https://lichess.org' + angle + '&difficulty=' + diffParam, { signal: ctrl.signal });
+            clearTimeout(timer);
+            if (!res.ok) throw new Error('API blocked');
+            var data = await res.json();
+
+            var bd = parseFEN('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR');
+            var pgnTokens = (data.game && data.game.pgn ? data.game.pgn : '').split(/\s+/);
+            var plyLimit = data.puzzle.initialPly;
+            var blunderMv = null;
+
+            for (var p = 0; p <= plyLimit && p < pgnTokens.length; p++) {
+                var isW = (p % 2 === 0);
+                var parsed = parseSANMove(bd, pgnTokens[p], isW);
+                if (!parsed) throw new Error('PGN parse failed');
+                applyFullMove(bd, parsed);
+                if (p === plyLimit) blunderMv = parsed;
+            }
+
+            var playerIsWhite = ((plyLimit + 1) % 2 === 0);
+            var sol = data.puzzle.solution || [];
+            var moves = [];
+            for (var s = 0; s < sol.length; s += 2) {
+                var mObj = uciMove(sol[s], 'Unique Stockfish-verified best move.');
+                if (sol[s + 1]) mObj.reply = uciMove(sol[s + 1], 'Opponent’s strongest defense.');
+                moves.push(mObj);
+            }
+            var themes = (data.puzzle.themes || [angle]).slice(0, 2).map(function(t) {
+                return t.replace(/([A-Z])/g, ' $1').replace(/^./, function(c) { return c.toUpperCase(); });
+            }).join(' · ');
+            var isMate = (data.puzzle.themes || []).some(function(t) { return t.toLowerCase().indexOf('mate') !== -1; });
+
+            return {
+                elo: data.puzzle.rating || 1200,
+                theme: themes,
+                goal: isMate ? 'Checkmate' : 'Best Move',
+                startBd: bd,
+                blunder: blunderMv,
+                moves: moves,
+                playerIsWhite: playerIsWhite,
+                source: 'Lichess Verified #' + data.puzzle.id
+            };
+        } catch (err) {
+            var fb = pick(FALLBACK_SEEDS);
+            var mvs = [];
+            for (var i = 0; i < fb.seq.length; i += 2) {
+                var mv = uciMove(fb.seq[i], 'Best tactical move.');
+                if (fb.seq[i + 1]) mv.reply = uciMove(fb.seq[i + 1], 'Forced reply.');
+                mvs.push(mv);
+            }
+            return { elo: fb.elo, theme: fb.theme, goal: fb.goal, startBd: parseFEN(fb.fen), blunder: uciMove(fb.bl), moves: mvs, playerIsWhite: true, source: 'Offline Tactics Bank' };
+        }
+    }
+
 
     var PUZ_THEMES = {
         classic: { light: '#f0d9b5', dark: '#b58863' }, green: { light: '#eeeed2', dark: '#769656' },
@@ -475,10 +485,21 @@
         byId('puzzleStatusBox').style.borderLeftColor = "#7fffd4"; renderBoard();
     };
 
-    window.loadNewPuzzle = function() {
-        currentPuz = buildVerifiedPuzzle(byId('puzDiff').value); puzzleRatedDone = false;
-        byId('puzzleEloDisplay').innerText = currentPuz.elo; byId('eloDeltaDisplay').innerText = ''; retryPuzzle();
+       window.loadNewPuzzle = async function() {
+        if (currentPuz && !puzzleSolved && !puzzleRatedDone) {
+            applyEloResult(false);
+        }
+        byId('puzzleStatusBox').innerText = '⏳ Loading verified puzzle...';
+        byId('puzzleStatusBox').style.borderLeftColor = '#ffd54f';
+        currentPuz = await fetchRealChessPuzzle(byId('puzDiff').value);
+        puzzleRatedDone = false;
+        byId('puzzleEloDisplay').innerText = currentPuz.elo;
+        retryPuzzle();
+        if (currentPuz.source) {
+            byId('puzzleStatusBox').innerText += ' (' + currentPuz.source + ')';
+        }
     };
+
 
     window.resetStats = function() { userElo = 1100; solvedCount = attemptedCount = streakCount = 0; recentSeeds = []; updateStatsUI(0); loadNewPuzzle(); };
     updateStatsUI(0); loadNewPuzzle();
