@@ -731,6 +731,22 @@ if (window.ChessAuth && window.ChessAuth.saveWidgetStatsToUser) window.ChessAuth
         { id: 'stylist', icon: '🎨', name: 'Board Stylist', desc: 'Customize your board theme', check: function(s) { return s.customTheme; } }
              
       );
+        var achArr = (typeof achievements !== 'undefined') ? achievements : (typeof badges !== 'undefined' ? badges : []);
+        var savedAch = JSON.parse(localStorage.getItem('clubUnlockedAchievements') || '{}');
+        var newlyUnlocked = false;
+        for (var aIdx = 0; aIdx < achArr.length; aIdx++) {
+            var achItem = achArr[aIdx];
+            var achKey = achItem.title || achItem.name || ('ach_' + aIdx);
+            if (achItem.ok || achItem.unlocked || savedAch[achKey]) {
+                if (!savedAch[achKey]) { savedAch[achKey] = true; newlyUnlocked = true; }
+                achItem.ok = true;
+                achItem.unlocked = true;
+            }
+        }
+        localStorage.setItem('clubUnlockedAchievements', JSON.stringify(savedAch));
+        if (newlyUnlocked && window.ChessAuth && window.ChessAuth.saveWidgetStatsToUser) {
+            window.ChessAuth.saveWidgetStatsToUser();
+        }
 
         var savedAch = JSON.parse(localStorage.getItem('clubUnlockedAchievements') || '{}');
         var newlyUnlocked = false;
