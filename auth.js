@@ -203,6 +203,14 @@ var GIST_API_URL = atob('aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9naXN0cy8=') + GITHUB_GIS
     localStorage.setItem('clubPuzStreakPersistent', String(user.streak));
     localStorage.setItem('clubOnlineEloPersistent', String(user.onlineElo));
     localStorage.setItem('clubOnlineGamesPersistent', String(user.onlineGames));
+        if (u.rush3) localStorage.setItem('clubRushBest_3min', String(u.rush3));
+    if (u.rush5) localStorage.setItem('clubRushBest_5min', String(u.rush5));
+    if (u.rushSurv) localStorage.setItem('clubRushBest_survival', String(u.rushSurv));
+    if (u.bestStreak) localStorage.setItem('clubBestStreakPersistent', String(u.bestStreak));
+    if (u.peakPuzElo) localStorage.setItem('clubPeakPuzElo', String(u.peakPuzElo));
+    if (u.peakOnlineElo) localStorage.setItem('clubPeakOnlineElo', String(u.peakOnlineElo));
+    if (u.peakBotElo) localStorage.setItem('clubPeakBotElo', String(u.peakBotElo));
+
   }
 
   function saveWidgetStatsToUser() {
@@ -220,6 +228,27 @@ var GIST_API_URL = atob('aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9naXN0cy8=') + GITHUB_GIS
     var nextStreak = parseInt(localStorage.getItem('clubPuzStreakPersistent') || String(db[key].streak), 10);
     var nextOnlineElo = parseInt(localStorage.getItem('clubOnlineEloPersistent') || String(db[key].onlineElo), 10);
     var nextOnlineGames = parseInt(localStorage.getItem('clubOnlineGamesPersistent') || String(db[key].onlineGames), 10);
+        var r3 = parseInt(localStorage.getItem('clubRushBest_3min') || '0', 10);
+    var r5 = parseInt(localStorage.getItem('clubRushBest_5min') || '0', 10);
+    var rS = parseInt(localStorage.getItem('clubRushBest_survival') || '0', 10);
+    var curStreak = parseInt(localStorage.getItem('clubPuzStreakPersistent') || '0', 10);
+    var curPuzElo = parseInt(localStorage.getItem('clubPuzEloPersistent') || '1100', 10);
+    var curOnElo = parseInt(localStorage.getItem('clubOnlineEloPersistent') || '1000', 10);
+    var curBotElo = parseInt(localStorage.getItem('clubBotEloPersistent') || '1000', 10);
+
+    u.rush3 = Math.max(u.rush3 || 0, r3);
+    u.rush5 = Math.max(u.rush5 || 0, r5);
+    u.rushSurv = Math.max(u.rushSurv || 0, rS);
+    u.bestStreak = Math.max(u.bestStreak || 0, curStreak, parseInt(localStorage.getItem('clubBestStreakPersistent') || '0', 10));
+    u.peakPuzElo = Math.max(u.peakPuzElo || 1100, curPuzElo, parseInt(localStorage.getItem('clubPeakPuzElo') || '1100', 10));
+    u.peakOnlineElo = Math.max(u.peakOnlineElo || 1000, curOnElo, parseInt(localStorage.getItem('clubPeakOnlineElo') || '1000', 10));
+    u.peakBotElo = Math.max(u.peakBotElo || 1000, curBotElo, parseInt(localStorage.getItem('clubPeakBotElo') || '1000', 10));
+
+    localStorage.setItem('clubBestStreakPersistent', String(u.bestStreak));
+    localStorage.setItem('clubPeakPuzElo', String(u.peakPuzElo));
+    localStorage.setItem('clubPeakOnlineElo', String(u.peakOnlineElo));
+    localStorage.setItem('clubPeakBotElo', String(u.peakBotElo));
+
 
     if (db[key].elo !== nextElo || db[key].solved !== nextSolved || db[key].attempts !== nextAttempts ||
         db[key].onlineElo !== nextOnlineElo || db[key].onlineGames !== nextOnlineGames) {
