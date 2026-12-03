@@ -335,45 +335,140 @@
     var seenPuzIds = [];
        var GITHUB_LICHESS_CACHE = null;
 
-        async function fetchRealChessPuzzle(tier) {
-        var angles = {
-            easy:   ['mateIn1', 'fork', 'pin', 'skewer', 'backRankMate', 'hangingPiece'],
-            normal: ['mateIn2', 'discoveredAttack', 'deflection', 'attraction', 'doubleCheck'],
-            hard:   ['mateIn3', 'sacrifice', 'quietMove', 'clearance', 'smotheredMate']
-        };
-        var diff = tier === 'easy' ? 'easier' : (tier === 'hard' ? 'harder' : 'normal');
-        var ang = pick(angles[tier] || angles.easy);
+          function parseChessComPgnFromFen(fen, pgnText, title) {
+        if (!fen || !pgnText) return null;
+        var bd = parseFEN(fen);
+        var turnW = ((fen.split(' ')[1] || 'w').toLowerCase() === 'w');
 
-        var urls = [
-            'https://lichess.org' + ang + '&difficulty=' + diff,
-            'https://lichess.org'
-        ];
+        // Strip [Headers], {comments}, (variations), $NAGs, move numbers (10. / 10...), and result (* / 1-0 / 0-1)
+        var cleanMoves = pgnText
+            .replace(/\[[^\]]*\]/g, ' ')
+            .replace(/\{[^}]*\}/g, ' ')
+            .replace(/\([^)]*\)/g, ' ')
+            .replace(/\$\d+/g, ' ')
+            .replace(/\d+\.(\.\.)?/g, ' ')
+            .replace(/(1-0|0-1|1\/2-1\/2|\*)/g, ' ')
+            .trim().split(/\s+/).filter(Boolean);
 
-        for (var u = 0; u < urls.length; u++) {
-            try {
-                var ctrl = new AbortController();
-                var tid = setTimeout(function() { ctrl.abort(); }, 3000);
-                var res = await fetch(urls[u], { signal: ctrl.signal });
-                clearTimeout(tid);
-                if (!res.ok) continue;
-                var json = await res.json();
-                var parsed = parseLichessApiPayload(json, 'Lichess');
-                if (parsed && (seenPuzIds.indexOf(parsed.source) === -1 || u === urls.length - 1)) {
-                    seenPuzIds.push(parsed.source);
-                    if (seenPuzIds.length > 60) seenPuzIds.shift();
-                    return parsed;
-                }
-            } catch (e) {}
+        if (cleanMoves.length === 0) return null;
+
+        var sim = cloneBd(bd);
+        var simTurn = turnW;
+        var parsedSteps = [];
+
+        for (var i = 0; i < cleanMoves.length; i++) {
+            var mv = parseSAN(sim, cleanMoves[i], simTurn);
+            if (!mv) return null; // Rejects cleanly if any weird PGN token appears
+            mv.san = cleanMoves[i];
+            mv.why = (i % 2 === 0) ? ('Chess.com solution: ' + cleanMoves[i]) : ('Opponent defense: ' + cleanMoves[i]);
+            parsedSteps.push(mv);
+            applyFullMove(sim, mv);
+            simTurn = !simTurn;
         }
 
-        var fb = pick(SAFE_BACKUP[tier] || SAFE_BACKUP.easy);
+        // Pair into [playerMove, opponentReply] blocks expected by handleSqClick
+        var groupedMoves = [];
+        for (var j = 0; j < parsedSteps.length; j += 2) {
+            var pMv = parsedSteps[j];
+            if (parsedSteps[j + 1]) pMv.reply = parsedSteps[j + 1];
+            groupedMoves.push(pMv);
+        }
+
+        var lastSan = cleanMoves[cleanMoves.length - 1] || '';
+        var isMate = lastSan.indexOf('#') !== -1;
+
+        return {
+            elo: 1350 + randInt(-150, 250),
+            theme: title || 'Chess.com Daily Tactics',
+            goal: isMate ? 'Checkmate' : 'Best Move',
+            startBd: bd,
+            blunder: null,
+            moves: groupedMoves,
+            playerIsWhite: turnW,
+            source: 'Chess.com Official'
+        };
+    }
+
+    var seenChessComTitles = [];
+
+       var LOCAL_JSON_CACHE = null;
+    var seenChessComTitles = [];
+
+    async function fetchRealChessPuzzle(tier) {
+        // 1. Try live Chess.com API first (works at home or on open networks)
+        try {
+            var ctrl = new AbortController();
+            var tid = setTimeout(function() { ctrl.abort(); }, 2500);
+            var res = await fetch('https://chess.com', { signal: ctrl.signal });
+            clearTimeout(tid);
+            if (res && res.ok) {
+                var data = await res.json();
+                if (data && data.fen && data.pgn && seenChessComTitles.indexOf(data.title) === -1) {
+                    var livePuz = parseChessComPgnFromFen(data.fen, data.pgn, data.title);
+                    if (livePuz) {
+                        seenChessComTitles.push(data.title);
+                        if (seenChessComTitles.length > 300) seenChessComTitles.shift();
+                        return livePuz;
+                    }
+                }
+            }
+        } catch (err) {}
+
+        // 2. Load & cache your 1,000-puzzle GitHub puzzles.json (instant on school Wi-Fi!)
+        try {
+            if (!LOCAL_JSON_CACHE) {
+                var gRes = await fetchWithTimeout('puzzles.json', 3000);
+                if (gRes && gRes.ok) {
+                    var rawList = await gRes.json();
+                    if (Array.isArray(rawList) && rawList.length > 0) {
+                        LOCAL_JSON_CACHE = rawList.map(function(item) {
+                            return parseChessComPgnFromFen(item.fen, item.pgn, item.title);
+                        }).filter(Boolean);
+                    }
+                }
+            }
+            if (LOCAL_JSON_CACHE && LOCAL_JSON_CACHE.length > 0) {
+                var tierPool = LOCAL_JSON_CACHE.filter(function(p) {
+                    if (seenChessComTitles.indexOf(p.theme) !== -1) return false;
+                    var len = p.moves.length;
+                    if (tier === 'easy') return len === 1;
+                    if (tier === 'hard') return len >= 3;
+                    return len === 2;
+                });
+                var fallbackPool = LOCAL_JSON_CACHE.filter(function(p) { return seenChessComTitles.indexOf(p.theme) === -1; });
+                var pickPool = tierPool.length > 0 ? tierPool : (fallbackPool.length > 0 ? fallbackPool : LOCAL_JSON_CACHE);
+                var chosen = pick(pickPool);
+                seenChessComTitles.push(chosen.theme);
+                if (seenChessComTitles.length > 500) seenChessComTitles.shift();
+
+                // Assign realistic rating matching the tier
+                var ratedElo = chosen.moves.length === 1 ? randInt(750, 1100)
+                             : (chosen.moves.length === 2 ? randInt(1150, 1550)
+                             : randInt(1600, 2150));
+
+                return {
+                    elo: ratedElo,
+                    theme: chosen.theme,
+                    goal: chosen.goal,
+                    startBd: cloneBd(chosen.startBd),
+                    blunder: null,
+                    moves: chosen.moves,
+                    playerIsWhite: chosen.playerIsWhite,
+                    source: 'Chess.com Archive (' + LOCAL_JSON_CACHE.length + ' puzzles)'
+                };
+            }
+        } catch (e2) {}
+
+        // 3. Offline safety net
+        var pool = VERIFIED_MATES[tier] || VERIFIED_MATES.easy;
+        var item = pick(pool);
         var mvs = [];
-        for (var k = 0; k < fb.seq.length; k += 2) {
-            var mv = uciMove(fb.seq[k], 'Forced checkmate combination.');
-            if (fb.seq[k + 1]) mv.reply = uciMove(fb.seq[k + 1], 'Forced reply.');
+        for (var k = 0; k < item.seq.length; k += 2) {
+            var mv = uciMove(item.seq[k], 'Forced checkmate (' + item.theme + ').');
+            if (item.seq[k + 1]) mv.reply = uciMove(item.seq[k + 1], 'Forced reply.');
             mvs.push(mv);
         }
-        return { elo: fb.elo, theme: fb.theme, goal: fb.goal, startBd: parseFEN(fb.fen), blunder: uciMove(fb.bl, ''), moves: mvs, playerIsWhite: true, source: 'Verified Mate Bank' };
+        return { elo: item.elo, theme: item.theme, goal: 'Checkmate', startBd: parseFEN(item.fen), blunder: uciMove(item.bl, ''), moves: mvs, playerIsWhite: true, source: 'Verified Mate Bank' };
     }
 
 
