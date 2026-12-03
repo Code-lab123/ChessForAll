@@ -371,14 +371,15 @@
       renderLbRows();
     };
 
-    window.openLbPlayerModal = function(sortedIdx) {
+       window.openLbPlayerModal = function(sortedIdx) {
       var sorted = sortPlayers(cachedPlayers, activeCat);
       var u = sorted[sortedIdx];
       if (!u) return;
       var acc = (u.attempts && u.attempts > 0) ? Math.round(((u.solved || 0) / u.attempts) * 100) + '%' : '—';
       var peakPuz = Math.max(u.peakPuzElo || 1100, u.elo || 1100);
       var bestStrk = Math.max(u.bestStreak || 0, u.streak || 0);
-      var safeName = escHtml(u.displayName || u.username || 'Player');
+      var dispName = escHtml(u.displayName || u.username || 'Player');
+      var userTag = u.username ? '@' + escHtml(u.username) : '';
       var recentGames = (u.botGames || []).slice(-3).reverse();
 
       var gamesHtml = recentGames.length === 0 ? '' : '<div style="margin-top:8px;"><div style="font-size:11px; color:#888; text-transform:uppercase; margin-bottom:5px;">Recent Games</div>' +
@@ -389,11 +390,12 @@
 
       document.getElementById('lbPlayerModalBody').innerHTML = '' +
         '<div class="modal-top">' +
-          '<div style="display:flex; align-items:center; gap:10px;">' +
-            formatAvatarHtml(u, 40) +
+          '<div style="display:flex; align-items:center; gap:12px;">' +
+            formatAvatarHtml(u, 52) +
             '<div>' +
-              '<div style="font-size:18px; font-weight:900;">' + safeName + '</div>' +
-              '<div style="font-size:11px; color:#7fffd4;">Peak Puzzle Elo: ' + peakPuz + '</div>' +
+              '<div style="font-size:19px; font-weight:900; color:#fff;">' + dispName + '</div>' +
+              (userTag ? '<div style="font-size:12px; color:#aaa; margin-top:1px;">' + userTag + '</div>' : '') +
+              '<div style="font-size:11px; color:#7fffd4; margin-top:2px;">Peak Puzzle Elo: ' + peakPuz + '</div>' +
             '</div>' +
           '</div>' +
           '<span class="elo-pill">⚡ ' + (u.rush3 || 0) + '</span>' +
@@ -401,30 +403,47 @@
         '<div class="stat-grid">' +
           '<div class="stat-box"><div class="stat-label">🧩 Puzzle Elo</div><div class="stat-val" style="color:#7fffd4;">' + (u.elo || 1100) + '</div></div>' +
           '<div class="stat-box"><div class="stat-label">🌐 Online Elo</div><div class="stat-val" style="color:#7fffd4;">' + (u.onlineElo || 1000) + '</div></div>' +
-'🤖 Bot Elo' + (u.botElo || 1000) + ' (' + (u.botWins || 0) + 'W/' + (u.botLosses || 0) + 'L/' + (u.botDraws || 0) + 'D)' +
-'⚡ Rush (3m / 5m / Surv)' + (u.rush3 || 0) + ' / ' + (u.rush5 || 0) + ' / ' + (u.rushSurv || 0) + '' +
-'🎯 Puzzles & Accuracy' + (u.solved || 0) + '/' + (u.attempts || 0) + ' (' + acc + ')' +
-'🔥 Best Streak' + bestStrk + '' +
-'' +
-gamesHtml;
-document.getElementById('lbPlayerModal').classList.add('open');
-};
-async function loadClubLeaderboard() {
-if (window.ChessAuth && window.ChessAuth.saveWidgetStatsToUser) {
-await window.ChessAuth.saveWidgetStatsToUser();
-}
-if (window.ChessAuth && window.ChessAuth.getAllUsers) {
-cachedPlayers = await window.ChessAuth.getAllUsers();
-} else {
-var db = JSON.parse(localStorage.getItem('chessClubUsersDB_v1') || '{}');
-cachedPlayers = Object.keys(db).map(function(k) { return db[k]; });
-}
-renderLbRows();
-}
-loadClubLeaderboard();
-})();
+          '<div class="stat-box"><div class="stat-label">🤖 Bot Elo</div><div class="stat-val" style="color:#7fffd4;">' + (u.botElo || 1000) + ' <span style="font-size:11px; color:#aaa;">(' + (u.botWins || 0) + 'W/' + (u.botLosses || 0) + 'L/' + (u.botDraws || 0) + 'D)</span></div></div>' +
+          '<div class="stat-box"><div class="stat-label">⚡ Rush (3m / 5m / Surv)</div><div class="stat-val" style="color:#ffd54f;">' + (u.rush3 || 0) + ' / ' + (u.rush5 || 0) + ' / ' + (u.rushSurv || 0) + '</div></div>' +
+          '<div class="stat-box"><div class="stat-label">🎯 Puzzles & Accuracy</div><div class="stat-val">' + (u.solved || 0) + '/' + (u.attempts || 0) + ' <span style="font-size:12px; color:#7fffd4;">(' + acc + ')</span></div></div>' +
+          '<div class="stat-box"><div class="stat-label">🔥 Best Streak</div><div class="stat-val" style="color:#ffab40;">' + bestStrk + '</div></div>' +
+        '</div>' +
+        gamesHtml;
 
+      document.getElementById('lbPlayerModal').classList.add('open');
+    };
 
-</script>
+    async function loadClubLeaderboard() {
+      if (window.ChessAuth && window.ChessAuth.saveWidgetStatsToUser) {
+        await window.ChessAuth.saveWidgetStatsToUser();
+      }
+      var raw = null;
+      if (window.ChessAuth && window.ChessAuth.getLeaderboard) {
+        raw = await window.ChessAuth.getLeaderboard();
+      } else if (window.ChessAuth && window.ChessAuth.getAllUsers) {
+        raw = await window.ChessAuth.getAllUsers();
+      } else {
+        raw = JSON.parse(localStorage.getItem('chessClubUsersDB_v1') || '{}');
+      }
+
+      if (Array.isArray(raw)) {
+        cachedPlayers = raw;
+      } else if (raw && typeof raw === 'object') {
+        cachedPlayers = Object.keys(raw).map(function(k) {
+          var item = raw[k] || {};
+          if (!item.username) item.username = k;
+          return item;
+        });
+      } else {
+        cachedPlayers = [];
+      }
+      renderLbRows();
+    }
+
+    loadClubLeaderboard();
+  })();
+  </script>
 </body>
 </html>
+
+
