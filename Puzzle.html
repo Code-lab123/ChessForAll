@@ -8,84 +8,85 @@
 </head>
 <body style="margin: 0; padding: 0; background-color: transparent; color: #ffffff; font-family: system-ui, -apple-system, sans-serif;">
 <script src="auth.js"></script>
-<div id="tacticsTrainerWidget" style="max-width: 450px; margin: 16px auto; background-color: #1e1e24; color: #ffffff; font-family: system-ui, -apple-system, sans-serif; border: 1px solid #3c4043; border-radius: 10px; padding: 16px; box-sizing: border-box; text-align: left; line-height: 1.4;">
-    <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #3c4043; padding-bottom: 10px; margin-bottom: 10px;">
-        <div>
-            <div style="font-size: 18px; font-weight: 800; color: #7fffd4;">🧩 Tactics Trainer</div>
-            <div id="playerRankTitle" style="font-size: 12px; color: #aaa;">Club Tactician</div>
-        </div>
-        <div style="text-align: right; background: #16161b; border: 1px solid #3c4043; border-radius: 6px; padding: 6px 12px;">
-            <div style="font-size: 10px; color: #aaa; text-transform: uppercase;">Your Puzzle Elo</div>
-            <div style="display: flex; align-items: baseline; justify-content: flex-end; gap: 6px;">
-                <span id="userEloDisplay" style="font-size: 22px; font-weight: 800; color: #7fffd4;">1100</span>
-                <span id="eloDeltaDisplay" style="font-size: 12px; font-weight: bold;"></span>
+<div id="tacticsTrainerWidget" style="max-width: 740px !important; margin: 12px auto !important; background-color: #1e1e24 !important; color: #ffffff !important; font-family: system-ui, -apple-system, sans-serif !important; border: 1px solid #3c4043 !important; border-radius: 12px !important; padding: 14px !important; box-sizing: border-box !important; display: grid !important; grid-template-columns: 346px 1fr !important; gap: 16px !important; align-items: start !important;">
+    <!-- Left Column: Compact 346x346 Chessboard -->
+    <div style="display: flex !important; justify-content: center !important; align-items: center !important;">
+        <div id="puzBoard" style="display: inline-grid !important; grid-template-columns: 18px repeat(8, 41px) !important; grid-template-rows: repeat(8, 41px) 18px !important; width: 346px !important; height: 346px !important; user-select: none !important; align-items: center !important; justify-items: center !important;"></div>
+    </div>
+
+    <!-- Right Column: Elo, Stats, Controls & Review -->
+    <div style="display: flex !important; flex-direction: column !important; gap: 8px !important; min-width: 0 !important;">
+        <div style="display: flex !important; justify-content: space-between !important; align-items: center !important; border-bottom: 1px solid #3c4043 !important; padding-bottom: 8px !important;">
+            <div>
+                <div style="font-size: 17px !important; font-weight: 800 !important; color: #7fffd4 !important;">🧩 Tactics Trainer</div>
+                <div id="playerRankTitle" style="font-size: 11px !important; color: #aaa !important;">Club Tactician</div>
+            </div>
+            <div style="text-align: right !important; background: #16161b !important; border: 1px solid #3c4043 !important; border-radius: 6px !important; padding: 4px 10px !important;">
+                <div style="font-size: 9px !important; color: #aaa !important; text-transform: uppercase !important;">Your Puzzle Elo</div>
+                <div style="display: flex !important; align-items: baseline !important; justify-content: flex-end !important; gap: 5px !important;">
+                    <span id="userEloDisplay" style="font-size: 19px !important; font-weight: 800 !important; color: #7fffd4 !important;">1100</span>
+                    <span id="eloDeltaDisplay" style="font-size: 11px !important; font-weight: bold !important;"></span>
+                </div>
             </div>
         </div>
-    </div>
 
-    <div style="display: flex; gap: 6px; margin-bottom: 10px; text-align: center;">
-        <div style="flex: 1; background: #2b2b36; border-radius: 6px; padding: 6px 4px;">
-            <div style="font-size: 10px; color: #aaa; text-transform: uppercase;">Puzzle Elo</div>
-            <div id="puzzleEloDisplay" style="font-size: 15px; font-weight: 800; color: #ffd54f;">800</div>
+        <div style="display: grid !important; grid-template-columns: repeat(4, 1fr) !important; gap: 5px !important; text-align: center !important;">
+            <div style="background: #2b2b36 !important; border-radius: 6px !important; padding: 5px 3px !important;">
+                <div style="font-size: 9px !important; color: #aaa !important; text-transform: uppercase !important;">Puzzle Elo</div>
+                <div id="puzzleEloDisplay" style="font-size: 14px !important; font-weight: 800 !important; color: #ffd54f !important;">800</div>
+            </div>
+            <div style="background: #2b2b36 !important; border-radius: 6px !important; padding: 5px 3px !important;">
+                <div style="font-size: 9px !important; color: #aaa !important; text-transform: uppercase !important;">Solved</div>
+                <div id="solvedDisplay" style="font-size: 14px !important; font-weight: 800 !important; color: #fff !important;">0/0</div>
+            </div>
+            <div style="background: #2b2b36 !important; border-radius: 6px !important; padding: 5px 3px !important;">
+                <div style="font-size: 9px !important; color: #aaa !important; text-transform: uppercase !important;">Accuracy</div>
+                <div id="accuracyDisplay" style="font-size: 14px !important; font-weight: 800 !important; color: #7fffd4 !important;">—</div>
+            </div>
+            <div style="background: #2b2b36 !important; border-radius: 6px !important; padding: 5px 3px !important;">
+                <div style="font-size: 9px !important; color: #aaa !important; text-transform: uppercase !important;">Streak</div>
+                <div id="streakDisplay" style="font-size: 14px !important; font-weight: 800 !important; color: #a8e6cf !important;">0 🔥</div>
+            </div>
         </div>
-        <div style="flex: 1; background: #2b2b36; border-radius: 6px; padding: 6px 4px;">
-            <div style="font-size: 10px; color: #aaa; text-transform: uppercase;">Solved</div>
-            <div id="solvedDisplay" style="font-size: 15px; font-weight: 800; color: #fff;">0/0</div>
-        </div>
-        <div style="flex: 1; background: #2b2b36; border-radius: 6px; padding: 6px 4px;">
-            <div style="font-size: 10px; color: #aaa; text-transform: uppercase;">Accuracy</div>
-            <div id="accuracyDisplay" style="font-size: 15px; font-weight: 800; color: #7fffd4;">100%</div>
-        </div>
-        <div style="flex: 1; background: #2b2b36; border-radius: 6px; padding: 6px 4px;">
-            <div style="font-size: 10px; color: #aaa; text-transform: uppercase;">Streak</div>
-            <div id="streakDisplay" style="font-size: 15px; font-weight: 800; color: #a8e6cf;">0 🔥</div>
-        </div>
-    </div>
 
-    <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap;">
-        <div>
-            <label for="puzDiff" style="font-size: 13px; font-weight: 700; margin-right: 4px; color: #fff;">Difficulty:</label>
-            <select id="puzDiff" onchange="loadNewPuzzle()" style="padding: 5px 8px; border-radius: 4px; border: 1px solid #3c4043; background: #2b2b36; color: #fff; font-weight: 700; cursor: pointer; font-size: 13px;">
+        <div style="display: flex !important; justify-content: space-between !important; align-items: center !important; gap: 6px !important; flex-wrap: wrap !important;">
+            <select id="puzDiff" onchange="loadNewPuzzle()" style="padding: 5px 8px !important; border-radius: 4px !important; border: 1px solid #3c4043 !important; background: #2b2b36 !important; color: #fff !important; font-weight: 700 !important; cursor: pointer !important; font-size: 12px !important;">
                 <option value="easy" selected>Easy (600–1100)</option>
                 <option value="normal">Normal (1100–1600)</option>
                 <option value="hard">Hard (1600–2200)</option>
             </select>
+            <div id="puzzleThemeBadge" style="font-size: 11px !important; font-weight: 700 !important; color: #7fffd4 !important; background: #2b2b36 !important; padding: 4px 9px !important; border-radius: 12px !important; border: 1px solid #3c4043 !important;">Goal: Checkmate</div>
         </div>
-        <div id="puzzleThemeBadge" style="font-size: 12px; font-weight: 700; color: #7fffd4; background: #2b2b36; padding: 4px 10px; border-radius: 12px; border: 1px solid #3c4043;">Goal: Checkmate</div>
-    </div>
 
-    <div id="puzzleStatusBox" style="background: #2b2b36; border-left: 3px solid #7fffd4; border-radius: 4px; padding: 9px 11px; font-size: 13px; line-height: 1.4; margin-bottom: 10px; min-height: 36px;">Find the best move!</div>
+        <div id="puzzleStatusBox" style="background: #2b2b36 !important; border-left: 3px solid #7fffd4 !important; border-radius: 4px !important; padding: 8px 10px !important; font-size: 12.5px !important; line-height: 1.35 !important; min-height: 34px !important;">Find the best move!</div>
 
-    <div style="display: flex; justify-content: center; margin: 0 auto 10px auto;">
-        <div id="puzBoard" style="display: inline-grid; grid-template-columns: 18px repeat(8, 45px); grid-template-rows: repeat(8, 45px) 18px; width: 378px; height: 378px; user-select: none; align-items: center; justify-items: center;"></div>
-    </div>
-
-    <div style="display: flex; gap: 5px;">
-        <button type="button" id="hintBtn" onclick="showHint()" style="flex: 0.9; padding: 8px 4px; font-weight: 700; font-size: 12px; cursor: pointer; background: #2b2b36; color: #ffd54f; border: 1px solid #3c4043; border-radius: 4px;">💡 Hint</button>
-        <button type="button" onclick="retryPuzzle()" style="flex: 0.9; padding: 8px 4px; font-weight: 700; font-size: 12px; cursor: pointer; background: #555; color: #fff; border: none; border-radius: 4px;">↺ Retry</button>
-        <button type="button" id="reviewToggleBtn" onclick="toggleReviewPanel()" style="flex: 1.1; padding: 8px 4px; font-weight: 700; font-size: 12px; cursor: pointer; background: #2b2b36; color: #7fffd4; border: 1px solid #7fffd4; border-radius: 4px;">📖 Review</button>
-                <button type="button" id="nextPuzBtn" onclick="loadNewPuzzle()" style="flex: 1.3; padding: 8px 4px; font-weight: 700; font-size: 12px; cursor: pointer; background: #007acc; color: #fff; border: none; border-radius: 4px;">Next / Skip ▶</button>
-
-    </div>
-
-    <div id="reviewDrawer" style="display: none; margin-top: 10px; background: #16161b; border: 1px solid #7fffd4; border-radius: 6px; padding: 10px;">
-        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #3c4043; padding-bottom: 6px; margin-bottom: 8px;">
-            <span style="font-size: 12px; font-weight: 700; color: #7fffd4;">📖 Coach Puzzle Review</span>
-            <span id="revStepCounter" style="font-size: 11px; color: #aaa;">Step 1 / 2</span>
+        <div style="display: flex !important; gap: 5px !important;">
+            <button type="button" id="hintBtn" onclick="showHint()" style="flex: 0.9 !important; padding: 7px 4px !important; font-weight: 700 !important; font-size: 12px !important; cursor: pointer !important; background: #2b2b36 !important; color: #ffd54f !important; border: 1px solid #3c4043 !important; border-radius: 4px !important;">💡 Hint</button>
+            <button type="button" onclick="retryPuzzle()" style="flex: 0.9 !important; padding: 7px 4px !important; font-weight: 700 !important; font-size: 12px !important; cursor: pointer !important; background: #555 !important; color: #fff !important; border: none !important; border-radius: 4px !important;">↺ Retry</button>
+            <button type="button" id="reviewToggleBtn" onclick="toggleReviewPanel()" style="flex: 1.1 !important; padding: 7px 4px !important; font-weight: 700 !important; font-size: 12px !important; cursor: pointer !important; background: #2b2b36 !important; color: #7fffd4 !important; border: 1px solid #7fffd4 !important; border-radius: 4px !important;">📖 Review</button>
+            <button type="button" id="nextPuzBtn" onclick="loadNewPuzzle()" style="flex: 1.3 !important; padding: 7px 4px !important; font-weight: 700 !important; font-size: 12px !important; cursor: pointer !important; background: #007acc !important; color: #fff !important; border: none !important; border-radius: 4px !important;">Next / Skip ▶</button>
         </div>
-        <div id="revMoveTitle" style="font-size: 13px; font-weight: 700; color: #ffd54f; margin-bottom: 4px;"></div>
-        <div id="revExplanationText" style="font-size: 12px; line-height: 1.45; color: #e0e0e0; margin-bottom: 8px;"></div>
-        <div style="display: flex; gap: 6px;">
-            <button type="button" onclick="stepPuzzleReview(-1)" style="flex: 1; padding: 5px; font-size: 12px; font-weight: 700; background: #2b2b36; color: #fff; border: 1px solid #3c4043; border-radius: 4px; cursor: pointer;">◀ Prev Move</button>
-            <button type="button" onclick="stepPuzzleReview(1)" style="flex: 1; padding: 5px; font-size: 12px; font-weight: 700; background: #2b2b36; color: #7fffd4; border: 1px solid #7fffd4; border-radius: 4px; cursor: pointer;">Next Move ▶</button>
-        </div>
-    </div>
 
-    <div style="margin-top: 10px; padding-top: 8px; border-top: 1px solid #3c4043; display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #888;">
-        <span>Auto-verified tactics engine</span>
-        <button type="button" onclick="resetStats()" style="background: transparent; border: none; color: #ff7f7f; cursor: pointer; font-size: 11px; text-decoration: underline;">Reset Stats</button>
+        <div id="reviewDrawer" style="display: none; background: #16161b !important; border: 1px solid #7fffd4 !important; border-radius: 6px !important; padding: 8px !important;">
+            <div style="display: flex !important; justify-content: space-between !important; align-items: center !important; border-bottom: 1px solid #3c4043 !important; padding-bottom: 4px !important; margin-bottom: 5px !important;">
+                <span style="font-size: 11px !important; font-weight: 700 !important; color: #7fffd4 !important;">📖 Coach Review</span>
+                <span id="revStepCounter" style="font-size: 11px !important; color: #aaa !important;">Step 1 / 2</span>
+            </div>
+            <div id="revMoveTitle" style="font-size: 12px !important; font-weight: 700 !important; color: #ffd54f !important; margin-bottom: 2px !important;"></div>
+            <div id="revExplanationText" style="font-size: 11px !important; line-height: 1.35 !important; color: #e0e0e0 !important; margin-bottom: 5px !important;"></div>
+            <div style="display: flex !important; gap: 5px !important;">
+                <button type="button" onclick="stepPuzzleReview(-1)" style="flex: 1 !important; padding: 4px !important; font-size: 11px !important; font-weight: 700 !important; background: #2b2b36 !important; color: #fff !important; border: 1px solid #3c4043 !important; border-radius: 4px !important; cursor: pointer !important;">◀ Prev</button>
+                <button type="button" onclick="stepPuzzleReview(1)" style="flex: 1 !important; padding: 4px !important; font-size: 11px !important; font-weight: 700 !important; background: #2b2b36 !important; color: #7fffd4 !important; border: 1px solid #7fffd4 !important; border-radius: 4px !important; cursor: pointer !important;">Next ▶</button>
+            </div>
+        </div>
+
+        <div style="padding-top: 6px !important; border-top: 1px solid #3c4043 !important; display: flex !important; justify-content: space-between !important; align-items: center !important; font-size: 11px !important; color: #888 !important;">
+            <span id="puzSourceLabel">Verified Tactics</span>
+            <button type="button" onclick="resetStats()" style="background: transparent !important; border: none !important; color: #ff7f7f !important; cursor: pointer !important; font-size: 11px !important; text-decoration: underline !important;">Reset Stats</button>
+        </div>
     </div>
 </div>
+
 <script>
 (function() {
     function byId(id) { return document.getElementById(id); }
@@ -332,37 +333,71 @@
     };
 
     var seenPuzIds = [];
+       var GITHUB_LICHESS_CACHE = null;
+
     async function fetchRealChessPuzzle(tier) {
-        var angles = {
-            easy:   ['mateIn1', 'fork', 'pin', 'skewer', 'backRankMate', 'hangingPiece'],
-            normal: ['mateIn2', 'discoveredAttack', 'deflection', 'attraction', 'doubleCheck'],
-            hard:   ['mateIn3', 'sacrifice', 'quietMove', 'clearance', 'smotheredMate']
-        };
-        var diff = tier === 'easy' ? 'easier' : (tier === 'hard' ? 'harder' : 'normal');
-        var ang = pick(angles[tier] || angles.easy);
-
-        // Try Lichess public batch/next/daily endpoints (all return game.pgn + puzzle.initialPly + puzzle.solution)
-        var urls = [
-            'https://lichess.org' + ang + '&difficulty=' + diff,
-            'https://lichess.org',
-            'https://lichess.org'
-        ];
-
-        for (var u = 0; u < urls.length; u++) {
-            try {
-                var res = await fetchWithTimeout(urls[u], 2200);
-                if (!res || !res.ok) continue;
-                var json = await res.json();
-                var parsed = parseLichessApiPayload(json, 'Lichess');
-                if (parsed && (seenPuzIds.indexOf(parsed.source) === -1 || u === urls.length - 1)) {
-                    seenPuzIds.push(parsed.source);
-                    if (seenPuzIds.length > 60) seenPuzIds.shift();
-                    return parsed;
+        // 1. Fetch open-source Lichess verified FEN+UCI puzzle JSON via ://githubusercontent.com (no OAuth needed!)
+        try {
+            if (!GITHUB_LICHESS_CACHE) {
+                var res = await fetchWithTimeout('https://://githubusercontent.com/rebeccaliss/chess-puzzles/main/puzzles.json', 2500);
+                if (res && res.ok) {
+                    var data = await res.json();
+                    if (Array.isArray(data) && data.length > 0) GITHUB_LICHESS_CACHE = data;
                 }
-            } catch (e) {}
-        }
+            }
+            if (GITHUB_LICHESS_CACHE && GITHUB_LICHESS_CACHE.length > 0) {
+                var pool = GITHUB_LICHESS_CACHE.filter(function(p) {
+                    var r = parseInt(p.Rating || p.rating || 1200, 10);
+                    var id = p.PuzzleId || p.id;
+                    if (seenPuzIds.indexOf(id) !== -1) return false;
+                    if (tier === 'easy') return r < 1200;
+                    if (tier === 'hard') return r >= 1650;
+                    return r >= 1150 && r < 1700;
+                });
+                var item = pick(pool.length > 0 ? pool : GITHUB_LICHESS_CACHE);
+                var fen = item.FEN || item.fen;
+                var movesStr = item.Moves || item.moves;
+                var id = item.PuzzleId || item.id || 'Lichess';
+                var rating = parseInt(item.Rating || item.rating || 1200, 10);
+                var themesRaw = String(item.Themes || item.themes || 'Tactics').split(/[\s,]+/);
 
-        // 100% verified mate-only backup if Lichess API is unreachable
+                if (fen && movesStr) {
+                    var uciArr = Array.isArray(movesStr) ? movesStr : String(movesStr).trim().split(/\s+/);
+                    var bd = parseFEN(fen);
+                    var turnChar = (fen.split(' ')[1] || 'w').toLowerCase();
+                    var blunderMv = uciMove(uciArr[0], '');
+                    applyFullMove(bd, blunderMv);
+                    turnChar = (turnChar === 'w') ? 'b' : 'w';
+
+                    var solMoves = [];
+                    for (var i = 1; i < uciArr.length; i += 2) {
+                        var mObj = uciMove(uciArr[i], 'Stockfish-verified best move.');
+                        if (uciArr[i + 1]) mObj.reply = uciMove(uciArr[i + 1], 'Opponent’s strongest defense.');
+                        solMoves.push(mObj);
+                    }
+                    seenPuzIds.push(id);
+                    if (seenPuzIds.length > 100) seenPuzIds.shift();
+
+                    var themeTitle = themesRaw.slice(0, 2).map(function(t) {
+                        return t.replace(/([A-Z])/g, ' $1').replace(/^./, function(c) { return c.toUpperCase(); }).trim();
+                    }).join(' · ');
+                    var isMate = themesRaw.some(function(t) { return t.toLowerCase().indexOf('mate') !== -1; });
+
+                    return {
+                        elo: rating,
+                        theme: themeTitle,
+                        goal: isMate ? 'Checkmate' : 'Best Move',
+                        startBd: bd,
+                        blunder: blunderMv,
+                        moves: solMoves,
+                        playerIsWhite: (turnChar === 'w'),
+                        source: 'Lichess #' + id
+                    };
+                }
+            }
+        } catch (err) {}
+
+        // 2. Fallback to our 100% checkmate-verified bank
         var fb = pick(SAFE_BACKUP[tier] || SAFE_BACKUP.easy);
         var mvs = [];
         for (var k = 0; k < fb.seq.length; k += 2) {
@@ -374,6 +409,7 @@
     }
 
 
+
     
     var PUZ_THEMES = {
         classic: { light: '#f0d9b5', dark: '#b58863' }, green: { light: '#eeeed2', dark: '#769656' },
@@ -383,13 +419,19 @@
         ocean: { light: '#d6eaf8', dark: '#2874a6' }, coral: { light: '#fdebd0', dark: '#d35400' },
         cyber: { light: '#2b2b36', dark: '#14141a' }, sand: { light: '#faf0ca', dark: '#c29b61' }
     };
-    var PUZ_PIECES = {
+        var PUZ_PIECES = {
         classic: { wCol: '#ffffff', wSh: '1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000', bCol: '#151515', bSh: 'none', font: 'sans-serif', wMap: {K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙'}, bMap: {k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'} },
         outline: { wCol: '#fff8e7', wSh: '1px 1px 0 #111, -1px -1px 0 #111, 1px -1px 0 #111, -1px 1px 0 #111', bCol: '#222222', bSh: '1px 1px 0 #888, -1px -1px 0 #888', font: 'serif', wMap: {K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙'}, bMap: {k:'♔',q:'♕',r:'♖',b:'♗',n:'♘',p:'♙'} },
         royal:   { wCol: '#ffd54f', wSh: '1px 1px 0 #3e2723, -1px -1px 0 #3e2723, 1px -1px 0 #3e2723, -1px 1px 0 #3e2723', bCol: '#1a1a2e', bSh: '1px 1px 0 #7fffd4, -1px -1px 0 #7fffd4', font: 'serif', wMap: {K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙'}, bMap: {k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'} },
         neon:    { wCol: '#7fffd4', wSh: '1px 1px 0 #0d2b24, -1px -1px 0 #0d2b24, 1px -1px 0 #0d2b24, -1px 1px 0 #0d2b24', bCol: '#ff7f7f', bSh: '1px 1px 0 #3b1010, -1px -1px 0 #3b1010', font: 'sans-serif', wMap: {K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙'}, bMap: {k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'} },
-        minimal: { wCol: '#f5f5f5', wSh: '1px 1px 0 #333, -1px -1px 0 #333, 1px -1px 0 #333, -1px 1px 0 #333', bCol: '#2c2c34', bSh: '1px 1px 0 #000, -1px -1px 0 #000', font: 'monospace', wMap: {K:'♚',Q:'♛',R:'♜',B:'♝',N:'♞',P:'♟'}, bMap: {k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'} }
+        minimal: { wCol: '#f5f5f5', wSh: '1px 1px 0 #333, -1px -1px 0 #333, 1px -1px 0 #333, -1px 1px 0 #333', bCol: '#2c2c34', bSh: '1px 1px 0 #000, -1px -1px 0 #000', font: 'monospace', wMap: {K:'♚',Q:'♛',R:'♜',B:'♝',N:'♞',P:'♟'}, bMap: {k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'} },
+        emerald: { wCol: '#fffdf7', wSh: '1px 1px 0 #1b4332, -1px -1px 0 #1b4332, 1px -1px 0 #1b4332, -1px 1px 0 #1b4332', bCol: '#2d6a4f', bSh: '1px 1px 0 #081c15, -1px -1px 0 #081c15', font: 'serif', wMap: {K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙'}, bMap: {k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'} },
+        crimson: { wCol: '#ffe5ec', wSh: '1px 1px 0 #590d22, -1px -1px 0 #590d22, 1px -1px 0 #590d22, -1px 1px 0 #590d22', bCol: '#c9184a', bSh: '1px 1px 0 #2b0510, -1px -1px 0 #2b0510', font: 'sans-serif', wMap: {K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙'}, bMap: {k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'} },
+        frost:   { wCol: '#e0fbfc', wSh: '1px 1px 0 #1d3557, -1px -1px 0 #1d3557, 1px -1px 0 #1d3557, -1px 1px 0 #1d3557', bCol: '#457b9d', bSh: '1px 1px 0 #0d1b2a, -1px -1px 0 #0d1b2a', font: 'sans-serif', wMap: {K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙'}, bMap: {k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'} },
+        amber:   { wCol: '#ffedd8', wSh: '1px 1px 0 #432818, -1px -1px 0 #432818, 1px -1px 0 #432818, -1px 1px 0 #432818', bCol: '#99582a', bSh: '1px 1px 0 #23120b, -1px -1px 0 #23120b', font: 'serif', wMap: {K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙'}, bMap: {k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'} },
+        shadow:  { wCol: '#ffffff', wSh: '1px 1px 0 #7fffd4, -1px -1px 0 #7fffd4, 1px -1px 0 #7fffd4, -1px 1px 0 #7fffd4', bCol: '#16161b', bSh: '1px 1px 0 #ff7f7f, -1px -1px 0 #ff7f7f', font: 'monospace', wMap: {K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙'}, bMap: {k:'♔',q:'♕',r:'♖',b:'♗',n:'♘',p:'♙'} }
     };
+
     window.addEventListener('storage', function(e) { if (e.key === 'chessSiteBoardTheme' || e.key === 'chessSitePieceStyle') renderBoard(); });
 
     var userElo = loadStat('clubPuzEloPersistent', 1100), solvedCount = loadStat('clubPuzSolvedPersistent', 0), attemptedCount = loadStat('clubPuzAttemptsPersistent', 0), streakCount = loadStat('clubPuzStreakPersistent', 0);
@@ -465,7 +507,8 @@
                 if (hintDestSq && hintDestSq.r === r && hintDestSq.c === c) bg = '#ffab40';
                 if (selSq && selSq.r === r && selSq.c === c) bg = '#7fffd4';
                 var p = currentBd[r][c], isW = !!whiteMap[p];
-                sq.style.cssText = 'display:flex; align-items:center; justify-content:center; width:45px; height:45px; font-size:30px; line-height:45px; font-family:' + pc.font + '; background:' + bg + '; color:' + (isW ? pc.wCol : pc.bCol) + '; text-shadow:' + (isW ? pc.wSh : pc.bSh) + '; cursor:' + (puzzleSolved ? 'default' : 'pointer') + ';';
+                                sq.style.cssText = 'display:flex; align-items:center; justify-content:center; width:41px; height:41px; font-size:27px; line-height:41px; font-family:' + pc.font + '; background:' + bg + '; color:' + (isW ? pc.wCol : pc.bCol) + '; text-shadow:' + (isW ? pc.wSh : pc.bSh) + '; cursor:' + (puzzleSolved ? 'default' : 'pointer') + ';';
+
                 if (p && p !== '.') sq.innerText = (isW ? pc.wMap[p] : pc.bMap[p]) || syms[p];
                 (function(row, col) { sq.onclick = function() { handleSqClick(row, col); }; })(r, c);
                 box.appendChild(sq);
