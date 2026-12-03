@@ -13,7 +13,7 @@
       font-family: system-ui, -apple-system, sans-serif;
     }
     .lb-wrap {
-      max-width: 720px;
+      max-width: 760px;
       margin: 0 auto;
     }
     .lb-card {
@@ -59,23 +59,35 @@
       color: #16161b;
       border-color: #7fffd4;
     }
-    .lb-table {
-      width: 100%;
-      border-collapse: collapse;
+    table.lb-table {
+      display: table !important;
+      width: 100% !important;
+      border-collapse: collapse !important;
       font-size: 13px;
     }
-    .lb-table th {
+    table.lb-table thead {
+      display: table-header-group !important;
+    }
+    table.lb-table tbody {
+      display: table-row-group !important;
+    }
+    table.lb-table tr {
+      display: table-row !important;
+    }
+    table.lb-table th,
+    table.lb-table td {
+      display: table-cell !important;
+      padding: 11px 10px;
+      border-bottom: 1px solid #2b2b36;
       text-align: left;
+      vertical-align: middle;
+    }
+    table.lb-table th {
       color: #888;
       font-size: 11px;
       text-transform: uppercase;
       letter-spacing: 0.5px;
-      padding: 8px 10px;
       border-bottom: 1px solid #3c4043;
-    }
-    .lb-table td {
-      padding: 11px 10px;
-      border-bottom: 1px solid #2b2b36;
     }
     .lb-row-me {
       background: rgba(127, 255, 212, 0.08);
@@ -161,13 +173,7 @@
   </style>
 </head>
 <body>
- <script>
-  window.onerror = function(msg, url, line) {
-    alert('Error: ' + msg + ' (Line ' + line + ')');
-  };
-</script>
-<script src="auth.js"></script>
-
+  <script src="auth.js"></script>
   <script src="sidebar.js"></script>
 
   <div class="lb-wrap">
@@ -298,13 +304,13 @@
           statusEl.textContent = '⚠️ auth.js not loaded';
           return;
         }
-        if (window.ChessAuth.cloudStatus === 'online') {
-          statusEl.style.color = '#7fffd4';
-          statusEl.textContent = '🟢 Live Sync';
-        } else if (window.ChessAuth.cloudStatus === 'blocked') {
-          statusEl.style.color = '#ffd54f';
-          statusEl.textContent = '🟡 Local Device Only (Cloud blocked/offline)';
-        } else {
+if (window.ChessAuth.cloudStatus === 'online') {
+statusEl.style.color = '#7fffd4';
+statusEl.textContent = '🟢 Live Sync';
+} else if (window.ChessAuth.cloudStatus === 'blocked') {
+statusEl.style.color = '#ffd54f';
+statusEl.textContent = '🟡 Local Device Only (Cloud blocked/offline)';
+} else {
 statusEl.style.color = '#aaa';
 statusEl.textContent = '⚪ Syncing...';
 }
@@ -369,8 +375,6 @@ tbody.innerHTML = html;
 renderLeaderboard();
 setInterval(renderLeaderboard, 2500);
 })();
-
-
 </script>
 </body>
 </html>
