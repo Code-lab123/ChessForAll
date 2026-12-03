@@ -413,35 +413,50 @@
       document.getElementById('lbPlayerModal').classList.add('open');
     };
 
-    async function loadClubLeaderboard() {
+        async function loadClubLeaderboard() {
       if (window.ChessAuth && window.ChessAuth.saveWidgetStatsToUser) {
         await window.ChessAuth.saveWidgetStatsToUser();
       }
+      if (window.ChessAuth && window.ChessAuth.syncFromCloud) {
+        try { await window.ChessAuth.syncFromCloud(); } catch (e) {}
+      }
+
       var raw = null;
       if (window.ChessAuth && window.ChessAuth.getLeaderboard) {
         raw = await window.ChessAuth.getLeaderboard();
       } else if (window.ChessAuth && window.ChessAuth.getAllUsers) {
         raw = await window.ChessAuth.getAllUsers();
-      } else {
-        raw = JSON.parse(localStorage.getItem('chessClubUsersDB_v1') || '{}');
       }
 
+      var localDb = JSON.parse(localStorage.getItem('chessClubUsersDB_v1') || '{}');
+      var mergedMap = {};
+
+      // Merge local DB first
+      Object.keys(localDb).forEach(function(k) {
+        var u = localDb[k] || {};
+        if (!u.username) u.username = k;
+        mergedMap[k.toLowerCase()] = u;
+      });
+
+      // Merge cloud/auth users on top
       if (Array.isArray(raw)) {
-        cachedPlayers = raw;
-      } else if (raw && typeof raw === 'object') {
-        cachedPlayers = Object.keys(raw).map(function(k) {
-          var item = raw[k] || {};
-          if (!item.username) item.username = k;
-          return item;
+        raw.forEach(function(u) {
+          if (!u) return;
+          var key = String(u.username || u.displayName || Math.random()).toLowerCase();
+          mergedMap[key] = Object.assign({}, mergedMap[key] || {}, u);
         });
-      } else {
-        cachedPlayers = [];
+      } else if (raw && typeof raw === 'object') {
+        Object.keys(raw).forEach(function(k) {
+          var u = raw[k] || {};
+          if (!u.username) u.username = k;
+          mergedMap[k.toLowerCase()] = Object.assign({}, mergedMap[k.toLowerCase()] || {}, u);
+        });
       }
+
+      cachedPlayers = Object.keys(mergedMap).map(function(k) { return mergedMap[k]; });
       renderLbRows();
     }
 
-    loadClubLeaderboard();
-  })();
   </script>
 </body>
 </html>
