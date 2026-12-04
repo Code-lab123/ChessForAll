@@ -1,27 +1,267 @@
-<link href="Style.css" rel="stylesheet">
-<script src="auth.js"></script>
-<h3 class="openings">The Evans Gambit</h3>
-<p>The Evans Gambit is a turbo-charged weapon for White inside the Italian Game. White sacrifices the b4 pawn on move four to lure Black's active c5-bishop away from the center while gaining time to build a massive pawn wall. This opening is known for ruthless tactical traps and lightning-fast checkmate attacks.
-<br> </p>
-<p class="SubTitle1">The Core Move Sequence</p>
-<br>
-<ol>
-  <li>e4 e5 (The classic double king's pawn baseline)</li>
-  <li>Nf3 Nc6 (White attacks e5; Black defends with the knight)</li>
-  <li>Bc4 Bc5 (Both sides develop their bishops toward the center)</li>
-  <li>b4 Bxb4 (The defining gambit; White sacrifices the flank b-pawn to deflect Black's bishop)</li>
-  <li>c3 Ba5 (White gains a free tempo attacking the bishop and prepares an unstoppable d4 push)</li>
-</ol>
-<h1 class="SubTitle1">White's Objectives</h1>
-<p>Unstoppable Center: White follows up with d4 and O-O, seizing complete control of the center with overwhelming speed.
-<br>
-Targeting f7 and a3-f8: White uses the c4-bishop and Qb3 to swarm Black's uncastled king before Black can finish developing.</p>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Evans Gambit</title>
+  <link href="Style.css" rel="stylesheet">
+  <script src="auth.js"></script>
 
-<h1 class="SubTitle1">Black's Objectives</h1>
-<p>Surviving the Storm: Black carefully develops with d6 and Nf6 while avoiding early traps on f7.
-<br>
-Returning the Pawn Safely: Black often gives back the extra pawn at the right moment to trade queens and win with a cleaner queenside structure.</p>
-<br>
-<hr>
-<script src="sidebar.js"></script>
-<p id="contact">If there is any errors or fixes that you would like to add, contact psmith@sageridge.org</p>
+  <style>
+    @import url('https://googleapis.com');
+
+    .opening-wrapper {
+      max-width: 860px;
+      margin: 1.5rem auto;
+      padding: 0 1.25rem;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.65;
+    }
+
+    .opening-wrapper .openings {
+      font-size: 2.2rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .opening-wrapper .openings::before {
+      content: "♞";
+      color: #10b981;
+    }
+
+    .opening-wrapper .intro-box {
+      background: rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(8px);
+      border-left: 4px solid #10b981;
+      padding: 1.15rem 1.4rem;
+      border-radius: 0 12px 12px 0;
+      margin-bottom: 2rem;
+    }
+
+    .opening-wrapper .SubTitle1 {
+      font-size: 1.25rem;
+      font-weight: 600;
+      margin: 2rem 0 0.9rem 0;
+      padding-bottom: 0.45rem;
+      border-bottom: 1px solid rgba(150, 150, 150, 0.25);
+    }
+
+    /* Core Move Sequence */
+    .opening-wrapper ol.move-list {
+      list-style: none;
+      counter-reset: move-counter;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .opening-wrapper ol.move-list li {
+      counter-increment: move-counter;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(150, 150, 150, 0.2);
+      border-radius: 10px;
+      padding: 0.8rem 1.1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .opening-wrapper ol.move-list li:hover {
+      transform: translateX(5px);
+      border-color: #10b981;
+    }
+
+    .opening-wrapper ol.move-list li::before {
+      content: counter(move-counter) ".";
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 600;
+      opacity: 0.65;
+      min-width: 1.5rem;
+    }
+
+    .opening-wrapper .move-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.9rem;
+      font-weight: 600;
+      background: rgba(16, 185, 129, 0.15);
+      color: #10b981;
+      padding: 0.2rem 0.6rem;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    /* Side-by-Side White & Black Cards */
+    .opening-wrapper .objectives-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.15rem;
+      margin-top: 1.25rem;
+    }
+
+    .opening-wrapper .obj-card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(150, 150, 150, 0.2);
+      border-radius: 12px;
+      padding: 1.25rem;
+    }
+
+    .opening-wrapper .obj-card .SubTitle1 {
+      margin-top: 0;
+    }
+
+    .opening-wrapper .white-accent {
+      border-top: 3px solid #e2e8f0;
+    }
+
+    .opening-wrapper .black-accent {
+      border-top: 3px solid #475569;
+    }
+
+    /* Cards for Variations & Traps */
+    .opening-wrapper ul.card-list {
+      list-style: none;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .opening-wrapper ul.card-list li {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(150, 150, 150, 0.2);
+      border-radius: 10px;
+      padding: 0.95rem 1.2rem;
+    }
+
+    .opening-wrapper .obj-card ul.card-list li {
+      background: transparent;
+      border: none;
+      padding: 0;
+    }
+
+    .opening-wrapper ul.card-list li strong {
+      display: block;
+      margin-bottom: 0.2rem;
+      font-size: 1rem;
+    }
+
+    .opening-wrapper ul.trap-list li {
+      border-left: 3px solid #f59e0b;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="opening-wrapper">
+
+    <h3 class="openings">The Evans Gambit</h3>
+
+    <p class="intro-box">
+      The Evans Gambit is a turbo-charged weapon for White inside the Italian Game. White sacrifices the b4-pawn on move four to lure Black's active c5-bishop away from the center while gaining time to build a massive pawn wall. This opening is known for ruthless tactical traps and lightning-fast checkmate attacks.
+    </p>
+
+    <h1 class="SubTitle1">The Core Move Sequence</h1>
+    <ol class="move-list">
+      <li>
+        <span class="move-badge">e4 e5</span>
+        <span>The classic double king's pawn baseline</span>
+      </li>
+      <li>
+        <span class="move-badge">Nf3 Nc6</span>
+        <span>White attacks e5; Black defends with the knight</span>
+      </li>
+      <li>
+        <span class="move-badge">Bc4 Bc5</span>
+        <span>Both sides develop their bishops toward the center</span>
+      </li>
+      <li>
+        <span class="move-badge">b4 Bxb4</span>
+        <span>The defining gambit; White sacrifices the flank b-pawn to deflect Black's bishop</span>
+      </li>
+      <li>
+        <span class="move-badge">c3 Ba5</span>
+        <span>White gains a free tempo attacking the bishop and prepares an unstoppable d4 push</span>
+      </li>
+    </ol>
+
+    <div class="objectives-grid">
+      <div class="obj-card white-accent">
+        <h1 class="SubTitle1">White's Objectives</h1>
+        <ul class="card-list">
+          <li>
+            <strong>Unstoppable Center</strong>
+            White follows up with d4 and O-O, seizing complete control of the center with overwhelming speed.
+          </li>
+          <li>
+            <strong>Targeting f7 and the a3–f8 Diagonal</strong>
+            White uses the c4-bishop, Ba3, and Qb3 to swarm Black's uncastled king before Black can finish developing.
+          </li>
+        </ul>
+      </div>
+
+      <div class="obj-card black-accent">
+        <h1 class="SubTitle1">Black's Objectives</h1>
+        <ul class="card-list">
+          <li>
+            <strong>Surviving the Storm</strong>
+            Black carefully develops with ...d6 and ...Nf6 while avoiding early tactical traps on f7.
+          </li>
+          <li>
+            <strong>Returning the Pawn Safely</strong>
+            Black often gives back the extra pawn at the right moment to trade queens and win with a cleaner queenside structure.
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <h1 class="SubTitle1">Main Variations &amp; Other Lines</h1>
+    <ul class="card-list">
+      <li>
+        <strong>The Main Line Retreat (5...Ba5 6. d4 d6)</strong>
+        The most popular and solid defense for Black (shown in the core sequence above), keeping the bishop active on the a5–e1 diagonal while reinforcing e5.
+      </li>
+      <li>
+        <strong>The Compromised Defense (5...Ba5 6. d4 exd4 7. O-O dxc3)</strong>
+        Black greedily gobbles up all three queenside pawns, giving White a massive lead in development in exchange for a huge material advantage if Black survives.
+      </li>
+      <li>
+        <strong>The 5...Be7 Retreat (5...Be7 6. d4 Na5)</strong>
+        A quieter defensive setup where Black drops the bishop back to e7 to avoid tactical pins and immediately attacks White's c4-bishop with ...Na5.
+      </li>
+      <li>
+        <strong>The Evans Gambit Declined (4...Bb6)</strong>
+        Black refuses the b4-pawn altogether, retreating the bishop immediately so White wastes a tempo on b4 without gaining time on c3.
+      </li>
+      <li>
+        <strong>The Counter-Gambit Line (4...d5!?)</strong>
+        Instead of taking on b4 or retreating, Black strikes back immediately in the center to blow up White's plans before White can build a pawn duo.
+      </li>
+    </ul>
+
+    <h1 class="SubTitle1">Common Traps &amp; Tactical Motifs</h1>
+    <ul class="card-list trap-list">
+      <li>
+        <strong>The Lasker Defense Trap (8...Na5 &amp; ...d5)</strong>
+        In the main line (5...Ba5 6. d4 d6 7. Qb3 Qd7 8. dxe5), Emanuel Lasker famously neutralized White's attack by returning the pawn with ...Bb6 and ...Na5 to trade off White's dangerous c4-bishop.
+      </li>
+      <li>
+        <strong>Watch Out for Ba3 Cutting Off Castling</strong>
+        If Black delays developing the kingside and allows White's dark-squared bishop onto a3, it slices right across the a3–f8 diagonal and traps Black's king in the center of the board!
+      </li>
+    </ul>
+
+    <hr>
+
+    <script src="sidebar.js"></script>
+    <p id="contact">If there is any errors or fixes that you would like to add, contact psmith@sageridge.org</p>
+
+  </div>
+
+</body>
+</html>
