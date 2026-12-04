@@ -1,27 +1,267 @@
-<link href="Style.css" rel="stylesheet">
-<script src="auth.js"></script>
-<h3 class="openings">The Dutch Defense</h3>
-<p>The Dutch Defense is a fierce, unbalanced answer to 1. d4 where Black immediately stakes a claim on the e4 square with the f-pawn. Just like the Sicilian fights 1. e4 asymmetrically, the Dutch stops White from playing a quiet positional game. This opening is known for aggressive kingside attacks and sharp tactical battles.
-<br> </p>
-<p class="SubTitle1">The Core Move Sequence</p>
-<br>
-<ol>
-  <li>d4 f5 (White claims the center; Black immediately grabs control of e4 from the kingside flank)</li>
-  <li>g3 Nf6 (White prepares to fianchetto the light-squared bishop; Black develops a knight to reinforce e4)</li>
-  <li>Bg2 e6 (White completes the fianchetto; Black opens a diagonal for the dark-squared bishop)</li>
-  <li>Nf3 Be7 (White develops naturally; Black prepares to castle kingside)</li>
-  <li>O-O O-O (Both sides tuck their kings away before the middlegame fireworks start)</li>
-</ol>
-<h1 class="SubTitle1">White's Objectives</h1>
-<p>Exploiting the Weakened Diagonal: Because Black moved the f-pawn on move one, White targets the open e8-h5 diagonal and the weak e5 square.
-<br>
-Queenside Expansion: White pushes c4 and b4 to break through on the queenside while Black prepares a kingside storm.</p>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Dutch Defense</title>
+  <link href="Style.css" rel="stylesheet">
+  <script src="auth.js"></script>
 
-<h1 class="SubTitle1">Black's Objectives</h1>
-<p>Leningrad or Stonewall Attack: Black either locks the center with d5 (Stonewall) or fianchettoes on g7 (Leningrad) to launch a massive attack on White's king.
-<br>
-Controlling e4: Black plants a knight on e4 to dominate the center and open the f-file for the castled rook.</p>
-<br>
-<hr>
-<script src="sidebar.js"></script>
-<p id="contact">If there is any errors or fixes that you would like to add, contact psmith@sageridge.org</p>
+  <style>
+    @import url('https://googleapis.com');
+
+    .opening-wrapper {
+      max-width: 860px;
+      margin: 1.5rem auto;
+      padding: 0 1.25rem;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.65;
+    }
+
+    .opening-wrapper .openings {
+      font-size: 2.2rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .opening-wrapper .openings::before {
+      content: "♞";
+      color: #10b981;
+    }
+
+    .opening-wrapper .intro-box {
+      background: rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(8px);
+      border-left: 4px solid #10b981;
+      padding: 1.15rem 1.4rem;
+      border-radius: 0 12px 12px 0;
+      margin-bottom: 2rem;
+    }
+
+    .opening-wrapper .SubTitle1 {
+      font-size: 1.25rem;
+      font-weight: 600;
+      margin: 2rem 0 0.9rem 0;
+      padding-bottom: 0.45rem;
+      border-bottom: 1px solid rgba(150, 150, 150, 0.25);
+    }
+
+    /* Core Move Sequence */
+    .opening-wrapper ol.move-list {
+      list-style: none;
+      counter-reset: move-counter;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .opening-wrapper ol.move-list li {
+      counter-increment: move-counter;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(150, 150, 150, 0.2);
+      border-radius: 10px;
+      padding: 0.8rem 1.1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .opening-wrapper ol.move-list li:hover {
+      transform: translateX(5px);
+      border-color: #10b981;
+    }
+
+    .opening-wrapper ol.move-list li::before {
+      content: counter(move-counter) ".";
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 600;
+      opacity: 0.65;
+      min-width: 1.5rem;
+    }
+
+    .opening-wrapper .move-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.9rem;
+      font-weight: 600;
+      background: rgba(16, 185, 129, 0.15);
+      color: #10b981;
+      padding: 0.2rem 0.6rem;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    /* Side-by-Side White & Black Cards */
+    .opening-wrapper .objectives-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.15rem;
+      margin-top: 1.25rem;
+    }
+
+    .opening-wrapper .obj-card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(150, 150, 150, 0.2);
+      border-radius: 12px;
+      padding: 1.25rem;
+    }
+
+    .opening-wrapper .obj-card .SubTitle1 {
+      margin-top: 0;
+    }
+
+    .opening-wrapper .white-accent {
+      border-top: 3px solid #e2e8f0;
+    }
+
+    .opening-wrapper .black-accent {
+      border-top: 3px solid #475569;
+    }
+
+    /* Cards for Variations & Traps */
+    .opening-wrapper ul.card-list {
+      list-style: none;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .opening-wrapper ul.card-list li {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(150, 150, 150, 0.2);
+      border-radius: 10px;
+      padding: 0.95rem 1.2rem;
+    }
+
+    .opening-wrapper .obj-card ul.card-list li {
+      background: transparent;
+      border: none;
+      padding: 0;
+    }
+
+    .opening-wrapper ul.card-list li strong {
+      display: block;
+      margin-bottom: 0.2rem;
+      font-size: 1rem;
+    }
+
+    .opening-wrapper ul.trap-list li {
+      border-left: 3px solid #f59e0b;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="opening-wrapper">
+
+    <h3 class="openings">The Dutch Defense</h3>
+
+    <p class="intro-box">
+      The Dutch Defense is a fierce, unbalanced answer to 1. d4 where Black immediately stakes a claim on the e4-square with the f-pawn. Just like the Sicilian fights 1. e4 asymmetrically, the Dutch stops White from playing a quiet positional game. This opening is known for aggressive kingside attacks and sharp tactical battles.
+    </p>
+
+    <h1 class="SubTitle1">The Core Move Sequence</h1>
+    <ol class="move-list">
+      <li>
+        <span class="move-badge">d4 f5</span>
+        <span>White claims the center; Black immediately grabs control of e4 from the kingside flank</span>
+      </li>
+      <li>
+        <span class="move-badge">g3 Nf6</span>
+        <span>White prepares to fianchetto the light-squared bishop; Black develops a knight to reinforce e4</span>
+      </li>
+      <li>
+        <span class="move-badge">Bg2 e6</span>
+        <span>White completes the fianchetto; Black opens a diagonal for the dark-squared bishop</span>
+      </li>
+      <li>
+        <span class="move-badge">Nf3 Be7</span>
+        <span>White develops naturally; Black prepares to castle kingside</span>
+      </li>
+      <li>
+        <span class="move-badge">O-O O-O</span>
+        <span>Both sides tuck their kings away before the middlegame fireworks start</span>
+      </li>
+    </ol>
+
+    <div class="objectives-grid">
+      <div class="obj-card white-accent">
+        <h1 class="SubTitle1">White's Objectives</h1>
+        <ul class="card-list">
+          <li>
+            <strong>Exploiting the Weakened Diagonal</strong>
+            Because Black moved the f-pawn on move one, White targets the open e8–h5 diagonal and the weak e5-square.
+          </li>
+          <li>
+            <strong>Queenside Expansion</strong>
+            White pushes c4 and b4 to break through on the queenside while Black prepares a kingside storm.
+          </li>
+        </ul>
+      </div>
+
+      <div class="obj-card black-accent">
+        <h1 class="SubTitle1">Black's Objectives</h1>
+        <ul class="card-list">
+          <li>
+            <strong>Leningrad or Stonewall Attack</strong>
+            Black either locks the center with ...d5 (Stonewall) or fianchettoes on g7 (Leningrad) to launch a massive attack on White's king.
+          </li>
+          <li>
+            <strong>Controlling e4</strong>
+            Black plants a knight on e4 to dominate the center and opens the f-file for the castled rook.
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <h1 class="SubTitle1">Main Variations &amp; Other Lines</h1>
+    <ul class="card-list">
+      <li>
+        <strong>The Classical Dutch (3...e6 &amp; 4...Be7)</strong>
+        The flexible setup shown in the core sequence above, where Black castles quickly and swings the queen to e8 and h5 to launch a kingside attack.
+      </li>
+      <li>
+        <strong>The Leningrad Dutch (2...Nf6 3. Bg2 g6 4. Nf3 Bg7)</strong>
+        Black fianchettoes the dark-squared bishop to g7—similar to a King's Indian Defense with ...f5 already played—aiming for a sharp ...e5 break.
+      </li>
+      <li>
+        <strong>The Stonewall Dutch ( pawns on c6, d5, e6, f5 )</strong>
+        Black constructs an ironclad dark-squared pawn wall to clamp down on e4 forever, accepting a "bad" light-squared bishop in exchange for a relentless kingside attack.
+      </li>
+      <li>
+        <strong>The Staunton Gambit (2. e4!?)</strong>
+        White immediately sacrifices the e-pawn on move two to rip open the e-file and punish Black's weakened kingside before Black can develop.
+      </li>
+      <li>
+        <strong>The 2. Bg5 Anti-Dutch Line</strong>
+        White develops the dark-squared bishop early to pin or trade off Black's f6-knight, disrupting Black's control over the critical e4-square.
+      </li>
+    </ul>
+
+    <h1 class="SubTitle1">Common Traps &amp; Tactical Motifs</h1>
+    <ul class="card-list trap-list">
+      <li>
+        <strong>Guard the e8–h5 Diagonal Early</strong>
+        Because Black pushes ...f5 on move one, careless play allows White's queen to jump to h5+ (especially in gambit lines like 2. Bg5 or 2. e4), forcing disastrous kingside weaknesses.
+      </li>
+      <li>
+        <strong>The Queen Lift (...Qe8–h5) &amp; Rook Lift (...Rf6–h6)</strong>
+        Once Black's king castles behind the f5-pawn, Black routinely slides the queen to h5 and swings the f8-rook up to f6 and over to g6 or h6 to overwhelm White's castled king.
+      </li>
+    </ul>
+
+    <hr>
+
+    <script src="sidebar.js"></script>
+    <p id="contact">If there is any errors or fixes that you would like to add, contact psmith@sageridge.org</p>
+
+  </div>
+
+</body>
+</html>
