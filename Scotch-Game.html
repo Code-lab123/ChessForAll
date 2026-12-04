@@ -1,27 +1,267 @@
-<link href="Style.css" rel="stylesheet">
-<script src="auth.js"></script>
-<h3 class="openings">The Scotch Game</h3>
-<p>The Scotch Game is a direct, no-nonsense opening for White that smashes open the center on move three instead of maneuvering slowly like the Ruy Lopez. By pushing d4 right away, White forces Black to trade off their central e5 pawn immediately. This opening is known for open lines, fast piece activity, and avoiding long theoretical grinds.
-<br> </p>
-<p class="SubTitle1">The Core Move Sequence</p>
-<br>
-<ol>
-  <li>e4 e5 (Both sides stake an equal claim in the center)</li>
-  <li>Nf3 Nc6 (White attacks e5; Black develops a knight to protect it)</li>
-  <li>d4 exd4 (The defining move; White immediately breaks the center open, and Black is forced to capture)</li>
-  <li>Nxd4 Bc5 (White recaptures with a centralized knight; Black develops actively and pressures d4)</li>
-  <li>Be3 Qf6 (White reinforces the knight; Black piles more pressure onto d4 and eyes f2)</li>
-</ol>
-<h1 class="SubTitle1">White's Objectives</h1>
-<p>Space and Open Lines: With Black's e5 pawn gone, White enjoys superior central space and open diagonals for both bishops.
-<br>
-Kingside Attack: White often castles queenside in sharp lines to throw kingside pawns directly at Black's king.</p>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Scotch Game</title>
+  <link href="Style.css" rel="stylesheet">
+  <script src="auth.js"></script>
 
-<h1 class="SubTitle1">Black's Objectives</h1>
-<p>Punishing the Centralized Knight: Black attacks White's exposed d4-knight with Bc5 and Qf6 to gain free development tempos.
-<br>
-d5 Counter-Break: Black pushes d5 as soon as possible to dissolve White's central advantage and equalize cleanly.</p>
-<br>
-<hr>
-<script src="sidebar.js"></script>
-<p id="contact">If there is any errors or fixes that you would like to add, contact psmith@sageridge.org</p>
+  <style>
+    @import url('https://googleapis.com');
+
+    .opening-wrapper {
+      max-width: 860px;
+      margin: 1.5rem auto;
+      padding: 0 1.25rem;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.65;
+    }
+
+    .opening-wrapper .openings {
+      font-size: 2.2rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .opening-wrapper .openings::before {
+      content: "♞";
+      color: #10b981;
+    }
+
+    .opening-wrapper .intro-box {
+      background: rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(8px);
+      border-left: 4px solid #10b981;
+      padding: 1.15rem 1.4rem;
+      border-radius: 0 12px 12px 0;
+      margin-bottom: 2rem;
+    }
+
+    .opening-wrapper .SubTitle1 {
+      font-size: 1.25rem;
+      font-weight: 600;
+      margin: 2rem 0 0.9rem 0;
+      padding-bottom: 0.45rem;
+      border-bottom: 1px solid rgba(150, 150, 150, 0.25);
+    }
+
+    /* Core Move Sequence */
+    .opening-wrapper ol.move-list {
+      list-style: none;
+      counter-reset: move-counter;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .opening-wrapper ol.move-list li {
+      counter-increment: move-counter;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(150, 150, 150, 0.2);
+      border-radius: 10px;
+      padding: 0.8rem 1.1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .opening-wrapper ol.move-list li:hover {
+      transform: translateX(5px);
+      border-color: #10b981;
+    }
+
+    .opening-wrapper ol.move-list li::before {
+      content: counter(move-counter) ".";
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 600;
+      opacity: 0.65;
+      min-width: 1.5rem;
+    }
+
+    .opening-wrapper .move-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.9rem;
+      font-weight: 600;
+      background: rgba(16, 185, 129, 0.15);
+      color: #10b981;
+      padding: 0.2rem 0.6rem;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    /* Side-by-Side White & Black Cards */
+    .opening-wrapper .objectives-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.15rem;
+      margin-top: 1.25rem;
+    }
+
+    .opening-wrapper .obj-card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(150, 150, 150, 0.2);
+      border-radius: 12px;
+      padding: 1.25rem;
+    }
+
+    .opening-wrapper .obj-card .SubTitle1 {
+      margin-top: 0;
+    }
+
+    .opening-wrapper .white-accent {
+      border-top: 3px solid #e2e8f0;
+    }
+
+    .opening-wrapper .black-accent {
+      border-top: 3px solid #475569;
+    }
+
+    /* Cards for Variations & Traps */
+    .opening-wrapper ul.card-list {
+      list-style: none;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .opening-wrapper ul.card-list li {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(150, 150, 150, 0.2);
+      border-radius: 10px;
+      padding: 0.95rem 1.2rem;
+    }
+
+    .opening-wrapper .obj-card ul.card-list li {
+      background: transparent;
+      border: none;
+      padding: 0;
+    }
+
+    .opening-wrapper ul.card-list li strong {
+      display: block;
+      margin-bottom: 0.2rem;
+      font-size: 1rem;
+    }
+
+    .opening-wrapper ul.trap-list li {
+      border-left: 3px solid #f59e0b;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="opening-wrapper">
+
+    <h3 class="openings">The Scotch Game</h3>
+
+    <p class="intro-box">
+      The Scotch Game is a direct, no-nonsense opening for White that smashes open the center on move three instead of maneuvering slowly like the Ruy Lopez. By pushing d4 right away, White forces Black to surrender their central e5-pawn immediately. Revived at the highest level by Garry Kasparov, this opening is known for open lines, fast piece activity, and avoiding long, closed positional grinds.
+    </p>
+
+    <h1 class="SubTitle1">The Core Move Sequence</h1>
+    <ol class="move-list">
+      <li>
+        <span class="move-badge">e4 e5</span>
+        <span>Both sides stake an equal claim in the center</span>
+      </li>
+      <li>
+        <span class="move-badge">Nf3 Nc6</span>
+        <span>White attacks e5; Black develops a knight to protect it</span>
+      </li>
+      <li>
+        <span class="move-badge">d4 exd4</span>
+        <span>The defining move; White immediately breaks the center open, forcing Black to capture</span>
+      </li>
+      <li>
+        <span class="move-badge">Nxd4 Bc5</span>
+        <span>White recaptures with a centralized knight; Black develops actively and pressures d4</span>
+      </li>
+      <li>
+        <span class="move-badge">Be3 Qf6</span>
+        <span>White reinforces the knight; Black piles more pressure onto d4 and eyes f2</span>
+      </li>
+    </ol>
+
+    <div class="objectives-grid">
+      <div class="obj-card white-accent">
+        <h1 class="SubTitle1">White's Objectives</h1>
+        <ul class="card-list">
+          <li>
+            <strong>Space and Open Lines</strong>
+            With Black's e5-pawn gone, White enjoys superior central space (anchored by the e4-pawn) and wide-open diagonals for both bishops.
+          </li>
+          <li>
+            <strong>Kingside Attack</strong>
+            White often plays c3, Nc2, and castles either kingside or queenside to launch aggressive pawn pushes (f4–f5) against Black's king.
+          </li>
+        </ul>
+      </div>
+
+      <div class="obj-card black-accent">
+        <h1 class="SubTitle1">Black's Objectives</h1>
+        <ul class="card-list">
+          <li>
+            <strong>Punishing the Centralized Knight</strong>
+            Black attacks White's exposed d4-knight with ...Bc5, ...Nf6, and ...Qf6 to gain free development tempos and force White to retreat.
+          </li>
+          <li>
+            <strong>The ...d5 Counter-Break</strong>
+            Black aims to push ...d5 as soon as possible to dissolve White's central space advantage and equalize cleanly.
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <h1 class="SubTitle1">Main Variations &amp; Other Lines</h1>
+    <ul class="card-list">
+      <li>
+        <strong>The Classical Variation (4...Bc5)</strong>
+        Black's most active response (shown in the core sequence above), immediately targeting d4 and leading to sharp tactical battles around c3, e3, and f2.
+      </li>
+      <li>
+        <strong>The Schmidt Variation (4...Nf6 5. Nxc6 bxc6)</strong>
+        Black counter-attacks e4 immediately with the knight, accepting doubled c-pawns in exchange for a reinforced center and rapid, open-file piece development.
+      </li>
+      <li>
+        <strong>The Mieses Variation (4...Nf6 5. Nxc6 bxc6 6. e5 Qe7 7. Qe2 Nd5)</strong>
+        Kasparov's famous weapon—White immediately pushes e5 to drive Black's knight into d5, creating complex, asymmetrical middlegames where White holds a kingside majority.
+      </li>
+      <li>
+        <strong>The Steinitz Variation (4...Qh4!?)</strong>
+        An aggressive, double-edged sideline where Black swings the queen out early to pressure e4 and force White into sharp tactical defense (such as 5. Nc3 Bb4).
+      </li>
+      <li>
+        <strong>The Scotch Gambit (4. Bc4)</strong>
+        Instead of recapturing on d4 right away, White develops the bishop to target f7—often transposing into ultra-sharp Italian or Two Knights lines.
+      </li>
+    </ul>
+
+    <h1 class="SubTitle1">Common Traps &amp; Tactical Motifs</h1>
+    <ul class="card-list trap-list">
+      <li>
+        <strong>The Discovered Attack on the c5-Bishop (5. Be3 Qf6 6. c3 Nge7 7. Bc4 Ne5 8. Be2!)</strong>
+        When White's bishop sits on e3 and Black's bishop sits undefended on c5, Black must always watch out for White moving the d4-knight (e.g., Nxc6 or Nb5) to unleash a discovered attack on Black's c5-bishop!
+      </li>
+      <li>
+        <strong>Watch Out for ...Bb4 Pinning Nc3</strong>
+        In lines where White develops the knight to c3 instead of playing c3, Black often plays ...Bb4 to pin the knight and pile pressure onto White's e4-pawn—making 6. c3 a crucial prophylactic move in the main line.
+      </li>
+    </ul>
+
+    <hr>
+
+    <script src="sidebar.js"></script>
+    <p id="contact">If there is any errors or fixes that you would like to add, contact psmith@sageridge.org</p>
+
+  </div>
+
+</body>
+</html>
