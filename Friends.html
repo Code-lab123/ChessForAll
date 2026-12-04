@@ -530,7 +530,7 @@
       inp.value = '';
     });
 
-    function renderOrganizer(ctx) {
+        function renderOrganizer(ctx) {
       var friends = ctx.me.friends || [];
       var incoming = ctx.me.friendRequests || [];
       var outgoing = ctx.me.sentRequests || [];
@@ -540,86 +540,104 @@
       document.getElementById('cntOutgoing').textContent = outgoing.length;
 
       var body = document.getElementById('organizerBody');
-      body.style.maxHeight = '270px';
+      body.innerHTML = '';
+      body.style.maxHeight = '280px';
       body.style.overflowY = 'auto';
       body.style.paddingRight = '4px';
-      var html = '';
+
+      function makeRow(u, fallbackName, subText, buttons) {
+        var row = document.createElement('div');
+        row.className = 'person-row';
+        var left = document.createElement('div');
+        left.style.cssText = 'display:flex; align-items:center; flex-wrap:wrap; gap:6px;';
+        left.innerHTML = formatAvatarHtml(u, 28) + '<strong>' + escapeHtml((u && u.displayName) || fallbackName) + '</strong>' +
+          (subText ? '<span style="font-size:11px; color:#aaa;">' + subText + '</span>' : '');
+        var right = document.createElement('div');
+        right.style.cssText = 'display:flex; gap:6px; flex-wrap:wrap; align-items:center;';
+        buttons.forEach(function(b) { right.appendChild(b); });
+        row.appendChild(left);
+        row.appendChild(right);
+        body.appendChild(row);
+      }
+
+      function makeBtn(label, cls, styleExtra, fn) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = cls;
+        if (styleExtra) b.style.cssText = styleExtra;
+        b.textContent = label;
+        b.onclick = fn;
+        return b;
+      }
 
       if (orgTab === 'friends') {
-        if (friends.length === 0) {
+        if (!friends.length) {
           body.innerHTML = '<div style="color:#aaa; font-size:13px; padding:10px 0;">No friends added yet. Check "🌐 All Accounts" to add club members!</div>';
           return;
         }
         friends.forEach(function(fName) {
           var fKey = findUserKey(ctx.db, fName) || fName.toLowerCase();
           var u = ctx.db[fKey] || { displayName: fName, onlineElo: 1000 };
-          var jsKey = escapeJs(fKey);
-          html += '<div class="person-row">' +
-            '<div style="display:flex; align-items:center; flex-wrap:wrap; gap:6px;">' +
-              formatAvatarHtml(u, 28) +
-              '<strong>' + escapeHtml(u.displayName || fName) + '</strong>' +
-              '<span style="font-size:11px; color:#aaa;">· Online ' + (u.onlineElo || 1000) + ' · ⚡ ' + (u.rush3 || 0) + '</span>' +
-            '</div>' +
-            '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
-              '<button type="button" class="btn-sm" onclick="openDmRoom(\'' + jsKey + '\')">💬 Chat</button>' +
-              '<button type="button" class="btn-sm" style="border-color:#ffd54f; color:#ffd54f;" onclick="sendOneClickChallenge(\'' + jsKey + '\')">⚔️ Challenge</button>' +
-              '<button type="button" class="btn-danger-sm" onclick="removeFriend(\'' + jsKey + '\')">Remove</button>' +
-            '</div></div>';
+          makeRow(u, fName, '· Online ' + (u.onlineElo || 1000) + ' · ⚡ ' + (u.rush3 || 0), [
+            makeBtn('💬 Chat', 'btn-sm', '', function() { window.openDmRoom(fKey); }),
+            makeBtn('⚔️ Challenge', 'btn-sm', 'border-color:#ffd54f; color:#ffd54f;', function() { window.sendOneClickChallenge(fKey); }),
+            makeBtn('Remove', 'btn-danger-sm', '', function() { window.removeFriend(fKey); })
+          ]);
         });
       } else if (orgTab === 'incoming') {
-        if (incoming.length === 0) { body.innerHTML = '<div style="color:#aaa; font-size:13px;">No incoming friend requests right now.</div>'; return; }
+        if (!incoming.length) { body.innerHTML = '<div style="color:#aaa; font-size:13px;">No incoming friend requests right now.</div>'; return; }
         incoming.forEach(function(rName) {
           var rKey = findUserKey(ctx.db, rName) || rName.toLowerCase();
           var u = ctx.db[rKey] || { displayName: rName };
-          var jsKey = escapeJs(rKey);
-          html += '<div class="person-row">' +
-            '<div>' + formatAvatarHtml(u, 26) + '<strong>' + escapeHtml(u.displayName || rName) + '</strong> <span style="font-size:12px; color:#aaa;">wants to be friends</span></div>' +
-            '<div style="display:flex; gap:6px;">' +
-              '<button type="button" class="btn-sm" onclick="acceptRequest(\'' + jsKey + '\')">✅ Accept</button>' +
-              '<button type="button" class="btn-danger-sm" onclick="declineRequest(\'' + jsKey + '\')">Decline</button>' +
-            '</div></div>';
+          makeRow(u, rName, 'wants to be friends', [
+            makeBtn('✅ Accept', 'btn-sm', '', function() { window.acceptRequest(rKey); }),
+            makeBtn('Decline', 'btn-danger-sm', '', function() { window.declineRequest(rKey); })
+          ]);
         });
       } else if (orgTab === 'outgoing') {
-        if (outgoing.length === 0) { body.innerHTML = '<div style="color:#aaa; font-size:13px;">No pending sent requests.</div>'; return; }
+        if (!outgoing.length) { body.innerHTML = '<div style="color:#aaa; font-size:13px;">No pending sent requests.</div>'; return; }
         outgoing.forEach(function(sName) {
           var sKey = findUserKey(ctx.db, sName) || sName.toLowerCase();
           var u = ctx.db[sKey] || { displayName: sName };
-          var jsKey = escapeJs(sKey);
-          html += '<div class="person-row">' +
-            '<div>' + formatAvatarHtml(u, 26) + '<strong>' + escapeHtml(u.displayName || sName) + '</strong> <span style="font-size:12px; color:#aaa;">· Pending</span></div>' +
-            '<button type="button" class="btn-danger-sm" onclick="cancelOutgoing(\'' + jsKey + '\')">Cancel</button></div>';
+          makeRow(u, sName, '· Pending', [
+            makeBtn('Cancel', 'btn-danger-sm', '', function() { window.cancelOutgoing(sKey); })
+          ]);
         });
       } else if (orgTab === 'directory') {
         var allKeys = Object.keys(ctx.db);
         var myFriendsLow = friends.map(function(x) { return x.toLowerCase(); });
         var sentLow = outgoing.map(function(x) { return x.toLowerCase(); });
         var incLow = incoming.map(function(x) { return x.toLowerCase(); });
-        if (allKeys.length === 0) { body.innerHTML = '<div style="color:#aaa; font-size:13px;">No club accounts found yet.</div>'; return; }
+        if (!allKeys.length) { body.innerHTML = '<div style="color:#aaa; font-size:13px;">No club accounts found yet.</div>'; return; }
         allKeys.forEach(function(k) {
           var u = ctx.db[k];
           if (!u || typeof u !== 'object') return;
           var name = u.displayName || u.username || k;
-          var lowK = k.toLowerCase(), lowName = name.toLowerCase(), jsKey = escapeJs(k);
-          var actionHtml = '';
+          var lowK = k.toLowerCase(), lowName = name.toLowerCase();
+          var btns = [];
           if (lowK === ctx.myKey.toLowerCase()) {
-            actionHtml = '<span style="font-size:11px; color:#7fffd4; font-weight:800;">YOU</span>';
+            var tag = document.createElement('span');
+            tag.style.cssText = 'font-size:11px; color:#7fffd4; font-weight:800; padding:4px 8px; background:#16161b; border-radius:6px;';
+            tag.textContent = 'YOU';
+            btns.push(tag);
           } else if (myFriendsLow.indexOf(lowK) !== -1 || myFriendsLow.indexOf(lowName) !== -1) {
-            actionHtml = '<button type="button" class="btn-sm" onclick="openDmRoom(\'' + jsKey + '\')">💬 Chat</button>' +
-                         '<button type="button" class="btn-sm" style="border-color:#ffd54f; color:#ffd54f;" onclick="sendOneClickChallenge(\'' + jsKey + '\')">⚔️ Play</button>';
+            btns.push(makeBtn('💬 Chat', 'btn-sm', '', function() { window.openDmRoom(k); }));
+            btns.push(makeBtn('⚔️ Play', 'btn-sm', 'border-color:#ffd54f; color:#ffd54f;', function() { window.sendOneClickChallenge(k); }));
           } else if (incLow.indexOf(lowK) !== -1 || incLow.indexOf(lowName) !== -1) {
-            actionHtml = '<button type="button" class="btn-sm" onclick="acceptRequest(\'' + jsKey + '\')">✅ Accept</button>';
+            btns.push(makeBtn('✅ Accept', 'btn-sm', '', function() { window.acceptRequest(k); }));
           } else if (sentLow.indexOf(lowK) !== -1 || sentLow.indexOf(lowName) !== -1) {
-            actionHtml = '<span style="font-size:11px; color:#aaa;">⏳ Sent</span>';
+            var st = document.createElement('span');
+            st.style.cssText = 'font-size:11px; color:#aaa; padding:4px 8px;';
+            st.textContent = '⏳ Sent';
+            btns.push(st);
           } else {
-    actionHtml = '+ Add Friend';
-  }
-      html += '' +
-    '' + formatAvatarHtml(u, 26) + '' + escapeHtml(name) + ' · Online ' + (u.onlineElo || 1000) + ' · Puz ' + (u.elo || 1100) + ' · ⚡ ' + (u.rush3 || 0) + '' +
-    '' + actionHtml + '';
-  });
-}
-  body.innerHTML = html;
-}
+            btns.push(makeBtn('+ Add Friend', 'btn-sm', '', function() { window.sendFriendRequestTo(k); }));
+          }
+          makeRow(u, name, '· Online ' + (u.onlineElo || 1000) + ' · Puz ' + (u.elo || 1100) + ' · ⚡ ' + (u.rush3 || 0), btns);
+        });
+      }
+    }
+
         window.toggleGroupCreator = function() {
       var box = document.getElementById('groupCreatorBox');
       var isHidden = box.style.display === 'none';
