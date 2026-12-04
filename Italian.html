@@ -1,30 +1,267 @@
-<link href="Style.css" rel="stylesheet">
-<script src="auth.js"></script>
-<h3 class="openings">Italian Game</h3>
-  <p>The Italian Game is one of the oldest, most classic, and highly instructional openings in chess, starting with 1.e4. Instead of pinning Black's knight like in the Ruy Lopez, White places the light-squared bishop on the c4 square. This immediately aims a direct attack at Black's weakest point—the vulnerable f7-pawn—setting up highly tactical battles or slow, strategic maneuvers from the opening.
-<br> </p>
-<p class="SubTitle1">The Core Move Sequence</p>
-<br> 
-  <ol>
-  <li> e4 e5 (The classic open game double king's pawn baseline)</li>
-  <li> Nf3 Nc6 (White attacks the e5 pawn; Black develops a knight to defend it)</li>
-  <li>Bc4 Bc5 (The defining move of the Italian Game; Black mirrors White's active bishop placement)</li>
-  <li>c3 Nf6 (White prepares to build a central pawn duo; Black strikes back at the e4 pawn)</li>
-  <li>d3 d6 (White builds a modest pawn chain; Black secures the central majority)</li>
-</ol>
-  <h1 class="SubTitle1">White's Objectives</h1>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Italian Game</title>
+  <link href="Style.css" rel="stylesheet">
+  <script src="auth.js"></script>
 
-<p> The F7 Weakness: White aims to attack Black's f7-square by using a kingside knight jump to g5 with the c4-bishop.
-  <br>
-  The Giuoco Piano Squeeze: White uses an solid c3-d3-h3 pawn barrier to quietly build a spatial advantage before using knights to attack Black's Kingside.</p>
-  
-<h1 class="SubTitle1">Black's Objectives</h1>
+  <style>
+    @import url('https://googleapis.com');
 
-<p>The D5 Equalizer: Black fights to stop White's central attack by timing an important d6–d5 pawn strike to seize more space.
-  <br>
-Minor Piece Attack: Black looks to trade off White's c4-bishop using knight maneuvers to b6 or a5, achieving a perfectly equal endgame.</p>
-<br>
-  <hr>
-<script src="sidebar.js"></script>
+    .opening-wrapper {
+      max-width: 860px;
+      margin: 1.5rem auto;
+      padding: 0 1.25rem;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.65;
+    }
 
-         <p id="contact">If there is any errors or fixes that you would like to add, contact psmith@sageridge.org</p>
+    .opening-wrapper .openings {
+      font-size: 2.2rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .opening-wrapper .openings::before {
+      content: "♞";
+      color: #10b981;
+    }
+
+    .opening-wrapper .intro-box {
+      background: rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(8px);
+      border-left: 4px solid #10b981;
+      padding: 1.15rem 1.4rem;
+      border-radius: 0 12px 12px 0;
+      margin-bottom: 2rem;
+    }
+
+    .opening-wrapper .SubTitle1 {
+      font-size: 1.25rem;
+      font-weight: 600;
+      margin: 2rem 0 0.9rem 0;
+      padding-bottom: 0.45rem;
+      border-bottom: 1px solid rgba(150, 150, 150, 0.25);
+    }
+
+    /* Core Move Sequence */
+    .opening-wrapper ol.move-list {
+      list-style: none;
+      counter-reset: move-counter;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .opening-wrapper ol.move-list li {
+      counter-increment: move-counter;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(150, 150, 150, 0.2);
+      border-radius: 10px;
+      padding: 0.8rem 1.1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .opening-wrapper ol.move-list li:hover {
+      transform: translateX(5px);
+      border-color: #10b981;
+    }
+
+    .opening-wrapper ol.move-list li::before {
+      content: counter(move-counter) ".";
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 600;
+      opacity: 0.65;
+      min-width: 1.5rem;
+    }
+
+    .opening-wrapper .move-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.9rem;
+      font-weight: 600;
+      background: rgba(16, 185, 129, 0.15);
+      color: #10b981;
+      padding: 0.2rem 0.6rem;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    /* Side-by-Side White & Black Cards */
+    .opening-wrapper .objectives-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.15rem;
+      margin-top: 1.25rem;
+    }
+
+    .opening-wrapper .obj-card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(150, 150, 150, 0.2);
+      border-radius: 12px;
+      padding: 1.25rem;
+    }
+
+    .opening-wrapper .obj-card .SubTitle1 {
+      margin-top: 0;
+    }
+
+    .opening-wrapper .white-accent {
+      border-top: 3px solid #e2e8f0;
+    }
+
+    .opening-wrapper .black-accent {
+      border-top: 3px solid #475569;
+    }
+
+    /* Cards for Variations & Traps */
+    .opening-wrapper ul.card-list {
+      list-style: none;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .opening-wrapper ul.card-list li {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(150, 150, 150, 0.2);
+      border-radius: 10px;
+      padding: 0.95rem 1.2rem;
+    }
+
+    .opening-wrapper .obj-card ul.card-list li {
+      background: transparent;
+      border: none;
+      padding: 0;
+    }
+
+    .opening-wrapper ul.card-list li strong {
+      display: block;
+      margin-bottom: 0.2rem;
+      font-size: 1rem;
+    }
+
+    .opening-wrapper ul.trap-list li {
+      border-left: 3px solid #f59e0b;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="opening-wrapper">
+
+    <h3 class="openings">Italian Game</h3>
+
+    <p class="intro-box">
+      The Italian Game is one of the oldest, most classic, and highly instructional openings in chess, starting with 1. e4. Instead of pinning Black's knight like in the Ruy Lopez, White places the light-squared bishop on the c4-square. This immediately aims a direct attack at Black's weakest point—the vulnerable f7-pawn—setting up either sharp tactical battles or slow, strategic maneuvering games from the opening.
+    </p>
+
+    <h1 class="SubTitle1">The Core Move Sequence</h1>
+    <ol class="move-list">
+      <li>
+        <span class="move-badge">e4 e5</span>
+        <span>The classic open game double king's pawn baseline</span>
+      </li>
+      <li>
+        <span class="move-badge">Nf3 Nc6</span>
+        <span>White attacks the e5-pawn; Black develops a knight to defend it</span>
+      </li>
+      <li>
+        <span class="move-badge">Bc4 Bc5</span>
+        <span>The defining move of the Italian Game; Black mirrors White's active bishop placement</span>
+      </li>
+      <li>
+        <span class="move-badge">c3 Nf6</span>
+        <span>White prepares to build a central pawn duo; Black strikes back at the e4-pawn</span>
+      </li>
+      <li>
+        <span class="move-badge">d3 d6</span>
+        <span>White builds a modest pawn chain; Black secures the central stronghold</span>
+      </li>
+    </ol>
+
+    <div class="objectives-grid">
+      <div class="obj-card white-accent">
+        <h1 class="SubTitle1">White's Objectives</h1>
+        <ul class="card-list">
+          <li>
+            <strong>The f7 Weakness</strong>
+            White aims to pressure Black's f7-square by combining the c4-bishop with a knight jump to g5 or a queen sortie to b3.
+          </li>
+          <li>
+            <strong>The Giuoco Pianissimo Squeeze</strong>
+            White uses a solid c3–d3–h3 pawn barrier to quietly build a spatial advantage before routing knights via Nbd2–f1–g3 to attack Black's kingside.
+          </li>
+        </ul>
+      </div>
+
+      <div class="obj-card black-accent">
+        <h1 class="SubTitle1">Black's Objectives</h1>
+        <ul class="card-list">
+          <li>
+            <strong>The ...d5 Equalizer</strong>
+            Black fights to stop White's slow buildup by timing an important d6–d5 pawn strike to seize central space and open lines.
+          </li>
+          <li>
+            <strong>Minor Piece Neutralization</strong>
+            Black looks to blunt or trade off White's active c4-bishop using ...Be6 or knight maneuvers to a5, achieving a comfortable, equal middlegame.
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <h1 class="SubTitle1">Main Variations &amp; Other Lines</h1>
+    <ul class="card-list">
+      <li>
+        <strong>The Giuoco Pianissimo ("Very Quiet Game" — 4. c3 Nf6 5. d3)</strong>
+        The modern grandmaster main line (shown in the core sequence above), leading to deep, slow positional maneuvering where every square and tempo counts.
+      </li>
+      <li>
+        <strong>The Giuoco Piano / Greco Attack (4. c3 Nf6 5. d4 exd4 6. cxd4 Bb4+)</strong>
+        White immediately blasts open the center with d4, leading to sharp, open-file tactics and dynamic piece play for both sides.
+      </li>
+      <li>
+        <strong>The Two Knights Defense (3...Nf6)</strong>
+        Instead of mirroring White with 3...Bc5, Black counter-attacks e4 immediately—inviting ultra-sharp lines like the Fried Liver Attack and Traxler Counterattack.
+      </li>
+      <li>
+        <strong>The Evans Gambit (3...Bc5 4. b4!?)</strong>
+        White sacrifices the b4-pawn to deflect Black's c5-bishop and build an unstoppable pawn center with c3 and d4.
+      </li>
+      <li>
+        <strong>The Hungarian Defense (3...Be7)</strong>
+        A ultra-solid, defensive alternative where Black avoids tactical complications on the a2–g8 diagonal and aims for a patient, cramped counter-attack.
+      </li>
+    </ul>
+
+    <h1 class="SubTitle1">Common Traps &amp; Tactical Motifs</h1>
+    <ul class="card-list trap-list">
+      <li>
+        <strong>The Blackburne Shilling Trap (3...Nd4!? 4. Nxe5?! Qg5!)</strong>
+        If Black baits White with 3...Nd4 and White greedily captures the e5-pawn, Black's queen swings to g5—forking White's knight and g2-pawn and leading to a notorious smothered mate trap!
+      </li>
+      <li>
+        <strong>The Pin on f6 &amp; Nbd2–f1–g3 Maneuver</strong>
+        In the Giuoco Pianissimo, once Black castles kingside, White often delays castling or uses Bg5 to pin Black's f6-knight—creating a devastating kingside attack if Black weakens their pawn shield with ...h6 and ...g5.
+      </li>
+    </ul>
+
+    <hr>
+
+    <script src="sidebar.js"></script>
+    <p id="contact">If there is any errors or fixes that you would like to add, contact psmith@sageridge.org</p>
+
+  </div>
+
+</body>
+</html>
