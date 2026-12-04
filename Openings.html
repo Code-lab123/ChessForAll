@@ -133,15 +133,74 @@
 
     .co-w { background: #e8e6e3; color: #161512; }
     .co-b { background: #161512; color: #e8e6e3; border: 1px solid #555; }
+        .co-filters {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 0.9rem;
+    }
+
+    .co-filter-btn {
+      background: #262421;
+      color: #b0aea9;
+      border: 1px solid #3c3a37;
+      padding: 0.45rem 0.95rem;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .co-filter-btn:hover {
+      border-color: #81b64c;
+      color: #ffffff;
+    }
+
+    .co-filter-btn.active {
+      background: #81b64c;
+      color: #161512;
+      border-color: #81b64c;
+    }
+
+    .co-count {
+      margin-top: 0.75rem;
+      font-size: 0.85rem;
+      color: #b0aea9;
+    }
+
+    .co-empty {
+      display: none;
+      text-align: center;
+      padding: 2.5rem 1rem;
+      color: #b0aea9;
+      background: #262421;
+      border: 1px solid #3c3a37;
+      border-radius: 12px;
+      grid-column: 1 / -1;
+    }
+
   </style>
 </head>
 <body>
   <script src="auth.js"></script>
 
   <section class="co-wrap">
-    <p class="co-search-box">
+        <div class="co-search-box">
       <input type="text" id="co-search" placeholder="Search openings by name or moves (e.g. Sicilian, 1. e4)..." oninput="coSearch()">
-    </p>
+      
+      <div class="co-filters">
+        <button type="button" class="co-filter-btn active" onclick="setFilter('all', this)">All</button>
+        <button type="button" class="co-filter-btn" onclick="setFilter('white', this)">White</button>
+        <button type="button" class="co-filter-btn" onclick="setFilter('black', this)">Black</button>
+        <button type="button" class="co-filter-btn" onclick="setFilter('1. e4', this)">1. e4</button>
+        <button type="button" class="co-filter-btn" onclick="setFilter('1. d4', this)">1. d4</button>
+      </div>
+
+      <div class="co-count" id="co-count"></div>
+    </div>
+
 
     <section class="co-deck" id="co-deck">
       <a href="Sicillian.html" class="co-item">
@@ -267,6 +326,55 @@
         <span class="co-art"><span class="co-emblem co-emblem-w">♘</span></span>
         <span class="co-meta"><strong class="co-title">The Four Knights Game</strong><span class="co-sub">1. e4 e5 2. Nf3 Nc6 3. Nc3 Nf6</span><span class="co-pill co-w">White</span></span>
       </a>
+      <a href="kings-indian-defense.html" class="co-item">
+        <span class="co-art"><span class="co-emblem co-emblem-b">♚</span></span>
+        <span class="co-meta"><strong class="co-title">The King's Indian Defense</strong><span class="co-sub">1. d4 Nf6 2. c4 g6</span><span class="co-pill co-b">Black</span></span>
+      </a>
+
+      <a href="queens-indian-defense.html" class="co-item">
+        <span class="co-art"><span class="co-emblem co-emblem-b">♝</span></span>
+        <span class="co-meta"><strong class="co-title">The Queen's Indian Defense</strong><span class="co-sub">1. d4 Nf6 2. c4 e6 3. Nf3 b6</span><span class="co-pill co-b">Black</span></span>
+      </a>
+
+      <a href="philidor-defense.html" class="co-item">
+        <span class="co-art"><span class="co-emblem co-emblem-b">♟</span></span>
+        <span class="co-meta"><strong class="co-title">The Philidor Defense</strong><span class="co-sub">1. e4 e5 2. Nf3 d6</span><span class="co-pill co-b">Black</span></span>
+      </a>
+
+      <a href="reti-opening.html" class="co-item">
+        <span class="co-art"><span class="co-emblem co-emblem-w">♘</span></span>
+        <span class="co-meta"><strong class="co-title">The Réti Opening</strong><span class="co-sub">1. Nf3 d5 2. c4</span><span class="co-pill co-w">White</span></span>
+      </a>
+
+      <a href="birds-opening.html" class="co-item">
+        <span class="co-art"><span class="co-emblem co-emblem-w">♙</span></span>
+        <span class="co-meta"><strong class="co-title">Bird's Opening</strong><span class="co-sub">1. f4</span><span class="co-pill co-w">White</span></span>
+      </a>
+
+      <a href="larsens-opening.html" class="co-item">
+        <span class="co-art"><span class="co-emblem co-emblem-w">♗</span></span>
+        <span class="co-meta"><strong class="co-title">Larsen's Opening</strong><span class="co-sub">1. b3</span><span class="co-pill co-w">White</span></span>
+      </a>
+
+      <a href="ponziani-opening.html" class="co-item">
+        <span class="co-art"><span class="co-emblem co-emblem-w">♙</span></span>
+        <span class="co-meta"><strong class="co-title">The Ponziani Opening</strong><span class="co-sub">1. e4 e5 2. Nf3 Nc6 3. c3</span><span class="co-pill co-w">White</span></span>
+      </a>
+
+      <a href="trompowsky-attack.html" class="co-item">
+        <span class="co-art"><span class="co-emblem co-emblem-w">♗</span></span>
+        <span class="co-meta"><strong class="co-title">The Trompowsky Attack</strong><span class="co-sub">1. d4 Nf6 2. Bg5</span><span class="co-pill co-w">White</span></span>
+      </a>
+
+      <a href="budapest-gambit.html" class="co-item">
+        <span class="co-art"><span class="co-emblem co-emblem-b">♞</span></span>
+        <span class="co-meta"><strong class="co-title">The Budapest Gambit</strong><span class="co-sub">1. d4 Nf6 2. c4 e5</span><span class="co-pill co-b">Black</span></span>
+      </a>
+
+      <a href="danish-gambit.html" class="co-item">
+        <span class="co-art"><span class="co-emblem co-emblem-w">♗</span></span>
+        <span class="co-meta"><strong class="co-title">The Danish Gambit</strong><span class="co-sub">1. e4 e5 2. d4 exd4 3. c3</span><span class="co-pill co-w">White</span></span>
+      </a>
 
     </section>
   </section>
@@ -275,14 +383,50 @@
   <script src="sidebar.js"></script>
   <p id="contact">If there is any errors or fixes that you would like to add, contact psmith@sageridge.org</p>
 
-  <script>
+    <script>
+    var currentFilter = 'all';
+
+    function setFilter(filter, btn) {
+      currentFilter = filter;
+      var btns = document.getElementsByClassName('co-filter-btn');
+      for (var i = 0; i < btns.length; i++) {
+        btns[i].classList.remove('active');
+      }
+      btn.classList.add('active');
+      coSearch();
+    }
+
     function coSearch() {
       var q = document.getElementById('co-search').value.toLowerCase();
       var cards = document.getElementsByClassName('co-item');
+      var visibleCount = 0;
+
       for (var i = 0; i < cards.length; i++) {
-        cards[i].style.display = cards[i].textContent.toLowerCase().indexOf(q) > -1 ? 'flex' : 'none';
+        var text = cards[i].textContent.toLowerCase();
+        var matchesQuery = text.indexOf(q) > -1;
+        var matchesFilter = currentFilter === 'all' || text.indexOf(currentFilter) > -1;
+
+        if (matchesQuery && matchesFilter) {
+          cards[i].style.display = 'flex';
+          visibleCount++;
+        } else {
+          cards[i].style.display = 'none';
+        }
+      }
+
+      var countEl = document.getElementById('co-count');
+      if (countEl) {
+        countEl.textContent = 'Showing ' + visibleCount + ' of ' + cards.length + ' openings';
+      }
+
+      var emptyEl = document.getElementById('co-empty');
+      if (emptyEl) {
+        emptyEl.style.display = visibleCount === 0 ? 'block' : 'none';
       }
     }
+
+    coSearch();
   </script>
+
 </body>
 </html>
