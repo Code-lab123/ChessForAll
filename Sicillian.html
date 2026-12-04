@@ -1,31 +1,267 @@
-<link href="Style.css" rel="stylesheet">
-<script src="auth.js"></script>
-<h1 class="openings">Sicillian</h1>
- 
-<p>The Sicilian Defense is the most popular and highest-scoring response to White’s 1.e4. Instead of symmetrically copying White with 1...e5, Black fights for the center from the very first move using the c-pawn. This creates an asymmetrical position where Black denies White a peaceful game, playing aggressively for a win right from the opening.
-<br> </p>
-<h1 class="Subtitle1">The Core Move Sequence</h1>
-<br> 
-  <ol>
-  <li> e4 c5 (The defining Sicilian counter-punch)</li>
-  <li> Nf3 d6 (Preparing to fight for the d4 square)</li>
-  <li>d4 cxd4 (The central pawn trade)</li>
-  <li>Nxd4 Nf6 (Black develops with a direct threat on e4)</li>
-  <li>Nc3 (White defends, completing the Open Sicilian baseline)</li>
-</ol>
-  <h1 class="SubTitle1">White's Objectives</h1>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sicilian</title>
+  <link href="Style.css" rel="stylesheet">
+  <script src="auth.js"></script>
 
-<p> King-Side Attack: White usually castles kingside (or queenside in sharp variations) and launches a direct pawn storm against Black's king.
-  <br>
-  Knight Outposts: White aims to plant a powerful knight on the d5 or f5 squares to paralyze Black's position.</p>
-  
-<h1 class="SubTitle1">Black's Objectives</h1>
+  <style>
+    @import url('https://googleapis.com');
 
-<p>The c-File Expressway: Black gains an open c-file. Rooks should immediately move to c8 to pressure White's queenside.
-  <br>
-The d5 Break: Black’s ultimate goal is to safely push d6–d5. If Black pulls this off cleanly, they usually equalize or take the advantage.</p>
-<br>
-  <hr>
-<script src="sidebar.js"></script>
+    .opening-wrapper {
+      max-width: 860px;
+      margin: 1.5rem auto;
+      padding: 0 1.25rem;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.65;
+    }
 
-       <p id="contact">If there is any errors or fixes that you would like to add, contact psmith@sageridge.org</p>
+    .opening-wrapper .openings {
+      font-size: 2.2rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .opening-wrapper .openings::before {
+      content: "♞";
+      color: #10b981;
+    }
+
+    .opening-wrapper .intro-box {
+      background: rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(8px);
+      border-left: 4px solid #10b981;
+      padding: 1.15rem 1.4rem;
+      border-radius: 0 12px 12px 0;
+      margin-bottom: 2rem;
+    }
+
+    .opening-wrapper .SubTitle1 {
+      font-size: 1.25rem;
+      font-weight: 600;
+      margin: 2rem 0 0.9rem 0;
+      padding-bottom: 0.45rem;
+      border-bottom: 1px solid rgba(150, 150, 150, 0.25);
+    }
+
+    /* Core Move Sequence */
+    .opening-wrapper ol.move-list {
+      list-style: none;
+      counter-reset: move-counter;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .opening-wrapper ol.move-list li {
+      counter-increment: move-counter;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(150, 150, 150, 0.2);
+      border-radius: 10px;
+      padding: 0.8rem 1.1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .opening-wrapper ol.move-list li:hover {
+      transform: translateX(5px);
+      border-color: #10b981;
+    }
+
+    .opening-wrapper ol.move-list li::before {
+      content: counter(move-counter) ".";
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 600;
+      opacity: 0.65;
+      min-width: 1.5rem;
+    }
+
+    .opening-wrapper .move-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.9rem;
+      font-weight: 600;
+      background: rgba(16, 185, 129, 0.15);
+      color: #10b981;
+      padding: 0.2rem 0.6rem;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    /* Side-by-Side White & Black Cards */
+    .opening-wrapper .objectives-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.15rem;
+      margin-top: 1.25rem;
+    }
+
+    .opening-wrapper .obj-card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(150, 150, 150, 0.2);
+      border-radius: 12px;
+      padding: 1.25rem;
+    }
+
+    .opening-wrapper .obj-card .SubTitle1 {
+      margin-top: 0;
+    }
+
+    .opening-wrapper .white-accent {
+      border-top: 3px solid #e2e8f0;
+    }
+
+    .opening-wrapper .black-accent {
+      border-top: 3px solid #475569;
+    }
+
+    /* Cards for Variations & Traps */
+    .opening-wrapper ul.card-list {
+      list-style: none;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .opening-wrapper ul.card-list li {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(150, 150, 150, 0.2);
+      border-radius: 10px;
+      padding: 0.95rem 1.2rem;
+    }
+
+    .opening-wrapper .obj-card ul.card-list li {
+      background: transparent;
+      border: none;
+      padding: 0;
+    }
+
+    .opening-wrapper ul.card-list li strong {
+      display: block;
+      margin-bottom: 0.2rem;
+      font-size: 1rem;
+    }
+
+    .opening-wrapper ul.trap-list li {
+      border-left: 3px solid #f59e0b;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="opening-wrapper">
+
+    <h1 class="openings">Sicilian</h1>
+
+    <p class="intro-box">
+      The Sicilian Defense is the most popular and highest-scoring response to White’s 1. e4. Instead of symmetrically copying White with 1... e5, Black fights for the center from the very first move using the flank c-pawn. This creates an asymmetrical, unbalanced position where Black denies White a peaceful game and plays aggressively for a win right out of the opening.
+    </p>
+
+    <h1 class="SubTitle1">The Core Move Sequence</h1>
+    <ol class="move-list">
+      <li>
+        <span class="move-badge">e4 c5</span>
+        <span>The defining Sicilian counter-punch, fighting for the d4-square asymmetrically</span>
+      </li>
+      <li>
+        <span class="move-badge">Nf3 d6</span>
+        <span>White develops a knight; Black controls e5 and prepares to challenge d4</span>
+      </li>
+      <li>
+        <span class="move-badge">d4 cxd4</span>
+        <span>The central pawn trade; Black swaps a flank pawn for White's central d-pawn</span>
+      </li>
+      <li>
+        <span class="move-badge">Nxd4 Nf6</span>
+        <span>White recaptures centrally; Black develops with a direct threat on e4</span>
+      </li>
+      <li>
+        <span class="move-badge">Nc3 a6</span>
+        <span>White defends e4, completing the Open Sicilian baseline; Black prevents b5 jumps (the Najdorf setup)</span>
+      </li>
+    </ol>
+
+    <div class="objectives-grid">
+      <div class="obj-card white-accent">
+        <h1 class="SubTitle1">White's Objectives</h1>
+        <ul class="card-list">
+          <li>
+            <strong>Kingside Attack</strong>
+            White usually castles kingside (or queenside in sharp opposite-side castling lines) and launches a direct pawn storm against Black's king.
+          </li>
+          <li>
+            <strong>Knight Outposts</strong>
+            White aims to plant a powerful knight or bishop on the weak d5- or f5-squares to paralyze Black's coordination.
+          </li>
+        </ul>
+      </div>
+
+      <div class="obj-card black-accent">
+        <h1 class="SubTitle1">Black's Objectives</h1>
+        <ul class="card-list">
+          <li>
+            <strong>The c-File Expressway</strong>
+            Black gains a half-open c-file—rooks immediately swing to c8 to pressure White's queenside and target the c3-knight.
+          </li>
+          <li>
+            <strong>The ...d5 Break</strong>
+            Black’s ultimate goal is to safely push ...d6–d5. Whenever Black pulls this break off cleanly, they equalize or seize the initiative.
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <h1 class="SubTitle1">Main Variations &amp; Other Lines</h1>
+    <ul class="card-list">
+      <li>
+        <strong>The Najdorf Variation (5...a6)</strong>
+        The crown jewel of the Open Sicilian (shown in the core sequence above)—Bobby Fischer and Garry Kasparov's favorite weapon, keeping Black flexible while preparing ...e5 and ...b5.
+      </li>
+      <li>
+        <strong>The Dragon Variation (5...g6)</strong>
+        Black fianchettoes the dark-squared bishop onto g7, aiming a "fire-breathing" diagonal straight through the center and into White's queenside.
+      </li>
+      <li>
+        <strong>The Classical &amp; Scheveningen Variations (5...Nc6 / 5...e6)</strong>
+        Solid, flexible setups where Black builds a small, resilient pawn center (...d6 and ...e6) before launching a queenside counter-attack.
+      </li>
+      <li>
+        <strong>The Sveshnikov &amp; Kalashnikov (2...Nc6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 e5!)</strong>
+        Ultra-dynamic lines where Black immediately kicks White's d4-knight with ...e5—willingly accepting a backward d6-pawn and weak d5-square in exchange for explosive piece activity.
+      </li>
+      <li>
+        <strong>Anti-Sicilians (2. c3 Alapin, 2. Nc3 Closed, 3. Bb5+ Rossolimo/Moscow)</strong>
+        Popular sidelines where White sidesteps the heavy theory of the Open Sicilian in favor of positional control or early kingside attacks.
+      </li>
+    </ul>
+
+    <h1 class="SubTitle1">Common Traps &amp; Tactical Motifs</h1>
+    <ul class="card-list trap-list">
+      <li>
+        <strong>The Signature ...Rxc3 Exchange Sacrifice</strong>
+        A classic Sicilian motif—Black frequently sacrifices the c8-rook for White's knight on c3 to shatter White's queenside pawn structure, expose White's castled king, and win the e4-pawn!
+      </li>
+      <li>
+        <strong>Watch Out for Nd5 / Bxe6 Sacrifices</strong>
+        When Black plays ...e6 and ...d6, White constantly looks for tactical sacrifices on d5 or e6 (especially in the English Attack or 6. Bg5 Najdorf) to rip open Black's uncastled king in the center.
+      </li>
+    </ul>
+
+    <hr>
+
+    <script src="sidebar.js"></script>
+    <p id="contact">If there is any errors or fixes that you would like to add, contact psmith@sageridge.org</p>
+
+  </div>
+
+</body>
+</html>
