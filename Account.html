@@ -333,284 +333,96 @@
   <script src="auth.js"></script>
   <script src="sidebar.js"></script>
 
-  <div class="account-wrap">
-    <!-- Top Profile Header -->
-    <div class="profile-banner">
-      <div>
-        <h1 class="profile-title" id="profUsername">♚ Loading...</h1>
-              <!-- Compact Avatar Selector inside Profile Heading -->
-      <div style="margin:8px 0 10px 0; display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
-        <span style="font-size:11px; color:#aaa; font-weight:700; margin-right:2px;">Avatar:</span>
-        <div style="display:flex; flex-wrap:wrap; gap:4px;" id="pieceAvatarGrid"></div>
-        <label style="padding:4px 9px; background:#2b2b36; color:#7fffd4; border:1px solid #7fffd4; border-radius:6px; font-size:11px; font-weight:700; cursor:pointer; margin-left:4px;">
-          📷 Photo
-          <input type="file" id="avatarFileInput" accept="image/*" style="display:none;" onchange="handleAvatarUpload(this)">
-        </label>
-        <input type="text" id="avatarUrlInput" placeholder="Image URL..." style="width:130px; padding:4px 8px; background:#16161b; color:#fff; border:1px solid #3c4043; border-radius:6px; font-size:11px;">
-        <button type="button" onclick="saveCustomAvatarUrl()" style="padding:4px 9px; background:#007acc; color:#fff; border:none; border-radius:6px; font-size:11px; font-weight:700; cursor:pointer;">Save</button>
-      </div>
-
-        
-        <div class="profile-sub" id="profRank">Rising Tactician</div>
-      </div>
-      <div style="font-size:12px; color:#7fffd4; background:#2b2b36; padding:6px 12px; border-radius:14px; font-weight:700;">
-        ● Online &amp; Synced
-      </div>
-    </div>
-
-    <!-- Section Navigation Bar -->
-    <div class="acc-tabs" role="tablist">
-      <button type="button" class="acc-tab-btn active" data-tab="overview" onclick="switchAccountTab('overview')">📊 Overview</button>
-            <button type="button" class="acc-tab-btn" data-tab="openings" onclick="switchAccountTab('openings')">📖 Openings</button>
-
-      <button type="button" class="acc-tab-btn" data-tab="badges" onclick="switchAccountTab('badges')">🏆 Badges</button>
-      <button type="button" class="acc-tab-btn" data-tab="friends" onclick="switchAccountTab('friends')">👥 Friends</button>
-      <button type="button" class="acc-tab-btn" data-tab="security" onclick="switchAccountTab('security')">🛡️ Security</button>
-      <button type="button" class="acc-tab-btn" data-tab="privacy" onclick="switchAccountTab('privacy')">🔒 Privacy</button>
-      <button type="button" class="acc-tab-btn" data-tab="themes" onclick="switchAccountTab('themes')">🎨 Themes</button>
-    </div>
-
-    <!-- 1. OVERVIEW & GAME HISTORY -->
-    <div id="sec-overview" class="acc-section active">
-      <div class="account-card">
-        <h2 class="section-heading">📈 Career Statistics</h2>
-        <div class="stats-grid">
-          <div class="stat-box">
-            <div class="stat-label">Online Game Elo</div>
-            <div class="stat-val" id="profOnlineElo">1000</div>
-          </div>
-          <div class="stat-box">
-            <div class="stat-label">Puzzle Elo</div>
-            <div class="stat-val" id="profPuzElo" style="color:#ffd54f;">1100</div>
-          </div>
-                    <div class="stat-box">
-            <div class="stat-label">Bot Elo</div>
-            <div class="stat-val" id="profBotElo" style="color:#90caf9;">1000</div>
-          </div>
-
-          <div class="stat-box">
-            <div class="stat-label">Puzzle Accuracy</div>
-            <div class="stat-val" id="profAcc" style="color:#fff;">100%</div>
-          </div>
-          <div class="stat-box">
-            <div class="stat-label">Game Record</div>
-            <div class="stat-val" id="profRecord">0W - 0L</div>
-          </div>
-        </div>
-      </div>
-    <!-- Personal Bests & Category Records -->
-    <div style="background:#1e1e24; border:1px solid #3c4043; border-radius:12px; padding:18px; margin-bottom:18px;">
-      <h3 style="margin:0 0 12px 0; color:#ffd54f; font-size:16px;">🏆 Personal Bests & Category Records</h3>
-      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(145px, 1fr)); gap:10px; text-align:center;">
-        <div style="background:#16161b; border:1px solid #2b2b36; border-radius:8px; padding:10px;">
-          <div style="font-size:11px; color:#aaa; text-transform:uppercase;">⚡ Rush (3-Min)</div>
-          <div id="bestRush3" style="font-size:20px; font-weight:900; color:#ffd54f; margin-top:2px;">0</div>
-        </div>
-        <div style="background:#16161b; border:1px solid #2b2b36; border-radius:8px; padding:10px;">
-          <div style="font-size:11px; color:#aaa; text-transform:uppercase;">⏱️ Rush (5-Min)</div>
-          <div id="bestRush5" style="font-size:20px; font-weight:900; color:#ffd54f; margin-top:2px;">0</div>
-        </div>
-        <div style="background:#16161b; border:1px solid #2b2b36; border-radius:8px; padding:10px;">
-          <div style="font-size:11px; color:#aaa; text-transform:uppercase;">♾️ Rush (Survival)</div>
-          <div id="bestRushSurv" style="font-size:20px; font-weight:900; color:#7fffd4; margin-top:2px;">0</div>
-        </div>
-        <div style="background:#16161b; border:1px solid #2b2b36; border-radius:8px; padding:10px;">
-          <div style="font-size:11px; color:#aaa; text-transform:uppercase;">🔥 Best Streak</div>
-          <div id="bestStreakStat" style="font-size:20px; font-weight:900; color:#ffab40; margin-top:2px;">0</div>
-        </div>
-        <div style="background:#16161b; border:1px solid #2b2b36; border-radius:8px; padding:10px;">
-          <div style="font-size:11px; color:#aaa; text-transform:uppercase;">🧩 Peak Puzzle Elo</div>
-          <div id="peakPuzStat" style="font-size:20px; font-weight:900; color:#7fffd4; margin-top:2px;">1100</div>
-        </div>
-        <div style="background:#16161b; border:1px solid #2b2b36; border-radius:8px; padding:10px;">
-          <div style="font-size:11px; color:#aaa; text-transform:uppercase;">🌐 Peak Online Elo</div>
-          <div id="peakOnStat" style="font-size:20px; font-weight:900; color:#7fffd4; margin-top:2px;">1000</div>
-        </div>
-        <div style="background:#16161b; border:1px solid #2b2b36; border-radius:8px; padding:10px;">
-          <div style="font-size:11px; color:#aaa; text-transform:uppercase;">🤖 Peak Bot Elo</div>
-          <div id="peakBotStat" style="font-size:20px; font-weight:900; color:#7fffd4; margin-top:2px;">1000</div>
-        </div>
-        <div style="background:#16161b; border:1px solid #2b2b36; border-radius:8px; padding:10px;">
-          <div style="font-size:11px; color:#aaa; text-transform:uppercase;">👑 Highest Bot Defeated</div>
-          <div id="bestBotDefeated" style="font-size:16px; font-weight:900; color:#a8e6cf; margin-top:5px;">—</div>
-        </div>
-      </div>
-    </div>
-
-      <div class="account-card">
-        <h2 class="section-heading">
-          <span>♟️ Recent Game History</span>
-          <span style="font-size:11px; color:#aaa; font-weight:600;">Click Review for PGN &amp; replay</span>
-        </h2>
-        <div class="history-list" id="gameHistoryList"></div>
-      </div>
-    </div>
-    <div id="sec-openings" class="acc-section">
-      <div class="account-card">
-        <h2 class="section-heading">
-          <span>📖 Opening Repertoire &amp; Insights</span>
-          <span id="openingTotalLabel" style="font-size:12px; color:#7fffd4;">0 Classified Games</span>
-        </h2>
-        <div id="openingHeadlineBox" style="background:#252530; border-left:3px solid #7fffd4; border-radius:8px; padding:12px 14px; font-size:13px; color:#e6e6e6; line-height:1.45; margin-bottom:14px;">
-          Play a few games to unlock personalized opening insights!
-        </div>
-        <div id="openingsListBox" style="display:flex; flex-direction:column; gap:10px;"></div>
-      </div>
-    </div>
-
-    <div id="sec-badges" class="acc-section">
-      <div class="account-card">
-        <h2 class="section-heading">
-          <span>🏆 Achievement Badges</span>
-          <span id="badgeCountLabel" style="font-size:12px; color:#7fffd4;">0 / 16 Unlocked</span>
-        </h2>
-        <div class="badges-grid" id="badgesGrid"></div>
-      </div>
-    </div>
-
-    <div id="sec-friends" class="acc-section">
-      <div class="account-card">
-        <h2 class="section-heading">
-          <span>👥 Your Friends &amp; Live Stats</span>
-          <a href="Friends.html" class="btn-secondary" style="text-decoration:none;">Open Requests &amp; Group Chat ↗</a>
-        </h2>
-        <div id="friendsListBox"></div>
-      </div>
-    </div>
-
-    <div id="sec-security" class="acc-section">
-      <div class="account-card">
-        <h2 class="section-heading">🛡️ Account Credentials &amp; Session</h2>
-        <div class="sec-row">
-          <span style="color:#aaa;">Username</span>
-          <strong id="secUsernameVal" style="color:#7fffd4;">—</strong>
-        </div>
-        <div class="sec-row">
-          <span style="color:#aaa;">Current Password</span>
-          <div style="display:flex; align-items:center; gap:8px;">
-            <code id="secPasswordVal" style="background:#16161b; padding:4px 8px; border-radius:4px; color:#ffd54f; font-size:13px;">••••••••</code>
-            <button type="button" class="btn-secondary" id="togglePwBtn" onclick="togglePasswordReveal()">👁️ Show</button>
-          </div>
-        </div>
-        <div class="sec-row">
-          <span style="color:#aaa;">Encryption</span>
-          <span style="color:#7fffd4; font-weight:700;">SHA-256 Verified</span>
-        </div>
-        <div class="sec-row">
-          <span style="color:#aaa;">Account Created</span>
-          <span id="secCreated">—</span>
-        </div>
-        <div class="sec-row">
-          <span style="color:#aaa;">Auto-Logout Inactivity Limit</span>
-          <span>40 Days</span>
-        </div>
-      </div>
-
-      <div class="account-card">
-        <h2 class="section-heading">✏️ Change Username</h2>
-        <form id="changeUserForm">
-          <label class="form-label" for="newUsernameInp">New Username</label>
-          <input type="text" id="newUsernameInp" class="form-input" placeholder="Choose a new unique username" required />
-          <button type="submit" class="btn-primary">Update Username</button>
-          <div class="feedback-msg" id="userChangeMsg"></div>
+   <div class="acc-wrap">
+    <!-- 1. Sign In / Register Box -->
+    <div class="acc-card" id="authBoxCard">
+      <div class="acc-title"><span>🔐 Club Account Sign In / Register</span></div>
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:16px;">
+        <form id="loginForm">
+          <div style="font-size:13px; font-weight:800; color:#ffd54f; margin-bottom:6px;">Sign In</div>
+          <input type="text" id="loginUserInp" class="acc-inp" placeholder="Username" required />
+          <input type="password" id="loginPassInp" class="acc-inp" placeholder="Password" required />
+          <button type="submit" class="acc-btn" style="width:100%;">Sign In</button>
+        </form>
+        <form id="registerForm">
+          <div style="font-size:13px; font-weight:800; color:#7fffd4; margin-bottom:6px;">Create New Account</div>
+          <input type="text" id="regUserInp" class="acc-inp" placeholder="Choose username" required />
+          <input type="text" id="regDisplayInp" class="acc-inp" placeholder="Display name (optional)" />
+          <input type="password" id="regPassInp" class="acc-inp" placeholder="Choose password" required />
+          <button type="submit" class="acc-btn" style="width:100%;">Create Account</button>
         </form>
       </div>
-
-      <div class="account-card">
-        <h2 class="section-heading">🔑 Change Password</h2>
-        <form id="changePassForm">
-          <label class="form-label" for="curPassInp">Current Password</label>
-          <input type="password" id="curPassInp" class="form-input" placeholder="Enter current password" required />
-          <label class="form-label" for="newPassInp">New Password</label>
-          <input type="password" id="newPassInp" class="form-input" placeholder="Enter new password (min 4 chars)" required />
-          <button type="submit" class="btn-primary">Update Password</button>
-          <div class="feedback-msg" id="passChangeMsg"></div>
-        </form>
-      </div>
-
-      <div class="account-card" style="border-color:#ff5252;">
-        <h2 class="section-heading" style="color:#ff7f7f;">⚠️ Delete Account</h2>
-        <p style="font-size:12px; color:#ccc; margin:0 0 12px 0;">
-          Permanently remove your account, Elo ratings, badges, friends, and game history.
-        </p>
-        <form id="deleteAccountForm">
-          <label class="form-label" for="delPassInp">Confirm Password to Delete</label>
-          <input type="password" id="delPassInp" class="form-input" placeholder="Enter your password" required />
-          <button type="submit" class="btn-danger">Permanently Delete Account</button>
-          <div class="feedback-msg" id="delAccountMsg"></div>
-        </form>
-      </div>
+      <div id="authMsgBox" style="font-size:12px; font-weight:700; margin-top:8px;"></div>
     </div>
 
-    <div id="sec-privacy" class="acc-section">
-      <div class="account-card">
-        <h2 class="section-heading">🔒 Privacy Controls</h2>
-        <label class="form-label" for="privVisibility">Leaderboard &amp; Profile Visibility</label>
-        <select id="privVisibility" class="form-select">
-          <option value="public">🌍 Public (Visible to everyone on Leaderboard)</option>
-          <option value="friends">👥 Friends Only (Hidden from non-friends)</option>
-          <option value="private">🕵️ Private (Hidden from Leaderboard)</option>
-        </select>
-
-        <div class="sec-row">
-          <span>Allow other players to send me friend requests</span>
-          <input type="checkbox" id="privAllowFriends" style="width:18px; height:18px; accent-color:#7fffd4;" />
+    <!-- 2. Logged-In Profile, Avatar Picker & Ratings -->
+    <div class="acc-card" id="profileMainCard" style="display:none;">
+      <div class="acc-title">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span id="profileAvatarPreview" style="font-size:32px;">♚</span>
+          <div>
+            <div id="profileDisplayName" style="font-size:20px; font-weight:900; color:#fff;">Player</div>
+            <div id="profileUserTag" style="font-size:12px; color:#aaa;">@player</div>
+          </div>
         </div>
-        <div class="sec-row">
-          <span>Allow direct chat messages from friends</span>
-          <input type="checkbox" id="privAllowChat" style="width:18px; height:18px; accent-color:#7fffd4;" />
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="acc-btn-sec" onclick="syncAccountNow()">↻ Sync Cloud</button>
+          <button type="button" onclick="logoutAccount()" style="padding:7px 12px; background:rgba(255,82,82,0.15); color:#ff7f7f; border:1px solid #ff7f7f; border-radius:6px; font-size:12px; font-weight:700; cursor:pointer;">Sign Out</button>
         </div>
+      </div>
 
-        <button type="button" class="btn-primary" style="margin-top:14px;" onclick="savePrivacySettings()">Save Privacy Settings</button>
-        <div class="feedback-msg" id="privacySaveMsg"></div>
+      <!-- Custom Chess Piece & Photo Avatar Picker -->
+      <div style="background:#16161b; border:1px solid #3c4043; border-radius:8px; padding:12px; margin-bottom:14px;">
+        <div style="font-size:12px; font-weight:800; color:#ffd54f; margin-bottom:8px;">🎭 Choose Avatar (Chess Piece or Upload Picture)</div>
+        <div id="pieceAvatarGrid" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px;"></div>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <label class="acc-btn-sec" style="cursor:pointer;">
+            📷 Upload Image <input type="file" id="avatarFileInp" accept="image/*" style="display:none;" onchange="handleAvatarFileUpload(event)" />
+          </label>
+          <input type="text" id="avatarUrlInp" placeholder="Or paste image URL..." style="flex:1; min-width:160px; padding:6px 9px; background:#1e1e24; color:#fff; border:1px solid #3c4043; border-radius:6px; font-size:12px;" />
+          <button type="button" class="acc-btn-sec" onclick="applyAvatarUrl()">Set URL</button>
+        </div>
+      </div>
+
+      <!-- Core Ratings & Personal Bests -->
+      <div class="stat-grid-4">
+        <div class="stat-tile"><div class="stat-lbl">🧩 Puzzle Elo</div><div class="stat-num" id="statPuzElo">1100</div><div style="font-size:10px; color:#888;" id="statPeakPuz">Peak: 1100</div></div>
+        <div class="stat-tile"><div class="stat-lbl">🌐 Online Elo</div><div class="stat-num" id="statOnlineElo">1000</div><div style="font-size:10px; color:#888;" id="statPeakOnline">Peak: 1000</div></div>
+        <div class="stat-tile"><div class="stat-lbl">🤖 Bot Elo</div><div class="stat-num" id="statBotElo">1000</div><div style="font-size:10px; color:#888;" id="statBotRecord">0W / 0L / 0D</div></div>
+        <div class="stat-tile"><div class="stat-lbl">⚡ Rush Best (3m / 5m / Surv)</div><div class="stat-num" id="statRushBest" style="color:#ffd54f; font-size:16px;">0 / 0 / 0</div><div style="font-size:10px; color:#888;" id="statPuzAcc">Solved: 0 · Streak: 0</div></div>
       </div>
     </div>
-
-       <div id="sec-themes" class="acc-section">
-      <div class="account-card">
-        <h2 class="section-heading">🎨 Board Color Themes</h2>
-        <p style="font-size:12px; color:#aaa; margin:0 0 14px 0;">
-          Choose your preferred chessboard palette. Updates across all open tabs and pages automatically.
-        </p>
-        <div class="themes-grid" id="themesGrid"></div>
+    <!-- 3. Organized Board, Pieces & Sound Studio -->
+    <div class="acc-card" id="appearanceStudioCard">
+      <div class="acc-title">
+        <div>
+          <span>🎨 Board, Pieces & Sound Studio</span>
+          <div style="font-size:12px; color:#aaa; font-weight:400; margin-top:2px;">Switch tabs below to customize your board colors, piece set & move sound effects</div>
+        </div>
+        <button type="button" class="acc-btn-sec" style="color:#ffd54f;" onclick="previewSelectedSoundPack()">▶ Test Sound</button>
       </div>
 
-      <div class="account-card">
-        <h2 class="section-heading">♟️ Piece Style Variants</h2>
-        <p style="font-size:12px; color:#aaa; margin:0 0 14px 0;">
-          Pick how chess pieces render on your boards.
-        </p>
-        <div class="themes-grid" id="piecesGrid"></div>
-        <div class="feedback-msg" id="themeSaveMsg"></div>
+      <div style="display:flex; gap:6px; background:#16161b; padding:5px; border-radius:8px; border:1px solid #3c4043; margin-bottom:14px;">
+        <button type="button" class="studio-tab active" data-stab="boards" onclick="switchStudioTab('boards')" style="flex:1; padding:8px 10px; background:#2b2b36; color:#7fffd4; border:none; border-radius:6px; font-size:12px; font-weight:800; cursor:pointer;">🎨 Board Themes (18)</button>
+        <button type="button" class="studio-tab" data-stab="pieces" onclick="switchStudioTab('pieces')" style="flex:1; padding:8px 10px; background:transparent; color:#aaa; border:none; border-radius:6px; font-size:12px; font-weight:800; cursor:pointer;">♟️ Piece Sets (14)</button>
+        <button type="button" class="studio-tab" data-stab="sounds" onclick="switchStudioTab('sounds')" style="flex:1; padding:8px 10px; background:transparent; color:#aaa; border:none; border-radius:6px; font-size:12px; font-weight:800; cursor:pointer;">🔊 Sound FX (15)</button>
       </div>
+
+      <div id="studioPaneBoards" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(135px, 1fr)); gap:8px; max-height:240px; overflow-y:auto; padding-right:4px;"></div>
+      <div id="studioPanePieces" style="display:none; grid-template-columns:repeat(auto-fill, minmax(145px, 1fr)); gap:8px; max-height:240px; overflow-y:auto; padding-right:4px;"></div>
+      <div id="studioPaneSounds" style="display:none; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:8px; max-height:240px; overflow-y:auto; padding-right:4px;"></div>
     </div>
 
+    <!-- 4. Achievements Grid -->
+    <div class="acc-card" id="achievementsCard">
+      <div class="acc-title">
+        <span>🏆 Club Achievements</span>
+        <span id="achCountBadge" style="font-size:12px; color:#ffd54f;">0 / 52 Unlocked</span>
+      </div>
+      <div id="achievementsGrid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:8px; max-height:340px; overflow-y:auto; padding-right:4px;"></div>
+    </div>
   </div>
 
-  <div id="replayModal">
-    <div class="replay-card">
-      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #3c4043; padding-bottom:8px;">
-        <strong id="repTitle" style="color:#7fffd4; font-size:14px;">Game Replay</strong>
-        <button type="button" onclick="closeReplayModal()" style="background:transparent; border:none; color:#ff7f7f; font-weight:800; font-size:16px; cursor:pointer;">✕</button>
-      </div>
-      <div id="repMeta" style="font-size:12px; color:#aaa; margin-top:6px;"></div>
-      <div id="replayBoard"></div>
-      <div id="repMoveText" style="text-align:center; font-size:13px; font-weight:700; color:#ffd54f; margin-bottom:10px;">Start Position</div>
-      <div style="margin-bottom:10px; background:#16161b; border:1px solid #3c4043; border-radius:6px; padding:8px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-          <span style="font-size:11px; font-weight:800; color:#aaa; text-transform:uppercase;">Game PGN</span>
-          <button type="button" id="copyRepPgnBtn" onclick="copyReplayPGN()" style="background:#2b2b36; color:#7fffd4; border:1px solid #3c4043; border-radius:4px; padding:2px 8px; font-size:11px; font-weight:700; cursor:pointer;">📋 Copy PGN</button>
-        </div>
-        <pre id="repPgnText" style="margin:0; font-size:11px; color:#dcdcdc; white-space:pre-wrap; max-height:85px; overflow-y:auto; font-family:monospace;"></pre>
-      </div>
-      <div style="display:flex; gap:6px;">
-        <button type="button" onclick="stepReplay(-999)" style="flex:0.7; padding:7px; background:#2b2b36; color:#fff; border:1px solid #3c4043; border-radius:4px; cursor:pointer; font-weight:700;">|◀</button>
-        <button type="button" onclick="stepReplay(-1)" style="flex:1; padding:7px; background:#2b2b36; color:#fff; border:1px solid #3c4043; border-radius:4px; cursor:pointer; font-weight:700;">◀ Prev</button>
-        <button type="button" onclick="stepReplay(1)" style="flex:1; padding:7px; background:#2b2b36; color:#7fffd4; border:1px solid #3c4043; border-radius:4px; cursor:pointer; font-weight:700;">Next ▶</button>
-        <button type="button" onclick="stepReplay(999)" style="flex:0.7; padding:7px; background:#2b2b36; color:#fff; border:1px solid #3c4043; border-radius:4px; cursor:pointer; font-weight:700;">▶|</button>
-      </div>
-    </div>
-  </div>
 <script>
   window.onerror = function(msg, url, line) {
     alert('Account.html Error: ' + msg + ' (Line ' + line + ')');
@@ -1501,6 +1313,148 @@ window.handleAvatarUpload = function(input) {
     };
     reader.readAsDataURL(file);
 };
+  // === 18 BOARD THEMES, 14 PIECE SETS & 15 SOUND FX STUDIO ===
+  var STUDIO_BOARDS = [
+    { id: 'classic',  name: 'Classic Wood',  light: '#f0d9b5', dark: '#b58863' },
+    { id: 'green',    name: 'Tournament',    light: '#eeeed2', dark: '#769656' },
+    { id: 'blue',     name: 'Ice Blue',      light: '#dee3e6', dark: '#8ca2ad' },
+    { id: 'purple',   name: 'Amethyst',      light: '#e8e0f5', dark: '#7b61a8' },
+    { id: 'midnight', name: 'Midnight',      light: '#9aa0a6', dark: '#3c4043' },
+    { id: 'walnut',   name: 'Dark Walnut',   light: '#d7ba89', dark: '#6f4e37' },
+    { id: 'emerald',  name: 'Emerald Isle',  light: '#e3f5ee', dark: '#2e8b6e' },
+    { id: 'crimson',  name: 'Crimson',       light: '#f5dede', dark: '#a63a3a' },
+    { id: 'ocean',    name: 'Deep Ocean',    light: '#d6eaf8', dark: '#2874a6' },
+    { id: 'coral',    name: 'Sunset Coral',  light: '#fdebd0', dark: '#d35400' },
+    { id: 'cyber',    name: 'Cyber Neon',    light: '#2b2b36', dark: '#14141a' },
+    { id: 'sand',     name: 'Desert Sand',   light: '#faf0ca', dark: '#c29b61' },
+    { id: 'marble',   name: 'White Marble',  light: '#f8f9fa', dark: '#adb5bd' },
+    { id: 'sakura',   name: 'Sakura Pink',   light: '#fff0f5', dark: '#d87093' },
+    { id: 'obsidian', name: 'Obsidian Gold', light: '#3a3a42', dark: '#1c1c21' },
+    { id: 'mint',     name: 'Mint Frost',    light: '#e0fbf6', dark: '#38a3a5' },
+    { id: 'autumn',   name: 'Autumn Maple',  light: '#faedcd', dark: '#bc6c25' },
+    { id: 'slate',    name: 'Steel Slate',   light: '#cbd5e1', dark: '#475569' }
+  ];
+
+  var STUDIO_PIECES = [
+    { id: 'classic', name: 'Classic',      icon: '♔ ♚' },
+    { id: 'outline', name: 'Neo Outline',  icon: '♔ ♔' },
+    { id: 'royal',   name: 'Royal Gold',   icon: '♕ ♛' },
+    { id: 'neon',    name: 'Cyber Neon',   icon: '♘ ♞' },
+    { id: 'minimal', name: 'Solid Mono',   icon: '♚ ♚' },
+    { id: 'emerald', name: 'Emerald',      icon: '♗ ♝' },
+    { id: 'crimson', name: 'Ruby Red',     icon: '♖ ♜' },
+    { id: 'frost',   name: 'Arctic Frost', icon: '♔ ♚' },
+    { id: 'amber',   name: 'Warm Amber',   icon: '♕ ♛' },
+    { id: 'shadow',  name: 'Shadow Glow',  icon: '♘ ♞' },
+    { id: 'ivory',   name: 'Ivory & Onyx', icon: '♔ ♚' },
+    { id: 'pastel',  name: 'Pastel Pop',   icon: '♕ ♛' },
+    { id: 'plasma',  name: 'Plasma Volt',  icon: '♖ ♜' },
+    { id: 'vintage', name: 'Vintage Ink',  icon: '♗ ♝' }
+  ];
+
+  var STUDIO_SOUNDS = [
+    { id: 'none',      name: '🔇 None (Muted)', freq: 0,   type: 'sine' },
+    { id: 'classic',   name: '🪵 Classic Wood',  freq: 380, type: 'sine' },
+    { id: 'arcade',    name: '🕹️ Retro Arcade',  freq: 620, type: 'square' },
+    { id: 'crystal',   name: '💎 Crystal Chime', freq: 880, type: 'sine' },
+    { id: 'laser',     name: '⚡ Laser Zap',     freq: 740, type: 'sawtooth' },
+    { id: 'marimba',   name: '🎶 Marimba Tap',   freq: 520, type: 'triangle' },
+    { id: 'bass',      name: '🥁 Deep Bass Thud',freq: 150, type: 'sine' },
+    { id: 'bell',      name: '🔔 Zen Bell',      freq: 960, type: 'triangle' },
+    { id: 'pop',       name: '🫧 Bubble Pop',    freq: 460, type: 'sine' },
+    { id: 'cyber',     name: '🤖 Cyber Synth',   freq: 580, type: 'sawtooth' },
+    { id: 'click',     name: '🖱️ Crisp Click',   freq: 700, type: 'square' },
+    { id: 'piano',     name: '🎹 Grand Piano',   freq: 440, type: 'triangle' },
+    { id: 'coin',      name: '🪙 Gold Coin',     freq: 990, type: 'square' },
+    { id: 'sonar',     name: '📡 Submarine Ping',freq: 810, type: 'sine' },
+    { id: 'thunder',   name: '⛈️ Storm Rumble',  freq: 110, type: 'sawtooth' }
+  ];
+
+  window.playClubChessSound = function(moveKind) {
+    var packId = localStorage.getItem('chessSiteSoundPack') || 'classic';
+    if (packId === 'none') return;
+    var pack = STUDIO_SOUNDS.filter(function(s) { return s.id === packId; })[0] || STUDIO_SOUNDS[1];
+    if (!pack.freq) return;
+    try {
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      var ctx = new Ctx();
+      var osc = ctx.createOscillator();
+      var gain = ctx.createGain();
+      var mult = moveKind === 'capture' ? 0.82 : (moveKind === 'check' ? 1.35 : (moveKind === 'win' ? 1.5 : 1));
+      osc.type = pack.type;
+      osc.frequency.setValueAtTime(pack.freq * mult, ctx.currentTime);
+      gain.gain.setValueAtTime(0.09, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.12);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.12);
+    } catch (e) {}
+  };
+
+  window.previewSelectedSoundPack = function() {
+    window.playClubChessSound('move');
+  };
+
+  window.switchStudioTab = function(tabName) {
+    var tabs = document.querySelectorAll('.studio-tab');
+    for (var i = 0; i < tabs.length; i++) {
+      var act = tabs[i].getAttribute('data-stab') === tabName;
+      tabs[i].style.background = act ? '#2b2b36' : 'transparent';
+      tabs[i].style.color = act ? '#7fffd4' : '#aaa';
+    }
+    document.getElementById('studioPaneBoards').style.display = tabName === 'boards' ? 'grid' : 'none';
+    document.getElementById('studioPanePieces').style.display = tabName === 'pieces' ? 'grid' : 'none';
+    document.getElementById('studioPaneSounds').style.display = tabName === 'sounds' ? 'grid' : 'none';
+  };
+
+  window.selectStudioOption = function(kind, id) {
+    if (kind === 'board') localStorage.setItem('chessSiteBoardTheme', id);
+    if (kind === 'piece') localStorage.setItem('chessSitePieceStyle', id);
+    if (kind === 'sound') {
+      localStorage.setItem('chessSiteSoundPack', id);
+      window.playClubChessSound('move');
+    }
+    if (window.ChessAuth && window.ChessAuth.saveWidgetStatsToUser) {
+      try { window.ChessAuth.saveWidgetStatsToUser(); } catch (e) {}
+    }
+    renderAppearanceStudio();
+  };
+
+  function renderAppearanceStudio() {
+    var curB = localStorage.getItem('chessSiteBoardTheme') || 'classic';
+    var curP = localStorage.getItem('chessSitePieceStyle') || 'classic';
+    var curS = localStorage.getItem('chessSiteSoundPack') || 'classic';
+
+    var bEl = document.getElementById('studioPaneBoards');
+    if (bEl) {
+      bEl.innerHTML = STUDIO_BOARDS.map(function(b) {
+        var on = curB === b.id;
+        return '<button type="button" onclick="selectStudioOption(\'board\',\'' + b.id + '\')" style="display:flex; align-items:center; gap:8px; padding:8px; background:' + (on ? '#252530' : '#16161b') + '; border:1.5px solid ' + (on ? '#7fffd4' : '#3c4043') + '; border-radius:8px; color:#fff; font-size:11px; font-weight:700; cursor:pointer; text-align:left;">' +
+          '<span style="display:inline-flex; width:22px; height:22px; border-radius:4px; overflow:hidden; flex-shrink:0; border:1px solid #555;"><span style="flex:1;background:' + b.light + ';"></span><span style="flex:1;background:' + b.dark + ';"></span></span>' +
+          '<span>' + b.name + '</span></button>';
+      }).join('');
+    }
+
+    var pEl = document.getElementById('studioPanePieces');
+    if (pEl) {
+      pEl.innerHTML = STUDIO_PIECES.map(function(p) {
+        var on = curP === p.id;
+        return '<button type="button" onclick="selectStudioOption(\'piece\',\'' + p.id + '\')" style="display:flex; align-items:center; gap:8px; padding:8px; background:' + (on ? '#252530' : '#16161b') + '; border:1.5px solid ' + (on ? '#7fffd4' : '#3c4043') + '; border-radius:8px; color:#fff; font-size:11px; font-weight:700; cursor:pointer; text-align:left;">' +
+          '<span style="font-size:16px; color:#ffd54f;">' + p.icon + '</span><span>' + p.name + '</span></button>';
+      }).join('');
+    }
+
+    var sEl = document.getElementById('studioPaneSounds');
+    if (sEl) {
+      sEl.innerHTML = STUDIO_SOUNDS.map(function(s) {
+        var on = curS === s.id;
+        return '<button type="button" onclick="selectStudioOption(\'sound\',\'' + s.id + '\')" style="padding:8px 10px; background:' + (on ? '#252530' : '#16161b') + '; border:1.5px solid ' + (on ? '#7fffd4' : '#3c4043') + '; border-radius:8px; color:' + (on ? '#7fffd4' : '#fff') + '; font-size:11px; font-weight:700; cursor:pointer; text-align:left;">' + s.name + '</button>';
+      }).join('');
+    }
+  }
+  renderAppearanceStudio();
 
     </script>
 </body>
