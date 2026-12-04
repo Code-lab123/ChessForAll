@@ -1,27 +1,267 @@
-<link href="Style.css" rel="stylesheet">
-<script src="auth.js"></script>
-<h3 class="openings">The King's Gambit</h3>
-<p>The King's Gambit is one of the wildest, most romantic attacking openings in chess history. White sacrifices the f-pawn on move two to rip open the f-file and distract Black's central e5 pawn. This opening is known for explosive, all-or-nothing attacks where White trades king safety for blinding development speed.
-<br> </p>
-<p class="SubTitle1">The Core Move Sequence</p>
-<br>
-<ol>
-  <li>e4 e5 (The classic open game king's pawn start)</li>
-  <li>f4 exf4 (The defining move; White offers the f-pawn immediately, and Black accepts the challenge)</li>
-  <li>Nf3 g5 (White develops a knight and stops Qh4+; Black holds onto the extra pawn and expands on the kingside)</li>
-  <li>Bc4 Bg7 (White aims directly at Black's weakest square, f7; Black fianchettoes to guard the long diagonal)</li>
-  <li>O-O d6 (White castles to bring the rook onto the open f-file; Black reinforces the pawn chain)</li>
-</ol>
-<h1 class="SubTitle1">White's Objectives</h1>
-<p>Blasting Open the f-File: White castles kingside so the rook aims straight down the f-file at Black's f7 square alongside the c4-bishop.
-<br>
-Central Domination: Because Black traded away the e5 pawn, White pushes d4 to take over the entire center.</p>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The King's Gambit</title>
+  <link href="Style.css" rel="stylesheet">
+  <script src="auth.js"></script>
 
-<h1 class="SubTitle1">Black's Objectives</h1>
-<p>Defending the Extra Pawn: Black uses g5 and Bg7 to cling to the f4 pawn and blunt White's early attack.
-<br>
-Punishing the Exposed King: Black targets the weakened diagonal around White's king to launch a deadly counter-attack.</p>
-<br>
-<hr>
-<script src="sidebar.js"></script>
-<p id="contact">If there is any errors or fixes that you would like to add, contact psmith@sageridge.org</p>
+  <style>
+    @import url('https://googleapis.com');
+
+    .opening-wrapper {
+      max-width: 860px;
+      margin: 1.5rem auto;
+      padding: 0 1.25rem;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.65;
+    }
+
+    .opening-wrapper .openings {
+      font-size: 2.2rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .opening-wrapper .openings::before {
+      content: "♞";
+      color: #10b981;
+    }
+
+    .opening-wrapper .intro-box {
+      background: rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(8px);
+      border-left: 4px solid #10b981;
+      padding: 1.15rem 1.4rem;
+      border-radius: 0 12px 12px 0;
+      margin-bottom: 2rem;
+    }
+
+    .opening-wrapper .SubTitle1 {
+      font-size: 1.25rem;
+      font-weight: 600;
+      margin: 2rem 0 0.9rem 0;
+      padding-bottom: 0.45rem;
+      border-bottom: 1px solid rgba(150, 150, 150, 0.25);
+    }
+
+    /* Core Move Sequence */
+    .opening-wrapper ol.move-list {
+      list-style: none;
+      counter-reset: move-counter;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .opening-wrapper ol.move-list li {
+      counter-increment: move-counter;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(150, 150, 150, 0.2);
+      border-radius: 10px;
+      padding: 0.8rem 1.1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .opening-wrapper ol.move-list li:hover {
+      transform: translateX(5px);
+      border-color: #10b981;
+    }
+
+    .opening-wrapper ol.move-list li::before {
+      content: counter(move-counter) ".";
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 600;
+      opacity: 0.65;
+      min-width: 1.5rem;
+    }
+
+    .opening-wrapper .move-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.9rem;
+      font-weight: 600;
+      background: rgba(16, 185, 129, 0.15);
+      color: #10b981;
+      padding: 0.2rem 0.6rem;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    /* Side-by-Side White & Black Cards */
+    .opening-wrapper .objectives-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.15rem;
+      margin-top: 1.25rem;
+    }
+
+    .opening-wrapper .obj-card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(150, 150, 150, 0.2);
+      border-radius: 12px;
+      padding: 1.25rem;
+    }
+
+    .opening-wrapper .obj-card .SubTitle1 {
+      margin-top: 0;
+    }
+
+    .opening-wrapper .white-accent {
+      border-top: 3px solid #e2e8f0;
+    }
+
+    .opening-wrapper .black-accent {
+      border-top: 3px solid #475569;
+    }
+
+    /* Cards for Variations & Traps */
+    .opening-wrapper ul.card-list {
+      list-style: none;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .opening-wrapper ul.card-list li {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(150, 150, 150, 0.2);
+      border-radius: 10px;
+      padding: 0.95rem 1.2rem;
+    }
+
+    .opening-wrapper .obj-card ul.card-list li {
+      background: transparent;
+      border: none;
+      padding: 0;
+    }
+
+    .opening-wrapper ul.card-list li strong {
+      display: block;
+      margin-bottom: 0.2rem;
+      font-size: 1rem;
+    }
+
+    .opening-wrapper ul.trap-list li {
+      border-left: 3px solid #f59e0b;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="opening-wrapper">
+
+    <h3 class="openings">The King's Gambit</h3>
+
+    <p class="intro-box">
+      The King's Gambit is one of the wildest, most romantic attacking openings in chess history. White sacrifices the f-pawn on move two to rip open the f-file and distract Black's central e5-pawn. This opening is known for explosive, all-or-nothing attacks where White trades king safety for blinding development speed.
+    </p>
+
+    <h1 class="SubTitle1">The Core Move Sequence</h1>
+    <ol class="move-list">
+      <li>
+        <span class="move-badge">e4 e5</span>
+        <span>The classic open game king's pawn start</span>
+      </li>
+      <li>
+        <span class="move-badge">f4 exf4</span>
+        <span>The defining move; White offers the f-pawn immediately, and Black accepts the challenge</span>
+      </li>
+      <li>
+        <span class="move-badge">Nf3 g5</span>
+        <span>White develops a knight and stops ...Qh4+; Black holds onto the extra pawn and expands on the kingside</span>
+      </li>
+      <li>
+        <span class="move-badge">Bc4 Bg7</span>
+        <span>White aims directly at Black's weakest square, f7; Black fianchettoes to guard the long diagonal</span>
+      </li>
+      <li>
+        <span class="move-badge">O-O d6</span>
+        <span>White castles to bring the rook onto the open f-file; Black reinforces the pawn chain</span>
+      </li>
+    </ol>
+
+    <div class="objectives-grid">
+      <div class="obj-card white-accent">
+        <h1 class="SubTitle1">White's Objectives</h1>
+        <ul class="card-list">
+          <li>
+            <strong>Blasting Open the f-File</strong>
+            White castles kingside so the rook aims straight down the f-file at Black's f7-square alongside the c4-bishop.
+          </li>
+          <li>
+            <strong>Central Domination</strong>
+            Because Black traded away the e5-pawn, White pushes d4 to take over the entire center with tempo.
+          </li>
+        </ul>
+      </div>
+
+      <div class="obj-card black-accent">
+        <h1 class="SubTitle1">Black's Objectives</h1>
+        <ul class="card-list">
+          <li>
+            <strong>Defending the Extra Pawn</strong>
+            Black uses ...g5 and ...Bg7 to cling to the f4-pawn and blunt White's early attacking momentum.
+          </li>
+          <li>
+            <strong>Punishing the Exposed King</strong>
+            Black targets the weakened e1–h4 diagonal around White's king to launch a deadly counter-attack.
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <h1 class="SubTitle1">Main Variations &amp; Other Lines</h1>
+    <ul class="card-list">
+      <li>
+        <strong>The King's Knight Gambit (2...exf4 3. Nf3 g5)</strong>
+        The classic main line (shown in the core sequence above), leading to fierce battles like the Muzio Gambit (4. Bc4 g4 5. O-O!?) where White sacrifices an entire knight for an unstoppable attack.
+      </li>
+      <li>
+        <strong>The Bishop's Gambit (2...exf4 3. Bc4)</strong>
+        White develops the bishop before the knight, daring Black to play 3...Qh4+ 4. Kf1—accepting a displaced king in exchange for gaining huge time chasing Black's exposed queen.
+      </li>
+      <li>
+        <strong>The Fischer Defense (2...exf4 3. Nf3 d6)</strong>
+        Bobby Fischer's solid antidote to the King's Gambit—Black calmly defends e5 and prepares ...g5 without allowing White's most dangerous early piece sacrifices.
+      </li>
+      <li>
+        <strong>The King's Gambit Declined (2...Bc5)</strong>
+        Black refuses the pawn altogether and develops actively onto the a7–g1 diagonal, preventing White from castling kingside cleanly.
+      </li>
+      <li>
+        <strong>The Falkbeer Countergambit (2...d5!?)</strong>
+        Instead of defending or taking on f4, Black immediately counter-sacrifices a central pawn to rip open lines against White's weakened kingside.
+      </li>
+    </ul>
+
+    <h1 class="SubTitle1">Common Traps &amp; Tactical Motifs</h1>
+    <ul class="card-list trap-list">
+      <li>
+        <strong>The ...Qh4+ Check Trap (2...exf4 3. Bc4?? or 3. Nc3?? Qh4+!)</strong>
+        If White forgets to guard h4 on move three (with 3. Nf3), Black's queen immediately crashes into h4 with check—forcing White's king to move and lose castling rights forever!
+      </li>
+      <li>
+        <strong>The Immortal Game &amp; Muzio Sacrifice (4. Bc4 g4 5. O-O gxf3 6. Qxf3)</strong>
+        When Black chases White's f3-knight with ...g4, White often leaves the knight en prise and castles—lining up the queen, bishop, and f1-rook like a battering ram straight at f7.
+      </li>
+    </ul>
+
+    <hr>
+
+    <script src="sidebar.js"></script>
+    <p id="contact">If there is any errors or fixes that you would like to add, contact psmith@sageridge.org</p>
+
+  </div>
+
+</body>
+</html>
