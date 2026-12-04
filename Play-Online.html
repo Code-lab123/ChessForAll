@@ -841,10 +841,139 @@
     }
 
     window.resignOnlineGame = function() { if (gameActive) finishOnlineGame('loss', 'You resigned.', true); };
-       window.offerOnlineDraw = function() {
+           window.offerOnlineDraw = function() {
       if (!gameActive) return;
       if (!isLiveHumanMatch) {
-        if (moveList.length >= 20 && Math.random() Live Match</strong>" : "Match found!") + " You are <strong>" + (isWhite ? "White" : "Black") + "</strong>" + (roomCode ? " · Room: <strong>" + escapeHtml(roomCode) + "</strong>" : "");
+        if (moveList.length >= 20 && 0.45 > Math.random()) finishOnlineGame('draw', oppProfile.name + ' accepted your draw offer!', false);
+        else document.getElementById('onlineStatusBox').textContent = oppProfile.name + ' declined the draw offer.';
+      } else if (activeRoomCode) {
+        updateRoomInCloud(activeRoomCode, { drawOfferBy: getMyIdentity().key });
+        document.getElementById('onlineStatusBox').textContent = '½ Draw offer sent to ' + oppProfile.name + '...';
+      }
+    };
+
+    function makeAiFallbackMove() {
+      if (!gameActive || isLiveHumanMatch) return;
+      var aiWhite = !playerIsWhite;
+      var isOwn = aiWhite ? isWhitePiece : isBlackPiece;
+      var all = [];
+      var vals = { P:100, N:320, B:330, R:500, Q:900, K:20000, p:100, n:320, b:330, r:500, q:900, k:20000 };
+      for (var r = 0; 8 > r; r++) {
+        for (var c = 0; 8 > c; c++) {
+          if (isOwn(bd[r][c])) {
+            getSafeMoves(r, c, bd, true).forEach(function(mv) {
+              var cap = bd[mv.r][mv.c];
+              var score = (cap ? vals[cap] : 0) + (3.5 - Math.abs(3.5 - mv.r)) * 6 + (3.5 - Math.abs(3.5 - mv.c)) * 6 + (Math.random() * (oppProfile.noise || 35));
+              all.push({ fr: r, fc: c, tr: mv.r, tc: mv.c, score: score });
+            });
+          }
+        }
+      }
+      if (!all.length) return;
+      all.sort(function(a, b) { return b.score - a.score; });
+      var pick = all[0];
+      executeMove(pick.fr, pick.fc, pick.tr, pick.tc);
+      oppTimeSec += incSec;
+      turn = playerIsWhite ? 'W' : 'B';
+      updateClocksUI();
+      renderBoard();
+      if (!hasAnyLegalMoves(bd, playerIsWhite)) {
+        if (isKingInCheck(bd, playerIsWhite)) finishOnlineGame('loss', 'Checkmate! ' + oppProfile.name + ' wins.', false);
+        else finishOnlineGame('draw', 'Draw by stalemate.', false);
+      }
+    }
+
+    function commitPlayerMove(fr, fc, tr, tc, promoChar) {
+      executeMove(fr, fc, tr, tc, promoChar);
+      myTimeSec += incSec;
+      sel = null; legalMoves = [];
+      turn = playerIsWhite ? 'B' : 'W';
+      updateClocksUI();
+      renderBoard();
+
+      if (isLiveHumanMatch && activeRoomCode) {
+        lastSyncedMoveCount = moveList.length;
+        updateRoomInCloud(activeRoomCode, {
+          moves: moveList.slice(),
+          lastMoveObj: { fr: fr, fc: fc, tr: tr, tc: tc, promo: promoChar || '', count: moveList.length, by: getMyIdentity().key }
+        });
+      }
+
+      var oppWhite = !playerIsWhite;
+      if (!hasAnyLegalMoves(bd, oppWhite)) {
+        if (isKingInCheck(bd, oppWhite)) finishOnlineGame('win', 'Checkmate! You win.', true);
+        else finishOnlineGame('draw', 'Draw by stalemate.', true);
+        return;
+      }
+      if (!isLiveHumanMatch) setTimeout(makeAiFallbackMove, 480 + Math.floor(Math.random() * 550));
+    }
+
+    function handleSqClick(r, c) {
+      if (!gameActive || turn !== (playerIsWhite ? 'W' : 'B')) return;
+      var p = bd[r][c], isOwn = p && (playerIsWhite ? isWhitePiece(p) : isBlackPiece(p));
+      if (!sel) {
+        if (isOwn) { sel = { r: r, c: c }; legalMoves = getSafeMoves(r, c, bd, true); renderBoard(); }
+        return;
+      }
+      var chosen = legalMoves.filter(function(m) { return m.r === r && m.c === c; })[0];
+      if (chosen) {
+        var movingPiece = bd[sel.r][sel.c];
+        if ((movingPiece === 'P' && r === 0) || (movingPiece === 'p' && r === 7)) {
+          var fr0 = sel.r, fc0 = sel.c;
+          openPromotionPicker(movingPiece === 'P', function(chosenPromo) { commitPlayerMove(fr0, fc0, r, c, chosenPromo); });
+          return;
+        }
+        commitPlayerMove(sel.r, sel.c, r, c, '');
+        return;
+      }
+      if (isOwn) { sel = { r: r, c: c }; legalMoves = getSafeMoves(r, c, bd, true); }
+      else { sel = null; legalMoves = []; }
+      renderBoard();
+    }
+
+    function getRoomsStore() {
+      var auth = window.ChessAuth || {};
+      if (auth.getUsers) {
+        var db = auth.getUsers() || {};
+        db.onlineGames = db.onlineGames || {};
+        return { db: db, rooms: db.onlineGames };
+      }
+      var local = JSON.parse(localStorage.getItem('chessClubOnlineRooms') || '{}');
+      return { db: null, rooms: local };
+    }
+
+    function saveRoomsStore(store) {
+      if (store.db && window.ChessAuth && window.ChessAuth.saveUsers) {
+        try { window.ChessAuth.saveUsers(store.db); } catch (e) {}
+      }
+      try { localStorage.setItem('chessClubOnlineRooms', JSON.stringify(store.rooms)); } catch (e) {}
+    }
+
+    function updateRoomInCloud(code, patch) {
+      var st = getRoomsStore();
+      st.rooms[code] = Object.assign({}, st.rooms[code] || {}, patch, { updatedAt: Date.now() });
+      saveRoomsStore(st);
+    }
+
+    function beginMatchUI(isWhite, opponentObj, isHuman, roomCode, baseSec) {
+      clearTimeout(searchTimer);
+      isLiveHumanMatch = isHuman;
+      activeRoomCode = roomCode || null;
+      lastSyncedMoveCount = 0;
+      bd = makeStartBoard();
+      movedFlags = { WK: false, WR1: false, WR8: false, BK: false, BR1: false, BR8: false };
+      moveList = []; lastMove = null; sel = null; legalMoves = [];
+      playerIsWhite = isWhite; turn = 'W';
+      myTimeSec = baseSec; oppTimeSec = baseSec;
+      gameActive = true;
+      oppProfile = opponentObj;
+
+      document.getElementById("oppAvatarSlot").innerHTML = renderAvatarBadge(oppProfile.avatar, 28);
+      document.getElementById("oppName").textContent = oppProfile.name + (isHuman ? " 🟢" : "");
+      document.getElementById("oppRating").textContent = "Rating: " + oppProfile.elo;
+      document.getElementById("resignOnlineBtn").style.display = "block";
+      document.getElementById("drawOnlineBtn").style.display = "block";
+      document.getElementById("onlineStatusBox").textContent = (isHuman ? "🟢 Live Match! " : "Match found! ") + "You are " + (isWhite ? "White" : "Black") + (roomCode ? " · Room: " + roomCode : "");
       updateCapturedMaterialUI();
       updateMoveLogUI();
       updateClocksUI();
@@ -855,6 +984,7 @@
       if (!isHuman && !playerIsWhite) setTimeout(makeAiFallbackMove, 600);
       if (isHuman && roomCode) startRoomPolling(roomCode, baseSec);
     }
+
 
     function startRoomPolling(code, baseSec) {
       clearInterval(pollRoomTimer);
