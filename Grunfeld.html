@@ -1,27 +1,267 @@
-<link href="Style.css" rel="stylesheet">
-<script src="auth.js"></script>
-<h3 class="openings">The Grünfeld Defense</h3>
-<p>The Grünfeld Defense is an ultra-dynamic opening for Black against 1. d4 where Black willingly lets White build a massive pawn center just to blow it up. Instead of defending d5 with pawns, Black trades on c4 and blasts White's center with a fianchettoed g7-bishop and c5 break. This opening is known for sharp piece play and powerful queenside endgames.
-<br> </p>
-<p class="SubTitle1">The Core Move Sequence</p>
-<br>
-<ol>
-  <li>d4 Nf6 (White claims the center; Black develops the knight)</li>
-  <li>c4 g6 (White expands; Black prepares the kingside fianchetto)</li>
-  <li>Nc3 d5 (The defining move; Black immediately strikes the center instead of playing d6 like the King's Indian)</li>
-  <li>cxd5 Nxd5 (White trades pawns; Black recaptures centrally)</li>
-  <li>e4 Nxc3 (White builds a huge two-pawn center; Black trades knights so White's center pawns become targets)</li>
-</ol>
-<h1 class="SubTitle1">White's Objectives</h1>
-<p>Steamrolling the Center: White uses the big e4-d4 pawn duo to push forward with d5 or launch an attack on Black's king.
-<br>
-Trading off the g7-Bishop: White often plays Be3 and Qd2 to force a trade of Black's dangerous dark-squared bishop.</p>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Grünfeld Defense</title>
+  <link href="Style.css" rel="stylesheet">
+  <script src="auth.js"></script>
 
-<h1 class="SubTitle1">Black's Objectives</h1>
-<p>Destroying White's Center: Black piles onto d4 using Bg7, c5, and Nc6 until White's central pawns collapse.
-<br>
-Queenside Majority: Because White recaptured bxc3 earlier, Black holds a 2-on-1 pawn majority on the queenside that wins endgames easily.</p>
-<br>
-<hr>
-<script src="sidebar.js"></script>
-<p id="contact">If there is any errors or fixes that you would like to add, contact psmith@sageridge.org</p>
+  <style>
+    @import url('https://googleapis.com');
+
+    .opening-wrapper {
+      max-width: 860px;
+      margin: 1.5rem auto;
+      padding: 0 1.25rem;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.65;
+    }
+
+    .opening-wrapper .openings {
+      font-size: 2.2rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .opening-wrapper .openings::before {
+      content: "♞";
+      color: #10b981;
+    }
+
+    .opening-wrapper .intro-box {
+      background: rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(8px);
+      border-left: 4px solid #10b981;
+      padding: 1.15rem 1.4rem;
+      border-radius: 0 12px 12px 0;
+      margin-bottom: 2rem;
+    }
+
+    .opening-wrapper .SubTitle1 {
+      font-size: 1.25rem;
+      font-weight: 600;
+      margin: 2rem 0 0.9rem 0;
+      padding-bottom: 0.45rem;
+      border-bottom: 1px solid rgba(150, 150, 150, 0.25);
+    }
+
+    /* Core Move Sequence */
+    .opening-wrapper ol.move-list {
+      list-style: none;
+      counter-reset: move-counter;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .opening-wrapper ol.move-list li {
+      counter-increment: move-counter;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(150, 150, 150, 0.2);
+      border-radius: 10px;
+      padding: 0.8rem 1.1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .opening-wrapper ol.move-list li:hover {
+      transform: translateX(5px);
+      border-color: #10b981;
+    }
+
+    .opening-wrapper ol.move-list li::before {
+      content: counter(move-counter) ".";
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 600;
+      opacity: 0.65;
+      min-width: 1.5rem;
+    }
+
+    .opening-wrapper .move-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.9rem;
+      font-weight: 600;
+      background: rgba(16, 185, 129, 0.15);
+      color: #10b981;
+      padding: 0.2rem 0.6rem;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    /* Side-by-Side White & Black Cards */
+    .opening-wrapper .objectives-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.15rem;
+      margin-top: 1.25rem;
+    }
+
+    .opening-wrapper .obj-card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(150, 150, 150, 0.2);
+      border-radius: 12px;
+      padding: 1.25rem;
+    }
+
+    .opening-wrapper .obj-card .SubTitle1 {
+      margin-top: 0;
+    }
+
+    .opening-wrapper .white-accent {
+      border-top: 3px solid #e2e8f0;
+    }
+
+    .opening-wrapper .black-accent {
+      border-top: 3px solid #475569;
+    }
+
+    /* Cards for Variations & Traps */
+    .opening-wrapper ul.card-list {
+      list-style: none;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .opening-wrapper ul.card-list li {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(150, 150, 150, 0.2);
+      border-radius: 10px;
+      padding: 0.95rem 1.2rem;
+    }
+
+    .opening-wrapper .obj-card ul.card-list li {
+      background: transparent;
+      border: none;
+      padding: 0;
+    }
+
+    .opening-wrapper ul.card-list li strong {
+      display: block;
+      margin-bottom: 0.2rem;
+      font-size: 1rem;
+    }
+
+    .opening-wrapper ul.trap-list li {
+      border-left: 3px solid #f59e0b;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="opening-wrapper">
+
+    <h3 class="openings">The Grünfeld Defense</h3>
+
+    <p class="intro-box">
+      The Grünfeld Defense is an ultra-dynamic opening for Black against 1. d4 where Black willingly lets White build a massive pawn center just to blow it up. Instead of defending d5 with pawns, Black trades knights on c3 and blasts White's center with a fianchettoed g7-bishop and a ...c5 break. This opening is known for sharp piece play and powerful queenside endgames.
+    </p>
+
+    <h1 class="SubTitle1">The Core Move Sequence</h1>
+    <ol class="move-list">
+      <li>
+        <span class="move-badge">d4 Nf6</span>
+        <span>White claims the center; Black develops the knight</span>
+      </li>
+      <li>
+        <span class="move-badge">c4 g6</span>
+        <span>White expands; Black prepares the kingside fianchetto</span>
+      </li>
+      <li>
+        <span class="move-badge">Nc3 d5</span>
+        <span>The defining move; Black immediately strikes the center instead of playing ...d6 like the King's Indian</span>
+      </li>
+      <li>
+        <span class="move-badge">cxd5 Nxd5</span>
+        <span>White trades pawns; Black recaptures centrally</span>
+      </li>
+      <li>
+        <span class="move-badge">e4 Nxc3</span>
+        <span>White builds a huge two-pawn center; Black trades knights so White's center pawns become targets</span>
+      </li>
+    </ol>
+
+    <div class="objectives-grid">
+      <div class="obj-card white-accent">
+        <h1 class="SubTitle1">White's Objectives</h1>
+        <ul class="card-list">
+          <li>
+            <strong>Steamrolling the Center</strong>
+            White uses the big e4–d4 pawn duo to push forward with d5 or launch an attack on Black's king.
+          </li>
+          <li>
+            <strong>Trading off the g7-Bishop</strong>
+            White often plays Be3 and Qd2 (or Bh6) to force a trade of Black's dangerous dark-squared bishop.
+          </li>
+        </ul>
+      </div>
+
+      <div class="obj-card black-accent">
+        <h1 class="SubTitle1">Black's Objectives</h1>
+        <ul class="card-list">
+          <li>
+            <strong>Destroying White's Center</strong>
+            Black piles onto d4 using ...Bg7, ...c5, and ...Nc6 until White's central pawns collapse.
+          </li>
+          <li>
+            <strong>Queenside Majority</strong>
+            Because White recaptured bxc3 earlier, Black holds a 2-on-1 pawn majority on the queenside that wins endgames easily.
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <h1 class="SubTitle1">Main Variations &amp; Other Lines</h1>
+    <ul class="card-list">
+      <li>
+        <strong>The Classical Exchange Variation (6. bxc3 Bg7 7. Nf3 c5)</strong>
+        The main battleground (following the core sequence above), where White defends the big center with Be3, Rc1, and Qd2 while Black attacks d4 with ...Nc6, ...Bg4, and ...Qa5.
+      </li>
+      <li>
+        <strong>The Modern Exchange (7. Bc4 c5 8. Ne2)</strong>
+        White develops the knight to e2 instead of f3 so it won't get pinned by ...Bg4, reinforcing the d4-pawn cleanly and keeping f3 open for the f-pawn.
+      </li>
+      <li>
+        <strong>The Russian System (4. Nf3 Bg7 5. Qb3)</strong>
+        White avoids the Exchange Variation altogether and pressures d5 immediately with the queen, forcing Black to resolve the central tension on White's terms.
+      </li>
+      <li>
+        <strong>The 4. Bf4 / 4. Bg5 Early Bishop Lines</strong>
+        Positional setups where White develops the dark-squared bishop before playing e4, aiming for solid central control without creating a massive target on d4.
+      </li>
+      <li>
+        <strong>The Fianchetto Variation (3. g3 d5 4. Bg2 Bg7)</strong>
+        White combines Catalan-style long-diagonal pressure with the Grünfeld structure, leading to rich maneuvering games over the c5- and d4-squares.
+      </li>
+    </ul>
+
+    <h1 class="SubTitle1">Common Traps &amp; Tactical Motifs</h1>
+    <ul class="card-list trap-list">
+      <li>
+        <strong>The Long-Diagonal Meltdown on d4 (7. Nf3 c5 8. Be2 Nc6 9. d5?? Bxc3+!)</strong>
+        If White pushes d5 too early without defending the c3-pawn, Black captures on c3 with check—shattering White's queenside and winning the a1-rook!
+      </li>
+      <li>
+        <strong>The ...Qa5 &amp; ...Bg4 Pin Combo</strong>
+        Black's signature tactical sequence in the Exchange Grünfeld is playing ...cxd4, ...Nc6, ...Bg4, and ...Qa5—putting simultaneous pressure on d4, f3, and White's exposed c3-pawn.
+      </li>
+    </ul>
+
+    <hr>
+
+    <script src="sidebar.js"></script>
+    <p id="contact">If there is any errors or fixes that you would like to add, contact psmith@sageridge.org</p>
+
+  </div>
+
+</body>
+</html>
