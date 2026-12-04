@@ -40,14 +40,15 @@
 
         <div style="margin-bottom: 10px; display: flex; justify-content: center; gap: 10px; flex-wrap: wrap;">
             <div>
-                <label for="diff" style="font-size: 13px; font-weight: bold; margin-right: 4px;">Difficulty:</label>
-                <select id="diff" style="...">
+              <label for="diff" style="font-size: 13px; font-weight: bold; margin-right: 4px;">Difficulty:</label>
+<select id="diff" style="padding: 4px 6px; border-radius: 4px; border: 1px solid #3c4043; background: #2b2b36; color: #fff; font-weight: bold; cursor: pointer; font-size: 13px;">
     <option value="200">Beginner (200)</option>
     <option value="800">Easy (800)</option>
     <option value="1200">Medium (1200)</option>
     <option value="1600" selected>Hard (1600)</option>
     <option value="3200">Unbeatable (3200)</option>
 </select>
+
 
             </div>
             <div>
@@ -2121,11 +2122,22 @@ return drop <= maxDrop;
             }
         }
 
-        if (diffSetting === "200" && bestEvaluatedMoves.length > 1) {
-          // 70% completely random legal move, 30% picks one of the worst blunder moves in the bottom half
-          var startIdx = Math.random() < 0.30 ? Math.floor(bestEvaluatedMoves.length / 2) : 0;
-          targetIndex = startIdx + Math.floor(Math.random() * (bestEvaluatedMoves.length - startIdx));
+                if (diffSetting === "200" && bestEvaluatedMoves.length > 1) {
+          var roll200 = Math.random();
+          if (roll200 < 0.25) {
+            // 25% of the time: spots a good/decent beginner move (top 2 moves)
+            targetIndex = Math.floor(Math.random() * Math.min(2, bestEvaluatedMoves.length));
+          } else if (roll200 < 0.75) {
+            // 50% of the time: plays a mediocre/developing move from the upper-middle 55% (avoids total self-blunders)
+            var topPool = Math.max(1, Math.ceil(bestEvaluatedMoves.length * 0.55));
+            targetIndex = Math.floor(Math.random() * topPool);
+          } else {
+            // 25% of the time: genuine beginner blunder from the upper 80%
+            var widePool = Math.max(1, Math.ceil(bestEvaluatedMoves.length * 0.80));
+            targetIndex = Math.floor(Math.random() * widePool);
+          }
         }
+
 
         var chosenEntry = bestEvaluatedMoves.at(targetIndex);
 
