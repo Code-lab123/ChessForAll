@@ -1,30 +1,267 @@
-<link href="Style.css" rel="stylesheet">
-<script src="auth.js"></script>
-<h1 class="openings">The Queen's Gambit</h1>
-<p>The Queen's Gambit is one of the oldest, most popular, and most studied openings in chess history, starting with 1.d4. White offers a temporary pawn sacrifice on c4 to divert Black's central d5-pawn away from the middle of the board. This strategic move allows White to immediately dominate the central squares, control the tempo of the opening phase, and build a powerful, flexible position for the middlegame.
-<br> </p>
-<p class="SubTitle1">The Core Move Sequence</p>
-<br> 
-  <ol>
-  <li> d4 d5 (The classic closed game double queen's pawn opening)</li>
-  <li> c4 (The gambit offering; White strikes directly at Black's central anchor)</li>
-  <li>e6 (The Queen's Gambit Declined baseline, reinforcing the vital d5 square)</li>
-  <li>Nc3 Nf6 (White exerts pressure on the center; Black develops to defend it)</li>
-  <li>Nf3 Be7 (Both sides continue natural development, preparing to castle kingside)</li>
-</ol>
-  <h1 class="SubTitle1">White's Objectives</h1>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Queen's Gambit</title>
+  <link href="Style.css" rel="stylesheet">
+  <script src="auth.js"></script>
 
-<p> Central Control: White aims to eliminate Black's d5 pawn to gain a massive, uncontested pawn center with a future e2–e4 push.
-  <br>
-  Queenside Pressure: White leverages the open or semi-open c-file to launch an aggressive minority attack, creating permanent pawn weaknesses in Black's position.</p>
-  
-<h1 class="SubTitle1">Black's Objectives</h1>
+  <style>
+    @import url('https://googleapis.com');
 
-<p>Maintaining the Anchor: Black fights to hold onto the d5 strongpoint to deny White free space, resolving early tactical tension safely.
-  <br>
-The C6/C5 Liberation: Black aims to break out of their slightly cramped position by executing the essential c7–c5 or c7–c6 pawn breaks to free the light-squared bishop.</p>
-<br>
-  <hr>
-<script src="sidebar.js"></script>
+    .opening-wrapper {
+      max-width: 860px;
+      margin: 1.5rem auto;
+      padding: 0 1.25rem;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.65;
+    }
 
-     <p id="contact">If there is any errors or fixes that you would like to add, contact psmith@sageridge.org</p>
+    .opening-wrapper .openings {
+      font-size: 2.2rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .opening-wrapper .openings::before {
+      content: "♞";
+      color: #10b981;
+    }
+
+    .opening-wrapper .intro-box {
+      background: rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(8px);
+      border-left: 4px solid #10b981;
+      padding: 1.15rem 1.4rem;
+      border-radius: 0 12px 12px 0;
+      margin-bottom: 2rem;
+    }
+
+    .opening-wrapper .SubTitle1 {
+      font-size: 1.25rem;
+      font-weight: 600;
+      margin: 2rem 0 0.9rem 0;
+      padding-bottom: 0.45rem;
+      border-bottom: 1px solid rgba(150, 150, 150, 0.25);
+    }
+
+    /* Core Move Sequence */
+    .opening-wrapper ol.move-list {
+      list-style: none;
+      counter-reset: move-counter;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .opening-wrapper ol.move-list li {
+      counter-increment: move-counter;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(150, 150, 150, 0.2);
+      border-radius: 10px;
+      padding: 0.8rem 1.1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .opening-wrapper ol.move-list li:hover {
+      transform: translateX(5px);
+      border-color: #10b981;
+    }
+
+    .opening-wrapper ol.move-list li::before {
+      content: counter(move-counter) ".";
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 600;
+      opacity: 0.65;
+      min-width: 1.5rem;
+    }
+
+    .opening-wrapper .move-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.9rem;
+      font-weight: 600;
+      background: rgba(16, 185, 129, 0.15);
+      color: #10b981;
+      padding: 0.2rem 0.6rem;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    /* Side-by-Side White & Black Cards */
+    .opening-wrapper .objectives-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.15rem;
+      margin-top: 1.25rem;
+    }
+
+    .opening-wrapper .obj-card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(150, 150, 150, 0.2);
+      border-radius: 12px;
+      padding: 1.25rem;
+    }
+
+    .opening-wrapper .obj-card .SubTitle1 {
+      margin-top: 0;
+    }
+
+    .opening-wrapper .white-accent {
+      border-top: 3px solid #e2e8f0;
+    }
+
+    .opening-wrapper .black-accent {
+      border-top: 3px solid #475569;
+    }
+
+    /* Cards for Variations & Traps */
+    .opening-wrapper ul.card-list {
+      list-style: none;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .opening-wrapper ul.card-list li {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(150, 150, 150, 0.2);
+      border-radius: 10px;
+      padding: 0.95rem 1.2rem;
+    }
+
+    .opening-wrapper .obj-card ul.card-list li {
+      background: transparent;
+      border: none;
+      padding: 0;
+    }
+
+    .opening-wrapper ul.card-list li strong {
+      display: block;
+      margin-bottom: 0.2rem;
+      font-size: 1rem;
+    }
+
+    .opening-wrapper ul.trap-list li {
+      border-left: 3px solid #f59e0b;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="opening-wrapper">
+
+    <h1 class="openings">The Queen's Gambit</h1>
+
+    <p class="intro-box">
+      The Queen's Gambit is one of the oldest, most popular, and most studied openings in chess history, starting with 1. d4. White offers a temporary pawn sacrifice on c4 to divert Black's central d5-pawn away from the middle of the board. This strategic move allows White to immediately fight for the central squares, dictate the tempo of the opening phase, and build a powerful, flexible position for the middlegame.
+    </p>
+
+    <h1 class="SubTitle1">The Core Move Sequence</h1>
+    <ol class="move-list">
+      <li>
+        <span class="move-badge">d4 d5</span>
+        <span>The classic closed game double queen's pawn opening</span>
+      </li>
+      <li>
+        <span class="move-badge">c4 e6</span>
+        <span>White offers the c4-pawn; Black plays the Queen's Gambit Declined baseline to reinforce d5</span>
+      </li>
+      <li>
+        <span class="move-badge">Nc3 Nf6</span>
+        <span>White exerts pressure on the center; Black develops a knight to defend d5</span>
+      </li>
+      <li>
+        <span class="move-badge">Bg5 Be7</span>
+        <span>White pins Black's f6-knight to increase pressure on d5; Black breaks the pin and prepares to castle</span>
+      </li>
+      <li>
+        <span class="move-badge">e3 O-O</span>
+        <span>White solidifies the center and opens a diagonal for the f1-bishop; Black tucks the king away safely</span>
+      </li>
+    </ol>
+
+    <div class="objectives-grid">
+      <div class="obj-card white-accent">
+        <h1 class="SubTitle1">White's Objectives</h1>
+        <ul class="card-list">
+          <li>
+            <strong>Central Control</strong>
+            White aims to eliminate or undermine Black's d5-pawn to gain a strong pawn center with a timely e2–e4 push.
+          </li>
+          <li>
+            <strong>Queenside Pressure</strong>
+            White leverages the half-open c-file to launch an aggressive minority attack (b4–b5), creating permanent pawn weaknesses in Black's camp.
+          </li>
+        </ul>
+      </div>
+
+      <div class="obj-card black-accent">
+        <h1 class="SubTitle1">Black's Objectives</h1>
+        <ul class="card-list">
+          <li>
+            <strong>Maintaining the Anchor</strong>
+            Black fights to hold onto the d5-strongpoint to deny White free central space while resolving early pins safely.
+          </li>
+          <li>
+            <strong>The ...c5 &amp; ...e5 Breaks</strong>
+            Black aims to break out of a slightly cramped position by executing a timely c7–c5 or e6–e5 pawn break to free the light-squared bishop.
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <h1 class="SubTitle1">Main Variations &amp; Other Lines</h1>
+    <ul class="card-list">
+      <li>
+        <strong>The Queen's Gambit Declined (2...e6)</strong>
+        Black's classical, rock-solid response (shown in the core sequence above), maintaining a strong pawn on d5 while carefully untangling the c8-bishop.
+      </li>
+      <li>
+        <strong>The Queen's Gambit Accepted (2...dxc4)</strong>
+        Black takes the pawn immediately—not to keep it forever, but to lure White's light-squared bishop into moving twice while Black strikes back in the center with ...c5 and ...Nf6.
+      </li>
+      <li>
+        <strong>The Slav Defense (2...c6)</strong>
+        Black defends d5 with the c-pawn instead of the e-pawn, keeping the diagonal wide open so the light-squared bishop can develop outside the pawn chain to f5 or g4.
+      </li>
+      <li>
+        <strong>The Semi-Slav Defense (2...c6 3. Nf3 Nf6 4. Nc3 e6)</strong>
+        A ultra-dynamic hybrid of the QGD and Slav where Black builds a solid pawn triangle before launching sharp queenside counter-attacks with ...dxc4 and ...b5.
+      </li>
+      <li>
+        <strong>The Albin Countergambit (2...e5!?)</strong>
+        An aggressive, offbeat surprise weapon where Black immediately counter-sacrifices the e-pawn to create sharp tactical complications and cramp White's development.
+      </li>
+    </ul>
+
+    <h1 class="SubTitle1">Common Traps &amp; Tactical Motifs</h1>
+    <ul class="card-list trap-list">
+      <li>
+        <strong>Never Try to Cling to the c4-Pawn! (2...dxc4 3. e3 b5? 4. a4 c6 5. axb5 cxb5 6. Qf3!)</strong>
+        In the Queen's Gambit Accepted, if Black tries to hold onto the extra pawn with ...b5?, White undermines it with a4 and swings the queen to f3—winning Black's trapped rook on a8!
+      </li>
+      <li>
+        <strong>The Elephant Trap (1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Nbd7 5. cxd5 exd5 6. Nxd5?? Nxd5! 7. Bxd8 Bb4+!)</strong>
+        If White greedily snatches the "undefended" d5-pawn while Black's knight is pinned, Black sacrifices the queen on d8 and delivers a devastating check with ...Bb4+—winning White's queen back with an extra piece!
+      </li>
+    </ul>
+
+    <hr>
+
+    <script src="sidebar.js"></script>
+    <p id="contact">If there is any errors or fixes that you would like to add, contact psmith@sageridge.org</p>
+
+  </div>
+
+</body>
+</html>
