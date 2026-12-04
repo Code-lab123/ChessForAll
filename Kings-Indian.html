@@ -1,23 +1,263 @@
-<link href="Style.css" rel="stylesheet">
-<script src="auth.js"></script>
-<h3 class="openings">King's Indian Attack</h3>
-<p>The King's Indian Attack is one of the most reliable and solid openings for White, starting with 1.Nf3. Instead of playing in tactical pawn battles, White sets up a solid kingside fianchetto structure that can be played against almost any response from Black. This makes it an incredibly safe opening where White avoids early traps, secures a good position, and prepares to launch a powerful attack later in the game. <br> </p>
-<p class="SubTitle1">The Core Move Sequence</p> <br>
-<ol>
-  <li> Nf3 d5 (White develops the knight flexibly; Black occupies the center)</li>
-  <li> g3 Nf6 (White prepares to fianchetto the light-squared bishop; Black develops naturally)</li>
-  <li> Bg2 e6 (White positions the bishop on the long diagonal; Black solidifies their center)</li>
-  <li> d3 c5 (White controls the e4 square and prepares the central push; Black claims space)</li>
-  <li> O-O Nc6 (White castles the king; Black brings out the queenside knight)</li>
-</ol>
-<h1 class="SubTitle1">White's Objectives</h1>
-<p> The e4-e5 Push: White aims to put a powerful pawn on the e5 square, locking down space and using it as a spacial advantage for a kingside attack. <br>
-The Pawn Pyramid: White protects the entire position with an unbreakable kingside structure and flexible pawn chains, rendering Black's early counter-attacks useless.</p>
-<h1 class="SubTitle1">Black's Objectives</h1>
-<p>The Queenside Counter: Black tries to open up the queenside by expanding with b5 and c4 to create a route for minor piece manuveres. <br>
-Neutralizing the Bishop: Black often brings their own pieces or pawns to contest the long h1-a8 diagonal to challenge White's fianchettoed g2-bishop and break White's position.</p>
-<br>
-  <hr>
-<script src="sidebar.js"></script>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>King's Indian Attack</title>
+  <link href="Style.css" rel="stylesheet">
+  <script src="auth.js"></script>
 
-        <p id="contact">If there is any errors or fixes that you would like to add, contact psmith@sageridge.org</p>
+  <style>
+    @import url('https://googleapis.com');
+
+    .opening-wrapper {
+      max-width: 860px;
+      margin: 1.5rem auto;
+      padding: 0 1.25rem;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.65;
+    }
+
+    .opening-wrapper .openings {
+      font-size: 2.2rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .opening-wrapper .openings::before {
+      content: "♞";
+      color: #10b981;
+    }
+
+    .opening-wrapper .intro-box {
+      background: rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(8px);
+      border-left: 4px solid #10b981;
+      padding: 1.15rem 1.4rem;
+      border-radius: 0 12px 12px 0;
+      margin-bottom: 2rem;
+    }
+
+    .opening-wrapper .SubTitle1 {
+      font-size: 1.25rem;
+      font-weight: 600;
+      margin: 2rem 0 0.9rem 0;
+      padding-bottom: 0.45rem;
+      border-bottom: 1px solid rgba(150, 150, 150, 0.25);
+    }
+
+    /* Core Move Sequence */
+    .opening-wrapper ol.move-list {
+      list-style: none;
+      counter-reset: move-counter;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .opening-wrapper ol.move-list li {
+      counter-increment: move-counter;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(150, 150, 150, 0.2);
+      border-radius: 10px;
+      padding: 0.8rem 1.1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .opening-wrapper ol.move-list li:hover {
+      transform: translateX(5px);
+      border-color: #10b981;
+    }
+
+    .opening-wrapper ol.move-list li::before {
+      content: counter(move-counter) ".";
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 600;
+      opacity: 0.65;
+      min-width: 1.5rem;
+    }
+
+    .opening-wrapper .move-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.9rem;
+      font-weight: 600;
+      background: rgba(16, 185, 129, 0.15);
+      color: #10b981;
+      padding: 0.2rem 0.6rem;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    /* Side-by-Side White & Black Cards */
+    .opening-wrapper .objectives-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.15rem;
+      margin-top: 1.25rem;
+    }
+
+    .opening-wrapper .obj-card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(150, 150, 150, 0.2);
+      border-radius: 12px;
+      padding: 1.25rem;
+    }
+
+    .opening-wrapper .obj-card .SubTitle1 {
+      margin-top: 0;
+    }
+
+    .opening-wrapper .white-accent {
+      border-top: 3px solid #e2e8f0;
+    }
+
+    .opening-wrapper .black-accent {
+      border-top: 3px solid #475569;
+    }
+
+    /* Cards for Variations & Traps */
+    .opening-wrapper ul.card-list {
+      list-style: none;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .opening-wrapper ul.card-list li {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(150, 150, 150, 0.2);
+      border-radius: 10px;
+      padding: 0.95rem 1.2rem;
+    }
+
+    .opening-wrapper .obj-card ul.card-list li {
+      background: transparent;
+      border: none;
+      padding: 0;
+    }
+
+    .opening-wrapper ul.card-list li strong {
+      display: block;
+      margin-bottom: 0.2rem;
+      font-size: 1rem;
+    }
+
+    .opening-wrapper ul.trap-list li {
+      border-left: 3px solid #f59e0b;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="opening-wrapper">
+
+    <h3 class="openings">King's Indian Attack</h3>
+
+    <p class="intro-box">
+      The King's Indian Attack is one of the most reliable and universal systems for White, typically starting with 1. Nf3 (or via 1. e4 against Black's asymmetrical defenses). Instead of diving into sharp early pawn battles, White builds a rock-solid kingside fianchetto structure that works against almost any setup Black chooses. This lets White sidestep heavy opening theory, keep the king completely safe, and launch a slow-building kingside attack in the middlegame.
+    </p>
+
+    <h1 class="SubTitle1">The Core Move Sequence</h1>
+    <ol class="move-list">
+      <li>
+        <span class="move-badge">Nf3 d5</span>
+        <span>White develops the knight flexibly; Black occupies the center</span>
+      </li>
+      <li>
+        <span class="move-badge">g3 Nf6</span>
+        <span>White prepares to fianchetto the light-squared bishop; Black develops naturally</span>
+      </li>
+      <li>
+        <span class="move-badge">Bg2 e6</span>
+        <span>White positions the bishop on the long diagonal; Black solidifies their center</span>
+      </li>
+      <li>
+        <span class="move-badge">d3 c5</span>
+        <span>White controls the e4-square and prepares the central push; Black claims queenside space</span>
+      </li>
+      <li>
+        <span class="move-badge">O-O Nc6</span>
+        <span>White castles the king; Black brings out the queenside knight</span>
+      </li>
+    </ol>
+
+    <div class="objectives-grid">
+      <div class="obj-card white-accent">
+        <h1 class="SubTitle1">White's Objectives</h1>
+        <ul class="card-list">
+          <li>
+            <strong>The e4–e5 Push</strong>
+            White aims to plant a powerful pawn on the e5-square, locking down central space and using it as a springboard for a kingside attack.
+          </li>
+          <li>
+            <strong>The Kingside Pawn Storm</strong>
+            Once the center is locked with e5, White routes pieces toward Black's king (Nbd2, Re1, Nf1, h4, Bf4) to overwhelm Black's kingside defenders.
+          </li>
+        </ul>
+      </div>
+
+      <div class="obj-card black-accent">
+        <h1 class="SubTitle1">Black's Objectives</h1>
+        <ul class="card-list">
+          <li>
+            <strong>The Queenside Counter</strong>
+            Black expands rapidly on the queenside with ...b5, ...a5, and ...b4 to open lines and create counter-play before White's attack lands.
+          </li>
+          <li>
+            <strong>Neutralizing the g2-Bishop</strong>
+            Black often builds a solid pawn chain or fianchettoes on b7 to contest the long h1–a8 diagonal and blunt White's fianchettoed bishop.
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <h1 class="SubTitle1">Main Variations &amp; Other Lines</h1>
+    <ul class="card-list">
+      <li>
+        <strong>Against the French Defense (1. e4 e6 2. d3 d5 3. Nd2)</strong>
+        Bobby Fischer's famous weapon against the French—White avoids main-line French theory and steers straight into a King's Indian Attack with g3, Bg2, Ngf3, and O-O.
+      </li>
+      <li>
+        <strong>Against the Sicilian Defense (1. e4 c5 2. Nf3 e6 3. d3 Nc6 4. g3)</strong>
+        A popular "Anti-Sicilian" setup where White sidesteps open Sicilian tactics and aims for a classic Nbd2, O-O, Re1, and e5 kingside buildup.
+      </li>
+      <li>
+        <strong>Against the Caro-Kann (1. e4 c6 2. d3 d5 3. Nd2)</strong>
+        White prevents Black's usual Caro-Kann pawn breaks from opening lines cleanly, locking the center later with e5 and attacking on the kingside.
+      </li>
+      <li>
+        <strong>The Double Fianchetto Setup (b3 &amp; Bb2)</strong>
+        When Black builds a big queenside pawn chain with ...c5 and ...d5, White often fianchettoes both bishops (Bg2 and Bb2) to put maximum pressure on Black's central pawns.
+      </li>
+    </ul>
+
+    <h1 class="SubTitle1">Common Traps &amp; Tactical Motifs</h1>
+    <ul class="card-list trap-list">
+      <li>
+        <strong>The Signature Nbd2–f1–g3–h5 Maneuver</strong>
+        Because White pushes e4–e5, the f3-knight often clears out and White's queenside knight swings from d2 → f1 → g3 (or h2 → g4), piling three or four pieces directly onto Black's castled king.
+      </li>
+      <li>
+        <strong>Watch Out for Black's ...dxe4 Simplification</strong>
+        If White plays e4 without proper support, Black can trade ...dxe4 followed by ...e5—clamping down on d4 and turning the game into a symmetrical, quiet middlegame where White has no kingside attack.
+      </li>
+    </ul>
+
+    <hr>
+
+    <script src="sidebar.js"></script>
+    <p id="contact">If there is any errors or fixes that you would like to add, contact psmith@sageridge.org</p>
+
+  </div>
+
+</body>
+</html>
