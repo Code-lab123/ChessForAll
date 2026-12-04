@@ -779,10 +779,24 @@
       oppEl.className = 'clock-box' + (gameActive && !myTurn ? ' active' : '') + (oppTimeSec <= 15 ? ' low' : '');
     }
 
-    function startClockLoop() {
+       function startClockLoop() {
       clearInterval(clockTimer);
       clockTimer = setInterval(function() {
-              if (!gameActive) return;
+        if (!gameActive) return;
+        var myTurn = (turn === (playerIsWhite ? 'W' : 'B'));
+        if (myTurn) {
+          myTimeSec--;
+          if (myTimeSec <= 0) { myTimeSec = 0; updateClocksUI(); finishOnlineGame('loss', 'You ran out of time!', true); return; }
+        } else {
+          oppTimeSec--;
+          if (oppTimeSec <= 0) { oppTimeSec = 0; updateClocksUI(); finishOnlineGame('win', oppProfile.name + ' ran out of time!', true); return; }
+        }
+        updateClocksUI();
+      }, 1000);
+    }
+
+    function finishOnlineGame(resultStr, reasonText, notifyRemote) {
+      if (!gameActive) return;
       gameActive = false;
       clearInterval(clockTimer);
       clearInterval(pollRoomTimer);
@@ -793,6 +807,7 @@
       document.getElementById('timeControlSelect').disabled = false;
 
       if (isLiveHumanMatch && notifyRemote && activeRoomCode) {
+
         updateRoomInCloud(activeRoomCode, { status: 'ended', reason: reasonText, endedBy: getMyIdentity().key });
       }
 
