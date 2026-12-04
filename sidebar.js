@@ -77,26 +77,22 @@
     '.chess-more-icon-wrap .chess-alert-dot { position: absolute; top: -6px; right: -7px; font-size: 10px; min-width: 15px; height: 15px; }' +
     '.chess-sidebar:hover .chess-more-icon-wrap .chess-alert-dot { display: none !important; }' +
     'body { padding-left: 68px; }';
-  (document.head || document.documentElement).appendChild(style);
+   (document.head || document.documentElement).appendChild(style);
 
-    var links = Array.of(
+  var links = [
     { href: 'index.html', icon: '🏠', label: 'Home' },
     { href: 'Play-Online.html', icon: HAND_PIECE_SVG, label: 'Play Online' },
     { href: 'Play-Bot.html', icon: '🤖', label: 'Play Bot' },
     { href: 'Puzzle.html', icon: '🧩', label: 'Puzzles' },
     { href: 'Puzzle-Rush.html', icon: '⚡', label: 'Puzzle Rush' },
+    { href: 'Leaderboard.html', icon: '🏆', label: 'Leaderboard' },
+    { href: 'Friends.html', icon: '👥', label: 'Friends & Chat' },
     { href: 'Openings.html', icon: '📖', label: 'Openings' },
     { href: 'Analysis.html', icon: '🔍', label: 'Analysis' },
     { href: 'Helpfull-Tips.html', icon: '💡', label: 'Helpful Tips' },
     { href: 'History-of-Chess.html', icon: '🏛️', label: 'History of Chess' },
     { href: 'Account.html', icon: '👤', label: 'Account' }
-  );
-
-
-  var moreLinks = Array.of(
-    { href: 'Leaderboard.html', icon: '🏆', label: 'Leaderboard' },
-    { href: 'Friends.html', icon: '👥', label: 'Friends & Chat' }
-  );
+  ];
 
   var currentPage = window.location.pathname.split('/').pop() || 'index.html';
 
@@ -109,64 +105,42 @@
     var html = '<div class="chess-sidebar-header"><span class="nav-icon">♚</span></div>';
 
     for (var i = 0; i < links.length; i++) {
-      var item = links.at(i);
+      var item = links[i];
       var isActive = (currentPage.toLowerCase() === item.href.toLowerCase()) ? ' active' : '';
+      var isFriends = item.href === 'Friends.html';
+      var iconDot = isFriends ? '<span class="chess-alert-dot" id="friendsIconDot" style="position:absolute; top:-4px; right:-6px; font-size:9px; min-width:14px; height:14px;">!</span>' : '';
+      var labelBadge = isFriends ? '<span class="chess-alert-dot" id="friendsAlertBadge">!</span>' : '';
       html += '<a href="' + item.href + '" class="chess-nav-link' + isActive + '">' +
-                '<span class="nav-icon">' + item.icon + '</span>' +
-                '<span class="chess-nav-label">' + item.label + '</span>' +
+                '<span class="nav-icon" style="position:relative;">' + item.icon + iconDot + '</span>' +
+                '<span class="chess-nav-label"><span>' + item.label + '</span>' + labelBadge + '</span>' +
               '</a>';
     }
-
-    html += '<div class="chess-more-wrap" id="chessMoreWrap">' +
-              '<button type="button" class="chess-more-btn" id="chessMoreBtn">' +
-                '<span class="chess-more-icon-wrap">' +
-                  '<span style="letter-spacing:1px; font-weight:900;">•••</span>' +
-                  '<span class="chess-alert-dot" id="moreAlertDot">!</span>' +
-                '</span>' +
-                '<span class="chess-nav-label"><span>More</span><span style="font-size:11px; color:#888;">▾</span></span>' +
-              '</button>' +
-              '<div class="chess-more-dropdown">';
-
-    for (var m = 0; m < moreLinks.length; m++) {
-      var sub = moreLinks.at(m);
-      var subBase = sub.href.split('#').at(0);
-      var subActive = (currentPage.toLowerCase() === subBase.toLowerCase()) ? ' active' : '';
-      var extraBadge = (sub.href === 'Friends.html') ? '<span class="chess-alert-dot" id="friendsAlertBadge">!</span>' : '';
-      html += '<a href="' + sub.href + '" class="chess-sub-link' + subActive + '">' +
-                '<span class="nav-icon">' + sub.icon + '</span>' +
-                '<span class="chess-nav-label"><span>' + sub.label + '</span>' + extraBadge + '</span>' +
-              '</a>';
-    }
-
-    html += '</div></div>';
 
     nav.innerHTML = html;
     document.body.insertBefore(nav, document.body.firstChild);
 
-    var moreWrap = document.getElementById('chessMoreWrap');
-    var moreBtn = document.getElementById('chessMoreBtn');
-    if (moreBtn && moreWrap) {
-      moreBtn.onclick = function() {
-        moreWrap.classList.toggle('open');
-      };
-    }
-
     function updateSidebarAlerts() {
       var count = 0;
       try {
-        var cur = (localStorage.getItem('chessSiteCurrentUser') || '').toLowerCase();
-        var db = JSON.parse(localStorage.getItem('chessSiteUsersDB') || '{}');
-        if (cur && db[cur] && Array.isArray(db[cur].friendRequests)) {
-          count = db[cur].friendRequests.length;
+        if (window.ChessAuth && window.ChessAuth.getUser) {
+          var u = window.ChessAuth.getUser();
+          if (u && Array.isArray(u.friendRequests)) count = u.friendRequests.length;
+        }
+        if (!count) {
+          var cur = (localStorage.getItem('chessSiteCurrentUser') || '').toLowerCase();
+          var db = JSON.parse(localStorage.getItem('chessSiteUsersDB') || '{}');
+          if (cur && db[cur] && Array.isArray(db[cur].friendRequests)) {
+            count = db[cur].friendRequests.length;
+          }
         }
       } catch (e) {}
 
-      var dot = document.getElementById('moreAlertDot');
+      var iconDot = document.getElementById('friendsIconDot');
       var badge = document.getElementById('friendsAlertBadge');
-      if (dot) dot.style.display = count > 0 ? 'inline-flex' : 'none';
+      if (iconDot) iconDot.style.display = count > 0 ? 'inline-flex' : 'none';
       if (badge) {
         badge.style.display = count > 0 ? 'inline-flex' : 'none';
-        badge.textContent = '!';
+        badge.textContent = count > 0 ? String(count) : '!';
       }
     }
     updateSidebarAlerts();
@@ -179,3 +153,4 @@
     document.addEventListener('DOMContentLoaded', mountSidebar);
   }
 })();
+
