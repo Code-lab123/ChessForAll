@@ -1,31 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>French Defense</title>
+  <link href="Style.css" rel="stylesheet">
+  <script src="auth.js"></script>
 
-<script src="auth.js"></script>
-<link href="Style.css" rel="stylesheet">
-<h3 class="openings">French Defense</h3>
-  <p>The French Defense is a resilient, counter-attacking opening for Black against White's classic 1.e4. By starting with 1...e6, Black prepares to disrupt the center on the very next move with d7-d5. This establishes a solid, pyramid like pawn chain where Black accepts a slightly cramped position and a temporarily locked-in light-squared bishop in exchange for an hard to break defensive wall and counter-play against White's pawn base.
-<br> </p>
-<p class="SubTitle1">The Core Move Sequence</p>
-<br> 
-  <ol>
-  <li> e4 e6 (The defining French setup, preparing d7-d5)</li>
-  <li> d4 d5 (White claims the full center; Black challenges it immediately)</li>
-  <li>e5 c5 (The Advance Variation baseline; White locks the center, Black strikes the d4 base)</li>
-  <li>c3 Nc6 (White reinforces the center pyramid; Black brings out the queenside knight)</li>
-  <li>Nf3 Bd7 (White develops to guard d4; Black readies the light-squared bishop for duty)</li>
-</ol>
-  <h1 class="SubTitle1">White's Objectives</h1>
+  <style>
+    @import url('https://googleapis.com');
 
-<p> Control Spacial Advantage: White uses the advanced e5-pawn to slow and attack Black's kingside to restrict the natural development of Black's pieces.
-  <br>
-  Kingside Breakthrough: White uses the extra space to safely manuver minor pieces toward Black's kingside, setting up sacrifices on h7 or f6.</p>
-  
-<h1 class="SubTitle1">Black's Objectives</h1>
+    .opening-wrapper {
+      max-width: 860px;
+      margin: 1.5rem auto;
+      padding: 0 1.25rem;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.65;
+    }
 
-<p>Undermining the Base: Black uses intense, and continuous pressure on White's d4-pawn anchor using the c7-c5 break, a fast queenside knight development, and the move Qb6.
-  <br>
-The F6 Liberation: Black aims to destroy White's central wedge by timing a f7-f6 pawn strike to open lines for rooks and activate minor pieces.</p>
-<br>
-  <hr>
-<script src="sidebar.js"></script>
+    .opening-wrapper .openings {
+      font-size: 2.2rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
 
-     <p id="contact">If there is any errors or fixes that you would like to add, contact psmith@sageridge.org</p>
+    .opening-wrapper .openings::before {
+      content: "♞";
+      color: #10b981;
+    }
+
+    .opening-wrapper .intro-box {
+      background: rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(8px);
+      border-left: 4px solid #10b981;
+      padding: 1.15rem 1.4rem;
+      border-radius: 0 12px 12px 0;
+      margin-bottom: 2rem;
+    }
+
+    .opening-wrapper .SubTitle1 {
+      font-size: 1.25rem;
+      font-weight: 600;
+      margin: 2rem 0 0.9rem 0;
+      padding-bottom: 0.45rem;
+      border-bottom: 1px solid rgba(150, 150, 150, 0.25);
+    }
+
+    /* Core Move Sequence */
+    .opening-wrapper ol.move-list {
+      list-style: none;
+      counter-reset: move-counter;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .opening-wrapper ol.move-list li {
+      counter-increment: move-counter;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(150, 150, 150, 0.2);
+      border-radius: 10px;
+      padding: 0.8rem 1.1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .opening-wrapper ol.move-list li:hover {
+      transform: translateX(5px);
+      border-color: #10b981;
+    }
+
+    .opening-wrapper ol.move-list li::before {
+      content: counter(move-counter) ".";
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 600;
+      opacity: 0.65;
+      min-width: 1.5rem;
+    }
+
+    .opening-wrapper .move-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.9rem;
+      font-weight: 600;
+      background: rgba(16, 185, 129, 0.15);
+      color: #10b981;
+      padding: 0.2rem 0.6rem;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    /* Side-by-Side White & Black Cards */
+    .opening-wrapper .objectives-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.15rem;
+      margin-top: 1.25rem;
+    }
+
+    .opening-wrapper .obj-card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(150, 150, 150, 0.2);
+      border-radius: 12px;
+      padding: 1.25rem;
+    }
+
+    .opening-wrapper .obj-card .SubTitle1 {
+      margin-top: 0;
+    }
+
+    .opening-wrapper .white-accent {
+      border-top: 3px solid #e2e8f0;
+    }
+
+    .opening-wrapper .black-accent {
+      border-top: 3px solid #475569;
+    }
+
+    /* Cards for Variations & Traps */
+    .opening-wrapper ul.card-list {
+      list-style: none;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .opening-wrapper ul.card-list li {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(150, 150, 150, 0.2);
+      border-radius: 10px;
+      padding: 0.95rem 1.2rem;
+    }
+
+    .opening-wrapper .obj-card ul.card-list li {
+      background: transparent;
+      border: none;
+      padding: 0;
+    }
+
+    .opening-wrapper ul.card-list li strong {
+      display: block;
+      margin-bottom: 0.2rem;
+      font-size: 1rem;
+    }
+
+    .opening-wrapper ul.trap-list li {
+      border-left: 3px solid #f59e0b;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="opening-wrapper">
+
+    <h3 class="openings">French Defense</h3>
+
+    <p class="intro-box">
+      The French Defense is a resilient, counter-attacking opening for Black against White's classic 1. e4. By starting with 1... e6, Black prepares to disrupt the center on the very next move with d7–d5. This establishes a solid, pyramid-like pawn chain where Black accepts a slightly cramped position and a temporarily locked-in light-squared bishop in exchange for a hard-to-break defensive wall and fierce counter-play against White's pawn base.
+    </p>
+
+    <h1 class="SubTitle1">The Core Move Sequence</h1>
+    <ol class="move-list">
+      <li>
+        <span class="move-badge">e4 e6</span>
+        <span>The defining French setup, preparing d7–d5</span>
+      </li>
+      <li>
+        <span class="move-badge">d4 d5</span>
+        <span>White claims the full center; Black challenges it immediately</span>
+      </li>
+      <li>
+        <span class="move-badge">e5 c5</span>
+        <span>The Advance Variation baseline; White locks the center, and Black strikes the d4-base</span>
+      </li>
+      <li>
+        <span class="move-badge">c3 Nc6</span>
+        <span>White reinforces the center pyramid; Black brings out the queenside knight</span>
+      </li>
+      <li>
+        <span class="move-badge">Nf3 Bd7</span>
+        <span>White develops to guard d4; Black readies the light-squared bishop and prepares ...Qb6</span>
+      </li>
+    </ol>
+
+    <div class="objectives-grid">
+      <div class="obj-card white-accent">
+        <h1 class="SubTitle1">White's Objectives</h1>
+        <ul class="card-list">
+          <li>
+            <strong>Spatial Advantage</strong>
+            White uses the advanced e5-pawn to cramp Black's kingside and restrict the natural development of Black's pieces.
+          </li>
+          <li>
+            <strong>Kingside Breakthrough</strong>
+            White uses the extra space to maneuver minor pieces toward Black's kingside, setting up attacks and sacrifices on h7 or f6.
+          </li>
+        </ul>
+      </div>
+
+      <div class="obj-card black-accent">
+        <h1 class="SubTitle1">Black's Objectives</h1>
+        <ul class="card-list">
+          <li>
+            <strong>Undermining the Base</strong>
+            Black applies continuous pressure on White's d4-pawn anchor using the c7–c5 break, fast queenside knight development, and ...Qb6.
+          </li>
+          <li>
+            <strong>The ...f6 Liberation</strong>
+            Black aims to destroy White's central wedge by timing an f7–f6 pawn strike to open the f-file for rooks and activate minor pieces.
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <h1 class="SubTitle1">Main Variations &amp; Other Lines</h1>
+    <ul class="card-list">
+      <li>
+        <strong>The Advance Variation (3. e5 c5)</strong>
+        White claims immediate central space (shown in the core sequence above), sparking a fierce tug-of-war over White's d4-pawn and Black's kingside.
+      </li>
+      <li>
+        <strong>The Winawer Variation (3. Nc3 Bb4)</strong>
+        Black's sharpest and most aggressive reply—pinning White's c3-knight to win control of e4 and often doubling White's c-pawns in exchange for the dark-squared bishop.
+      </li>
+      <li>
+        <strong>The Classical Variation (3. Nc3 Nf6 4. Bg5)</strong>
+        Both sides develop naturally in the center, leading to rich strategic battles like the Steinitz (4...dxe4) or the ultra-sharp MacCutcheon (4...Bb4).
+      </li>
+      <li>
+        <strong>The Tarrasch Variation (3. Nd2)</strong>
+        White defends e4 without blocking the c-pawn, allowing c3 to reinforce d4 cleanly while sidestepping the Winawer pin.
+      </li>
+      <li>
+        <strong>The Exchange Variation (3. exd5 exd5)</strong>
+        White releases the central tension early, freeing Black's light-squared bishop in exchange for a symmetrical, open-file game.
+      </li>
+    </ul>
+
+    <h1 class="SubTitle1">Common Traps &amp; Tactical Motifs</h1>
+    <ul class="card-list trap-list">
+      <li>
+        <strong>The Milner-Barry Gambit Trap (3. e5 c5 4. c3 Nc6 5. Nf3 Qb6 6. Bd3 cxd4 7. cxd4 Nxd4?? 8. Nxd4 Qxd4 9. Bb5+!)</strong>
+        In the Advance Variation, Black must never snatch the "free" d4-pawn if White's light-squared bishop can check on b5—White immediately wins Black's exposed queen!
+      </li>
+      <li>
+        <strong>The Greek Gift Sacrifice (Bxh7+)</strong>
+        Because White's e5-pawn chases Black's f6-knight away from defending h7, Black must always watch out for White sacrificing the light-squared bishop on h7 followed by Ng5+ and Qh5.
+      </li>
+    </ul>
+
+    <hr>
+
+    <script src="sidebar.js"></script>
+    <p id="contact">If there is any errors or fixes that you would like to add, contact psmith@sageridge.org</p>
+
+  </div>
+
+</body>
+</html>
