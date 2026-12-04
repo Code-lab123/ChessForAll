@@ -1,29 +1,267 @@
-<link href="Style.css" rel="stylesheet">
-<script src="auth.js"></script>
-<h3 class="openings">Perc and Modern Defense</h3>
-  <p>The Pirc and Modern Defenses are flexible, modern responses to White’s 1.e4. Instead of occupying the center with pawns immediately, Black invites White to build a massive pawn center, aiming to undermine and counter-attack it later from the flanks. This creates a deeply strategic, asymmetric game where Black handles early space pressure in exchange for counter-play and tactical opportunities.
-<br> </p>
-<p class="SubTitle1">The Core Move Sequence</p>
-<br> 
-  <ol>
-  <li> e4 d6 (The Pirc baseline, preparing to control e5)</li>
-  <li> d4 Nf6 (White claims the full center; Black develops with a threat on e4)</li>
-  <li>Nc3 g6 (White defends the pawn; Black prepares to fianchetto the bishop)</li>
-  <li>Nf3 Bg7 (The standard Classical system layout is established)</li>
-</ol>
-  <h1 class="SubTitle1">White's Objectives</h1>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pirc and Modern Defense</title>
+  <link href="Style.css" rel="stylesheet">
+  <script src="auth.js"></script>
 
-<p> Space Advantage: White claims full central control early and aims to use that extra space to stop Black's pieces.
-  <br>
-  The Austrian Attack option: White can push f4 to build an aggressive three-pawn front, threatening a massive pawn storm against Black's king.</p>
-  
-<h1 class="SubTitle1">Black's Objectives</h1>
+  <style>
+    @import url('https://googleapis.com');
 
-<p>The Fianchetto Bishop: Black's dark-squared bishop on g7 controlls the long diagonal toward White's queenside.
-  <br>
-The Central Strikes: Black aims to shatter White’s center at the right moment using well-timed pawn breaks, specifically pushing e7–e5 or c7–c5.</p>
-<br>
-  <hr>
-<script src="sidebar.js"></script>
+    .opening-wrapper {
+      max-width: 860px;
+      margin: 1.5rem auto;
+      padding: 0 1.25rem;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.65;
+    }
 
-         <p id="contact">If there is any errors or fixes that you would like to add, contact psmith@sageridge.org</p>
+    .opening-wrapper .openings {
+      font-size: 2.2rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .opening-wrapper .openings::before {
+      content: "♞";
+      color: #10b981;
+    }
+
+    .opening-wrapper .intro-box {
+      background: rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(8px);
+      border-left: 4px solid #10b981;
+      padding: 1.15rem 1.4rem;
+      border-radius: 0 12px 12px 0;
+      margin-bottom: 2rem;
+    }
+
+    .opening-wrapper .SubTitle1 {
+      font-size: 1.25rem;
+      font-weight: 600;
+      margin: 2rem 0 0.9rem 0;
+      padding-bottom: 0.45rem;
+      border-bottom: 1px solid rgba(150, 150, 150, 0.25);
+    }
+
+    /* Core Move Sequence */
+    .opening-wrapper ol.move-list {
+      list-style: none;
+      counter-reset: move-counter;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .opening-wrapper ol.move-list li {
+      counter-increment: move-counter;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(150, 150, 150, 0.2);
+      border-radius: 10px;
+      padding: 0.8rem 1.1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .opening-wrapper ol.move-list li:hover {
+      transform: translateX(5px);
+      border-color: #10b981;
+    }
+
+    .opening-wrapper ol.move-list li::before {
+      content: counter(move-counter) ".";
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 600;
+      opacity: 0.65;
+      min-width: 1.5rem;
+    }
+
+    .opening-wrapper .move-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.9rem;
+      font-weight: 600;
+      background: rgba(16, 185, 129, 0.15);
+      color: #10b981;
+      padding: 0.2rem 0.6rem;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    /* Side-by-Side White & Black Cards */
+    .opening-wrapper .objectives-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.15rem;
+      margin-top: 1.25rem;
+    }
+
+    .opening-wrapper .obj-card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(150, 150, 150, 0.2);
+      border-radius: 12px;
+      padding: 1.25rem;
+    }
+
+    .opening-wrapper .obj-card .SubTitle1 {
+      margin-top: 0;
+    }
+
+    .opening-wrapper .white-accent {
+      border-top: 3px solid #e2e8f0;
+    }
+
+    .opening-wrapper .black-accent {
+      border-top: 3px solid #475569;
+    }
+
+    /* Cards for Variations & Traps */
+    .opening-wrapper ul.card-list {
+      list-style: none;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .opening-wrapper ul.card-list li {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(150, 150, 150, 0.2);
+      border-radius: 10px;
+      padding: 0.95rem 1.2rem;
+    }
+
+    .opening-wrapper .obj-card ul.card-list li {
+      background: transparent;
+      border: none;
+      padding: 0;
+    }
+
+    .opening-wrapper ul.card-list li strong {
+      display: block;
+      margin-bottom: 0.2rem;
+      font-size: 1rem;
+    }
+
+    .opening-wrapper ul.trap-list li {
+      border-left: 3px solid #f59e0b;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="opening-wrapper">
+
+    <h3 class="openings">Pirc and Modern Defense</h3>
+
+    <p class="intro-box">
+      The Pirc and Modern Defenses are flexible, hypermodern responses to White’s 1. e4. Instead of occupying the center with pawns immediately, Black invites White to build a massive pawn center, aiming to undermine and counter-attack it later from the flanks. This creates a deeply strategic, asymmetrical game where Black absorbs early space pressure in exchange for sharp counter-play and tactical opportunities.
+    </p>
+
+    <h1 class="SubTitle1">The Core Move Sequence</h1>
+    <ol class="move-list">
+      <li>
+        <span class="move-badge">e4 d6</span>
+        <span>The Pirc baseline, preparing to control e5 and open a diagonal for the c8-bishop</span>
+      </li>
+      <li>
+        <span class="move-badge">d4 Nf6</span>
+        <span>White claims the full center; Black develops with an immediate threat on e4</span>
+      </li>
+      <li>
+        <span class="move-badge">Nc3 g6</span>
+        <span>White defends the e4-pawn; Black prepares to fianchetto the dark-squared bishop</span>
+      </li>
+      <li>
+        <span class="move-badge">Nf3 Bg7</span>
+        <span>White develops naturally; Black completes the fianchetto in the Classical Pirc setup</span>
+      </li>
+      <li>
+        <span class="move-badge">Be2 O-O</span>
+        <span>White prepares to castle safely; Black tucks the king away before striking the center</span>
+      </li>
+    </ol>
+
+    <div class="objectives-grid">
+      <div class="obj-card white-accent">
+        <h1 class="SubTitle1">White's Objectives</h1>
+        <ul class="card-list">
+          <li>
+            <strong>Space Advantage</strong>
+            White claims full central control early and aims to use that extra space to cramp Black's pieces and dictate the pace of the game.
+          </li>
+          <li>
+            <strong>The Austrian Attack Option</strong>
+            White can push f4 to build an aggressive three-pawn front (e4, d4, f4), threatening a massive pawn storm or an e5 breakthrough against Black's king.
+          </li>
+        </ul>
+      </div>
+
+      <div class="obj-card black-accent">
+        <h1 class="SubTitle1">Black's Objectives</h1>
+        <ul class="card-list">
+          <li>
+            <strong>The Fianchetto Bishop</strong>
+            Black's dark-squared bishop on g7 fires down the long h8–a1 diagonal, pressuring White's center and queenside from afar.
+          </li>
+          <li>
+            <strong>The Central Strikes</strong>
+            Black aims to shatter White’s center at the right moment using well-timed pawn breaks—specifically pushing ...e7–e5 or ...c7–c5.
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <h1 class="SubTitle1">Main Variations &amp; Other Lines</h1>
+    <ul class="card-list">
+      <li>
+        <strong>The Classical System (4. Nf3 Bg7 5. Be2)</strong>
+        White's solid, positional main line (shown in the core sequence above), focusing on quick kingside castling and steady central control.
+      </li>
+      <li>
+        <strong>The Austrian Attack (4. f4 Bg7 5. Nf3)</strong>
+        White's sharpest and most aggressive weapon—pushing f4 early to support a fast e5 break and a fierce kingside attack.
+      </li>
+      <li>
+        <strong>The 150 Attack (4. Be3 Bg7 5. Qd2)</strong>
+        White sets up a battery with Be3 and Qd2 to trade off Black's prized g7-bishop with Bh6, followed by castling queenside and launching h4–h5.
+      </li>
+      <li>
+        <strong>The Modern Defense (1. e4 g6 2. d4 Bg7)</strong>
+        Black delays ...Nf6 altogether so the g7-bishop's diagonal stays wide open, keeping options flexible to play ...c6 and ...b5 or transpose back into the Pirc.
+      </li>
+      <li>
+        <strong>The Czech Pirc (3...c6)</strong>
+        Instead of fianchettoing immediately on move three, Black prepares queenside expansion with ...b5 and ...Qa5 to counter-attack White's center from the flank.
+      </li>
+    </ul>
+
+    <h1 class="SubTitle1">Common Traps &amp; Tactical Motifs</h1>
+    <ul class="card-list trap-list">
+      <li>
+        <strong>The Center Fork Trick (...Nxe4!)</strong>
+        Whenever White leaves the d4-pawn loosely defended while Black has a bishop on g7 and a knight on f6, Black can often sacrifice ...Nxe4 followed by ...d5—forking White's pieces and blowing up White's pawn center!
+      </li>
+      <li>
+        <strong>Watch Out for Early e4–e5 Breakthroughs</strong>
+        In sharp lines like the Austrian Attack, if Black delays castling or neglects e5 control, White can push e5 to dislodge Black's f6-knight and unleash a devastating attack down the f-file and d1–h5 diagonal.
+      </li>
+    </ul>
+
+    <hr>
+
+    <script src="sidebar.js"></script>
+    <p id="contact">If there is any errors or fixes that you would like to add, contact psmith@sageridge.org</p>
+
+  </div>
+
+</body>
+</html>
