@@ -375,6 +375,13 @@
       }
 
       try { localStorage.setItem('clubAllKnownUsersArchive', JSON.stringify(mergedMap)); } catch (e) {}
+            // Auto-sync any local Chromebook accounts up to the shared Gist if auth.js has a cloud save method
+      if (auth && typeof auth.saveDB === 'function') {
+        try { await auth.saveDB(); } catch (e) {}
+      } else if (auth && typeof auth.pushToCloud === 'function') {
+        try { await auth.pushToCloud(); } catch (e) {}
+      }
+
 
       cachedPlayers = Object.keys(mergedMap).map(function(k) { return mergedMap[k]; });
       var sub = document.querySelector('.lb-header div div');
