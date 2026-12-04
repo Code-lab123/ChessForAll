@@ -1,30 +1,267 @@
-<link href="Style.css" rel="stylesheet">
-<script src="auth.js"></script>
-<h3 class="openings">Caro-Kann</h3>
-  <p>The Caro-Kann Defense is one of the most reliable, solid, and structurally sound responses for Black against White's 1.e4. By preparing the central attack with 1...c6, Black aims to contest the center with d7-d5 on the next move without blocking in the light-squared bishop, avoiding the main disadvantage of the French Defense. This creates a solid pawn structure that protects against attacks and provides Black with great long-term endgame prospects.
-<br> </p>
-<p class="SubTitle1">The Core Move Sequence</p>
-<br> 
-  <ol>
-  <li> e4 c6 (The defining Caro-Kann setup, preparing d7-d5)</li>
-  <li> d4 d5 (White claims the free central space; Black strikes back immediately)</li>
-  <li>e5 Bf5 (The Advance Variation baseline; White locks up the center, and Black develops the light-squared bishop outside the pawn chain)</li>
-  <li>Nf3 e6 (White develops naturally; Black locks the pawn chain safely behind the active bishop)</li>
-  <li>Be2 c5 (White prepares kingside castling; Black strikes at White's d4 pawn base)</li>
-</ol>
-  <h1 class="SubTitle1">White's Objectives</h1>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Caro-Kann</title>
+  <link href="Style.css" rel="stylesheet">
+  <script src="auth.js"></script>
 
-<p> Space and Cramp: White leverages the advanced e5-pawn to secure a spatial advantage, attempting to restrict Black's minor pieces and start a kingside buildup.
-  <br>
-  Pawn Storms: White often uses aggressive pawn moves like h4 and g4 in the Advance variations to attack down Black's active light-squared bishop.</p>
-  
-<h1 class="SubTitle1">Black's Objectives</h1>
+  <style>
+    @import url('https://googleapis.com');
 
-<p>Structural Integrity: Black focuses on maintaining a healthy, weakness-free pawn structure, relying on a solid position to safely contain White's early pressure.
-  <br>
-The C5/F6 Attack: Black aims to break down White's central wedge by timing a c6–c5 push or an f7–f6 strike to open lines and trade down into a favorable endgame.</p>
- <br>
-  <hr>
-<script src="sidebar.js"></script>
+    .opening-wrapper {
+      max-width: 860px;
+      margin: 1.5rem auto;
+      padding: 0 1.25rem;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.65;
+    }
 
-       <p id="contact">If there is any errors or fixes that you would like to add, contact psmith@sageridge.org</p>
+    .opening-wrapper .openings {
+      font-size: 2.2rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .opening-wrapper .openings::before {
+      content: "♞";
+      color: #10b981;
+    }
+
+    .opening-wrapper .intro-box {
+      background: rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(8px);
+      border-left: 4px solid #10b981;
+      padding: 1.15rem 1.4rem;
+      border-radius: 0 12px 12px 0;
+      margin-bottom: 2rem;
+    }
+
+    .opening-wrapper .SubTitle1 {
+      font-size: 1.25rem;
+      font-weight: 600;
+      margin: 2rem 0 0.9rem 0;
+      padding-bottom: 0.45rem;
+      border-bottom: 1px solid rgba(150, 150, 150, 0.25);
+    }
+
+    /* Core Move Sequence */
+    .opening-wrapper ol.move-list {
+      list-style: none;
+      counter-reset: move-counter;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .opening-wrapper ol.move-list li {
+      counter-increment: move-counter;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(150, 150, 150, 0.2);
+      border-radius: 10px;
+      padding: 0.8rem 1.1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .opening-wrapper ol.move-list li:hover {
+      transform: translateX(5px);
+      border-color: #10b981;
+    }
+
+    .opening-wrapper ol.move-list li::before {
+      content: counter(move-counter) ".";
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 600;
+      opacity: 0.65;
+      min-width: 1.5rem;
+    }
+
+    .opening-wrapper .move-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.9rem;
+      font-weight: 600;
+      background: rgba(16, 185, 129, 0.15);
+      color: #10b981;
+      padding: 0.2rem 0.6rem;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    /* Side-by-Side White & Black Cards */
+    .opening-wrapper .objectives-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.15rem;
+      margin-top: 1.25rem;
+    }
+
+    .opening-wrapper .obj-card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(150, 150, 150, 0.2);
+      border-radius: 12px;
+      padding: 1.25rem;
+    }
+
+    .opening-wrapper .obj-card .SubTitle1 {
+      margin-top: 0;
+    }
+
+    .opening-wrapper .white-accent {
+      border-top: 3px solid #e2e8f0;
+    }
+
+    .opening-wrapper .black-accent {
+      border-top: 3px solid #475569;
+    }
+
+    /* Cards for Variations & Traps */
+    .opening-wrapper ul.card-list {
+      list-style: none;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .opening-wrapper ul.card-list li {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(150, 150, 150, 0.2);
+      border-radius: 10px;
+      padding: 0.95rem 1.2rem;
+    }
+
+    .opening-wrapper .obj-card ul.card-list li {
+      background: transparent;
+      border: none;
+      padding: 0;
+    }
+
+    .opening-wrapper ul.card-list li strong {
+      display: block;
+      margin-bottom: 0.2rem;
+      font-size: 1rem;
+    }
+
+    .opening-wrapper ul.trap-list li {
+      border-left: 3px solid #f59e0b;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="opening-wrapper">
+
+    <h3 class="openings">Caro-Kann</h3>
+
+    <p class="intro-box">
+      The Caro-Kann Defense is one of the most reliable, solid, and structurally sound responses for Black against White's 1. e4. By preparing the central challenge with 1... c6, Black contests the center with d7–d5 on the next move without locking in the light-squared bishop—avoiding the main drawback of the French Defense. This creates a resilient pawn structure that absorbs early attacks and gives Black strong long-term endgame prospects.
+    </p>
+
+    <h1 class="SubTitle1">The Core Move Sequence</h1>
+    <ol class="move-list">
+      <li>
+        <span class="move-badge">e4 c6</span>
+        <span>The defining Caro-Kann setup, preparing d7–d5</span>
+      </li>
+      <li>
+        <span class="move-badge">d4 d5</span>
+        <span>White claims central space; Black strikes back immediately</span>
+      </li>
+      <li>
+        <span class="move-badge">e5 Bf5</span>
+        <span>The Advance Variation baseline; White locks up the center, and Black develops the light-squared bishop outside the pawn chain</span>
+      </li>
+      <li>
+        <span class="move-badge">Nf3 e6</span>
+        <span>White develops naturally; Black locks the pawn chain safely behind the active bishop</span>
+      </li>
+      <li>
+        <span class="move-badge">Be2 c5</span>
+        <span>White prepares kingside castling; Black strikes at White's d4-pawn base</span>
+      </li>
+    </ol>
+
+    <div class="objectives-grid">
+      <div class="obj-card white-accent">
+        <h1 class="SubTitle1">White's Objectives</h1>
+        <ul class="card-list">
+          <li>
+            <strong>Space and Cramp</strong>
+            White leverages the advanced e5-pawn to secure a spatial advantage, restricting Black's minor pieces and building a kingside attack.
+          </li>
+          <li>
+            <strong>Kingside Pawn Storms</strong>
+            White often uses aggressive pawn pushes like h4 and g4 in the Advance Variation to hunt down Black's active light-squared bishop.
+          </li>
+        </ul>
+      </div>
+
+      <div class="obj-card black-accent">
+        <h1 class="SubTitle1">Black's Objectives</h1>
+        <ul class="card-list">
+          <li>
+            <strong>Structural Integrity</strong>
+            Black focuses on maintaining a healthy, weakness-free pawn structure, relying on a solid position to absorb White's early pressure.
+          </li>
+          <li>
+            <strong>The ...c5 &amp; ...f6 Breaks</strong>
+            Black aims to break down White's central wedge by timing a c6–c5 push or an f7–f6 strike to open lines and trade down into a favorable endgame.
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <h1 class="SubTitle1">Main Variations &amp; Other Lines</h1>
+    <ul class="card-list">
+      <li>
+        <strong>The Advance Variation (3. e5 Bf5)</strong>
+        White gains immediate space by pushing past d5 (shown in the core sequence above), leading to sharp battles over White's d4–e5 pawn chain.
+      </li>
+      <li>
+        <strong>The Classical / Capablanca Variation (3. Nc3 dxe4 4. Nxe4 Bf5)</strong>
+        White defends e4 with a knight, and Black trades pawns before developing the bishop to f5—often leading to balanced, technical middlegames.
+      </li>
+      <li>
+        <strong>The Tartakower / Korchnoi Variation (3. Nc3 dxe4 4. Nxe4 Nf6 5. Nxf6+)</strong>
+        Instead of moving the bishop immediately, Black challenges the e4-knight with ...Nf6, accepting doubled pawns (5...exf6 or 5...gxf6) for open lines and active pieces.
+      </li>
+      <li>
+        <strong>The Exchange Variation (3. exd5 cxd5)</strong>
+        White trades in the center early, creating a symmetrical structure where White often plays a minority attack on the queenside while Black targets the e-file.
+      </li>
+      <li>
+        <strong>The Panov-Botvinnik Attack (3. exd5 cxd5 4. c4)</strong>
+        White strikes immediately with c4 after trading on d5, creating dynamic, isolated queen's pawn (IQP) positions full of tactical possibilities.
+      </li>
+    </ul>
+
+    <h1 class="SubTitle1">Common Traps &amp; Tactical Motifs</h1>
+    <ul class="card-list trap-list">
+      <li>
+        <strong>Watch Out for the Tal Variation (3. e5 Bf5 4. Nf3 e6 5. Be2 c5 6. Be3)</strong>
+        White can quickly target Black's f5-bishop with Nh4 or h4–g4. Always keep an escape square on h7 ready by playing ...h6 or ...h5 when White starts pushing kingside pawns.
+      </li>
+      <li>
+        <strong>The Famous Smothered Mate Trap (1. e4 c6 2. d4 d5 3. Nc3 dxe4 4. Nxe4 Nd7 5. Qe2 Ngf6?? 6. Nd6#)</strong>
+        In the Karpov Variation (4...Nd7), Black must never play 5...Ngf6 if White's queen is on e2—White's knight jumps straight into d6 for a shocking smothered checkmate!
+      </li>
+    </ul>
+
+    <hr>
+
+    <script src="sidebar.js"></script>
+    <p id="contact">If there is any errors or fixes that you would like to add, contact psmith@sageridge.org</p>
+
+  </div>
+
+</body>
+</html>
