@@ -1,30 +1,267 @@
-<link href="Style.css" rel="stylesheet">
-<script src="auth.js"></script>
- <h3 class="openings">English</h3>
-  <p>The English Opening is a highly strategic, and modern opening for White that starts with the flank push 1.c4. Instead of trying to occupy the center immediately with the d-pawn or e-pawn, White claims the valuable queenside space and controls the critical d5-square from afar. This leads to a deeply positional, flexible game that often transforms into other systems, allowing White to avoid plan attacks while slowly forcing Black into uncomfortable, and unfamiliar territory that they have never played.
-<br> </p>
-<p class="SubTitle1">The Core Move Sequence</p>
-<br> 
-  <ol>
-  <li> c4 e5 (The defining English move; Black responds with the Reversed Sicilian setup)</li>
-  <li> Nc3 Nf6 (White develops a knight to increase control over d5; Black brings out a kingside knight)</li>
-  <li>g3 d5 (White prepares to fianchetto the bishop; Black strikes directly at the center)</li>
-  <li>cxd5 Nxd5 (The central pawns are traded, opening up the queenside files)</li>
-  <li>Bg2 Nb6 (White places the dark-squared bishop on the long diagonal; Black moves the knight to safety)</li>
-</ol>
-  <h1 class="SubTitle1">White's Objectives</h1>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>English</title>
+  <link href="Style.css" rel="stylesheet">
+  <script src="auth.js"></script>
 
-<p> The Fianchettoed Bishop: White aims to control the entire h1–a8 long diagonal by using the highly protected g2-bishop to restrict Black’s queenside attack.
-  <br>
-  Queenside Expansion: White fights to lock down the queenside by pushing pawns to b4 and a4, creating a massive spatial advantage and target weaknesses in Black's structure.</p>
-  
-<h1 class="SubTitle1">Black's Objectives</h1>
+  <style>
+    @import url('https://googleapis.com');
 
-<p>Central Counter-Play: Black uses active piece placement in the center to balance White's flank pressure, frequently using the e5 and d6 pawn structures.
-  <br>
-Stopping the Diagonal: Black fights to block White's g2-bishop by building a solid piece/pawn barricade or timing a f7–f5 pawn advance to claim space.</p>
-<br>
-  <hr>
-<script src="sidebar.js"></script>
+    .opening-wrapper {
+      max-width: 860px;
+      margin: 1.5rem auto;
+      padding: 0 1.25rem;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.65;
+    }
 
-     <p id="contact">If there is any errors or fixes that you would like to add, contact psmith@sageridge.org</p>
+    .opening-wrapper .openings {
+      font-size: 2.2rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .opening-wrapper .openings::before {
+      content: "♞";
+      color: #10b981;
+    }
+
+    .opening-wrapper .intro-box {
+      background: rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(8px);
+      border-left: 4px solid #10b981;
+      padding: 1.15rem 1.4rem;
+      border-radius: 0 12px 12px 0;
+      margin-bottom: 2rem;
+    }
+
+    .opening-wrapper .SubTitle1 {
+      font-size: 1.25rem;
+      font-weight: 600;
+      margin: 2rem 0 0.9rem 0;
+      padding-bottom: 0.45rem;
+      border-bottom: 1px solid rgba(150, 150, 150, 0.25);
+    }
+
+    /* Core Move Sequence */
+    .opening-wrapper ol.move-list {
+      list-style: none;
+      counter-reset: move-counter;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .opening-wrapper ol.move-list li {
+      counter-increment: move-counter;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(150, 150, 150, 0.2);
+      border-radius: 10px;
+      padding: 0.8rem 1.1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .opening-wrapper ol.move-list li:hover {
+      transform: translateX(5px);
+      border-color: #10b981;
+    }
+
+    .opening-wrapper ol.move-list li::before {
+      content: counter(move-counter) ".";
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 600;
+      opacity: 0.65;
+      min-width: 1.5rem;
+    }
+
+    .opening-wrapper .move-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.9rem;
+      font-weight: 600;
+      background: rgba(16, 185, 129, 0.15);
+      color: #10b981;
+      padding: 0.2rem 0.6rem;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    /* Side-by-Side White & Black Cards */
+    .opening-wrapper .objectives-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.15rem;
+      margin-top: 1.25rem;
+    }
+
+    .opening-wrapper .obj-card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(150, 150, 150, 0.2);
+      border-radius: 12px;
+      padding: 1.25rem;
+    }
+
+    .opening-wrapper .obj-card .SubTitle1 {
+      margin-top: 0;
+    }
+
+    .opening-wrapper .white-accent {
+      border-top: 3px solid #e2e8f0;
+    }
+
+    .opening-wrapper .black-accent {
+      border-top: 3px solid #475569;
+    }
+
+    /* Cards for Variations & Traps */
+    .opening-wrapper ul.card-list {
+      list-style: none;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .opening-wrapper ul.card-list li {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(150, 150, 150, 0.2);
+      border-radius: 10px;
+      padding: 0.95rem 1.2rem;
+    }
+
+    .opening-wrapper .obj-card ul.card-list li {
+      background: transparent;
+      border: none;
+      padding: 0;
+    }
+
+    .opening-wrapper ul.card-list li strong {
+      display: block;
+      margin-bottom: 0.2rem;
+      font-size: 1rem;
+    }
+
+    .opening-wrapper ul.trap-list li {
+      border-left: 3px solid #f59e0b;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="opening-wrapper">
+
+    <h3 class="openings">English</h3>
+
+    <p class="intro-box">
+      The English Opening is a highly strategic, modern opening for White that starts with the flank push 1. c4. Instead of occupying the center immediately with the d-pawn or e-pawn, White claims valuable queenside space and controls the critical d5-square from afar. This leads to a deeply positional, flexible game that often transposes into other systems, allowing White to sidestep prepared sharp lines and guide Black into unfamiliar territory.
+    </p>
+
+    <h1 class="SubTitle1">The Core Move Sequence</h1>
+    <ol class="move-list">
+      <li>
+        <span class="move-badge">c4 e5</span>
+        <span>The defining English move; Black responds with the Reversed Sicilian setup</span>
+      </li>
+      <li>
+        <span class="move-badge">Nc3 Nf6</span>
+        <span>White develops a knight to increase control over d5; Black brings out a kingside knight</span>
+      </li>
+      <li>
+        <span class="move-badge">g3 d5</span>
+        <span>White prepares to fianchetto the bishop; Black strikes directly at the center</span>
+      </li>
+      <li>
+        <span class="move-badge">cxd5 Nxd5</span>
+        <span>The central pawns are traded, opening up the half-open c-file for White</span>
+      </li>
+      <li>
+        <span class="move-badge">Bg2 Nb6</span>
+        <span>White places the light-squared bishop on the long diagonal; Black retreats the knight to safety</span>
+      </li>
+    </ol>
+
+    <div class="objectives-grid">
+      <div class="obj-card white-accent">
+        <h1 class="SubTitle1">White's Objectives</h1>
+        <ul class="card-list">
+          <li>
+            <strong>The Fianchettoed Bishop</strong>
+            White aims to control the entire h1–a8 long diagonal by using the well-protected g2-bishop to restrict Black’s queenside development.
+          </li>
+          <li>
+            <strong>Queenside Expansion</strong>
+            White fights to gain ground on the queenside by pushing pawns to b4 and a4, creating a spatial advantage and targeting weaknesses in Black's structure.
+          </li>
+        </ul>
+      </div>
+
+      <div class="obj-card black-accent">
+        <h1 class="SubTitle1">Black's Objectives</h1>
+        <ul class="card-list">
+          <li>
+            <strong>Central Counter-Play</strong>
+            Black uses active piece placement in the center to balance White's flank pressure, frequently relying on e5 and d6 pawn structures.
+          </li>
+          <li>
+            <strong>Blunting the Diagonal</strong>
+            Black fights to neutralize White's g2-bishop by building a solid piece/pawn barricade with ...c6 or timing an ...f5 advance to launch a kingside attack.
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <h1 class="SubTitle1">Main Variations &amp; Other Lines</h1>
+    <ul class="card-list">
+      <li>
+        <strong>The Reversed Sicilian (1...e5)</strong>
+        White plays a Sicilian Defense with an extra tempo (shown in the core sequence above), leading to rich strategic battles over the d5-square and queenside files.
+      </li>
+      <li>
+        <strong>The Symmetrical English (1...c5)</strong>
+        Black mirrors White's first move, creating highly tactical or hedgehog-style positions where both sides fight for control of the d4- and d5-squares.
+      </li>
+      <li>
+        <strong>The Anglo-Indian Defense (1...Nf6)</strong>
+        A flexible response where Black keeps options open to transpose into a King's Indian, Nimzo-Indian, or Queen's Gambit depending on White's follow-up.
+      </li>
+      <li>
+        <strong>The Four Knights Variation (1...e5 2. Nc3 Nf6 3. Nf3 Nc6)</strong>
+        A classical, balanced setup where White often delays g3 and instead strikes in the center with d4 or clamps down with e3 and Bb5.
+      </li>
+      <li>
+        <strong>The Botvinnik System (pawns on c4, d3, e4 with g3 &amp; Bg2)</strong>
+        White builds an iron grip on the light squares (especially d5), creating a rock-solid triangle structure before launching a kingside attack with f4.
+      </li>
+    </ul>
+
+    <h1 class="SubTitle1">Common Traps &amp; Tactical Motifs</h1>
+    <ul class="card-list trap-list">
+      <li>
+        <strong>The Long-Diagonal X-Ray (g2–a8)</strong>
+        Black must always watch White's g2-bishop—carelessly moving the c6-knight or b7-pawn often lets White win Black's rook on a8 or snag an undefended knight on c6.
+      </li>
+      <li>
+        <strong>The Queenside Minority Attack (b4–b5)</strong>
+        When Black leaves pawns on c6 and b7, White pushes a3, Rb1, and b4–b5 to undermine Black's queenside structure and leave Black with weak, isolated pawns.
+      </li>
+    </ul>
+
+    <hr>
+
+    <script src="sidebar.js"></script>
+    <p id="contact">If there is any errors or fixes that you would like to add, contact psmith@sageridge.org</p>
+
+  </div>
+
+</body>
+</html>
