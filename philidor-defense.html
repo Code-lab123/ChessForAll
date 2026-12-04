@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Philidor Defense</title>
+  <link href="Style.css" rel="stylesheet">
+  <script src="auth.js"></script>
+
+  <style>
+    @import url('https://googleapis.com');
+
+    .opening-wrapper {
+      max-width: 860px;
+      margin: 1.5rem auto;
+      padding: 0 1.25rem;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.65;
+    }
+
+    .opening-wrapper .openings {
+      font-size: 2.2rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .opening-wrapper .openings::before {
+      content: "♞";
+      color: #10b981;
+    }
+
+    .opening-wrapper .intro-box {
+      background: rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(8px);
+      border-left: 4px solid #10b981;
+      padding: 1.15rem 1.4rem;
+      border-radius: 0 12px 12px 0;
+      margin-bottom: 2rem;
+    }
+
+    .opening-wrapper .SubTitle1 {
+      font-size: 1.25rem;
+      font-weight: 600;
+      margin: 2rem 0 0.9rem 0;
+      padding-bottom: 0.45rem;
+      border-bottom: 1px solid rgba(150, 150, 150, 0.25);
+    }
+
+    .opening-wrapper ol.move-list {
+      list-style: none;
+      counter-reset: move-counter;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .opening-wrapper ol.move-list li {
+      counter-increment: move-counter;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(150, 150, 150, 0.2);
+      border-radius: 10px;
+      padding: 0.8rem 1.1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .opening-wrapper ol.move-list li:hover {
+      transform: translateX(5px);
+      border-color: #10b981;
+    }
+
+    .opening-wrapper ol.move-list li::before {
+      content: counter(move-counter) ".";
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 600;
+      opacity: 0.65;
+      min-width: 1.5rem;
+    }
+
+    .opening-wrapper .move-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.9rem;
+      font-weight: 600;
+      background: rgba(16, 185, 129, 0.15);
+      color: #10b981;
+      padding: 0.2rem 0.6rem;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    .opening-wrapper .objectives-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.15rem;
+      margin-top: 1.25rem;
+    }
+
+    .opening-wrapper .obj-card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(150, 150, 150, 0.2);
+      border-radius: 12px;
+      padding: 1.25rem;
+    }
+
+    .opening-wrapper .obj-card .SubTitle1 {
+      margin-top: 0;
+    }
+
+    .opening-wrapper .white-accent {
+      border-top: 3px solid #e2e8f0;
+    }
+
+    .opening-wrapper .black-accent {
+      border-top: 3px solid #475569;
+    }
+
+    .opening-wrapper ul.card-list {
+      list-style: none;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .opening-wrapper ul.card-list li {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(150, 150, 150, 0.2);
+      border-radius: 10px;
+      padding: 0.95rem 1.2rem;
+    }
+
+    .opening-wrapper .obj-card ul.card-list li {
+      background: transparent;
+      border: none;
+      padding: 0;
+    }
+
+    .opening-wrapper ul.card-list li strong {
+      display: block;
+      margin-bottom: 0.2rem;
+      font-size: 1rem;
+    }
+
+    .opening-wrapper ul.trap-list li {
+      border-left: 3px solid #f59e0b;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="opening-wrapper">
+
+    <h3 class="openings">Philidor Defense</h3>
+
+    <p class="intro-box">
+      The Philidor Defense is a sturdy, patient opening for Black against 1. e4, named after the famous 18th-century master François-André Danican Philidor. By playing 2... d6, Black reinforces the e5-pawn immediately without exposing the queenside knight to Ruy Lopez pins. While slightly passive early on, Black builds an unbreakable stronghold and prepares sharp counter-strikes in the center and on the flanks.
+    </p>
+
+    <h1 class="SubTitle1">The Core Move Sequence</h1>
+    <ol class="move-list">
+      <li>
+        <span class="move-badge">e4 e5</span>
+        <span>The classic open game double king's pawn baseline</span>
+      </li>
+      <li>
+        <span class="move-badge">Nf3 d6</span>
+        <span>The defining Philidor move; Black defends e5 solidly with a pawn</span>
+      </li>
+      <li>
+        <span class="move-badge">d4 exd4</span>
+        <span>White challenges the center immediately; Black releases tension (Hanham/Exchange setup)</span>
+      </li>
+      <li>
+        <span class="move-badge">Nxd4 Nf6</span>
+        <span>White recaptures centrally; Black develops with a tempo attack on e4</span>
+      </li>
+      <li>
+        <span class="move-badge">Nc3 Be7</span>
+        <span>White defends e4; Black prepares to castle safely before counter-attacking</span>
+      </li>
+    </ol>
+
+    <div class="objectives-grid">
+      <div class="obj-card white-accent">
+        <h1 class="SubTitle1">White's Objectives</h1>
+        <ul class="card-list">
+          <li>
+            <strong>Space and Development Lead</strong>
+            White uses the extra central space to develop all minor pieces rapidly and castle either kingside or queenside for an attack.
+          </li>
+          <li>
+            <strong>Exploiting the Passive Bishop</strong>
+            Because Black played ...d6 early, White tries to keep Black's dark-squared bishop cramped on e7 while pressuring d6.
+          </li>
+        </ul>
+      </div>
+
+      <div class="obj-card black-accent">
+        <h1 class="SubTitle1">Black's Objectives</h1>
+        <ul class="card-list">
+          <li>
+            <strong>Rock-Solid Resilience</strong>
+            Black avoids early tactical traps and keeps a compact, weakness-free pawn structure with ...Nf6, ...Be7, and ...O-O.
+          </li>
+          <li>
+            <strong>The ...c6 &amp; ...d5 / ...f5 Breaks</strong>
+            Once castled, Black strikes back in the center with ...d5 (or launches a kingside attack with ...f5 in closed lines) to equalize cleanly.
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <h1 class="SubTitle1">Main Variations &amp; Other Lines</h1>
+    <ul class="card-list">
+      <li>
+        <strong>The Antoshin / Exchange Variation (3. d4 exd4 4. Nxd4 Nf6)</strong>
+        Black's cleanest modern approach (shown in the core sequence above), trading central pawns early to free Black's pieces and avoid getting cramped.
+      </li>
+      <li>
+        <strong>The Hanham Variation (3. d4 Nf6 4. Nc3 Nbd7)</strong>
+        Black refuses to surrender the center with ...exd4, holding the e5-strongpoint with ...Nbd7, ...Be7, and ...c6 before expanding on the queenside with ...b5.
+      </li>
+      <li>
+        <strong>The Lion / Black Lion Setup (1. e4 d6 2. d4 Nf6 3. Nc3 Nbd7 4. Nf3 e5)</strong>
+        A popular modern move order that reaches the Hanham Philidor while dodging White's sharpest early 3. Bc4 lines—often featuring an aggressive ...h6 and ...g5 kingside storm!
+      </li>
+      <li>
+        <strong>The Philidor Countergambit (3. d4 f5!?)</strong>
+        Philidor's original aggressive idea—counter-attacking White's center immediately with the f-pawn, leading to wild, double-edged tactical battles.
+      </li>
+    </ul>
+
+    <h1 class="SubTitle1">Common Traps &amp; Tactical Motifs</h1>
+    <ul class="card-list trap-list">
+      <li>
+        <strong>The Légal Mate Trap (1. e4 e5 2. Nf3 d6 3. Bc4 Bg4?! 4. Nc3 g6? 5. Nxe5!! Bxd1?? 6. Bxf7+ Ke7 7. Nd5#)</strong>
+        One of the most famous checkmate traps in chess—if Black pins White's f3-knight carelessly and leaves e5 lightly defended, White sacrifices the queen for a stunning minor-piece checkmate!
+      </li>
+      <li>
+        <strong>Watch Out for Early Ng5 Pressure on f7</strong>
+        If White plays 3. Bc4 instead of 3. d4, Black must avoid passive moves like 3...Be7? 4. d4 exd4 5. Nxd4—playing 3...Be7 or 3...c6 accurately prevents White's knight and bishop from swarming f7.
+      </li>
+    </ul>
+
+    <hr>
+
+    <script src="sidebar.js"></script>
+    <p id="contact">If there is any errors or fixes that you would like to add, contact psmith@sageridge.org</p>
+
+  </div>
+
+</body>
+</html>
