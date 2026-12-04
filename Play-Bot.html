@@ -2714,21 +2714,25 @@ document.getElementById('msg').innerText = "Your Turn (White)";
 
 
   function finalizeGameReport(titleText, deepEvals, ov) {
-    var playerColor = document.getElementById('pColor').value;
-    var pIsWhite = (playerColor === 'W');
-    var diffEl = document.getElementById('diff');
-    var diffText = (diffEl.value + ' ' + (diffEl.options && diffEl.selectedIndex >= 0 ? diffEl.options[diffEl.selectedIndex].text : '')).toLowerCase();
+    var pColorEl = document.getElementById('pColor');
+    var pgnStr = (typeof getPGN === 'function') ? getPGN() : '';
+    var pIsWhite = pColorEl ? (pColorEl.value === 'W') : (pgnStr.indexOf('[White "Club Player"]') !== -1);
 
-    // Match against BOTH option value and visible label text (catches "Beginner (200)")
+    // Detect bot tier from #diff OR getPGN() header (3200/Max checked first so '3200' doesn't match '200')
+    var diffEl = document.getElementById('diff');
+    var diffVal = diffEl ? String(diffEl.value) : '';
+    var diffLabel = (diffEl && diffEl.options && diffEl.selectedIndex >= 0) ? diffEl.options[diffEl.selectedIndex].text : '';
+    var combinedTag = (diffVal + ' ' + diffLabel + ' ' + pgnStr.slice(0, 300)).toLowerCase();
+
     var botProfile;
-    if (diffText.indexOf('200') !== -1 || diffText.indexOf('beg') !== -1) {
-        botProfile = { elo: 200,  anchor: 200,  name: 'BEGINNER BOT' };
-    } else if (diffText.indexOf('1200') !== -1) {
-        botProfile = { elo: 1200, anchor: 1200, name: 'CLUB BOT' };
-    } else if (diffText.indexOf('1600') !== -1) {
+    if (combinedTag.indexOf('3200') !== -1 || combinedTag.indexOf('max') !== -1 || combinedTag.indexOf('unbeatable') !== -1) {
+        botProfile = { elo: 2700, anchor: 2200, name: 'MAX BOT' };
+    } else if (combinedTag.indexOf('1600') !== -1) {
         botProfile = { elo: 1600, anchor: 1600, name: 'MASTER BOT' };
-    } else if (diffText.indexOf('3200') !== -1 || diffText.indexOf('max') !== -1) {
-        botProfile = { elo: 2500, anchor: 2100, name: 'MAX BOT' };
+    } else if (combinedTag.indexOf('1200') !== -1) {
+        botProfile = { elo: 1200, anchor: 1200, name: 'CLUB BOT' };
+    } else if (combinedTag.indexOf('200') !== -1 || combinedTag.indexOf('beg') !== -1) {
+        botProfile = { elo: 200,  anchor: 200,  name: 'BEGINNER BOT' };
     } else {
         botProfile = { elo: 800,  anchor: 800,  name: 'CLUB BOT' };
     }
@@ -2751,12 +2755,24 @@ document.getElementById('msg').innerText = "Your Turn (White)";
 
     var len = moveHistory.length;
     var evalLen = deepEvals.length;
+    var isShifted = (evalLen === len);
 
     for (var i = 0; i < len; i++) {
         var whiteMoved = (i % 2 === 0);
         var isPlayerMove = (whiteMoved === pIsWhite);
-        var before = (i < evalLen) ? deepEvals[i] : 0;
-        var after = (i + 1 < evalLen) ? deepEvals[i + 1] : before;
+
+        var before, after;
+        if (isShifted) {
+            before = (i === 0) ? 20 : deepEvals[i - 1];
+            after  = (i < evalLen) ? deepEvals[i] : before;
+        } else {
+            before = (i < evalLen) ? deepEvals[i] : 20;
+            after  = (i + 1 < evalLen) ? deepEvals[i + 1] : before;
+        }
+
+        if (i === len - 1 && titleText.indexOf('Checkmate') !== -1) {
+            after = whiteMoved ? 10000 : -10000;
+        }
 
         if (Math.abs(before) > 1400 && Math.abs(after) > 1400 && ((before > 0) === (after > 0))) {
             if (whiteMoved === (before > 0)) {
@@ -2779,7 +2795,6 @@ document.getElementById('msg').innerText = "Your Turn (White)";
         var moveAcc = 100 * Math.exp(-3.65 * Math.pow(epLoss, 1.18));
         moveAcc = Math.max(0, Math.min(100, moveAcc));
 
-        // First 4 plies (2 moves each) carry lower weight so opening moves don't inflate short-game ratings
         var openingDampen = (i < 4) ? 0.35 : 1.0;
         var sharpness = (0.5 + 0.5 * (1 - Math.abs(2 * epBefore - 1))) * openingDampen;
 
@@ -2802,17 +2817,16 @@ document.getElementById('msg').innerText = "Your Turn (White)";
         var expectedAcc = 32 + 64 * Math.pow(Math.min(2800, Math.max(100, baseRating)) / 2800, 0.58);
         var accDiff = acc - expectedAcc;
 
-        var outcomeShift = (outcome === 1 ? 150 : (outcome === 0.5 ? 0 : -150));
+        var outcomeShift = (outcome === 1 ? 140 : (outcome === 0.5 ? 0 : -140));
         var moves = Math.max(compMoves, 1);
-        var blunderRate = blunders / moves;
-        var mistakeRate = mistakes / moves;
-        var errorPenalty = (blunderRate * 650) + (mistakeRate * 200);
+        var errorPenalty = ((blunders / moves) * 700) + ((mistakes / moves) * 220);
 
-        var anchoredBase = (baseRating * 0.85) + (oppRating * 0.15);
-        var rawRating = anchoredBase + (accDiff * 14) + outcomeShift - errorPenalty;
+        var anchoredBase = (baseRating * 0.90) + (oppRating * 0.10);
+        var rawRating = anchoredBase + (accDiff * 12) + outcomeShift - errorPenalty;
 
         var floor = Math.max(100, baseRating - 100);
-        var ceiling = Math.min(2950, baseRating + 650);
+        var maxGain = (outcome === 0) ? 150 : 650;
+        var ceiling = Math.min(3150, baseRating + maxGain);
         return Math.max(floor, Math.min(ceiling, Math.round(rawRating / 10) * 10));
     }
 
@@ -2860,11 +2874,12 @@ document.getElementById('msg').innerText = "Your Turn (White)";
 
     var ccLink = document.getElementById('chessComBtn');
     if (ccLink) {
-        ccLink.href = 'https://chess.com' + encodeURIComponent(getPGN());
+        ccLink.href = 'https://chess.com' + encodeURIComponent(pgnStr);
     }
 
     ov.style.display = 'flex';
 }
+
 
       function endState(cl) {
         var currentStr = JSON.stringify(bd);
