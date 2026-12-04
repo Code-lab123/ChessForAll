@@ -1,30 +1,267 @@
-<link href="Style.css" rel="stylesheet">
-<script src="auth.js"></script>
-<h3 class="openings">Vienna Game</h3>
-  <p>The Vienna Gambit is an explosive, romantic-style attacking opening for White that arises out of the Vienna Game. By playing a rapid 2.Nc3 followed by an immediate 3.f4 strike, White offers a pawn sacrifice that mirrors the King's Gambit but with a crucial advantage: the queenside knight blocks Black's queen from delivering a disruptive check on h4. This leads to sharp, tactical games where White quickly seizes full central control and open files to launch a devastating attack on Black's king.
-<br> </p>
-<p class="SubTitle1">The Core Move Sequence</p>
-<br> 
-  <ol>
-  <li> e4 e5 (The classic open game double king's pawn baseline)</li>
-  <li> Nc3 Nf6 (The Vienna Game baseline; White keeps lines open, Black develops a knight)</li>
-  <li>f4 d5 (The defining Gambit move; Black strikes back in the center rather than accepting the pawn blindly)</li>
-  <li>fxe5 Nxe4 (White captures the e5-pawn; Black anchors a knight firmly in the center)</li>
-  <li>Nf3 Be7 (White develops to control key central squares; Black prepares for kingside castling)</li>
-</ol>
-  <h1 class="SubTitle1">White's Objectives</h1>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vienna Game</title>
+  <link href="Style.css" rel="stylesheet">
+  <script src="auth.js"></script>
 
-<p> The F-File Hammer: White aims to open the f-file completely by trading pawns, turning a castled kingside rook into a powerful weapon aimed directly at Black's f7 square.
-  <br>
-  Full Central Command: White seeks to build a massive pawn center with a future d2–d4 push, using the extra space to drive away Black’s centralized pieces.</p>
-  
-<h1 class="SubTitle1">Black's Objectives</h1>
+  <style>
+    @import url('https://googleapis.com');
 
-<p>The Central Equalizer: Black aims to shut down White's attacking lines by striking aggressively in the middle with d7–d5, avoiding cramped defensive shells.
-  <br>
-Punishing Overexpansion: Black looks to exploit any tactical vulnerabilities or overextended pawns created by White's aggressive kingside advances.</p>
- <br>
-  <hr>
-<script src="sidebar.js"></script>
+    .opening-wrapper {
+      max-width: 860px;
+      margin: 1.5rem auto;
+      padding: 0 1.25rem;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.65;
+    }
 
-       <p id="contact">If there is any errors or fixes that you would like to add, contact psmith@sageridge.org</p>
+    .opening-wrapper .openings {
+      font-size: 2.2rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .opening-wrapper .openings::before {
+      content: "♞";
+      color: #10b981;
+    }
+
+    .opening-wrapper .intro-box {
+      background: rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(8px);
+      border-left: 4px solid #10b981;
+      padding: 1.15rem 1.4rem;
+      border-radius: 0 12px 12px 0;
+      margin-bottom: 2rem;
+    }
+
+    .opening-wrapper .SubTitle1 {
+      font-size: 1.25rem;
+      font-weight: 600;
+      margin: 2rem 0 0.9rem 0;
+      padding-bottom: 0.45rem;
+      border-bottom: 1px solid rgba(150, 150, 150, 0.25);
+    }
+
+    /* Core Move Sequence */
+    .opening-wrapper ol.move-list {
+      list-style: none;
+      counter-reset: move-counter;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .opening-wrapper ol.move-list li {
+      counter-increment: move-counter;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(150, 150, 150, 0.2);
+      border-radius: 10px;
+      padding: 0.8rem 1.1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .opening-wrapper ol.move-list li:hover {
+      transform: translateX(5px);
+      border-color: #10b981;
+    }
+
+    .opening-wrapper ol.move-list li::before {
+      content: counter(move-counter) ".";
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 600;
+      opacity: 0.65;
+      min-width: 1.5rem;
+    }
+
+    .opening-wrapper .move-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.9rem;
+      font-weight: 600;
+      background: rgba(16, 185, 129, 0.15);
+      color: #10b981;
+      padding: 0.2rem 0.6rem;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    /* Side-by-Side White & Black Cards */
+    .opening-wrapper .objectives-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.15rem;
+      margin-top: 1.25rem;
+    }
+
+    .opening-wrapper .obj-card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(150, 150, 150, 0.2);
+      border-radius: 12px;
+      padding: 1.25rem;
+    }
+
+    .opening-wrapper .obj-card .SubTitle1 {
+      margin-top: 0;
+    }
+
+    .opening-wrapper .white-accent {
+      border-top: 3px solid #e2e8f0;
+    }
+
+    .opening-wrapper .black-accent {
+      border-top: 3px solid #475569;
+    }
+
+    /* Cards for Variations & Traps */
+    .opening-wrapper ul.card-list {
+      list-style: none;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .opening-wrapper ul.card-list li {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(150, 150, 150, 0.2);
+      border-radius: 10px;
+      padding: 0.95rem 1.2rem;
+    }
+
+    .opening-wrapper .obj-card ul.card-list li {
+      background: transparent;
+      border: none;
+      padding: 0;
+    }
+
+    .opening-wrapper ul.card-list li strong {
+      display: block;
+      margin-bottom: 0.2rem;
+      font-size: 1rem;
+    }
+
+    .opening-wrapper ul.trap-list li {
+      border-left: 3px solid #f59e0b;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="opening-wrapper">
+
+    <h3 class="openings">Vienna Game</h3>
+
+    <p class="intro-box">
+      The Vienna Game—and its signature weapon, the Vienna Gambit—is an explosive, romantic-style attacking opening for White. By playing 2. Nc3 before pushing 3. f4, White defends the e4-pawn first so Black cannot immediately counter-attack it with ...Nf6, giving White a cleaner, upgraded version of the King's Gambit. This leads to sharp, tactical games where White seizes open files and central space to launch a fierce kingside attack.
+    </p>
+
+    <h1 class="SubTitle1">The Core Move Sequence</h1>
+    <ol class="move-list">
+      <li>
+        <span class="move-badge">e4 e5</span>
+        <span>The classic open game double king's pawn baseline</span>
+      </li>
+      <li>
+        <span class="move-badge">Nc3 Nf6</span>
+        <span>The Vienna Game baseline; White defends e4 and keeps the f-pawn free, Black develops a knight</span>
+      </li>
+      <li>
+        <span class="move-badge">f4 d5</span>
+        <span>The Vienna Gambit; Black strikes back immediately in the center rather than accepting on f4</span>
+      </li>
+      <li>
+        <span class="move-badge">fxe5 Nxe4</span>
+        <span>White captures the e5-pawn; Black plants a knight firmly in the center</span>
+      </li>
+      <li>
+        <span class="move-badge">Nf3 Be7</span>
+        <span>White develops to guard h4 and control central squares; Black prepares kingside castling</span>
+      </li>
+    </ol>
+
+    <div class="objectives-grid">
+      <div class="obj-card white-accent">
+        <h1 class="SubTitle1">White's Objectives</h1>
+        <ul class="card-list">
+          <li>
+            <strong>The f-File Hammer</strong>
+            White aims to open the f-file completely by trading pawns, turning a castled kingside rook into a battering ram aimed directly at Black's f7-square.
+          </li>
+          <li>
+            <strong>Full Central Command</strong>
+            White seeks to build a massive pawn center with d3 or d4, using the extra space to kick away Black’s centralized pieces.
+          </li>
+        </ul>
+      </div>
+
+      <div class="obj-card black-accent">
+        <h1 class="SubTitle1">Black's Objectives</h1>
+        <ul class="card-list">
+          <li>
+            <strong>The Central Equalizer</strong>
+            Black aims to shut down White's attacking lines by striking aggressively in the middle with ...d7–d5, avoiding passive defensive setups.
+          </li>
+          <li>
+            <strong>Punishing Overexpansion</strong>
+            Black looks to exploit any tactical vulnerabilities or weakened kingside diagonals created by White's early f-pawn push.
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <h1 class="SubTitle1">Main Variations &amp; Other Lines</h1>
+    <ul class="card-list">
+      <li>
+        <strong>The Vienna Gambit Declined (3. f4 d5 4. fxe5 Nxe4)</strong>
+        Black's sharpest and best theoretical response (shown in the core sequence above), leading to rich middlegames where White often plays Qf3 or d3 to challenge Black's outpost.
+      </li>
+      <li>
+        <strong>The Vienna Gambit Accepted (3. f4 exf4?! 4. e5!)</strong>
+        Unlike the King's Gambit, accepting on f4 here is dangerous for Black—White immediately pushes e5 to chase Black's f6-knight all the way back to g8!
+      </li>
+      <li>
+        <strong>The Falkbeer / Copycat Variation (2...Nc6 3. Bc4 Bc5 4. Qg4!)</strong>
+        When Black mirrors White with 2...Nc6 and 3...Bc5, White can swing the queen to g4 to attack Black's undefended g7-pawn while keeping kingside attacking pressure.
+      </li>
+      <li>
+        <strong>The Mieses Variation (2...Nf6 3. g3)</strong>
+        A quieter, positional alternative where White fianchettoes the light-squared bishop to g2—creating a Reversed Sicilian-style buildup with long-diagonal pressure.
+      </li>
+      <li>
+        <strong>The Frankenstein-Dracula Variation (2...Nf6 3. Bc4 Nxe4!?)</strong>
+        A wild, tactical rollercoaster where Black sacrifices the knight on e4 to fork White with ...d5, leading to razor-sharp attacks on both kings.
+      </li>
+    </ul>
+
+    <h1 class="SubTitle1">Common Traps &amp; Tactical Motifs</h1>
+    <ul class="card-list trap-list">
+      <li>
+        <strong>Never Accept the Vienna Gambit with 3...exf4?!</strong>
+        Because White already played 2. Nc3, Black's knight on f6 has no safe forward squares when White plays 4. e5—forcing 4...Ng8 and giving White a crushing lead in development!
+      </li>
+      <li>
+        <strong>Watch Out for ...Qh4+ Before Playing Nf3!</strong>
+        In the Vienna Gambit Declined (3...d5 4. fxe5 Nxe4), White must play 5. Nf3 (or 5. Qf3) before moving the d-pawn—playing 5. d3?? allows 5...Qh4+ 6. g3 Nxg3, winning White's rook in the corner!
+      </li>
+    </ul>
+
+    <hr>
+
+    <script src="sidebar.js"></script>
+    <p id="contact">If there is any errors or fixes that you would like to add, contact psmith@sageridge.org</p>
+
+  </div>
+
+</body>
+</html>
