@@ -2713,20 +2713,21 @@ document.getElementById('msg').innerText = "Your Turn (White)";
     }
 
 
-    function finalizeGameReport(titleText, deepEvals, ov) {
+  function finalizeGameReport(titleText, deepEvals, ov) {
     var playerColor = document.getElementById('pColor').value;
     var pIsWhite = (playerColor === 'W');
-    var rawDiff = String(document.getElementById('diff').value).toLowerCase();
+    var diffEl = document.getElementById('diff');
+    var diffText = (diffEl.value + ' ' + (diffEl.options && diffEl.selectedIndex >= 0 ? diffEl.options[diffEl.selectedIndex].text : '')).toLowerCase();
 
-    // Flexible matching for Beginner 200 + existing tiers
+    // Match against BOTH option value and visible label text (catches "Beginner (200)")
     var botProfile;
-    if (rawDiff.indexOf('200') !== -1 || rawDiff.indexOf('beg') !== -1) {
+    if (diffText.indexOf('200') !== -1 || diffText.indexOf('beg') !== -1) {
         botProfile = { elo: 200,  anchor: 200,  name: 'BEGINNER BOT' };
-    } else if (rawDiff.indexOf('1200') !== -1) {
+    } else if (diffText.indexOf('1200') !== -1) {
         botProfile = { elo: 1200, anchor: 1200, name: 'CLUB BOT' };
-    } else if (rawDiff.indexOf('1600') !== -1) {
+    } else if (diffText.indexOf('1600') !== -1) {
         botProfile = { elo: 1600, anchor: 1600, name: 'MASTER BOT' };
-    } else if (rawDiff.indexOf('3200') !== -1 || rawDiff.indexOf('max') !== -1) {
+    } else if (diffText.indexOf('3200') !== -1 || diffText.indexOf('max') !== -1) {
         botProfile = { elo: 2500, anchor: 2100, name: 'MAX BOT' };
     } else {
         botProfile = { elo: 800,  anchor: 800,  name: 'CLUB BOT' };
@@ -2741,7 +2742,6 @@ document.getElementById('msg').innerText = "Your Turn (White)";
         b: { best: 0, good: 0, inacc: 0, mistake: 0, blunder: 0 }
     };
 
-    // Chess.com Expected Points (EP) model from centipawns (0.0 to 1.0 scale)
     function cpToExpectedPoints(cp) {
         if (cp >= 9900) return 1.0;
         if (cp <= -9900) return 0.0;
@@ -2758,7 +2758,6 @@ document.getElementById('msg').innerText = "Your Turn (White)";
         var before = (i < evalLen) ? deepEvals[i] : 0;
         var after = (i + 1 < evalLen) ? deepEvals[i + 1] : before;
 
-        // Completely winning/decided position filter
         if (Math.abs(before) > 1400 && Math.abs(after) > 1400 && ((before > 0) === (after > 0))) {
             if (whiteMoved === (before > 0)) {
                 (isPlayerMove ? stats.p : stats.b).best++;
@@ -2770,7 +2769,6 @@ document.getElementById('msg').innerText = "Your Turn (White)";
         var epAfter  = whiteMoved ? cpToExpectedPoints(after)  : (1.0 - cpToExpectedPoints(after));
         var epLoss   = Math.max(0, epBefore - epAfter);
 
-        // Chess.com Classification V2 Expected Points Loss thresholds
         var bucket = isPlayerMove ? stats.p : stats.b;
         if (epLoss <= 0.02)      bucket.best++;
         else if (epLoss <= 0.05) bucket.good++;
@@ -2778,12 +2776,12 @@ document.getElementById('msg').innerText = "Your Turn (White)";
         else if (epLoss <= 0.20) bucket.mistake++;
         else                     bucket.blunder++;
 
-        // CAPS2 Move Accuracy curve
         var moveAcc = 100 * Math.exp(-3.65 * Math.pow(epLoss, 1.18));
         moveAcc = Math.max(0, Math.min(100, moveAcc));
 
-        // Position criticality weight
-        var sharpness = 0.5 + 0.5 * (1 - Math.abs(2 * epBefore - 1));
+        // First 4 plies (2 moves each) carry lower weight so opening moves don't inflate short-game ratings
+        var openingDampen = (i < 4) ? 0.35 : 1.0;
+        var sharpness = (0.5 + 0.5 * (1 - Math.abs(2 * epBefore - 1))) * openingDampen;
 
         if (isPlayerMove) {
             pWeightedSum += moveAcc * sharpness;
@@ -2799,7 +2797,6 @@ document.getElementById('msg').innerText = "Your Turn (White)";
     var pAcc = pWeightTotal > 0 ? (pWeightedSum / pWeightTotal).toFixed(1) : '100.0';
     var bAcc = bWeightTotal > 0 ? (bWeightedSum / bWeightTotal).toFixed(1) : '100.0';
 
-    // Chess.com Game Rating estimator calibrated down to 100 Elo for 200-rated bots
     function calcChessComGameRating(accStr, outcome, baseRating, oppRating, blunders, mistakes, compMoves) {
         var acc = parseFloat(accStr);
         var expectedAcc = 32 + 64 * Math.pow(Math.min(2800, Math.max(100, baseRating)) / 2800, 0.58);
@@ -2809,10 +2806,10 @@ document.getElementById('msg').innerText = "Your Turn (White)";
         var moves = Math.max(compMoves, 1);
         var blunderRate = blunders / moves;
         var mistakeRate = mistakes / moves;
-        var errorPenalty = (blunderRate * 450) + (mistakeRate * 150);
+        var errorPenalty = (blunderRate * 650) + (mistakeRate * 200);
 
-        var anchoredBase = (baseRating * 0.75) + (oppRating * 0.25);
-        var rawRating = anchoredBase + (accDiff * 15) + outcomeShift - errorPenalty;
+        var anchoredBase = (baseRating * 0.85) + (oppRating * 0.15);
+        var rawRating = anchoredBase + (accDiff * 14) + outcomeShift - errorPenalty;
 
         var floor = Math.max(100, baseRating - 100);
         var ceiling = Math.min(2950, baseRating + 650);
@@ -2827,7 +2824,6 @@ document.getElementById('msg').innerText = "Your Turn (White)";
     var pElo = isTooShort ? '—' : calcChessComGameRating(pAcc, pOutcome, botProfile.anchor, botProfile.elo, stats.p.blunder, stats.p.mistake, pCount);
     var bElo = isTooShort ? '—' : calcChessComGameRating(bAcc, bOutcome, botProfile.elo, botProfile.anchor, stats.b.blunder, stats.b.mistake, bCount);
 
-    // Batched DOM updates (< 1ms execution)
     document.getElementById('repTitle').innerText = titleText;
 
     function buildCardHTML(label, elo, acc, accent) {
