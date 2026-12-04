@@ -1,30 +1,267 @@
-<link href="Style.css" rel="stylesheet">
-<script src="auth.js"></script>
-<h3 class="openings">Ruy Lopez</h3>
-  <p>The Ruy Lopez, also known as the Spanish Opening, is one of the oldest, most deeply analyzed, and highly respected openings in chess history, starting with 1.e4. White immediately develops the light-squared bishop to put indirect pressure on White's e4 pawn, creating a deeply strategic middlegame. This leads to an asymmetrical battle where White builds long-term spatial pressure while Black fights for flexible, solid defensive setups.
-<br> </p>
-<p class="SubTitle1">The Core Move Sequence</p>
-<br> 
-  <ol>
-  <li> e4 e5 (The classic open game double king's pawn baseline)</li>
-  <li> Nf3 Nc6 (White attacks the e5 pawn; Black develops a knight to defend it)</li>
-  <li>Bb5 a6 (The defining move of the Ruy Lopez; Black questions White's bishop immediately)</li>
-  <li>Ba4 Nf6 (White retreats the bishop to maintain pressure; Black develops the kingside knight)</li>
-  <li>O-O Be7 (White tucks the king away safely; Black prepares for kingside castling)</li>
-</ol>
-  <h1 class="SubTitle1">White's Objectives</h1>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ruy Lopez</title>
+  <link href="Style.css" rel="stylesheet">
+  <script src="auth.js"></script>
 
-<p> The Chafing Center: White aims to construct a powerful pawn duo on c3 and d4 to squeeze Black's space and dominate the central squares.
-  <br>
-  The Spanish Bishop: White fights to preserve the light-squared bishop on b3 or c2, keeping it aimed like a laser beam directly at Black's kingside camp.</p>
-  
-<h1 class="SubTitle1">Black's Objectives</h1>
+  <style>
+    @import url('https://googleapis.com');
 
-<p>Shedding the Squeeze: Black aims to break White's central pressure by executing the essential b7–b5 push to displace the bishop, followed by c7–c5 counter-attacks.
-  <br>
-The Counter-Punch: Black aims to maintain a sturdy pawn anchor on e5 or shift into active piece play down the semi-open e-file and c-file expressways.</p>
-<br>
-  <hr>
-<script src="sidebar.js"></script>
+    .opening-wrapper {
+      max-width: 860px;
+      margin: 1.5rem auto;
+      padding: 0 1.25rem;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.65;
+    }
 
-       <p id="contact">If there is any errors or fixes that you would like to add, contact psmith@sageridge.org</p>
+    .opening-wrapper .openings {
+      font-size: 2.2rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .opening-wrapper .openings::before {
+      content: "♞";
+      color: #10b981;
+    }
+
+    .opening-wrapper .intro-box {
+      background: rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(8px);
+      border-left: 4px solid #10b981;
+      padding: 1.15rem 1.4rem;
+      border-radius: 0 12px 12px 0;
+      margin-bottom: 2rem;
+    }
+
+    .opening-wrapper .SubTitle1 {
+      font-size: 1.25rem;
+      font-weight: 600;
+      margin: 2rem 0 0.9rem 0;
+      padding-bottom: 0.45rem;
+      border-bottom: 1px solid rgba(150, 150, 150, 0.25);
+    }
+
+    /* Core Move Sequence */
+    .opening-wrapper ol.move-list {
+      list-style: none;
+      counter-reset: move-counter;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .opening-wrapper ol.move-list li {
+      counter-increment: move-counter;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(150, 150, 150, 0.2);
+      border-radius: 10px;
+      padding: 0.8rem 1.1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .opening-wrapper ol.move-list li:hover {
+      transform: translateX(5px);
+      border-color: #10b981;
+    }
+
+    .opening-wrapper ol.move-list li::before {
+      content: counter(move-counter) ".";
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 600;
+      opacity: 0.65;
+      min-width: 1.5rem;
+    }
+
+    .opening-wrapper .move-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.9rem;
+      font-weight: 600;
+      background: rgba(16, 185, 129, 0.15);
+      color: #10b981;
+      padding: 0.2rem 0.6rem;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    /* Side-by-Side White & Black Cards */
+    .opening-wrapper .objectives-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.15rem;
+      margin-top: 1.25rem;
+    }
+
+    .opening-wrapper .obj-card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(150, 150, 150, 0.2);
+      border-radius: 12px;
+      padding: 1.25rem;
+    }
+
+    .opening-wrapper .obj-card .SubTitle1 {
+      margin-top: 0;
+    }
+
+    .opening-wrapper .white-accent {
+      border-top: 3px solid #e2e8f0;
+    }
+
+    .opening-wrapper .black-accent {
+      border-top: 3px solid #475569;
+    }
+
+    /* Cards for Variations & Traps */
+    .opening-wrapper ul.card-list {
+      list-style: none;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .opening-wrapper ul.card-list li {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(150, 150, 150, 0.2);
+      border-radius: 10px;
+      padding: 0.95rem 1.2rem;
+    }
+
+    .opening-wrapper .obj-card ul.card-list li {
+      background: transparent;
+      border: none;
+      padding: 0;
+    }
+
+    .opening-wrapper ul.card-list li strong {
+      display: block;
+      margin-bottom: 0.2rem;
+      font-size: 1rem;
+    }
+
+    .opening-wrapper ul.trap-list li {
+      border-left: 3px solid #f59e0b;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="opening-wrapper">
+
+    <h3 class="openings">Ruy Lopez</h3>
+
+    <p class="intro-box">
+      The Ruy Lopez, also known as the Spanish Opening, is one of the oldest, most deeply analyzed, and highly respected openings in chess history, starting with 1. e4. White develops the light-squared bishop to b5 to put indirect pressure on Black's e5-pawn by threatening the knight that defends it. This leads to rich, strategic battles where White builds long-term spatial pressure while Black fights for flexible, active counter-play.
+    </p>
+
+    <h1 class="SubTitle1">The Core Move Sequence</h1>
+    <ol class="move-list">
+      <li>
+        <span class="move-badge">e4 e5</span>
+        <span>The classic open game double king's pawn baseline</span>
+      </li>
+      <li>
+        <span class="move-badge">Nf3 Nc6</span>
+        <span>White attacks the e5-pawn; Black develops a knight to defend it</span>
+      </li>
+      <li>
+        <span class="move-badge">Bb5 a6</span>
+        <span>The defining move of the Ruy Lopez (Morphy Defense); Black questions White's bishop immediately</span>
+      </li>
+      <li>
+        <span class="move-badge">Ba4 Nf6</span>
+        <span>White retreats the bishop to maintain pressure; Black develops the kingside knight</span>
+      </li>
+      <li>
+        <span class="move-badge">O-O Be7</span>
+        <span>White tucks the king away safely; Black prepares for kingside castling</span>
+      </li>
+    </ol>
+
+    <div class="objectives-grid">
+      <div class="obj-card white-accent">
+        <h1 class="SubTitle1">White's Objectives</h1>
+        <ul class="card-list">
+          <li>
+            <strong>The Central Duo</strong>
+            White aims to construct a powerful pawn center on c3 and d4 to squeeze Black's space and dominate the central squares.
+          </li>
+          <li>
+            <strong>The Spanish Bishop</strong>
+            White fights to preserve the light-squared bishop on b3 or c2, keeping it aimed like a laser beam directly at Black's kingside camp.
+          </li>
+        </ul>
+      </div>
+
+      <div class="obj-card black-accent">
+        <h1 class="SubTitle1">Black's Objectives</h1>
+        <ul class="card-list">
+          <li>
+            <strong>Shedding the Squeeze</strong>
+            Black aims to break White's central pressure by executing a timely ...b7–b5 push to displace the bishop, followed by ...c7–c5 or ...d7–d5 counter-attacks.
+          </li>
+          <li>
+            <strong>The Counter-Punch</strong>
+            Black works to maintain a sturdy pawn anchor on e5 (such as in the Chigorin or Breyer setups) or shift into active piece play down the open e- and c-files.
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <h1 class="SubTitle1">Main Variations &amp; Other Lines</h1>
+    <ul class="card-list">
+      <li>
+        <strong>The Closed Ruy Lopez (5...Be7 6. Re1 b5 7. Bb3 d6 8. c3 O-O)</strong>
+        The classic main line (following the core sequence above), leading to deep, rich strategic maneuvering games like the Chigorin, Breyer, and Zaitsev systems.
+      </li>
+      <li>
+        <strong>The Berlin Defense (3...Nf6)</strong>
+        Famous as the "Berlin Wall" used to neutralize top grandmasters—Black immediately counter-attacks e4 and often trades queens early to reach a rock-solid, technical endgame.
+      </li>
+      <li>
+        <strong>The Open Ruy Lopez (5...Nxe4)</strong>
+        Instead of playing passively with ...Be7, Black immediately grabs the e4-pawn, accepting an open center and fast tactical piece battles.
+      </li>
+      <li>
+        <strong>The Marshall Attack (5...Be7 6. Re1 b5 7. Bb3 O-O 8. c3 d5!?)</strong>
+        Black's most famous gambit weapon—sacrificing the e5-pawn on move eight to rip open the center and launch a ferocious attack against White's kingside.
+      </li>
+      <li>
+        <strong>The Exchange Variation (3...a6 4. Bxc6 dxc6)</strong>
+        White immediately trades bishop for knight to saddle Black with doubled c-pawns, aiming to win a pure endgame with a 4-on-3 kingside pawn majority while Black relies on the bishop pair.
+      </li>
+    </ul>
+
+    <h1 class="SubTitle1">Common Traps &amp; Tactical Motifs</h1>
+    <ul class="card-list trap-list">
+      <li>
+        <strong>The Noah's Ark Trap (1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 d6 5. d4 b5 6. Bb3 Nxd4 7. Nxd4 exd4 8. Qxd4?? c5! 9. Qd5 Be6 10. Qc6+ Bd7 11. Qd5 c4!)</strong>
+        One of the oldest traps in chess—if White greedily recaptures on d4 with the queen, Black pushes ...c5, ...Be6, and ...c4 to trap White's prized Spanish bishop completely!
+      </li>
+      <li>
+        <strong>The Classic Nbd2–f1–g3 Knight Maneuver</strong>
+        Because White reinforces e4 with Re1 and plays c3 and d4, White's queenside knight routinely travels along the classic Spanish route (Nb1 → d2 → f1 → g3 or e3) to join a kingside attack.
+      </li>
+    </ul>
+
+    <hr>
+
+    <script src="sidebar.js"></script>
+    <p id="contact">If there is any errors or fixes that you would like to add, contact psmith@sageridge.org</p>
+
+  </div>
+
+</body>
+</html>
