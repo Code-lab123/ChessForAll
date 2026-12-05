@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <title>Daily Chess Puzzle</title>
   <link href="Style.css" rel="stylesheet">
-    <style>
+  <style>
     :root {
       --board-light: #eeeed2;
       --board-dark: #769656;
@@ -320,11 +320,11 @@
     }
     .dp-day-empty { background: transparent !important; border: none !important; cursor: default; }
   </style>
-
 </head>
 <body>
   <script src="auth.js"></script>
   <script src="sidebar.js"></script>
+
   <header class="dp-page-header">
     <h1>📅 Daily Chess Puzzle</h1>
   </header>
@@ -414,7 +414,72 @@
     var hintSq = null;
     var lastMove = { from: -1, to: -1 };
     var sanHistory = [];
-    var solvedMap = JSON.parse(localStorage.getItem('chessDailySolved') || '{}');
+
+    // --- CROSS-DEVICE & LOGIN/LOGOUT SOLVED PERSISTENCE ---
+    function getActiveUserKey() {
+      try {
+        if (window.ChessAuth && typeof window.ChessAuth.getUser === 'function') {
+          var u = window.ChessAuth.getUser();
+          if (u && u.username) return u.username.toLowerCase();
+        }
+      } catch (e) {}
+      return (localStorage.getItem('chessSiteCurrentUser') || 'guest').toLowerCase();
+    }
+
+    function loadSolvedMap() {
+      var merged = {};
+      try {
+        var globalSaved = JSON.parse(localStorage.getItem('chessDailySolved_global') || '{}');
+        Object.assign(merged, globalSaved);
+
+        var userKey = getActiveUserKey();
+        var userSaved = JSON.parse(localStorage.getItem('chessDailySolved_' + userKey) || '{}');
+        Object.assign(merged, userSaved);
+
+        var db = JSON.parse(localStorage.getItem('chessSiteUsersDB') || '{}');
+        if (userKey !== 'guest' && db[userKey] && db[userKey].dailySolved) {
+          Object.assign(merged, db[userKey].dailySolved);
+        }
+        if (window.ChessAuth && typeof window.ChessAuth.getUser === 'function') {
+          var u = window.ChessAuth.getUser();
+          if (u && u.dailySolved) Object.assign(merged, u.dailySolved);
+        }
+      } catch (e) {}
+      return merged;
+    }
+
+    function saveSolvedDate(dateKey) {
+      solvedMap[dateKey] = true;
+      try {
+        var globalSaved = JSON.parse(localStorage.getItem('chessDailySolved_global') || '{}');
+        globalSaved[dateKey] = true;
+        localStorage.setItem('chessDailySolved_global', JSON.stringify(globalSaved));
+
+        var userKey = getActiveUserKey();
+        var userSaved = JSON.parse(localStorage.getItem('chessDailySolved_' + userKey) || '{}');
+        userSaved[dateKey] = true;
+        localStorage.setItem('chessDailySolved_' + userKey, JSON.stringify(userSaved));
+
+        var db = JSON.parse(localStorage.getItem('chessSiteUsersDB') || '{}');
+        if (userKey !== 'guest' && db[userKey]) {
+          db[userKey].dailySolved = Object.assign({}, db[userKey].dailySolved || {}, solvedMap);
+          localStorage.setItem('chessSiteUsersDB', JSON.stringify(db));
+        }
+
+        if (window.ChessAuth) {
+          var u = typeof window.ChessAuth.getUser === 'function' ? window.ChessAuth.getUser() : null;
+          if (u) u.dailySolved = Object.assign({}, u.dailySolved || {}, solvedMap);
+
+          if (typeof window.ChessAuth.saveUser === 'function' && u) window.ChessAuth.saveUser(u);
+          else if (typeof window.ChessAuth.updateUser === 'function' && u) window.ChessAuth.updateUser(u);
+          else if (typeof window.ChessAuth.sync === 'function') window.ChessAuth.sync();
+          else if (typeof window.ChessAuth.push === 'function') window.ChessAuth.push();
+          else if (typeof window.ChessAuth.saveDB === 'function') window.ChessAuth.saveDB(db);
+        }
+      } catch (e) {}
+    }
+
+    var solvedMap = loadSolvedMap();
 
     function formatDateKey(d) {
       var y = d.getFullYear();
@@ -732,8 +797,8 @@
       renderBoard();
     }
     function onPuzzleSolved() {
-      solvedMap[selectedDate] = true;
-      localStorage.setItem('chessDailySolved', JSON.stringify(solvedMap));
+      saveSolvedDate(selectedDate);
+      solvedMap = loadSolvedMap();
       renderCalendar();
 
       var totalSolved = Object.keys(solvedMap).length;
@@ -852,6 +917,20 @@
         document.getElementById('dp-modal').classList.remove('show');
       }
     }
+
+    // Keep checkmarks synced across Gist pulls, login/logout, and multiple tabs
+    window.addEventListener('storage', function() {
+      solvedMap = loadSolvedMap();
+      renderCalendar();
+    });
+
+    setInterval(function() {
+      var fresh = loadSolvedMap();
+      if (Object.keys(fresh).length !== Object.keys(solvedMap).length) {
+        solvedMap = fresh;
+        renderCalendar();
+      }
+    }, 1500);
 
     fetch('puzzles(2).json')
       .then(function(r) { return r.json(); })
