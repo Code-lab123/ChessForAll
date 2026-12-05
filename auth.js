@@ -73,7 +73,9 @@ var GIST_API_URL = atob('aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9naXN0cy8=') + GITHUB_GIS
       if (window.ChessAuth) window.ChessAuth.cloudStatus = cloudStatus;
       return Promise.resolve();
     }
-    return fetch(GIST_API_URL, {
+        var freshUrl = GIST_API_URL + (GIST_API_URL.indexOf('?') === -1 ? '?t=' : '&t=') + Date.now();
+    return fetch(freshUrl, {
+
       headers: {
         'Accept': 'application/vnd.github+json',
         'Authorization': 'Bearer ' + GITHUB_TOKEN
