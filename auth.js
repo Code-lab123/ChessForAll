@@ -175,6 +175,29 @@ var GIST_API_URL = atob('aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9naXN0cy8=') + GITHUB_GIS
   function saveUsers(db) {
     safeSetLocalDB(db);
   }
+  // Immediate purge on script load so no page ever renders CLUB-XXXX fake accounts
+  (function immediateHardPurge() {
+    try {
+      var db = getUsers();
+      if (purgeFakeAccounts(db)) {
+        localStorage.setItem(USERS_KEY, JSON.stringify(db));
+        pushAllToCloud(db);
+      }
+      // Also scrub any secondary leaderboard/archive keys in localStorage
+      ['clubAllKnownUsersArchive', 'chessClubLeaderboard', 'clubLeaderboardCache'].forEach(function(lsKey) {
+        var raw = localStorage.getItem(lsKey);
+        if (!raw) return;
+        var obj = JSON.parse(raw);
+        if (obj && typeof obj === 'object' && !Array.isArray(obj)) {
+          var dirty = false;
+          Object.keys(obj).forEach(function(k) {
+            if (!isValidUserRecord(k, obj[k])) { delete obj[k]; dirty = true; }
+          });
+          if (dirty) localStorage.setItem(lsKey, JSON.stringify(obj));
+        }
+      });
+    } catch (e) {}
+  })();
 
   function encodePwDisplay(pw) {
     try { return btoa(unescape(encodeURIComponent(pw))); } catch (e) { return pw; }
