@@ -194,21 +194,72 @@ var GIST_API_URL = atob('aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9naXN0cy8=') + GITHUB_GIS
     if (!GITHUB_GIST_ID) return Promise.resolve();
     lastLocalPushAt = Date.now();
     isPushingCloud = true;
-    return fetch(GIST_API_URL, {
-      method: 'PATCH',
+    var freshUrl = GIST_API_URL + (GIST_API_URL.indexOf('?') === -1 ? '?t=' : '&t=') + Date.now();
+
+    // Always pull latest cloud state right before PATCHing so we never erase another player's lobby/queue!
+    return fetch(freshUrl, {
       headers: {
         'Accept': 'application/vnd.github+json',
-        'Authorization': 'Bearer ' + GITHUB_TOKEN,
-        'Content-Type': 'application/json'
+        'Authorization': 'Bearer ' + GITHUB_TOKEN
       },
-      body: JSON.stringify({
-        files: {
-          'users.json': {
-            content: JSON.stringify(db)
+      cache: 'no-store'
+    })
+      .then(function(res) { return res.ok ? res.json() : null; })
+      .then(function(gistData) {
+        if (gistData && gistData.files) {
+          var fileObj = gistData.files['users.json'] || gistData.files['gistfile1.txt'];
+          var rawContent = fileObj && fileObj.content ? fileObj.content.trim() : '{}';
+          if (rawContent && rawContent.charAt(0) === '{') {
+            var cloudUsers = JSON.parse(rawContent);
+            if (cloudUsers && typeof cloudUsers === 'object') {
+              // Merge cloud onlineLobby into db
+              if (cloudUsers.onlineLobby && typeof cloudUsers.onlineLobby === 'object') {
+                db.onlineLobby = Object.assign({}, cloudUsers.onlineLobby, db.onlineLobby || {});
+                Object.keys(cloudUsers.onlineLobby).forEach(function(pk) {
+                  var cP = cloudUsers.onlineLobby[pk];
+                  var lP = db.onlineLobby[pk];
+                  if (!lP || (cP && (cP.ts || 0) > (lP.ts || 0))) db.onlineLobby[pk] = cP;
+                });
+              }
+              // Merge cloud onlineGames into db
+              if (cloudUsers.onlineGames && typeof cloudUsers.onlineGames === 'object') {
+                db.onlineGames = Object.assign({}, cloudUsers.onlineGames, db.onlineGames || {});
+                Object.keys(cloudUsers.onlineGames).forEach(function(rc) {
+                  if (rc === 'lastUpdated') return;
+                  var cRm = cloudUsers.onlineGames[rc];
+                  var lRm = db.onlineGames[rc];
+                  if (!lRm || (cRm && (cRm.updatedAt || 0) > (lRm.updatedAt || 0))) db.onlineGames[rc] = cRm;
+                });
+              }
+              // Merge other users' cloud updates into db
+              var currentKey = (localStorage.getItem(SESSION_KEY) || '').trim().toLowerCase();
+              Object.keys(cloudUsers).forEach(function(k) {
+                if (k === 'onlineGames' || k === 'onlineLobby') return;
+                var isMe = currentKey && (k.toLowerCase() === currentKey || ((cloudUsers[k].displayName || '').toLowerCase() === currentKey));
+                if (!isMe) {
+                  db[k] = mergePlayerStatsSafely(db[k], cloudUsers[k], false);
+                }
+              });
+              try { localStorage.setItem(USERS_KEY, JSON.stringify(db)); } catch (e) {}
+            }
           }
         }
+        return fetch(GIST_API_URL, {
+          method: 'PATCH',
+          headers: {
+            'Accept': 'application/vnd.github+json',
+            'Authorization': 'Bearer ' + GITHUB_TOKEN,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            files: {
+              'users.json': {
+                content: JSON.stringify(db)
+              }
+            }
+          })
+        });
       })
-    })
       .catch(function() {})
       .finally(function() {
         isPushingCloud = false;
@@ -233,12 +284,13 @@ var GIST_API_URL = atob('aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9naXN0cy8=') + GITHUB_GIS
       });
       try { localStorage.setItem(USERS_KEY, JSON.stringify(db)); } catch (e2) {}
     }
-    pushAllToCloud(db);
+    return pushAllToCloud(db);
   }
 
   function saveUsers(db) {
-    safeSetLocalDB(db);
+    return safeSetLocalDB(db);
   }
+
     (function autoScrubAllStorageOnLoad() {
     try {
       for (var i = 0; i < localStorage.length; i++) {
