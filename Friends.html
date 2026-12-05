@@ -299,11 +299,12 @@
     var activeRoom = null;
     var QUICK_REACTIONS = ['👍', '❤️', '🔥', '😂', '♟️', '👑', '🏆'];
 
-    function escapeHtml(str) {
-      return String(str || '').replace(/[&<>"']/g, function(c) {
-        return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c];
-      });
-    }
+   // 1. Fix the SyntaxError in escapeHtml:
+function escapeHtml(str) {
+  return String(str || '').replace(/[&<>"']/g, function(c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
 
     function escapeJs(str) {
       return String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
@@ -948,13 +949,15 @@
         // Special interactive Challenge Card if this message is a 1-click chess challenge
         var bodyContent = escapeHtml(m.text);
         if (m.challengeCode) {
-          var playUrl = 'Play-Online.html?room=' + encodeURIComponent(m.challengeCode);
-          bodyContent = '<div style="background:#16161b; border:1px solid #ffd54f; border-radius:8px; padding:8px 10px; color:#fff; margin-top:2px;">' +
-            '<div style="font-weight:900; color:#ffd54f; font-size:12px;">⚔️ 1-CLICK CHESS CHALLENGE</div>' +
-            '<div style="font-size:11px; color:#ccc; margin:3px 0 7px 0;">Room Code: <strong>' + escapeHtml(m.challengeCode) + '</strong></div>' +
-            '<a href="' + playUrl + '" style="display:inline-block; padding:5px 11px; background:#7fffd4; color:#16161b; border-radius:5px; font-weight:900; font-size:11px; text-decoration:none;">▶ Accept & Join Game</a>' +
-          '</div>';
-        }
+  var playUrl = 'Play-Online.html?room=' + encodeURIComponent(m.challengeCode) + (isMe ? '&host=1' : '');
+  var btnLabel = isMe ? '▶ Enter Room' : '▶ Accept & Join Game';
+  bodyContent = '<div style="background:#16161b; border:1px solid #ffd54f; border-radius:8px; padding:8px 10px; color:#fff; margin-top:2px;">' +
+    '<div style="font-weight:900; color:#ffd54f; font-size:12px;">⚔️ 1-CLICK CHESS CHALLENGE</div>' +
+    '<div style="font-size:11px; color:#ccc; margin:3px 0 7px 0;">Room Code: <strong>' + escapeHtml(m.challengeCode) + '</strong></div>' +
+    '<a href="' + playUrl + '" style="display:inline-block; padding:5px 11px; background:#7fffd4; color:#16161b; border-radius:5px; font-weight:900; font-size:11px; text-decoration:none;">' + btnLabel + '</a>' +
+  '</div>';
+}
+
 
         return '<div style="display:flex; flex-direction:column; align-items:' + (isMe ? 'flex-end' : 'flex-start') + '; margin-bottom:4px;">' +
           (!isMe ? '<div style="font-size:10px; color:#aaa; margin-bottom:2px;">' + formatAvatarHtml(senderUser, 16) + escapeHtml(m.from || 'Player') + '</div>' : '') +
