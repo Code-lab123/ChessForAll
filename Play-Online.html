@@ -987,7 +987,7 @@
       if (isHuman && roomCode) startRoomPolling(roomCode, baseSec);
     }
 
-    function startRoomPolling(code, baseSec) {
+        function startRoomPolling(code, baseSec) {
       clearInterval(pollRoomTimer);
       pollRoomTimer = setInterval(async function() {
         if (window.ChessAuth && window.ChessAuth.syncFromCloud) {
@@ -998,11 +998,37 @@
         if (!rm) return;
         var me = getMyIdentity();
 
-        // If waiting as host and guest just joined
+        // 1. If waiting as host and a guest joined our room -> start live match as White!
         if (!gameActive && rm.hostKey === me.key && rm.guestKey) {
           beginMatchUI(true, { name: rm.guestName, elo: rm.guestElo || 1000, avatar: rm.guestAvatar || '♚' }, true, code, rm.baseSec || baseSec);
           return;
         }
+
+        // 2. Tie-breaker: if BOTH players clicked Find Match at the same time and created 2 QUEUE rooms,
+        // the player with the alphabetically higher key joins the other player's room as Black!
+        if (!gameActive && code.indexOf('QUEUE-') === 0 && rm.status === 'waiting') {
+          var now = Date.now();
+          var otherQueueCode = null;
+          Object.keys(st.rooms).forEach(function(otherCode) {
+            if (otherQueueCode || otherCode === code || otherCode.indexOf('QUEUE-') !== 0) return;
+            var otherRm = st.rooms[otherCode];
+            if (otherRm && otherRm.status === 'waiting' && otherRm.hostKey && otherRm.hostKey !== me.key && (now - (otherRm.updatedAt || 0) < 45000)) {
+              if (me.key > otherRm.hostKey) {
+                otherQueueCode = otherCode;
+              }
+            }
+          });
+          if (otherQueueCode) {
+            clearInterval(pollRoomTimer);
+            clearTimeout(searchTimer);
+            updateRoomInCloud(code, { status: 'expired' });
+            window.joinOrHostRoom(otherQueueCode);
+            return;
+          }
+          // Heartbeat so our QUEUE room stays fresh while waiting
+          updateRoomInCloud(code, { status: 'waiting' });
+        }
+
         if (!gameActive) return;
 
         if (rm.status === 'ended' && rm.endedBy !== me.key) {
@@ -1032,6 +1058,9 @@
     window.joinOrHostRoom = async function(rawCode) {
       var code = (rawCode || '').trim().toUpperCase();
       if (!code) return;
+      clearTimeout(searchTimer);
+      clearInterval(pollRoomTimer);
+
       var tcParts = document.getElementById('timeControlSelect').value.split('|');
       var baseSec = parseInt(tcParts[0], 10);
       incSec = parseInt(tcParts[1], 10);
@@ -1083,6 +1112,11 @@
 
     window.startMatchmaking = async function() {
       if (gameActive) return;
+      clearTimeout(searchTimer);
+      clearInterval(pollRoomTimer);
+      isLiveHumanMatch = false;
+      activeRoomCode = null;
+
       var tcParts = document.getElementById('timeControlSelect').value.split('|');
       var baseSec = parseInt(tcParts[0], 10);
       incSec = parseInt(tcParts[1], 10);
@@ -1100,22 +1134,21 @@
       var now = Date.now();
       var openRoomCode = null;
 
-      // 1. Check if another live human is waiting in a QUEUE room (within the last 45s)
+      // 1. Check if another live human is already waiting in a QUEUE room (within the last 45s)
       Object.keys(st.rooms).forEach(function(code) {
         if (openRoomCode || code.indexOf('QUEUE-') !== 0) return;
         var rm = st.rooms[code];
-        if (rm && rm.status === 'waiting' && rm.hostKey !== me.key && (now - (rm.updatedAt || 0) < 45000)) {
+        if (rm && rm.status === 'waiting' && rm.hostKey && rm.hostKey !== me.key && (now - (rm.updatedAt || 0) < 45000)) {
           openRoomCode = code;
         }
       });
 
       if (openRoomCode) {
-        // Found a live human! Join their room immediately
         window.joinOrHostRoom(openRoomCode);
         return;
       }
 
-      // 2. Otherwise create a QUEUE room and wait up to 15 seconds for a live human
+      // 2. Create a QUEUE room and wait up to 25 seconds for a live human
       var myQueueCode = 'QUEUE-' + Math.floor(1000 + Math.random() * 9000);
       updateRoomInCloud(myQueueCode, {
         status: 'waiting',
@@ -1127,11 +1160,10 @@
         incSec: incSec,
         moves: []
       });
-      document.getElementById('onlineStatusBox').textContent = '🔍 Searching club queue for live players... (waiting for human opponent)';
+      document.getElementById('onlineStatusBox').textContent = '🔍 Searching club queue for live players... (waiting up to 25s)';
       startRoomPolling(myQueueCode, baseSec);
 
-      // 3. Fallback to club bot only if no human joins after 15 seconds
-      clearTimeout(searchTimer);
+      // 3. Fallback to club bot only if no human joins within 25 seconds
       searchTimer = setTimeout(function() {
         if (gameActive) return;
         clearInterval(pollRoomTimer);
@@ -1142,7 +1174,7 @@
         var pick = sorted[Math.floor(Math.random() * Math.min(3, sorted.length))];
         var noise = dynElo >= 1450 ? 22 : (dynElo >= 1050 ? 45 : 75);
         beginMatchUI(Math.random() < 0.5, { name: pick.name, elo: dynElo, avatar: pick.avatar, noise: noise }, false, null, baseSec);
-      }, 15000);
+      }, 25000);
     };
 
     renderBoard();
