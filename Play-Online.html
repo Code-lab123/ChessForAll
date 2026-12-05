@@ -363,59 +363,43 @@
     refreshMyHeaderCard();
 
     // Cross-Device Live Presence Heartbeat
-    async function syncLivePresence(pushCloud) {
+        async function syncLivePresence(pushCloud) {
       var now = Date.now();
       var me = getMyIdentity();
       var auth = window.ChessAuth || {};
-
       var presence = {};
-      try { presence = JSON.parse(localStorage.getItem('chessSiteLivePresence') || '{}'); } catch (e) {}
-      if (!document.hidden) {
-        presence[me.key] = { name: me.name, key: me.key, elo: me.elo, avatar: me.avatar, ts: now };
-      }
 
       if (auth.getUsers) {
         var db = auth.getUsers() || {};
-        // Find exact key in db (by key or displayName)
-        var myDbKey = db[me.key] ? me.key : Object.keys(db).filter(function(k) {
-          return db[k] && typeof db[k] === 'object' && ((db[k].displayName || '').toLowerCase() === me.key || k.toLowerCase() === me.key);
-        })[0];
+        db.onlineLobby = db.onlineLobby || {};
 
-        if (myDbKey && db[myDbKey] && !document.hidden) {
-          db[myDbKey].lastActive = now;
-          db[myDbKey].avatar = me.avatar;
-          if (pushCloud && auth.saveUsers) {
-            try { await auth.saveUsers(db); } catch (e) {}
-          }
+        if (!document.hidden) {
+          db.onlineLobby[me.key] = {
+            name: me.name,
+            key: me.key,
+            elo: me.elo,
+            avatar: me.avatar,
+            ts: now
+          };
         }
 
-        Object.keys(db).forEach(function(k) {
-          var low = k.toLowerCase();
-          if (low === 'onlinegames' || low === 'rooms' || low === 'groups' || low === 'chatgroups') return;
-          var u = db[k];
-          if (u && typeof u === 'object' && u.lastActive && (now - u.lastActive < 180000)) {
-            presence[low] = {
-              name: u.displayName || u.username || k,
-              key: low,
-              elo: u.onlineElo || 1000,
-              avatar: u.avatar || '♚',
-              ts: u.lastActive
-            };
+        Object.keys(db.onlineLobby).forEach(function(k) {
+          var entry = db.onlineLobby[k];
+          if (entry && typeof entry === 'object' && Math.abs(now - (entry.ts || 0)) < 600000) {
+            presence[k] = entry;
+          } else {
+            delete db.onlineLobby[k];
           }
         });
+
+        if (pushCloud && auth.saveUsers) {
+          try { await auth.saveUsers(db); } catch (e) {}
+        }
+      } else {
+        presence[me.key] = { name: me.name, key: me.key, elo: me.elo, avatar: me.avatar, ts: now };
       }
 
-      var activeList = [];
-      Object.keys(presence).forEach(function(k) {
-        var entry = presence[k];
-        if (entry && typeof entry === 'object' && (now - (entry.ts || 0) < 180000)) {
-          activeList.push(entry);
-        } else {
-          delete presence[k];
-        }
-      });
-
-      localStorage.setItem('chessSiteLivePresence', JSON.stringify(presence));
+      var activeList = Object.keys(presence).map(function(k) { return presence[k]; });
       var countEl = document.getElementById('onlineCountNum');
       if (countEl) countEl.textContent = Math.max(1, activeList.length);
 
@@ -434,6 +418,7 @@
         }).join('');
       }
     }
+
 
            // Pull cloud FIRST so we never overwrite another player's presence, then push ours
         // Single clean pull-then-push loop every 4s (prevents GitHub API rate-limit blocks)
