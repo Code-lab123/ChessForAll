@@ -298,579 +298,759 @@
   <hr>
   <script src="sidebar.js"></script>
   <p id="contact">If there is any errors or fixes that you would like to add, contact psmith@sageridge.org</p>
-  <script>
-    var FEN0 = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
-    var UNI = { K:'♔', Q:'♕', R:'♖', B:'♗', N:'♘', P:'♙', k:'♚', q:'♛', r:'♜', b:'♝', n:'♞', p:'♟' };
-    var VAL = { p:100, n:320, b:330, r:500, q:900, k:20000 };
-    var IDX64 = Array.from({ length: 64 }, function(_, i) { return i; });
-    var IDX8 = Array.from({ length: 8 }, function(_, i) { return i; });
-    var PST = {
-      p:[0,0,0,0,0,0,0,0,50,50,50,50,50,50,50,50,10,10,20,30,30,20,10,10,5,5,10,25,25,10,5,5,0,0,0,20,20,0,0,0,5,-5,-10,0,0,-10,-5,5,5,10,10,-20,-20,10,10,5,0,0,0,0,0,0,0,0],
-      n:[-50,-40,-30,-30,-30,-30,-40,-50,-40,-20,0,0,0,0,-20,-40,-30,0,10,15,15,10,0,-30,-30,5,15,20,20,15,5,-30,-30,0,15,20,20,15,0,-30,-30,5,10,15,15,10,5,-30,-40,-20,0,5,5,0,-20,-40,-50,-40,-30,-30,-30,-30,-40,-50],
-      b:[-20,-10,-10,-10,-10,-10,-10,-20,-10,0,0,0,0,0,0,-10,-10,0,5,10,10,5,0,-10,-10,5,5,10,10,5,5,-10,-10,0,10,10,10,10,0,-10,-10,10,10,10,10,10,10,-10,-10,5,0,0,0,0,5,-10,-20,-10,-10,-10,-10,-10,-10,-20],
-      r:[0,0,0,0,0,0,0,0,5,10,10,10,10,10,10,5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,0,0,0,5,5,0,0,0],
-      q:[-20,-10,-10,-5,-5,-10,-10,-20,-10,0,0,0,0,0,0,-10,-10,0,5,5,5,5,0,-10,-5,0,5,5,5,5,0,-5,0,0,5,5,5,5,0,-5,-10,5,5,5,5,5,0,-10,-10,0,5,0,0,0,0,-10,-20,-10,-10,-5,-5,-10,-10,-20],
-      k:[-30,-40,-40,-50,-50,-40,-40,-30,-30,-40,-40,-50,-50,-40,-40,-30,-30,-40,-40,-50,-50,-40,-40,-30,-30,-40,-40,-50,-50,-40,-40,-30,-20,-30,-30,-40,-40,-30,-30,-20,-10,-20,-20,-20,-20,-20,-20,-10,20,20,0,0,0,0,20,20,20,30,10,0,0,10,30,20]
-    };
-    var BOOK = ["e4","d4","c4","Nf3","e4 e5","e4 c5","e4 e6","e4 c6","e4 d5","e4 Nf6","e4 e5 Nf3","e4 e5 Nf3 Nc6","e4 e5 Nf3 Nc6 Bb5","e4 e5 Nf3 Nc6 Bc4","e4 e5 Nf3 Nc6 d4","d4 d5","d4 Nf6","d4 d5 c4","d4 d5 Bf4","d4 Nf6 c4"];
+ <script>
+  var FEN0 = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+  var UNI = { K:'♔', Q:'♕', R:'♖', B:'♗', N:'♘', P:'♙', k:'♚', q:'♛', r:'♜', b:'♝', n:'♞', p:'♟' };
+  var VAL = { p:100, n:320, b:330, r:500, q:900, k:20000 };
+  var IDX64 = Array.from({ length: 64 }, function(_, i) { return i; });
+  var IDX8 = Array.from({ length: 8 }, function(_, i) { return i; });
 
-    var caHist = [{ fen: FEN0, san: '', from: -1, to: -1, cp: 20 }];
-    var caIdx = 0, caSel = null, caFlip = false;
+  var PST = {
+    p:[0,0,0,0,0,0,0,0,50,50,50,50,50,50,50,50,10,10,20,30,30,20,10,10,5,5,10,25,25,10,5,5,0,0,0,20,20,0,0,0,5,-5,-10,0,0,-10,-5,5,5,10,10,-20,-20,10,10,5,0,0,0,0,0,0,0,0],
+    n:[-50,-40,-30,-30,-30,-30,-40,-50,-40,-20,0,0,0,0,-20,-40,-30,0,10,15,15,10,0,-30,-30,5,15,20,20,15,5,-30,-30,0,15,20,20,15,0,-30,-30,5,10,15,15,10,5,-30,-40,-20,0,5,5,0,-20,-40,-50,-40,-30,-30,-30,-30,-40,-50],
+    b:[-20,-10,-10,-10,-10,-10,-10,-20,-10,0,0,0,0,0,0,-10,-10,0,5,10,10,5,0,-10,-10,5,5,10,10,5,5,-10,-10,0,10,10,10,10,0,-10,-10,10,10,10,10,10,10,-10,-10,5,0,0,0,0,5,-10,-20,-10,-10,-10,-10,-10,-10,-20],
+    r:[0,0,0,0,0,0,0,0,5,10,10,10,10,10,10,5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,0,0,0,5,5,0,0,0],
+    q:[-20,-10,-10,-5,-5,-10,-10,-20,-10,0,0,0,0,0,-10,-10,0,5,5,5,5,0,-10,-5,0,5,5,5,5,0,-5,0,0,5,5,5,5,0,-5,-10,5,5,5,5,5,0,-10,-10,0,5,0,0,0,0,-10,-20,-10,-10,-5,-5,-10,-10,-20],
+    k:[-30,-40,-40,-50,-50,-40,-40,-30,-30,-40,-40,-50,-50,-40,-40,-30,-30,-40,-40,-50,-50,-40,-40,-30,-30,-40,-40,-50,-50,-40,-40,-30,-20,-30,-30,-40,-40,-30,-30,-20,-10,-20,-20,-20,-20,-20,-20,-10,20,20,0,0,0,0,20,20,20,30,10,0,0,10,30,20]
+  };
+  var EG_PST = {
+    p:[0,0,0,0,0,0,0,0,80,80,80,80,80,80,80,80,50,50,50,50,50,50,50,50,30,30,30,30,30,30,30,30,15,15,15,15,15,15,15,15,5,5,5,5,5,5,5,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    k:[-50,-30,-30,-30,-30,-30,-30,-50,-30,-10,0,0,0,0,-10,-30,-30,0,20,25,25,20,0,-30,-30,0,25,35,35,25,0,-30,-30,0,25,35,35,25,0,-30,-30,0,20,25,25,20,0,-30,-30,-10,0,0,0,0,-10,-30,-50,-30,-30,-30,-30,-30,-30,-50]
+  };
 
-    function isW(p) { return p && p === p.toUpperCase(); }
-    function sqN(i) { return 'abcdefgh'[i % 8] + (8 - Math.floor(i / 8)); }
-    function nSq(s) { return (!s || s === '-') ? -1 : (8 - parseInt(s[1], 10)) * 8 + (s.charCodeAt(0) - 97); }
-    function onBoard(r, c) { return r === Math.max(0, Math.min(7, r)) && c === Math.max(0, Math.min(7, c)); }
-    function isNeg(n) { return n !== Math.abs(n); }
+  var BOOK = [
+    "e4","d4","c4","Nf3","g3","b3",
+    "e4 e5","e4 c5","e4 e6","e4 c6","e4 d5","e4 Nf6","e4 d6","e4 g6",
+    "e4 e5 Nf3","e4 e5 Nf3 Nc6","e4 e5 Nf3 Nf6","e4 e5 Bc4","e4 e5 f4",
+    "e4 e5 Nf3 Nc6 Bb5","e4 e5 Nf3 Nc6 Bc4","e4 e5 Nf3 Nc6 d4","e4 e5 Nf3 Nc6 Nc3",
+    "e4 e5 Nf3 Nc6 Bb5 a6","e4 e5 Nf3 Nc6 Bc4 Bc5","e4 e5 Nf3 Nc6 Bc4 Nf6",
+    "e4 c5 Nf3","e4 c5 Nf3 d6","e4 c5 Nf3 Nc6","e4 c5 Nf3 e6","e4 c5 c3",
+    "e4 e6 d4","e4 e6 d4 d5","e4 c6 d4","e4 c6 d4 d5","e4 d5 exd5",
+    "d4 d5","d4 Nf6","d4 f5","d4 e6","d4 d5 c4","d4 d5 Bf4","d4 d5 Nf3",
+    "d4 d5 c4 e6","d4 d5 c4 c6","d4 d5 c4 dxc4",
+    "d4 Nf6 c4","d4 Nf6 c4 g6","d4 Nf6 c4 e6","d4 Nf6 Nf3","d4 Nf6 Bf4",
+    "c4 e5","c4 Nf6","c4 c5","Nf3 d5","Nf3 Nf6"
+  ];
 
-    function parseF(fen) {
-      var p = fen.trim().split(/\s+/), rows = p[0].split('/'), b = Array(64).fill(null);
-      IDX8.forEach(function(r) {
-        var c = 0;
-        rows[r].split('').forEach(function(ch) {
-          if (isNaN(ch)) { b[r * 8 + c] = ch; c++; }
-          else { c += parseInt(ch, 10); }
-        });
-      });
-      return { b: b, turn: p[1] || 'w', cas: p[2] || '-', ep: p[3] || '-' };
+  var caHist = [{ fen: FEN0, san: '', from: -1, to: -1, cp: 20 }];
+  var caIdx = 0, caSel = null, caFlip = false;
+  var PGN_W_ELO = 0, PGN_B_ELO = 0;
+
+  function isW(p) { return p && p === p.toUpperCase(); }
+  function sqN(i) { return 'abcdefgh'[i % 8] + (8 - Math.floor(i / 8)); }
+  function nSq(s) { return (!s || s === '-') ? -1 : (8 - parseInt(s[1], 10)) * 8 + (s.charCodeAt(0) - 97); }
+  function onBoard(r, c) { return r >= 0 && r <= 7 && c >= 0 && c <= 7; }
+  function isNeg(n) { return n < 0; }
+
+  function normalizeFen(fen) {
+    var parts = fen.trim().replace(/^["']|["']$/g, '').split(/\s+/);
+    if (parts.length < 2) parts.push('w');
+    if (parts.length < 3) parts.push('-');
+    if (parts.length < 4) parts.push('-');
+    if (parts.length < 5) parts.push('0');
+    if (parts.length < 6) parts.push('1');
+    return parts.slice(0, 6).join(' ');
+  }
+
+  function isValidFen(fen) {
+    var parts = fen.trim().split(/\s+/);
+    var rows = parts[0].split('/');
+    if (rows.length !== 8) return false;
+    for (var r = 0; r < 8; r++) {
+      var count = 0;
+      for (var i = 0; i < rows[r].length; i++) {
+        var ch = rows[r][i];
+        if (/[1-8]/.test(ch)) count += parseInt(ch, 10);
+        else if (/[pnbrqkPNBRQK]/.test(ch)) count += 1;
+        else return false;
+      }
+      if (count !== 8) return false;
     }
+    return true;
+  }
 
-    function toF(st) {
-      var rows = IDX8.map(function(r) {
-        var row = '', e = 0;
-        IDX8.forEach(function(c) {
-          var p = st.b[r * 8 + c];
-          if (!p) { e++; }
-          else { if (e) { row += e; e = 0; } row += p; }
-        });
-        if (e) row += e;
-        return row;
+  function parseF(fen) {
+    var p = normalizeFen(fen).split(/\s+/), rows = p[0].split('/'), b = Array(64).fill(null);
+    IDX8.forEach(function(r) {
+      var c = 0;
+      (rows[r] || '').split('').forEach(function(ch) {
+        if (isNaN(ch)) { b[r * 8 + c] = ch; c++; }
+        else { c += parseInt(ch, 10); }
       });
-      return rows.join('/') + ' ' + st.turn + ' ' + st.cas + ' ' + st.ep + ' 0 1';
-    }
+    });
+    return { b: b, turn: p[1] === 'b' ? 'b' : 'w', cas: p[2] || '-', ep: p[3] || '-' };
+  }
 
-    function pseudo(st) {
-      var m = [], wt = st.turn === 'w', b = st.b;
-      IDX64.forEach(function(i) {
-        var p = b[i];
-        if (!p || isW(p) !== wt) return;
-        var r = Math.floor(i / 8), c = i % 8, t = p.toLowerCase();
-        if (t === 'p') {
-          var d = wt ? -1 : 1, sr = wt ? 6 : 1, pr = wt ? 0 : 7, f1 = (r + d) * 8 + c;
-          if (onBoard(r + d, c) && !b[f1]) {
-            if (r + d === pr) ['q','r','b','n'].forEach(function(q) { m.push({ from:i, to:f1, promo: wt ? q.toUpperCase() : q }); });
-            else m.push({ from:i, to:f1 });
-            if (r === sr && !b[(r + d * 2) * 8 + c]) m.push({ from:i, to:(r + d * 2) * 8 + c });
+  function toF(st) {
+    var rows = IDX8.map(function(r) {
+      var row = '', e = 0;
+      IDX8.forEach(function(c) {
+        var p = st.b[r * 8 + c];
+        if (!p) { e++; }
+        else { if (e) { row += e; e = 0; } row += p; }
+      });
+      if (e) row += e;
+      return row;
+    });
+    return rows.join('/') + ' ' + st.turn + ' ' + st.cas + ' ' + st.ep + ' 0 1';
+  }
+  function pseudo(st) {
+    var m = [], wt = st.turn === 'w', b = st.b;
+    IDX64.forEach(function(i) {
+      var p = b[i];
+      if (!p || isW(p) !== wt) return;
+      var r = Math.floor(i / 8), c = i % 8, t = p.toLowerCase();
+      if (t === 'p') {
+        var d = wt ? -1 : 1, sr = wt ? 6 : 1, pr = wt ? 0 : 7, f1 = (r + d) * 8 + c;
+        if (onBoard(r + d, c) && !b[f1]) {
+          if (r + d === pr) ['q','r','b','n'].forEach(function(q) { m.push({ from:i, to:f1, promo: wt ? q.toUpperCase() : q }); });
+          else m.push({ from:i, to:f1 });
+          if (r === sr && !b[(r + d * 2) * 8 + c]) m.push({ from:i, to:(r + d * 2) * 8 + c });
+        }
+        [-1, 1].forEach(function(dc) {
+          if (!onBoard(r + d, c + dc)) return;
+          var tg = (r + d) * 8 + c + dc, ep = nSq(st.ep);
+          if ((b[tg] && isW(b[tg]) !== wt) || tg === ep) {
+            if (r + d === pr) ['q','r','b','n'].forEach(function(q) { m.push({ from:i, to:tg, promo: wt ? q.toUpperCase() : q }); });
+            else m.push({ from:i, to:tg, ep: tg === ep });
           }
-          [-1, 1].forEach(function(dc) {
-            if (!onBoard(r + d, c + dc)) return;
-            var tg = (r + d) * 8 + c + dc, ep = nSq(st.ep);
-            if ((b[tg] && isW(b[tg]) !== wt) || tg === ep) {
-              if (r + d === pr) ['q','r','b','n'].forEach(function(q) { m.push({ from:i, to:tg, promo: wt ? q.toUpperCase() : q }); });
-              else m.push({ from:i, to:tg, ep: tg === ep });
-            }
-          });
-        } else if (t === 'n') {
-          [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]].forEach(function(dd) {
-            var nr = r + dd[0], nc = c + dd[1];
+        });
+      } else if (t === 'n') {
+        [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]].forEach(function(dd) {
+          var nr = r + dd[0], nc = c + dd[1];
+          if (onBoard(nr, nc) && (!b[nr * 8 + nc] || isW(b[nr * 8 + nc]) !== wt)) m.push({ from:i, to:nr * 8 + nc });
+        });
+      } else if (t === 'k') {
+        [-1, 0, 1].forEach(function(dr) {
+          [-1, 0, 1].forEach(function(dc) {
+            if (!dr && !dc) return;
+            var nr = r + dr, nc = c + dc;
             if (onBoard(nr, nc) && (!b[nr * 8 + nc] || isW(b[nr * 8 + nc]) !== wt)) m.push({ from:i, to:nr * 8 + nc });
           });
-        } else if (t === 'k') {
-          [-1, 0, 1].forEach(function(dr) {
-            [-1, 0, 1].forEach(function(dc) {
-              if (!dr && !dc) return;
-              var nr = r + dr, nc = c + dc;
-              if (onBoard(nr, nc) && (!b[nr * 8 + nc] || isW(b[nr * 8 + nc]) !== wt)) m.push({ from:i, to:nr * 8 + nc });
-            });
-          });
-          if (wt && i === 60) {
-            if (st.cas.indexOf('K') !== -1 && !b[61] && !b[62]) m.push({ from:60, to:62, cas:'K' });
-            if (st.cas.indexOf('Q') !== -1 && !b[59] && !b[58] && !b[57]) m.push({ from:60, to:58, cas:'Q' });
-          } else if (!wt && i === 4) {
-            if (st.cas.indexOf('k') !== -1 && !b[5] && !b[6]) m.push({ from:4, to:6, cas:'k' });
-            if (st.cas.indexOf('q') !== -1 && !b[3] && !b[2] && !b[1]) m.push({ from:4, to:2, cas:'q' });
-          }
-        } else {
-          var dirs = [];
-          if (t === 'r' || t === 'q') dirs.push([-1,0],[1,0],[0,-1],[0,1]);
-          if (t === 'b' || t === 'q') dirs.push([-1,-1],[-1,1],[1,-1],[1,1]);
-          dirs.forEach(function(dd) {
-            var nr = r + dd[0], nc = c + dd[1];
-            while (onBoard(nr, nc)) {
-              var tg = nr * 8 + nc;
-              if (!b[tg]) m.push({ from:i, to:tg });
-              else { if (isW(b[tg]) !== wt) m.push({ from:i, to:tg }); break; }
-              nr += dd[0]; nc += dd[1];
-            }
-          });
+        });
+        if (wt && i === 60) {
+          if (st.cas.indexOf('K') !== -1 && !b[61] && !b[62]) m.push({ from:60, to:62, cas:'K' });
+          if (st.cas.indexOf('Q') !== -1 && !b[59] && !b[58] && !b[57]) m.push({ from:60, to:58, cas:'Q' });
+        } else if (!wt && i === 4) {
+          if (st.cas.indexOf('k') !== -1 && !b[5] && !b[6]) m.push({ from:4, to:6, cas:'k' });
+          if (st.cas.indexOf('q') !== -1 && !b[3] && !b[2] && !b[1]) m.push({ from:4, to:2, cas:'q' });
         }
-      });
-      return m;
-    }
-
-    function stepMove(st, m) {
-      var nx = { b: st.b.slice(), turn: st.turn === 'w' ? 'b' : 'w', cas: st.cas, ep: '-' };
-      var p = nx.b[m.from];
-      nx.b[m.from] = null; nx.b[m.to] = m.promo || p;
-      if (m.ep) nx.b[m.to + (st.turn === 'w' ? 8 : -8)] = null;
-      if (p.toLowerCase() === 'p' && Math.abs(m.to - m.from) === 16) nx.ep = sqN((m.from + m.to) / 2);
-      if (m.cas === 'K') { nx.b[61] = 'R'; nx.b[63] = null; }
-      if (m.cas === 'Q') { nx.b[59] = 'R'; nx.b[56] = null; }
-      if (m.cas === 'k') { nx.b[5] = 'r'; nx.b[7] = null; }
-      if (m.cas === 'q') { nx.b[3] = 'r'; nx.b[0] = null; }
-      if (p === 'K') nx.cas = nx.cas.replace(/[KQ]/g, '');
-      if (p === 'k') nx.cas = nx.cas.replace(/[kq]/g, '');
-      if (m.from === 63 || m.to === 63) nx.cas = nx.cas.replace('K','');
-      if (m.from === 56 || m.to === 56) nx.cas = nx.cas.replace('Q','');
-      if (m.from === 7 || m.to === 7) nx.cas = nx.cas.replace('k','');
-      if (m.from === 0 || m.to === 0) nx.cas = nx.cas.replace('q','');
-      if (!nx.cas) nx.cas = '-';
-      return nx;
-    }
-
-    function inCheck(st, wk) {
-      var k = st.b.indexOf(wk ? 'K' : 'k');
-      if (k === -1) return true;
-      return pseudo({ b: st.b, turn: wk ? 'b' : 'w', cas: st.cas, ep: st.ep }).some(function(m) { return m.to === k; });
-    }
-
-    function legalMoves(st) {
-      var wt = st.turn === 'w';
-      return pseudo(st).filter(function(m) {
-        if (m.cas && (inCheck(st, wt) || inCheck(stepMove(st, { from:m.from, to:(m.from + m.to) / 2 }), wt))) return false;
-        return !inCheck(stepMove(st, m), wt);
-      });
-    }
-
-    function toSan(st, m, all) {
-      if (m.cas === 'K' || m.cas === 'k') return 'O-O';
-      if (m.cas === 'Q' || m.cas === 'q') return 'O-O-O';
-      var p = st.b[m.from], t = p.toUpperCase(), cap = !!st.b[m.to] || m.ep, s = '';
-      if (t === 'P') {
-        if (cap) s += 'abcdefgh'[m.from % 8] + 'x';
-        s += sqN(m.to) + (m.promo ? '=' + m.promo.toUpperCase() : '');
       } else {
-        s += t;
-        var dup = all.filter(function(o) { return o.from !== m.from && o.to === m.to && st.b[o.from] === p; });
-        if (dup.length) s += !dup.some(function(o) { return o.from % 8 === m.from % 8; }) ? 'abcdefgh'[m.from % 8] : (8 - Math.floor(m.from / 8));
-        if (cap) s += 'x';
-        s += sqN(m.to);
+        var dirs = [];
+        if (t === 'r' || t === 'q') dirs.push([-1,0],[1,0],[0,-1],[0,1]);
+        if (t === 'b' || t === 'q') dirs.push([-1,-1],[-1,1],[1,-1],[1,1]);
+        dirs.forEach(function(dd) {
+          var nr = r + dd[0], nc = c + dd[1];
+          while (onBoard(nr, nc)) {
+            var tg = nr * 8 + nc;
+            if (!b[tg]) m.push({ from:i, to:tg });
+            else { if (isW(b[tg]) !== wt) m.push({ from:i, to:tg }); break; }
+            nr += dd[0]; nc += dd[1];
+          }
+        });
       }
-      var nx = stepMove(st, m);
-      if (inCheck(nx, nx.turn === 'w')) s += legalMoves(nx).length === 0 ? '#' : '+';
-      return s;
-    }
-               var EG_PST = {
-      p:[0,0,0,0,0,0,0,0,80,80,80,80,80,80,80,80,50,50,50,50,50,50,50,50,30,30,30,30,30,30,30,30,15,15,15,15,15,15,15,15,5,5,5,5,5,5,5,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-      k:[-50,-30,-30,-30,-30,-30,-30,-50,-30,-10,0,0,0,0,-10,-30,-30,0,20,25,25,20,0,-30,-30,0,25,35,35,25,0,-30,-30,0,25,35,35,25,0,-30,-30,0,20,25,25,20,0,-30,-30,-10,0,0,0,0,-10,-30,-50,-30,-30,-30,-30,-30,-30,-50]
-    };
+    });
+    return m;
+  }
 
-    var PGN_W_ELO = 0;
-    var PGN_B_ELO = 0;
+  function stepMove(st, m) {
+    var nx = { b: st.b.slice(), turn: st.turn === 'w' ? 'b' : 'w', cas: st.cas, ep: '-' };
+    var p = nx.b[m.from];
+    nx.b[m.from] = null; nx.b[m.to] = m.promo || p;
+    if (m.ep) nx.b[m.to + (st.turn === 'w' ? 8 : -8)] = null;
+    if (p && p.toLowerCase() === 'p' && Math.abs(m.to - m.from) === 16) nx.ep = sqN((m.from + m.to) / 2);
+    if (m.cas === 'K') { nx.b[61] = 'R'; nx.b[63] = null; }
+    if (m.cas === 'Q') { nx.b[59] = 'R'; nx.b[56] = null; }
+    if (m.cas === 'k') { nx.b[5] = 'r'; nx.b[7] = null; }
+    if (m.cas === 'q') { nx.b[3] = 'r'; nx.b[0] = null; }
+    if (p === 'K') nx.cas = nx.cas.replace(/[KQ]/g, '');
+    if (p === 'k') nx.cas = nx.cas.replace(/[kq]/g, '');
+    if (m.from === 63 || m.to === 63) nx.cas = nx.cas.replace('K','');
+    if (m.from === 56 || m.to === 56) nx.cas = nx.cas.replace('Q','');
+    if (m.from === 7 || m.to === 7) nx.cas = nx.cas.replace('k','');
+    if (m.from === 0 || m.to === 0) nx.cas = nx.cas.replace('q','');
+    if (!nx.cas) nx.cas = '-';
+    return nx;
+  }
 
-    function evalStatic(st) {
-      var mg = 0, eg = 0, phase = 0, wb = 0, bb = 0;
-      IDX64.forEach(function(i) {
-        var p = st.b[i];
-        if (!p) return;
-        var w = isW(p), t = p.toLowerCase();
-        if (t === 'n') phase += 1;
-        else if (t === 'b') { phase += 1; if (w) wb++; else bb++; }
-        else if (t === 'r') phase += 2;
-        else if (t === 'q') phase += 4;
+  function inCheck(st, wk) {
+    var k = st.b.indexOf(wk ? 'K' : 'k');
+    if (k === -1) return true;
+    return pseudo({ b: st.b, turn: wk ? 'b' : 'w', cas: st.cas, ep: st.ep }).some(function(m) { return m.to === k; });
+  }
 
-        var idx = w ? i : (7 - Math.floor(i / 8)) * 8 + (i % 8);
-        var base = VAL[t];
-        var mgPst = PST[t] ? PST[t][idx] : 0;
-        var egPst = EG_PST[t] ? EG_PST[t][idx] : mgPst;
+  function legalMoves(st) {
+    var wt = st.turn === 'w';
+    return pseudo(st).filter(function(m) {
+      if (m.cas && (inCheck(st, wt) || inCheck(stepMove(st, { from:m.from, to:(m.from + m.to) / 2 }), wt))) return false;
+      return !inCheck(stepMove(st, m), wt);
+    });
+  }
 
-        if (w) { mg += base + mgPst; eg += base + egPst; }
-        else { mg -= (base + mgPst); eg -= (base + egPst); }
-      });
-
-      if (wb === Math.max(wb, 2)) { mg += 35; eg += 50; }
-      if (bb === Math.max(bb, 2)) { mg -= 35; eg -= 50; }
-
-      // Penalize exposed kings when opponent still has a Queen
-      if (st.b.indexOf('q') !== -1) {
-        var wk = st.b.indexOf('K');
-        if (wk === 62 && !st.b[55] && !st.b[54]) mg -= 65;
+  function toSan(st, m, all) {
+    if (m.cas === 'K' || m.cas === 'k') return 'O-O';
+    if (m.cas === 'Q' || m.cas === 'q') return 'O-O-O';
+    var p = st.b[m.from], t = p.toUpperCase(), cap = !!st.b[m.to] || m.ep, s = '';
+    if (t === 'P') {
+      if (cap) s += 'abcdefgh'[m.from % 8] + 'x';
+      s += sqN(m.to) + (m.promo ? '=' + m.promo.toUpperCase() : '');
+    } else {
+      s += t;
+      var dup = all.filter(function(o) { return o.from !== m.from && o.to === m.to && st.b[o.from] === p; });
+      if (dup.length) {
+        if (!dup.some(function(o) { return o.from % 8 === m.from % 8; })) s += 'abcdefgh'[m.from % 8];
+        else if (!dup.some(function(o) { return Math.floor(o.from / 8) === Math.floor(m.from / 8); })) s += (8 - Math.floor(m.from / 8));
+        else s += sqN(m.from);
       }
-      if (st.b.indexOf('Q') !== -1) {
-        var bk = st.b.indexOf('k');
-        if (bk === 6 && !st.b[15] && !st.b[14]) mg += 65;
-      }
+      if (cap) s += 'x';
+      s += sqN(m.to);
+    }
+    var nx = stepMove(st, m);
+    if (inCheck(nx, nx.turn === 'w')) s += legalMoves(nx).length === 0 ? '#' : '+';
+    return s;
+  }
 
-      var pClamped = Math.min(24, phase);
-      return Math.round((mg * pClamped + eg * (24 - pClamped)) / 24);
+  var ZOB = (function() {
+    var seed = 1070372;
+    function rnd() { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; return seed >>> 0; }
+    var tbl = {};
+    'PNBRQKpnbrqk'.split('').forEach(function(p) {
+      tbl[p] = Array.from({ length: 64 }, rnd);
+    });
+    tbl.turn = rnd();
+    return tbl;
+  })();
+
+  function hashPos(st) {
+    var h = st.turn === 'w' ? ZOB.turn : 0;
+    for (var i = 0; i < 64; i++) {
+      var p = st.b[i];
+      if (p) h ^= ZOB[p][i];
+    }
+    return h >>> 0;
+  }
+
+  var TT = new Map();
+  var KILLERS = Array.from({ length: 12 }, function() { return [null, null]; });
+
+  function evalStatic(st) {
+    var mg = 0, eg = 0, phase = 0, wb = 0, bb = 0;
+    var wPawns = Array(8).fill(0);
+    var bPawns = Array(8).fill(0);
+
+    for (var i = 0; i < 64; i++) {
+      var p = st.b[i];
+      if (!p) continue;
+      var w = isW(p), t = p.toLowerCase(), col = i % 8;
+      if (t === 'p') { if (w) wPawns[col]++; else bPawns[col]++; }
+      else if (t === 'n') phase += 1;
+      else if (t === 'b') { phase += 1; if (w) wb++; else bb++; }
+      else if (t === 'r') phase += 2;
+      else if (t === 'q') phase += 4;
+
+      var idx = w ? i : (7 - Math.floor(i / 8)) * 8 + col;
+      var base = VAL[t];
+      var mgPst = PST[t] ? PST[t][idx] : 0;
+      var egPst = EG_PST[t] ? EG_PST[t][idx] : mgPst;
+
+      if (w) { mg += base + mgPst; eg += base + egPst; }
+      else { mg -= (base + mgPst); eg -= (base + egPst); }
     }
 
-    function matBalance(st) {
-      var sc = 0;
-      IDX64.forEach(function(i) {
-        var p = st.b[i];
-        if (!p) return;
-        var v = VAL[p.toLowerCase()];
-        sc += isW(p) ? v : -v;
-      });
-      return sc;
+    if (wb >= 2) { mg += 35; eg += 50; }
+    if (bb >= 2) { mg -= 35; eg -= 50; }
+
+    for (var c = 0; c < 8; c++) {
+      if (wPawns[c] > 1) { mg -= 12 * (wPawns[c] - 1); eg -= 20 * (wPawns[c] - 1); }
+      if (bPawns[c] > 1) { mg += 12 * (bPawns[c] - 1); eg += 20 * (bPawns[c] - 1); }
+      if (wPawns[c] > 0 && (c === 0 || wPawns[c-1] === 0) && (c === 7 || wPawns[c+1] === 0)) { mg -= 10; eg -= 15; }
+      if (bPawns[c] > 0 && (c === 0 || bPawns[c-1] === 0) && (c === 7 || bPawns[c+1] === 0)) { mg += 10; eg += 15; }
     }
 
-    function quiesce(st, a, b, max, qd) {
-      var stand = evalStatic(st);
-      if (qd === 0) return stand;
+    if (st.b.indexOf('q') !== -1) {
+      var wk = st.b.indexOf('K');
+      if (wk === 62 && !st.b[55] && !st.b[54]) mg -= 60;
+      if (wk === 58 && !st.b[48] && !st.b[49]) mg -= 50;
+    }
+    if (st.b.indexOf('Q') !== -1) {
+      var bk = st.b.indexOf('k');
+      if (bk === 6 && !st.b[15] && !st.b[14]) mg += 60;
+      if (bk === 2 && !st.b[8] && !st.b[9]) mg += 50;
+    }
+
+    var pClamped = Math.min(24, phase);
+    return Math.round((mg * pClamped + eg * (24 - pClamped)) / 24);
+  }
+  function matBalance(st) {
+    var sc = 0;
+    for (var i = 0; i < 64; i++) {
+      var p = st.b[i];
+      if (!p) continue;
+      sc += isW(p) ? VAL[p.toLowerCase()] : -VAL[p.toLowerCase()];
+    }
+    return sc;
+  }
+
+  function scoreMoveOrder(st, m, ply, ttMove) {
+    if (ttMove && m.from === ttMove.from && m.to === ttMove.to) return 100000;
+    var score = 0;
+    if (st.b[m.to]) {
+      score += 10000 + VAL[st.b[m.to].toLowerCase()] * 10 - VAL[st.b[m.from].toLowerCase()];
+    } else if (m.ep) {
+      score += 10500;
+    }
+    if (m.promo) score += 9000 + VAL[m.promo.toLowerCase()];
+    if (KILLERS[ply]) {
+      if (KILLERS[ply][0] && KILLERS[ply][0].from === m.from && KILLERS[ply][0].to === m.to) score += 5000;
+      else if (KILLERS[ply][1] && KILLERS[ply][1].from === m.from && KILLERS[ply][1].to === m.to) score += 4000;
+    }
+    return score;
+  }
+
+  function quiesce(st, a, b, max, qd) {
+    var stand = evalStatic(st);
+    if (qd === 0) return stand;
+    if (max) {
+      if (stand >= b) return b;
+      if (stand > a) a = stand;
+    } else {
+      if (stand <= a) return a;
+      if (stand < b) b = stand;
+    }
+
+    var caps = legalMoves(st).filter(function(m) { return !!st.b[m.to] || m.ep || m.promo; });
+    caps.sort(function(x, y) {
+      var vx = (st.b[x.to] ? VAL[st.b[x.to].toLowerCase()] : 100) + (x.promo ? 800 : 0);
+      var vy = (st.b[y.to] ? VAL[st.b[y.to].toLowerCase()] : 100) + (y.promo ? 800 : 0);
+      return vy - vx;
+    });
+
+    var best = stand;
+    for (var i = 0; i < caps.length; i++) {
+      var v = quiesce(stepMove(st, caps[i]), a, b, !max, qd - 1);
       if (max) {
-        if (b === Math.min(a, stand) && stand !== a) return b;
-        a = Math.max(a, stand);
+        if (v > best) best = v;
+        if (v > a) a = v;
       } else {
-        if (a === Math.max(b, stand) && stand !== b) return a;
-        b = Math.min(b, stand);
+        if (v < best) best = v;
+        if (v < b) b = v;
       }
-      var caps = legalMoves(st).filter(function(m) { return !!st.b[m.to] || m.ep || m.promo; });
-      caps.sort(function(x, y) {
-        var vx = st.b[x.to] ? VAL[st.b[x.to].toLowerCase()] : 100;
-        var vy = st.b[y.to] ? VAL[st.b[y.to].toLowerCase()] : 100;
-        return vy - vx;
-      });
-      var best = stand, stop = false;
-      caps.forEach(function(m) {
-        if (stop) return;
-        var v = quiesce(stepMove(st, m), a, b, !max, qd - 1);
-        if (max) { best = Math.max(best, v); a = Math.max(a, v); }
-        else { best = Math.min(best, v); b = Math.min(b, v); }
-        if (b === Math.min(a, b)) stop = true;
-      });
-      return best;
+      if (b <= a) break;
     }
-
-    function search(st, d, a, b, max) {
-      var ms = legalMoves(st);
-      if (!ms.length) return inCheck(st, max) ? (max ? -19000 - d : 19000 + d) : 0;
-      if (d === 0) return quiesce(st, a, b, max, 3);
-
-      ms.sort(function(x, y) {
-        var sx = (st.b[x.to] ? 20 + VAL[st.b[x.to].toLowerCase()] : 0) + (x.promo ? 800 : 0);
-        var sy = (st.b[y.to] ? 20 + VAL[st.b[y.to].toLowerCase()] : 0) + (y.promo ? 800 : 0);
-        return sy - sx;
-      });
-
-      var best = max ? -99999 : 99999, cutoff = false;
-      ms.forEach(function(m) {
-        if (cutoff) return;
-        var v = search(stepMove(st, m), d - 1, a, b, !max);
-        if (max) { best = Math.max(best, v); a = Math.max(a, v); }
-        else { best = Math.min(best, v); b = Math.min(b, v); }
-        if (b === Math.min(a, b)) cutoff = true;
-      });
-      return best;
-    }
-
-    function analyzePos(fen) {
-      var st = parseF(fen), ms = legalMoves(st), max = st.turn === 'w';
-      if (!ms.length) return { cp: inCheck(st, max) ? (max ? -19000 : 19000) : 0, secondCp: 0, best: null };
-
-      var scored = ms.map(function(m) {
-        var nx = stepMove(st, m);
-        var sc = search(nx, 1, -99999, 99999, !max);
-        return { m: m, san: toSan(st, m, ms), sc: sc };
-      });
-      scored.sort(function(x, y) { return max ? (y.sc - x.sc) : (x.sc - y.sc); });
-      var best = scored[0];
-      var second = scored.length !== 1 ? scored[1] : scored[0];
-      return { cp: best.sc, secondCp: second.sc, best: best.san };
-    }
-
-    function winPct(cp) {
-      var cl = Math.max(-1200, Math.min(1200, cp));
-      return 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cl)) - 1);
-    }
-
-    function moveAcc(wb, wa) {
-      var diff = Math.max(0, wb - wa);
-      var acc = 103.1668 * Math.exp(-0.04354 * diff) - 3.1669;
-      return Math.max(0, Math.min(100, acc));
-    }
-
-    function estElo(acc, n, headerElo, sideCnt) {
-      if (!n) return '---';
-      // Realistic Chess.com Game Rating curve: 70% acc ~ 900, 80% ~ 1300, 88% ~ 1700, 95% ~ 2250
-      var perf = Math.round(100 + Math.pow(acc / 100, 3.6) * 2650);
-      if (sideCnt) {
-        perf -= (sideCnt.blunder * 240 + sideCnt.mistake * 95 + sideCnt.inaccuracy * 30);
-      }
-      if (headerElo) {
-        perf = Math.round(perf * 0.70 + headerElo * 0.30);
-      }
-      return Math.max(150, Math.min(3100, perf));
-    }
-
-    function caDraw() {
-      var ent = caHist[caIdx], st = parseF(ent.fen);
-      var targets = new Set(caSel !== null ? legalMoves(st).filter(function(m) { return m.from === caSel; }).map(function(m) { return m.to; }) : []);
-
-      IDX64.forEach(function(i) {
-        var sq = document.getElementById('sq' + i);
-        if (!sq) return;
-        var idx = caFlip ? 63 - i : i, r = Math.floor(idx / 8), c = idx % 8;
-        sq.className = 'ca-sq ' + ((r + c) % 2 === 0 ? 'ca-l' : 'ca-d');
-        if (caSel === idx) sq.classList.add('ca-sel');
-        if (ent.from === idx || ent.to === idx) sq.classList.add('ca-last');
-        if (targets.has(idx)) sq.classList.add('ca-dot');
-        sq.onclick = function() { caClick(i); };
-
-        var html = '';
-        var p = st.b[idx];
-        if (p) {
-          html += '<span class="' + (isW(p) ? 'ca-pw' : 'ca-pb') + '">' + UNI[p] + '</span>';
-        }
-        if (ent.to === idx && ent.cls) {
-          html += '<span class="ca-bdg ' + ent.cls.css + '">' + ent.cls.sym + '</span>';
-        }
-        sq.innerHTML = html;
-      });
-
-      var cp = ent.cp || 0;
-      document.getElementById('ca-ew').style.height = winPct(cp) + '%';
-      var neg = isNeg(cp);
-      var txt = Math.abs(cp) !== Math.min(Math.abs(cp), 15000) ? (neg ? '-M' : 'M') : (!neg ? '+' + (cp / 100).toFixed(1) : (cp / 100).toFixed(1));
-      document.getElementById('ca-et').textContent = neg ? txt : '';
-      document.getElementById('ca-eb').textContent = !neg ? txt : '';
-
-      var mv = document.getElementById('ca-moves');
-      mv.innerHTML = '';
-      var pgnParts = [];
-      caHist.forEach(function(item, i) {
-        if (i === 0) return;
-        if (i % 2 === 1) {
-          var numStr = Math.ceil(i / 2) + '.';
-          pgnParts.push(numStr);
-          var n = document.createElement('span');
-          n.style.color = '#888';
-          n.style.background = 'transparent';
-          n.textContent = numStr;
-          mv.appendChild(n);
-        }
-        pgnParts.push(item.san);
-        var ch = document.createElement('span');
-        ch.className = 'ca-chip ' + (i === caIdx ? 'cur' : '');
-        ch.textContent = item.san + (item.cls ? ' ' + item.cls.sym : '');
-        ch.onclick = function() { caGo(i); };
-        mv.appendChild(ch);
-      });
-      mv.scrollTop = mv.scrollHeight;
-      if (pgnParts.length) {
-        document.getElementById('ca-txt').value = pgnParts.join(' ');
-      }
-
-      var nt = document.getElementById('ca-note');
-      if (caIdx === 0) nt.innerHTML = 'Click pieces on the board to build a game, or paste PGN / FEN below.';
-      else if (ent.cls) nt.innerHTML = '<b>' + ent.san + '</b> is <b>' + ent.cls.lbl + '</b>' + (ent.best && ent.best !== ent.san ? ' | Best: <b>' + ent.best + '</b>' : '');
-      else nt.innerHTML = 'Move played: <b>' + ent.san + '</b> (' + (st.turn === 'w' ? 'White' : 'Black') + ' to move)';
-    }
-
-    function caClick(idx) {
-      var realIdx = caFlip ? 63 - idx : idx;
-      var ent = caHist[caIdx], st = parseF(ent.fen), ms = legalMoves(st);
-      if (caSel !== null) {
-        var m = ms.find(function(x) { return x.from === caSel && x.to === realIdx; });
-        if (m) {
-          var san = toSan(st, m, ms), nx = stepMove(st, m);
-          caHist = caHist.slice(0, caIdx + 1);
-          caHist.push({ fen: toF(nx), san: san, from: m.from, to: m.to, cp: evalStatic(nx) });
-          caIdx = caHist.length - 1; caSel = null; caDraw(); return;
-        }
-      }
-      caSel = (st.b[realIdx] && isW(st.b[realIdx]) === (st.turn === 'w')) ? realIdx : null;
-      caDraw();
-    }
-
-    function caGo(i) { caIdx = Math.max(0, Math.min(caHist.length - 1, i)); caSel = null; caDraw(); }
-
-    function caCopyPgn() {
-      var box = document.getElementById('ca-txt');
-      box.select();
-      document.execCommand('copy');
-      document.getElementById('ca-note').innerHTML = '<b>PGN copied!</b> You can save or paste it anywhere.';
-    }
-
-    function caReset() {
-      caHist = [{ fen: FEN0, san: '', from: -1, to: -1, cp: 20 }];
-      caIdx = 0; caSel = null; PGN_W_ELO = 0; PGN_B_ELO = 0;
-      document.getElementById('ca-txt').value = '';
-      document.getElementById('ca-wa').textContent = '--%';
-      document.getElementById('ca-ba').textContent = '--%';
-      document.getElementById('ca-we').textContent = 'Rating: ---';
-      document.getElementById('ca-be').textContent = 'Rating: ---';
-      ['brilliant','great','best','book','inaccuracy','mistake','blunder','good'].forEach(function(k) {
-        document.getElementById('s-' + k).textContent = '0 / 0';
-      });
-      caDraw();
-    }
-
-    function caReview() {
-      if (caHist.length === Math.min(caHist.length, 1)) return;
-      var box = document.getElementById('ca-prog'), bar = document.getElementById('ca-pbar'), lbl = document.getElementById('ca-plbl');
-      box.style.display = 'block'; bar.style.width = '0%';
-      var step = 0, tot = caHist.length, wNum = 0, wDen = 0, bNum = 0, bDen = 0, line = [];
-      var cnt = { w:{brilliant:0,great:0,best:0,book:0,inaccuracy:0,mistake:0,blunder:0,good:0}, b:{brilliant:0,great:0,best:0,book:0,inaccuracy:0,mistake:0,blunder:0,good:0} };
-
-      function tick() {
-        var pct = Math.min(100, Math.round((step / tot) * 100));
-        bar.style.width = pct + '%'; lbl.textContent = 'Analyzing Game... ' + pct + '%';
-        if (step !== tot) {
-          var res = analyzePos(caHist[step].fen);
-          caHist[step].cp = res.cp;
-          caHist[step].secondCp = res.secondCp;
-          caHist[step].best = res.best;
-
-          if (step !== 0) {
-            line.push(caHist[step].san);
-            var w = step % 2 === 1, sd = w ? 'w' : 'b';
-            var prev = caHist[step - 1];
-            var wb = w ? winPct(prev.cp) : 100 - winPct(prev.cp);
-            var wa2 = w ? winPct(res.cp) : 100 - winPct(res.cp);
-            var secondWin = w ? winPct(prev.secondCp) : 100 - winPct(prev.secondCp);
-
-            var epl = Math.max(0, (wb - wa2) / 100);
-            var onlyMoveEplGap = Math.max(0, (wb - secondWin) / 100);
-            var acc = moveAcc(wb, wa2);
-
-            var weight = 0.6 + Math.min(1.4, onlyMoveEplGap * 4.5);
-            if (w) { wNum += acc * weight; wDen += weight; }
-            else { bNum += acc * weight; bDen += weight; }
-
-            var matBefore = matBalance(parseF(prev.fen));
-            var matAfter = matBalance(parseF(caHist[step].fen));
-            var myMatChange = w ? (matAfter - matBefore) : (matBefore - matAfter);
-            var isSacrifice = isNeg(myMatChange + 95);
-
-            var cls;
-            if (BOOK.indexOf(line.join(' ')) !== -1) {
-              cls = { k:'book', lbl:'Book Move', sym:'📖', css:'c-book' };
-            } else if (isSacrifice && epl === Math.min(epl, 0.02) && wb !== Math.min(wb, 45) && wb === Math.min(wb, 88)) {
-              cls = { k:'brilliant', lbl:'Brilliant!!', sym:'!!', css:'c-brilliant' };
-            } else if (prev.best === caHist[step].san && epl === Math.min(epl, 0.015) && onlyMoveEplGap !== Math.min(onlyMoveEplGap, 0.14)) {
-              cls = { k:'great', lbl:'Great Move!', sym:'!', css:'c-great' };
-            } else if (prev.best === caHist[step].san || epl === Math.min(epl, 0.008)) {
-              cls = { k:'best', lbl:'Best Move', sym:'★', css:'c-best' };
-            } else if (epl === Math.min(epl, 0.025)) {
-              cls = { k:'good', lbl:'Excellent Move', sym:'✓', css:'c-good' };
-            } else if (epl === Math.min(epl, 0.055)) {
-              cls = { k:'good', lbl:'Good Move', sym:'✓', css:'c-good' };
-            } else if (epl === Math.min(epl, 0.10)) {
-              cls = { k:'inaccuracy', lbl:'Inaccuracy', sym:'?!', css:'c-inaccuracy' };
-            } else if (epl === Math.min(epl, 0.20)) {
-              cls = { k:'mistake', lbl:'Mistake', sym:'?', css:'c-mistake' };
-            } else {
-              cls = { k:'blunder', lbl:'Blunder', sym:'??', css:'c-blunder' };
-            }
-            caHist[step].cls = cls; cnt[sd][cls.k]++;
-          }
-          step++; setTimeout(tick, 15);
-        } else {
-          bar.style.width = '100%'; lbl.textContent = 'Analysis Complete! 100%';
-          var aw = wDen ? (wNum / wDen) : 0;
-          var ab = bDen ? (bNum / bDen) : 0;
-          document.getElementById('ca-wa').textContent = aw.toFixed(1) + '%';
-          document.getElementById('ca-ba').textContent = ab.toFixed(1) + '%';
-          document.getElementById('ca-we').textContent = 'Rating: ' + estElo(aw, wDen, PGN_W_ELO, cnt.w);
-          document.getElementById('ca-be').textContent = 'Rating: ' + estElo(ab, bDen, PGN_B_ELO, cnt.b);
-          ['brilliant','great','best','book','inaccuracy','mistake','blunder','good'].forEach(function(k) {
-            document.getElementById('s-' + k).textContent = cnt.w[k] + ' / ' + cnt.b[k];
-          });
-          setTimeout(function() { box.style.display = 'none'; }, 400);
-          caDraw();
-        }
-      }
-      tick();
-    }
-
-    function caImport() {
-  var raw = document.getElementById('ca-txt').value.trim();
-  if (!raw) return;
-
-  var wm = raw.match(/\[WhiteElo\s+"(\d+)"\]/i);
-  var bm = raw.match(/\[BlackElo\s+"(\d+)"\]/i);
-  var fm = raw.match(/\[FEN\s+"([^"]+)"\]/i);
-  PGN_W_ELO = wm ? parseInt(wm[1], 10) : 0;
-  PGN_B_ELO = bm ? parseInt(bm[1], 10) : 0;
-
-  // Only treat as standalone FEN if there are no PGN headers and it matches 8 slash-separated ranks
-  if (!fm && raw.indexOf('[') === -1 && /^([pnbrqkPNBRQK1-8]+\/){7}[pnbrqkPNBRQK1-8]+/.test(raw)) {
-    var stFen = parseF(raw);
-    caHist = [{ fen: raw, san: '', from: -1, to: -1, cp: evalStatic(stFen) }];
-    caIdx = 0;
-    caDraw();
-    return;
+    return best;
   }
 
-  var startFen = fm ? fm[1] : FEN0;
+  function alphaBeta(st, d, ply, a, b, max, deadline) {
+    if ((ply & 1) === 0 && performance.now() > deadline) return evalStatic(st);
 
-  // Strip headers, {comments}, (variations), $NAGs, move numbers, and results
-  var clean = raw
-    .replace(/\[[^\]]*\]/g, ' ')
-    .replace(/\{[^}]*\}/g, ' ')
-    .replace(/\([^)]*\)/g, ' ')
-    .replace(/\$\d+/g, ' ')
-    .replace(/\d+\.(\.\.)?/g, ' ')
-    .replace(/\b(1-0|0-1|1\/2-1\/2|\*)\b/g, ' ');
+    var h = hashPos(st);
+    var ttEnt = TT.get(h);
+    if (ttEnt && ttEnt.d >= d) {
+      if (ttEnt.flag === 0) return ttEnt.val;
+      if (ttEnt.flag === -1 && ttEnt.val <= a) return a;
+      if (ttEnt.flag === 1 && ttEnt.val >= b) return b;
+    }
 
-  var toks = clean.trim().split(/\s+/).filter(Boolean);
-  var st = parseF(startFen);
-  var nh = [{ fen: startFen, san: '', from: -1, to: -1, cp: evalStatic(st) }];
-  var badMove = null;
-
-  for (var i = 0; i < toks.length; i++) {
-    var cl = toks[i].replace(/[+#!?]/g, '').replace(/0-0-0/g, 'O-O-O').replace(/0-0/g, 'O-O');
-    if (!cl) continue;
     var ms = legalMoves(st);
-    var m = null;
+    if (!ms.length) {
+      return inCheck(st, max) ? (max ? -25000 + ply : 25000 - ply) : 0;
+    }
+    if (d <= 0) return quiesce(st, a, b, max, 4);
 
-    // 1. Check UCI / Coordinate notation (e.g., "e2e4", "e7e8q")
-    if (/^[a-h][1-8][a-h][1-8][qrbn]?$/i.test(cl)) {
-      var fSq = nSq(cl.slice(0, 2));
-      var tSq = nSq(cl.slice(2, 4));
-      var pr = cl[4] ? cl[4].toLowerCase() : null;
-      m = ms.find(function(x) {
-        return x.from === fSq && x.to === tSq && (!pr || (x.promo && x.promo.toLowerCase() === pr));
-      });
+    var ttMove = ttEnt ? ttEnt.best : null;
+    ms.sort(function(x, y) { return scoreMoveOrder(st, y, ply, ttMove) - scoreMoveOrder(st, x, ply, ttMove); });
+
+    var origA = a, origB = b;
+    var best = max ? -99999 : 99999;
+    var bestM = ms[0];
+
+    for (var i = 0; i < ms.length; i++) {
+      var m = ms[i];
+      var v = alphaBeta(stepMove(st, m), d - 1, ply + 1, a, b, !max, deadline);
+      if (max) {
+        if (v > best) { best = v; bestM = m; }
+        if (v > a) a = v;
+      } else {
+        if (v < best) { best = v; bestM = m; }
+        if (v < b) b = v;
+      }
+      if (b <= a) {
+        if (!st.b[m.to] && !m.ep && KILLERS[ply]) {
+          KILLERS[ply][1] = KILLERS[ply][0];
+          KILLERS[ply][0] = m;
+        }
+        break;
+      }
     }
 
-    // 2. Fallback to Standard Algebraic Notation (e.g., "e4", "Nf3", "O-O")
-    if (!m) {
-      m = ms.find(function(x) {
-        return toSan(st, x, ms).replace(/[+#!?]/g, '') === cl;
-      });
+    if (TT.size > 40000) TT.clear();
+    var flag = best <= origA ? -1 : (best >= origB ? 1 : 0);
+    TT.set(h, { d: d, val: best, flag: flag, best: bestM });
+    return best;
+  }
+
+  function analyzePos(fen) {
+    var st = parseF(fen), ms = legalMoves(st), max = st.turn === 'w';
+    if (!ms.length) {
+      var isMate = inCheck(st, max);
+      return { cp: isMate ? (max ? -25000 : 25000) : 0, secondCp: 0, mate: isMate ? 0 : null, best: null };
     }
 
-    if (!m) {
-      badMove = toks[i];
-      break;
+    var deadline = performance.now() + 75;
+    var scored = ms.map(function(m) {
+      return { m: m, san: toSan(st, m, ms), sc: 0 };
+    });
+
+    for (var depth = 1; depth <= 4; depth++) {
+      if (depth > 2 && performance.now() > deadline) break;
+      for (var i = 0; i < scored.length; i++) {
+        if (depth > 2 && performance.now() > deadline) break;
+        scored[i].sc = alphaBeta(stepMove(st, scored[i].m), depth - 1, 1, -99999, 99999, !max, deadline);
+      }
+      scored.sort(function(x, y) { return max ? (y.sc - x.sc) : (x.sc - y.sc); });
     }
-    var san = toSan(st, m, ms);
-    st = stepMove(st, m);
-    nh.push({ fen: toF(st), san: san, from: m.from, to: m.to, cp: 0 });
+
+    var best = scored[0];
+    var second = scored.length > 1 ? scored[1] : scored[0];
+    var mateIn = null;
+    if (Math.abs(best.sc) > 24000) {
+      var plies = 25000 - Math.abs(best.sc);
+      var movesToMate = Math.max(1, Math.ceil(plies / 2));
+      mateIn = best.sc > 0 ? movesToMate : -movesToMate;
+    }
+
+    return { cp: best.sc, secondCp: second.sc, mate: mateIn, best: best.san };
   }
 
-
-  if (nh.length === 1 && badMove) {
-    document.getElementById('ca-note').innerHTML = '<b style="color:#ca3431;">Error:</b> Could not parse move <b>' + badMove + '</b>.';
-    return;
+  function winPct(cp) {
+    var cl = Math.max(-1200, Math.min(1200, cp));
+    return 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cl)) - 1);
   }
 
-  caHist = nh;
-  caIdx = nh.length - 1;
-  caDraw();
-  if (badMove) {
-    document.getElementById('ca-note').innerHTML = 'Loaded ' + (nh.length - 1) + ' moves (stopped at unrecognized token: <b>' + badMove + '</b>).';
-  } else {
-    caReview();
+  function moveAcc(wb, wa) {
+    var diff = Math.max(0, wb - wa);
+    var acc = 103.1668 * Math.exp(-0.04354 * diff) - 3.1669;
+    return Math.max(0, Math.min(100, acc));
   }
-}
 
+  function estElo(acc, n, headerElo, sideCnt) {
+    if (!n) return '---';
+    var perf = Math.round(100 + Math.pow(acc / 100, 3.6) * 2650);
+    if (sideCnt) {
+      perf -= (sideCnt.blunder * 240 + sideCnt.mistake * 95 + sideCnt.inaccuracy * 30);
+    }
+    if (headerElo) {
+      perf = Math.round(perf * 0.70 + headerElo * 0.30);
+    }
+    return Math.max(150, Math.min(3100, perf));
+  }
+
+  function caDraw() {
+    var ent = caHist[caIdx], st = parseF(ent.fen);
+    var targets = new Set(caSel !== null ? legalMoves(st).filter(function(m) { return m.from === caSel; }).map(function(m) { return m.to; }) : []);
+
+    IDX64.forEach(function(i) {
+      var sq = document.getElementById('sq' + i);
+      if (!sq) return;
+      var idx = caFlip ? 63 - i : i, r = Math.floor(idx / 8), c = idx % 8;
+      sq.className = 'ca-sq ' + ((r + c) % 2 === 0 ? 'ca-l' : 'ca-d');
+      if (caSel === idx) sq.classList.add('ca-sel');
+      if (ent.from === idx || ent.to === idx) sq.classList.add('ca-last');
+      if (targets.has(idx)) sq.classList.add('ca-dot');
+      sq.onclick = function() { caClick(i); };
+
+      var html = '';
+      var p = st.b[idx];
+      if (p) html += '<span class="' + (isW(p) ? 'ca-pw' : 'ca-pb') + '">' + UNI[p] + '</span>';
+      if (ent.to === idx && ent.cls) html += '<span class="ca-bdg ' + ent.cls.css + '">' + ent.cls.sym + '</span>';
+      sq.innerHTML = html;
+    });
+
+    var cp = ent.cp || 0;
+    document.getElementById('ca-ew').style.height = winPct(cp) + '%';
+    var neg = isNeg(cp);
+    var txt;
+    if (ent.mate !== undefined && ent.mate !== null) {
+      txt = (ent.mate < 0 ? '-M' : 'M') + Math.abs(ent.mate);
+    } else if (Math.abs(cp) > 15000) {
+      txt = neg ? '-M' : 'M';
+    } else {
+      txt = (!neg ? '+' : '') + (cp / 100).toFixed(1);
+    }
+    document.getElementById('ca-et').textContent = neg ? txt : '';
+    document.getElementById('ca-eb').textContent = !neg ? txt : '';
+
+    var mv = document.getElementById('ca-moves');
+    mv.innerHTML = '';
+    var pgnParts = [];
+    caHist.forEach(function(item, i) {
+      if (i === 0) return;
+      if (i % 2 === 1) {
+        var numStr = Math.ceil(i / 2) + '.';
+        pgnParts.push(numStr);
+        var n = document.createElement('span');
+        n.style.color = '#888';
+        n.style.background = 'transparent';
+        n.textContent = numStr;
+        mv.appendChild(n);
+      }
+      pgnParts.push(item.san);
+      var ch = document.createElement('span');
+      ch.className = 'ca-chip ' + (i === caIdx ? 'cur' : '');
+      ch.textContent = item.san + (item.cls ? ' ' + item.cls.sym : '');
+      ch.onclick = function() { caGo(i); };
+      mv.appendChild(ch);
+    });
+    mv.scrollTop = mv.scrollHeight;
+    if (pgnParts.length && document.activeElement !== document.getElementById('ca-txt')) {
+      document.getElementById('ca-txt').value = pgnParts.join(' ');
+    }
+
+    var nt = document.getElementById('ca-note');
+    if (caIdx === 0 && !ent.best) nt.innerHTML = 'Click pieces on the board to build a game, or paste PGN / FEN below.';
+    else if (caIdx === 0 && ent.best) nt.innerHTML = 'Starting / FEN position | Best move: <b>' + ent.best + '</b>';
+    else if (ent.cls) nt.innerHTML = '<b>' + ent.san + '</b> is <b>' + ent.cls.lbl + '</b>' + (ent.best && ent.best !== ent.san ? ' | Best: <b>' + ent.best + '</b>' : '');
+    else nt.innerHTML = 'Move played: <b>' + ent.san + '</b> (' + (st.turn === 'w' ? 'White' : 'Black') + ' to move)';
+  }
+
+  function caClick(idx) {
+    var realIdx = caFlip ? 63 - idx : idx;
+    var ent = caHist[caIdx], st = parseF(ent.fen), ms = legalMoves(st);
+    if (caSel !== null) {
+      var m = ms.find(function(x) { return x.from === caSel && x.to === realIdx && (!x.promo || x.promo.toLowerCase() === 'q'); });
+      if (m) {
+        var san = toSan(st, m, ms), nx = stepMove(st, m);
+        caHist = caHist.slice(0, caIdx + 1);
+        caHist.push({ fen: toF(nx), san: san, from: m.from, to: m.to, cp: evalStatic(nx) });
+        caIdx = caHist.length - 1; caSel = null; caDraw(); return;
+      }
+    }
+    caSel = (st.b[realIdx] && isW(st.b[realIdx]) === (st.turn === 'w')) ? realIdx : null;
     caDraw();
-    window.addEventListener('load', caDraw);
-    setTimeout(caDraw, 250);
-  </script>
+  }
+  function caGo(i) { caIdx = Math.max(0, Math.min(caHist.length - 1, i)); caSel = null; caDraw(); }
+
+  function caCopyPgn() {
+    var box = document.getElementById('ca-txt');
+    box.select();
+    if (navigator.clipboard) navigator.clipboard.writeText(box.value);
+    else document.execCommand('copy');
+    document.getElementById('ca-note').innerHTML = '<b>PGN copied!</b> You can save or paste it anywhere.';
+  }
+
+  function clearStatsUI() {
+    document.getElementById('ca-wa').textContent = '--%';
+    document.getElementById('ca-ba').textContent = '--%';
+    document.getElementById('ca-we').textContent = 'Rating: ---';
+    document.getElementById('ca-be').textContent = 'Rating: ---';
+    ['brilliant','great','best','book','inaccuracy','mistake','blunder','good'].forEach(function(k) {
+      document.getElementById('s-' + k).textContent = '0 / 0';
+    });
+  }
+
+  function caReset() {
+    caHist = [{ fen: FEN0, san: '', from: -1, to: -1, cp: 20 }];
+    caIdx = 0; caSel = null; PGN_W_ELO = 0; PGN_B_ELO = 0;
+    document.getElementById('ca-txt').value = '';
+    clearStatsUI();
+    caDraw();
+  }
+
+  function caReview() {
+    if (caHist.length <= 1) {
+      var res0 = analyzePos(caHist[0].fen);
+      caHist[0].cp = res0.cp;
+      caHist[0].mate = res0.mate;
+      caHist[0].best = res0.best;
+      caDraw();
+      return;
+    }
+    var box = document.getElementById('ca-prog'), bar = document.getElementById('ca-pbar'), lbl = document.getElementById('ca-plbl');
+    box.style.display = 'block'; bar.style.width = '0%';
+    var step = 0, tot = caHist.length, wNum = 0, wDen = 0, bNum = 0, bDen = 0, line = [];
+    var cnt = { w:{brilliant:0,great:0,best:0,book:0,inaccuracy:0,mistake:0,blunder:0,good:0}, b:{brilliant:0,great:0,best:0,book:0,inaccuracy:0,mistake:0,blunder:0,good:0} };
+
+    function tick() {
+      var pct = Math.min(100, Math.round((step / tot) * 100));
+      bar.style.width = pct + '%'; lbl.textContent = 'Analyzing Game... ' + pct + '%';
+      if (step < tot) {
+        var res = analyzePos(caHist[step].fen);
+        caHist[step].cp = res.cp;
+        caHist[step].secondCp = res.secondCp;
+        caHist[step].mate = res.mate;
+        caHist[step].best = res.best;
+
+        if (step > 0) {
+          line.push(caHist[step].san);
+          var w = step % 2 === 1, sd = w ? 'w' : 'b';
+          var prev = caHist[step - 1];
+          var wb = w ? winPct(prev.cp) : 100 - winPct(prev.cp);
+          var wa2 = w ? winPct(res.cp) : 100 - winPct(res.cp);
+          var secondWin = w ? winPct(prev.secondCp) : 100 - winPct(prev.secondCp);
+
+          var epl = Math.max(0, (wb - wa2) / 100);
+          var onlyMoveEplGap = Math.max(0, (wb - secondWin) / 100);
+          var acc = moveAcc(wb, wa2);
+
+          var weight = 0.6 + Math.min(1.4, onlyMoveEplGap * 4.5);
+          if (w) { wNum += acc * weight; wDen += weight; }
+          else { bNum += acc * weight; bDen += weight; }
+
+          var matBefore = matBalance(parseF(prev.fen));
+          var matAfter = matBalance(parseF(caHist[step].fen));
+          var myMatChange = w ? (matAfter - matBefore) : (matBefore - matAfter);
+          var isSacrifice = (myMatChange <= -100);
+
+          var cls;
+          if (BOOK.indexOf(line.join(' ')) !== -1) {
+            cls = { k:'book', lbl:'Book Move', sym:'📖', css:'c-book' };
+          } else if (isSacrifice && epl <= 0.02 && wb >= 45 && wb <= 88) {
+            cls = { k:'brilliant', lbl:'Brilliant!!', sym:'!!', css:'c-brilliant' };
+          } else if (prev.best === caHist[step].san && epl <= 0.015 && onlyMoveEplGap >= 0.14) {
+            cls = { k:'great', lbl:'Great Move!', sym:'!', css:'c-great' };
+          } else if (prev.best === caHist[step].san || epl <= 0.008) {
+            cls = { k:'best', lbl:'Best Move', sym:'★', css:'c-best' };
+          } else if (epl <= 0.025) {
+            cls = { k:'good', lbl:'Excellent Move', sym:'✓', css:'c-good' };
+          } else if (epl <= 0.055) {
+            cls = { k:'good', lbl:'Good Move', sym:'✓', css:'c-good' };
+          } else if (epl <= 0.10) {
+            cls = { k:'inaccuracy', lbl:'Inaccuracy', sym:'?!', css:'c-inaccuracy' };
+          } else if (epl <= 0.20) {
+            cls = { k:'mistake', lbl:'Mistake', sym:'?', css:'c-mistake' };
+          } else {
+            cls = { k:'blunder', lbl:'Blunder', sym:'??', css:'c-blunder' };
+          }
+          caHist[step].cls = cls; cnt[sd][cls.k]++;
+        }
+        step++;
+        setTimeout(tick, 12);
+      } else {
+        bar.style.width = '100%'; lbl.textContent = 'Analysis Complete! 100%';
+        var aw = wDen ? (wNum / wDen) : 0;
+        var ab = bDen ? (bNum / bDen) : 0;
+        document.getElementById('ca-wa').textContent = aw.toFixed(1) + '%';
+        document.getElementById('ca-ba').textContent = ab.toFixed(1) + '%';
+        document.getElementById('ca-we').textContent = 'Rating: ' + estElo(aw, wDen, PGN_W_ELO, cnt.w);
+        document.getElementById('ca-be').textContent = 'Rating: ' + estElo(ab, bDen, PGN_B_ELO, cnt.b);
+        ['brilliant','great','best','book','inaccuracy','mistake','blunder','good'].forEach(function(k) {
+          document.getElementById('s-' + k).textContent = cnt.w[k] + ' / ' + cnt.b[k];
+        });
+        setTimeout(function() { box.style.display = 'none'; }, 400);
+        caDraw();
+      }
+    }
+    tick();
+  }
+
+  function stripNested(str, openCh, closeCh) {
+    var out = '', depth = 0;
+    for (var i = 0; i < str.length; i++) {
+      if (str[i] === openCh) depth++;
+      else if (str[i] === closeCh) { if (depth > 0) depth--; }
+      else if (depth === 0) out += str[i];
+    }
+    return out;
+  }
+
+  function caImport() {
+    var raw = document.getElementById('ca-txt').value.trim();
+    if (!raw) return;
+    clearStatsUI();
+
+    var wm = raw.match(/\[WhiteElo\s+"(\d+)"\]/i);
+    var bm = raw.match(/\[BlackElo\s+"(\d+)"\]/i);
+    var fm = raw.match(/\[FEN\s+"([^"]+)"\]/i);
+    PGN_W_ELO = wm ? parseInt(wm[1], 10) : 0;
+    PGN_B_ELO = bm ? parseInt(bm[1], 10) : 0;
+
+    if (!fm && raw.indexOf('[') === -1 && isValidFen(raw)) {
+      var cleanFen = normalizeFen(raw);
+      caHist = [{ fen: cleanFen, san: '', from: -1, to: -1, cp: 0 }];
+      caIdx = 0;
+      var res = analyzePos(cleanFen);
+      caHist[0].cp = res.cp;
+      caHist[0].mate = res.mate;
+      caHist[0].best = res.best;
+      caDraw();
+      return;
+    }
+
+    var startFen = fm ? normalizeFen(fm[1]) : FEN0;
+
+    var clean = raw.replace(/\[[^\]]*\]/g, ' ');
+    clean = stripNested(clean, '{', '}');
+    clean = stripNested(clean, '(', ')');
+    clean = clean
+      .replace(/\$\d+/g, ' ')
+      .replace(/\d+\.+(\.\.)?/g, ' ')
+      .replace(/\.\.\./g, ' ')
+      .replace(/\b(1-0|0-1|1\/2-1\/2|\*)\b/g, ' ');
+
+    var toks = clean.trim().split(/\s+/).filter(Boolean);
+    var st = parseF(startFen);
+    var nh = [{ fen: startFen, san: '', from: -1, to: -1, cp: evalStatic(st) }];
+    var badMove = null;
+
+    for (var i = 0; i < toks.length; i++) {
+      var cl = toks[i].replace(/[+#!?]/g, '').replace(/0-0-0/g, 'O-O-O').replace(/0-0/g, 'O-O');
+      if (!cl) continue;
+      var ms = legalMoves(st);
+      var m = null;
+
+      if (/^[a-h][1-8][a-h][1-8][qrbn]?$/i.test(cl)) {
+        var fSq = nSq(cl.slice(0, 2));
+        var tSq = nSq(cl.slice(2, 4));
+        var pr = cl[4] ? cl[4].toLowerCase() : null;
+        m = ms.find(function(x) {
+          return x.from === fSq && x.to === tSq && (!pr || (x.promo && x.promo.toLowerCase() === pr));
+        });
+      }
+
+      if (!m) {
+        m = ms.find(function(x) {
+          return toSan(st, x, ms).replace(/[+#!?]/g, '') === cl;
+        });
+      }
+
+      if (!m) {
+        badMove = toks[i];
+        break;
+      }
+      var san = toSan(st, m, ms);
+      st = stepMove(st, m);
+      nh.push({ fen: toF(st), san: san, from: m.from, to: m.to, cp: 0 });
+    }
+
+    if (nh.length === 1 && badMove) {
+      document.getElementById('ca-note').innerHTML = '<b style="color:#ca3431;">Error:</b> Could not parse move <b>' + badMove + '</b>.';
+      return;
+    }
+
+    caHist = nh;
+    caIdx = nh.length - 1;
+    caDraw();
+    if (badMove) {
+      document.getElementById('ca-note').innerHTML = 'Loaded ' + (nh.length - 1) + ' moves (stopped at unrecognized token: <b>' + badMove + '</b>).';
+    } else if (nh.length > 1) {
+      caReview();
+    }
+  }
+
+  function caSample() {
+    document.getElementById('ca-txt').value = '[White "Paul Morphy"] [Black "Duke Karl"] 1. e4 e5 2. Nf3 d6 3. d4 Bg4 4. dxe5 Bxf3 5. Qxf3 dxe5 6. Bc4 Nf6 7. Qb3 Qe7 8. Nc3 c6 9. Bg5 b5 10. Nxb5 cxb5 11. Bxb5+ Nbd7 12. O-O-O Rd8 13. Rxd7 Rxd7 14. Rd1 Qe6 15. Bxd7+ Nxd7 16. Qb8+ Nxb8 17. Rd8# 1-0';
+    caImport();
+  }
+
+  document.addEventListener('keydown', function(e) {
+    if (document.activeElement && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA')) return;
+    if (e.key === 'ArrowLeft') caGo(caIdx - 1);
+    else if (e.key === 'ArrowRight') caGo(caIdx + 1);
+  });
+
+  caDraw();
+  window.addEventListener('load', caDraw);
+</script>
+
 </body>
 </html>
