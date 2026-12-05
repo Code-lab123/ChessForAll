@@ -91,12 +91,15 @@ var GIST_API_URL = atob('aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9naXN0cy8=') + GITHUB_GIS
   }
 var lastLocalPushAt = 0;
 
+    var isSyncingCloud = false;
+  var isPushingCloud = false;
+
   function syncFromCloud() {
-    if (!GITHUB_GIST_ID) {
-      cloudStatus = 'local';
-      if (window.ChessAuth) window.ChessAuth.cloudStatus = cloudStatus;
+    if (!GITHUB_GIST_ID || isSyncingCloud || isPushingCloud) {
       return Promise.resolve();
     }
+    if (Date.now() - lastLocalPushAt < 1200) return Promise.resolve();
+    isSyncingCloud = true;
     var freshUrl = GIST_API_URL + (GIST_API_URL.indexOf('?') === -1 ? '?t=' : '&t=') + Date.now();
     return fetch(freshUrl, {
       headers: {
@@ -112,8 +115,6 @@ var lastLocalPushAt = 0;
       .then(function(gistData) {
         cloudStatus = 'online';
         if (window.ChessAuth) window.ChessAuth.cloudStatus = cloudStatus;
-        if (Date.now() - lastLocalPushAt < 1200) return;
-
         var fileObj = gistData && gistData.files && (gistData.files['users.json'] || gistData.files['gistfile1.txt']);
         var rawContent = fileObj && fileObj.content ? fileObj.content.trim() : '{}';
         if (!rawContent || rawContent.charAt(0) !== '{') rawContent = '{}';
@@ -164,13 +165,17 @@ var lastLocalPushAt = 0;
       .catch(function() {
         cloudStatus = 'blocked';
         if (window.ChessAuth) window.ChessAuth.cloudStatus = cloudStatus;
+      })
+      .finally(function() {
+        isSyncingCloud = false;
       });
   }
 
   function pushAllToCloud(db) {
-    if (!GITHUB_GIST_ID) return;
+    if (!GITHUB_GIST_ID) return Promise.resolve();
     lastLocalPushAt = Date.now();
-    fetch(GIST_API_URL, {
+    isPushingCloud = true;
+    return fetch(GIST_API_URL, {
       method: 'PATCH',
       headers: {
         'Accept': 'application/vnd.github+json',
@@ -184,7 +189,11 @@ var lastLocalPushAt = 0;
           }
         }
       })
-    }).catch(function() {});
+    })
+      .catch(function() {})
+      .finally(function() {
+        isPushingCloud = false;
+      });
   }
 
   function safeSetLocalDB(db) {
