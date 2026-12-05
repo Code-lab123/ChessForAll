@@ -749,20 +749,30 @@
     return 50 + 50 * (2 / (1 + Math.exp(-0.0042 * cl)) - 1);
   }
 
-  function moveAcc(wb, wa) {
+   function moveAcc(wb, wa, prevMate, curMate, isMateDelivered) {
+    if (isMateDelivered) return 100;
     var diff = Math.max(0, wb - wa);
-    var acc = 103.1668 * Math.exp(-0.052 * diff) - 3.1669;
+
+    // Penalize missing an available forced mate (Chess.com "Missed Win / Inaccuracy")
+    if (prevMate !== null && prevMate > 0) {
+      if (curMate === null || curMate <= 0) diff = Math.max(diff, 14); // Dropped forced mate completely
+      else if (curMate >= prevMate) diff = Math.max(diff, 6);          // Delayed forced mate
+    }
+
+    var acc = 103.1668 * Math.exp(-0.055 * diff) - 3.1669;
     return Math.max(0, Math.min(100, acc));
   }
 
   function estElo(acc, n, headerElo, sideCnt) {
     if (!n) return '---';
-    var perf = Math.round(150 + Math.pow(acc / 100, 4.1) * 2450);
+    // Realistic Chess.com Game Rating when no PGN Elo header is present:
+    // 60% -> ~650 | 70% -> ~900 | 80% -> ~1200 | 88% -> ~1500 | 95% -> ~1800
+    var perf = Math.round(150 + Math.pow(acc / 100, 4.4) * 2050);
     if (sideCnt) {
-      perf -= (sideCnt.blunder * 260 + sideCnt.mistake * 110 + sideCnt.inaccuracy * 35);
+      perf -= (sideCnt.blunder * 250 + sideCnt.mistake * 105 + sideCnt.inaccuracy * 35);
     }
     if (headerElo) {
-      perf = Math.round(perf * 0.65 + headerElo * 0.35);
+      perf = Math.round(perf * 0.60 + headerElo * 0.40);
     }
     return Math.max(150, Math.min(3000, perf));
   }
@@ -878,7 +888,7 @@
     caDraw();
   }
 
-  function caReview() {
+   function caReview() {
     if (caHist.length <= 1) {
       var res0 = analyzePos(caHist[0].fen);
       caHist[0].cp = res0.cp;
@@ -912,7 +922,11 @@
 
           var epl = Math.max(0, (wb - wa2) / 100);
           var onlyMoveEplGap = Math.max(0, (wb - secondWin) / 100);
-          var acc = moveAcc(wb, wa2);
+
+          var wMatePrev = w ? prev.mate : (prev.mate !== null ? -prev.mate : null);
+          var wMateCur  = w ? res.mate  : (res.mate  !== null ? -res.mate  : null);
+          var delivered = caHist[step].san.slice(-1) === '#';
+          var acc = moveAcc(wb, wa2, wMatePrev, wMateCur, delivered);
 
           var weight = 0.6 + Math.min(1.4, onlyMoveEplGap * 4.5);
           if (w) { wNum += acc * weight; wDen += weight; }
@@ -964,6 +978,7 @@
     }
     tick();
   }
+
 
   function stripNested(str, openCh, closeCh) {
     var out = '', depth = 0;
