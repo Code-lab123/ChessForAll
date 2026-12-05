@@ -16,7 +16,7 @@
   applySavedTheme();
 
   var HAND_PIECE_SVG =
-    '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;">' +
+    '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle; background:transparent !important; border:none !important; box-shadow:none !important; padding:0 !important;">' +
       '<circle cx="12" cy="4.2" r="2.1" fill="currentColor"/>' +
       '<path d="M9.6 10.5h4.8l-.9-3.8h-3l-.9 3.8z" fill="currentColor"/>' +
       '<path d="M8.5 11.5h7" />' +
@@ -28,19 +28,22 @@
   style.textContent =
     '.chess-sidebar {' +
       'position: fixed; top: 0; left: 0; height: 100vh; width: 60px;' +
-      'background-color: #16161b; border-right: 1px solid #3c4043;' +
+      'background-color: #16161b !important; border-right: 1px solid #3c4043;' +
       'font-family: system-ui, -apple-system, sans-serif;' +
       'overflow-x: hidden; overflow-y: auto;' +
       'transition: width 0.22s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.22s ease;' +
       'z-index: 9999; display: flex; flex-direction: column; padding: 12px 0; box-sizing: border-box;' +
     '}' +
     '.chess-sidebar:hover { width: 220px; box-shadow: 6px 0 24px rgba(0, 0, 0, 0.65); }' +
+    '.chess-sidebar span, .chess-sidebar svg, .chess-sidebar div {' +
+      'background: transparent !important; border: none !important; box-shadow: none !important;' +
+    '}' +
     '.chess-sidebar-header {' +
       'display: flex; align-items: center; height: 44px; padding: 0 18px; margin-bottom: 10px;' +
-      'border-bottom: 1px solid #2b2b36; color: #7fffd4; font-weight: 800; font-size: 24px;' +
-      'white-space: nowrap; user-select: none; background: transparent !important;' +
+      'border-bottom: 1px solid #2b2b36 !important; color: #7fffd4; font-weight: 800; font-size: 24px;' +
+      'white-space: nowrap; user-select: none;' +
     '}' +
-    '.chess-sidebar-header .nav-icon { min-width: 24px; text-align: center; background: transparent !important; border: none !important; }' +
+    '.chess-sidebar-header .nav-icon { min-width: 24px; text-align: center; padding: 0 !important; margin: 0 !important; }' +
     '.chess-nav-link, .chess-more-btn {' +
       'display: flex !important; align-items: center !important; width: 100% !important; height: 44px !important;' +
       'padding: 0 18px !important; margin: 0 !important;' +
@@ -55,20 +58,20 @@
       'background-color: #2b2b36 !important; color: #7fffd4 !important; border-left-color: #7fffd4 !important;' +
     '}' +
     '.chess-nav-link .nav-icon, .chess-more-btn .nav-icon {' +
-      'font-size: 19px; min-width: 24px; text-align: center; margin-right: 16px;' +
+      'font-size: 19px; min-width: 24px; text-align: center; margin-right: 16px !important;' +
       'display: inline-flex; align-items: center; justify-content: center;' +
-      'background: transparent !important; border: none !important; padding: 0 !important;' +
+      'padding: 0 !important;' +
     '}' +
     '.chess-nav-label {' +
       'opacity: 0; transition: opacity 0.15s ease; display: flex; align-items: center; justify-content: space-between; flex: 1;' +
-      'background: transparent !important; border: none !important; padding: 0 !important;' +
+      'padding: 0 !important; margin: 0 !important;' +
     '}' +
-    '.chess-nav-label span { background: transparent !important; border: none !important; padding: 0 !important; }' +
+    '.chess-nav-label span { padding: 0 !important; margin: 0 !important; }' +
     '.chess-sidebar:hover .chess-nav-label { opacity: 1; }' +
-    '.chess-caret { font-size: 10px; opacity: 0.75; transition: transform 0.18s ease; }' +
-    '.chess-more-wrap { background: transparent !important; border: none !important; margin: 0 !important; padding: 0 !important; }' +
+    '.chess-caret { font-size: 10px; opacity: 0.75; transition: transform 0.18s ease; padding: 0 !important; margin: 0 !important; }' +
+    '.chess-more-wrap { margin: 0 !important; padding: 0 !important; }' +
     '.chess-more-wrap:hover .chess-caret, .chess-more-wrap.open .chess-caret { transform: rotate(180deg); }' +
-    '.chess-more-dropdown { display: none; flex-direction: column; background-color: #111115 !important; border-left: 3px solid #2b2b36; }' +
+    '.chess-more-dropdown { display: none; flex-direction: column; background-color: #111115 !important; border-left: 3px solid #2b2b36 !important; }' +
     '.chess-sidebar:hover .chess-more-wrap:hover .chess-more-dropdown, .chess-sidebar:hover .chess-more-wrap.open .chess-more-dropdown { display: flex; }' +
     '.chess-sub-link {' +
       'display: flex !important; align-items: center !important; height: 38px !important; padding: 0 18px 0 26px !important; color: #bbb !important;' +
@@ -76,15 +79,15 @@
       'transition: background-color 0.15s ease, color 0.15s ease !important;' +
     '}' +
     '.chess-sub-link:hover, .chess-sub-link.active { background-color: #252530 !important; color: #7fffd4 !important; }' +
-    '.chess-sub-link .nav-icon { font-size: 15px; min-width: 20px; text-align: center; margin-right: 12px; background: transparent !important; border: none !important; }' +
+    '.chess-sub-link span { padding: 0 !important; margin: 0 !important; }' +
+    '.chess-sub-link .nav-icon { font-size: 15px; min-width: 20px; text-align: center; margin-right: 12px !important; padding: 0 !important; }' +
     '.chess-alert-dot {' +
       'display: none; align-items: center; justify-content: center; background: #ff5252 !important; color: #ffffff !important;' +
       'font-size: 11px; font-weight: 900; min-width: 17px; height: 17px; border-radius: 50%;' +
-      'padding: 0 4px; box-sizing: border-box; box-shadow: 0 0 8px rgba(255, 82, 82, 0.75);' +
+      'padding: 0 4px !important; box-sizing: border-box; box-shadow: 0 0 8px rgba(255, 82, 82, 0.75) !important;' +
     '}' +
     'body { padding-left: 68px; }';
   (document.head || document.documentElement).appendChild(style);
-
   var links = [
     { href: 'index.html', icon: '🏠', label: 'Home' },
     { href: 'Play-Online.html', icon: HAND_PIECE_SVG, label: 'Play Online' },
@@ -171,35 +174,38 @@
         openDrops[k].classList.remove('open');
       }
     });
-function updateSidebarAlerts() {
-var count = 0;
-try {
-if (window.ChessAuth && window.ChessAuth.getUser) {
-var u = window.ChessAuth.getUser();
-if (u && Array.isArray(u.friendRequests)) count = u.friendRequests.length;
-}
-if (!count) {
-var cur = (localStorage.getItem('chessSiteCurrentUser') || '').toLowerCase();
-var db = JSON.parse(localStorage.getItem('chessSiteUsersDB') || '{}');
-if (cur && db[cur] && Array.isArray(db[cur].friendRequests)) {
-count = db[cur].friendRequests.length;
-}
-}
-} catch (e) {}
-var iconDot = document.getElementById('friendsIconDot');
-var badge = document.getElementById('friendsAlertBadge');
-if (iconDot) iconDot.style.display = count > 0 ? 'inline-flex' : 'none';
-if (badge) {
-badge.style.display = count > 0 ? 'inline-flex' : 'none';
-badge.textContent = count > 0 ? String(count) : '!';
-}
-}
-updateSidebarAlerts();
-setInterval(updateSidebarAlerts, 2000);
-}
-if (document.body) {
-mountSidebar();
-} else {
-document.addEventListener('DOMContentLoaded', mountSidebar);
-}
+
+    function updateSidebarAlerts() {
+      var count = 0;
+      try {
+        if (window.ChessAuth && window.ChessAuth.getUser) {
+          var u = window.ChessAuth.getUser();
+          if (u && Array.isArray(u.friendRequests)) count = u.friendRequests.length;
+        }
+        if (!count) {
+          var cur = (localStorage.getItem('chessSiteCurrentUser') || '').toLowerCase();
+          var db = JSON.parse(localStorage.getItem('chessSiteUsersDB') || '{}');
+          if (cur && db[cur] && Array.isArray(db[cur].friendRequests)) {
+            count = db[cur].friendRequests.length;
+          }
+        }
+      } catch (e) {}
+
+      var iconDot = document.getElementById('friendsIconDot');
+      var badge = document.getElementById('friendsAlertBadge');
+      if (iconDot) iconDot.style.display = count > 0 ? 'inline-flex' : 'none';
+      if (badge) {
+        badge.style.display = count > 0 ? 'inline-flex' : 'none';
+        badge.textContent = count > 0 ? String(count) : '!';
+      }
+    }
+    updateSidebarAlerts();
+    setInterval(updateSidebarAlerts, 2000);
+  }
+
+  if (document.body) {
+    mountSidebar();
+  } else {
+    document.addEventListener('DOMContentLoaded', mountSidebar);
+  }
 })();
