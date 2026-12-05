@@ -87,6 +87,7 @@ var GIST_API_URL = atob('aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9naXN0cy8=') + GITHUB_GIS
     }
     return base;
   }
+var lastLocalPushAt = 0;
 
   function syncFromCloud() {
     if (!GITHUB_GIST_ID) {
@@ -109,6 +110,8 @@ var GIST_API_URL = atob('aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9naXN0cy8=') + GITHUB_GIS
       .then(function(gistData) {
         cloudStatus = 'online';
         if (window.ChessAuth) window.ChessAuth.cloudStatus = cloudStatus;
+        if (Date.now() - lastLocalPushAt < 3500) return;
+
         var fileObj = gistData && gistData.files && (gistData.files['users.json'] || gistData.files['gistfile1.txt']);
         var rawContent = fileObj && fileObj.content ? fileObj.content.trim() : '{}';
         if (!rawContent || rawContent.charAt(0) !== '{') rawContent = '{}';
@@ -164,6 +167,7 @@ var GIST_API_URL = atob('aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9naXN0cy8=') + GITHUB_GIS
 
   function pushAllToCloud(db) {
     if (!GITHUB_GIST_ID) return;
+    lastLocalPushAt = Date.now();
     fetch(GIST_API_URL, {
       method: 'PATCH',
       headers: {
