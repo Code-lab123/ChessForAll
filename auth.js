@@ -13,13 +13,21 @@ var GIST_API_URL = atob('aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9naXN0cy8=') + GITHUB_GIS
 
   var cloudStatus = 'local'; // 'local', 'online', or 'blocked'
 
-  function getUsers() {
+    function getUsers() {
     try {
-      return JSON.parse(localStorage.getItem(USERS_KEY)) || {};
+      var raw = JSON.parse(localStorage.getItem(USERS_KEY)) || {};
+      var cleaned = {};
+      Object.keys(raw).forEach(function(k) {
+        if (k === 'onlineGames' || isValidUserRecord(k, raw[k])) {
+          cleaned[k] = raw[k];
+        }
+      });
+      return cleaned;
     } catch (e) {
       return {};
     }
   }
+
 
      var CLUB_BOT_NAMES = [
     'checkmatecharlie', 'rookliftpro', 'tacticaltiger99', 'knightrider_uk',
