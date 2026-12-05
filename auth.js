@@ -34,39 +34,46 @@ var GIST_API_URL = atob('aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9naXN0cy8=') + GITHUB_GIS
     'siciliandragonx', 'endgamewizard', 'queengambit_ana', 'pawnstorm2026'
   ];
 
-  function isValidUserRecord(key, obj) {
+      function isValidUserRecord(key, obj) {
     if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return false;
     var low = String(key || '').toLowerCase();
     var disp = String(obj.displayName || obj.username || '').toLowerCase();
-    if (low === 'onlinegames' || low === 'rooms' || low === 'groups' || low === 'chatgroups') return false;
+    if (low === 'onlinegames' || low === 'onlinelobby' || low === 'rooms' || low === 'groups' || low === 'chatgroups') return false;
     if (low.indexOf('club-') === 0 || disp.indexOf('club-') === 0) return false;
     if (low.indexOf('queue-') === 0 || disp.indexOf('queue-') === 0) return false;
     if (obj.isBot || CLUB_BOT_NAMES.indexOf(low) !== -1 || CLUB_BOT_NAMES.indexOf(disp) !== -1) return false;
-    // Every real human account created by auth.js has a passwordHash
-    return Boolean(obj.passwordHash);
+    return true;
   }
 
   function purgeFakeAccounts(db) {
     if (!db || typeof db !== 'object') return false;
     var changed = false;
     Object.keys(db).forEach(function(k) {
-      if (k === 'onlineGames') return; // Keep multiplayer rooms container
+      if (k === 'onlineGames' || k === 'onlineLobby') return;
       if (!isValidUserRecord(k, db[k])) {
         delete db[k];
         changed = true;
       }
     });
-    // Also clean any stale cached archive in localStorage
-    try {
-      var arch = JSON.parse(localStorage.getItem('clubAllKnownUsersArchive') || '{}');
-      Object.keys(arch).forEach(function(ak) {
-        if (!isValidUserRecord(ak, arch[ak])) delete arch[ak];
-      });
-      localStorage.setItem('clubAllKnownUsersArchive', JSON.stringify(arch));
-    } catch (e) {}
     return changed;
   }
-     function mergePlayerStatsSafely(localU, cloudU, isCurrentSessionUser) {
+
+  function getUsers() {
+    try {
+      var raw = JSON.parse(localStorage.getItem(USERS_KEY)) || {};
+      var cleaned = {};
+      Object.keys(raw).forEach(function(k) {
+        if (k === 'onlineGames' || k === 'onlineLobby' || isValidUserRecord(k, raw[k])) {
+          cleaned[k] = raw[k];
+        }
+      });
+      return cleaned;
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function mergePlayerStatsSafely(localU, cloudU, isCurrentSessionUser) {
     if (!localU) return cloudU;
     if (!cloudU) return localU;
     var base = isCurrentSessionUser
@@ -85,14 +92,9 @@ var GIST_API_URL = atob('aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9naXN0cy8=') + GITHUB_GIS
       base.botElo = cloudU.botElo || base.botElo;
       base.avatar = cloudU.avatar || base.avatar;
     }
-        base.lastActive = Math.max(Number(localU.lastActive) || 0, Number(cloudU.lastActive) || 0);
+    base.lastActive = Math.max(Number(localU.lastActive) || 0, Number(cloudU.lastActive) || 0);
     return base;
-
   }
-var lastLocalPushAt = 0;
-
-    var isSyncingCloud = false;
-  var isPushingCloud = false;
 
   function syncFromCloud() {
     if (!GITHUB_GIST_ID || isSyncingCloud || isPushingCloud) {
@@ -139,6 +141,17 @@ var lastLocalPushAt = 0;
               });
               return;
             }
+            if (k === 'onlineLobby' && cloudUsers.onlineLobby && typeof cloudUsers.onlineLobby === 'object') {
+              merged.onlineLobby = Object.assign({}, localUsers.onlineLobby || {});
+              Object.keys(cloudUsers.onlineLobby).forEach(function(pKey) {
+                var cP = cloudUsers.onlineLobby[pKey];
+                var lP = merged.onlineLobby[pKey];
+                if (!lP || (cP && (cP.ts || 0) > (lP.ts || 0))) {
+                  merged.onlineLobby[pKey] = cP;
+                }
+              });
+              return;
+            }
             var isMe = currentKey && (k.toLowerCase() === currentKey || ((cloudUsers[k].displayName || '').toLowerCase() === currentKey));
             merged[k] = mergePlayerStatsSafely(localUsers[k], cloudUsers[k], isMe);
           });
@@ -151,7 +164,7 @@ var lastLocalPushAt = 0;
           }
 
           Object.keys(localUsers).forEach(function(k) {
-            if (!cloudUsers[k] && (k === 'onlineGames' || isValidUserRecord(k, localUsers[k]))) {
+            if (!cloudUsers[k] && (k === 'onlineGames' || k === 'onlineLobby' || isValidUserRecord(k, localUsers[k]))) {
               needsUpload = true;
             }
           });
@@ -170,6 +183,7 @@ var lastLocalPushAt = 0;
         isSyncingCloud = false;
       });
   }
+
 
   function pushAllToCloud(db) {
     if (!GITHUB_GIST_ID) return Promise.resolve();
