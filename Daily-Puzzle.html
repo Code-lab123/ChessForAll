@@ -4,65 +4,102 @@
   <meta charset="UTF-8">
   <title>Daily Chess Puzzle</title>
   <link href="Style.css" rel="stylesheet">
-  <style>
+    <style>
     :root {
       --board-light: #eeeed2;
       --board-dark: #769656;
     }
-    body {
-      background: #161512;
-      color: #e8e6e3;
+    html, body {
+      background: #161512 !important;
+      color: #e8e6e3 !important;
       font-family: system-ui, -apple-system, sans-serif;
       margin: 0;
-      padding: 18px 18px 40px 84px;
+      padding: 0;
+      min-height: 100vh;
+    }
+    body {
+      padding: 24px 20px 50px 88px !important;
       box-sizing: border-box;
     }
-    .dp-wrap {
-      max-width: 1020px;
-      margin: 0 auto;
+    .dp-page-header {
+      max-width: 920px;
+      margin: 0 auto 18px auto;
       display: flex;
-      gap: 18px;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #3c3a37;
+      padding-bottom: 12px;
+      background: transparent !important;
+    }
+    .dp-page-header h1 {
+      margin: 0;
+      font-size: 26px;
+      font-weight: 800;
+      color: #ffffff;
+      background: transparent !important;
+      border: none !important;
+    }
+    .dp-wrap {
+      max-width: 920px;
+      margin: 0 auto;
+      background: #1c1b18 !important;
+      border: 1px solid #3c3a37;
+      border-radius: 10px;
+      padding: 20px;
+      display: flex;
+      gap: 20px;
       align-items: flex-start;
       flex-wrap: wrap;
       justify-content: center;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+      box-sizing: border-box;
     }
     .dp-board-col {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 10px;
       position: relative;
+      background: transparent !important;
     }
     .dp-topbar {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      background: #211f1c;
+      background: #262421 !important;
       border: 1px solid #3c3a37;
       border-radius: 6px;
-      padding: 8px 12px;
+      padding: 10px 14px;
+    }
+    .dp-topbar div {
+      background: transparent !important;
+      border: none !important;
+      padding: 0 !important;
+      margin: 0 !important;
     }
     .dp-title {
-      font-size: 15px;
+      font-size: 16px;
       font-weight: 800;
       color: #fff;
     }
     .dp-sub {
       font-size: 12px;
       color: #a7a5a2;
+      margin-top: 2px !important;
     }
     .dp-rating-pill {
-      background: #312e2b;
-      color: #81b64c;
+      background: #312e2b !important;
+      color: #81b64c !important;
       font-weight: 800;
       font-size: 12px;
-      padding: 4px 9px;
+      padding: 5px 10px !important;
       border-radius: 4px;
-      border: 1px solid #3c3a37;
+      border: 1px solid #3c3a37 !important;
     }
     .dp-board-wrap {
       position: relative;
       width: 440px;
       height: 440px;
+      background: transparent !important;
     }
     .dp-board {
       width: 440px;
@@ -85,9 +122,13 @@
       cursor: pointer;
       font-size: 40px;
       line-height: 1;
+      padding: 0 !important;
+      margin: 0 !important;
+      border: none !important;
+      box-shadow: none !important;
     }
-    .dp-l { background: var(--board-light); }
-    .dp-d { background: var(--board-dark); }
+    .dp-l { background: var(--board-light) !important; }
+    .dp-d { background: var(--board-dark) !important; }
     .dp-sel { background: #f5f682 !important; }
     .dp-last { background: #d6d96a !important; }
     .dp-hint { box-shadow: inset 0 0 0 4px #1baca6 !important; }
@@ -100,15 +141,25 @@
       background: rgba(0, 0, 0, 0.24);
       position: absolute;
     }
-    .dp-pw { color: #ffffff; text-shadow: 0 1px 2px #000, 0 0 2px #000; pointer-events: none; }
-    .dp-pb { color: #181715; pointer-events: none; }
+    /* Overrides global span backgrounds/borders from Style.css */
+    .dp-pw, .dp-pb {
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      line-height: 1 !important;
+      pointer-events: none;
+    }
+    .dp-pw { color: #ffffff !important; text-shadow: 0 1px 2px #000, 0 0 2px #000; }
+    .dp-pb { color: #181715 !important; text-shadow: none !important; }
 
-    /* Chess.com-style Completion Modal */
+    /* Completion Modal */
     .dp-modal {
       display: none;
       position: absolute;
       inset: 0;
-      background: rgba(22, 21, 18, 0.86);
+      background: rgba(22, 21, 18, 0.86) !important;
       backdrop-filter: blur(2px);
       border-radius: 6px;
       z-index: 20;
@@ -118,7 +169,7 @@
     }
     .dp-modal.show { display: flex; }
     .dp-modal-card {
-      background: #262421;
+      background: #262421 !important;
       border: 1px solid #45423e;
       border-radius: 10px;
       padding: 22px 20px;
@@ -127,31 +178,32 @@
       text-align: center;
       box-shadow: 0 14px 36px rgba(0, 0, 0, 0.75);
     }
-    .dp-modal-icon { font-size: 40px; margin-bottom: 6px; }
-    .dp-modal-h { font-size: 20px; font-weight: 800; color: #fff; margin: 0 0 4px; }
-    .dp-modal-p { font-size: 13px; color: #b5b3b0; margin: 0 0 14px; }
+    .dp-modal-icon { font-size: 40px; margin-bottom: 6px; background: transparent !important; }
+    .dp-modal-h { font-size: 20px; font-weight: 800; color: #fff; margin: 0 0 4px; background: transparent !important; }
+    .dp-modal-p { font-size: 13px; color: #b5b3b0; margin: 0 0 14px; background: transparent !important; }
     .dp-modal-stats {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 8px;
       margin-bottom: 16px;
+      background: transparent !important;
     }
     .dp-stat-box {
-      background: #1a1916;
+      background: #1a1916 !important;
       border: 1px solid #3c3a37;
       border-radius: 6px;
       padding: 8px;
     }
-    .dp-stat-box small { display: block; font-size: 10px; color: #999; text-transform: uppercase; }
-    .dp-stat-box strong { font-size: 16px; color: #81b64c; }
-    .dp-modal-actions { display: flex; gap: 8px; }
+    .dp-stat-box small { display: block; font-size: 10px; color: #999; text-transform: uppercase; background: transparent !important; }
+    .dp-stat-box strong { font-size: 16px; color: #81b64c; background: transparent !important; }
+    .dp-modal-actions { display: flex; gap: 8px; background: transparent !important; }
 
     /* Right Panel */
     .dp-side {
       flex: 1;
-      min-width: 310px;
-      max-width: 400px;
-      background: #211f1c;
+      min-width: 300px;
+      max-width: 390px;
+      background: #262421 !important;
       border: 1px solid #3c3a37;
       border-radius: 8px;
       padding: 14px;
@@ -163,26 +215,28 @@
       display: flex;
       align-items: center;
       gap: 10px;
-      background: #262421;
+      background: #1a1916 !important;
+      border: 1px solid #3c3a37;
       border-left: 4px solid #81b64c;
       border-radius: 5px;
       padding: 10px 12px;
       font-size: 14px;
       font-weight: 700;
     }
+    .dp-turn-banner span { background: transparent !important; border: none !important; padding: 0 !important; }
     .dp-turn-dot {
       width: 16px;
       height: 16px;
       border-radius: 3px;
-      border: 1px solid #666;
+      border: 1px solid #666 !important;
       flex-shrink: 0;
     }
-    .dp-btn-row { display: flex; gap: 6px; }
+    .dp-btn-row { display: flex; gap: 6px; background: transparent !important; }
     .dp-btn {
       flex: 1;
-      background: #2b2926;
-      color: #fff;
-      border: 1px solid #3c3a37;
+      background: #312e2b !important;
+      color: #fff !important;
+      border: 1px solid #45423e !important;
       padding: 9px 10px;
       border-radius: 5px;
       cursor: pointer;
@@ -190,13 +244,13 @@
       font-weight: 700;
       transition: background 0.15s;
     }
-    .dp-btn:hover { background: #383531; }
-    .dp-btn-green { background: #81b64c; border-color: #81b64c; color: #fff; }
-    .dp-btn-green:hover { background: #6fa03e; }
+    .dp-btn:hover { background: #3e3b37 !important; }
+    .dp-btn-green { background: #81b64c !important; border-color: #81b64c !important; color: #fff !important; }
+    .dp-btn-green:hover { background: #6fa03e !important; }
 
     /* Calendar Widget */
     .dp-cal {
-      background: #1a1916;
+      background: #1a1916 !important;
       border: 1px solid #3c3a37;
       border-radius: 6px;
       padding: 10px;
@@ -208,35 +262,39 @@
       margin-bottom: 8px;
       font-weight: 800;
       font-size: 14px;
+      background: transparent !important;
     }
+    .dp-cal-head span { background: transparent !important; border: none !important; }
     .dp-cal-nav {
-      background: #2b2926;
-      border: 1px solid #3c3a37;
-      color: #fff;
+      background: #312e2b !important;
+      border: 1px solid #45423e !important;
+      color: #fff !important;
       border-radius: 4px;
       padding: 3px 9px;
       cursor: pointer;
       font-weight: 700;
     }
-    .dp-cal-nav:hover { background: #3c3a37; }
+    .dp-cal-nav:hover { background: #3e3b37 !important; }
     .dp-cal-grid {
       display: grid;
       grid-template-columns: repeat(7, 1fr);
       gap: 4px;
       text-align: center;
+      background: transparent !important;
     }
     .dp-cal-dow {
       font-size: 10px;
       font-weight: 700;
       color: #888;
       padding-bottom: 4px;
+      background: transparent !important;
     }
     .dp-day {
       height: 34px;
       border-radius: 5px;
-      background: #262421;
-      border: 1px solid #33312e;
-      color: #e8e6e3;
+      background: #262421 !important;
+      border: 1px solid #33312e !important;
+      color: #e8e6e3 !important;
       font-size: 12px;
       font-weight: 700;
       cursor: pointer;
@@ -245,9 +303,10 @@
       align-items: center;
       justify-content: center;
       position: relative;
+      padding: 0 !important;
     }
-    .dp-day:hover:not(:disabled) { border-color: #81b64c; background: #2f2d29; }
-    .dp-day.selected { background: #81b64c; color: #fff; border-color: #81b64c; }
+    .dp-day:hover:not(:disabled) { border-color: #81b64c !important; background: #2f2d29 !important; }
+    .dp-day.selected { background: #81b64c !important; color: #fff !important; border-color: #81b64c !important; }
     .dp-day.solved::after {
       content: "✓";
       font-size: 9px;
@@ -259,12 +318,16 @@
       opacity: 0.32;
       cursor: not-allowed;
     }
-    .dp-day-empty { background: transparent; border: none; cursor: default; }
+    .dp-day-empty { background: transparent !important; border: none !important; cursor: default; }
   </style>
+
 </head>
 <body>
   <script src="auth.js"></script>
   <script src="sidebar.js"></script>
+  <header class="dp-page-header">
+    <h1>📅 Daily Chess Puzzle</h1>
+  </header>
 
   <main class="dp-wrap">
     <section class="dp-board-col">
