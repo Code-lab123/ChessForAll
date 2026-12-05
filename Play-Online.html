@@ -435,15 +435,21 @@
       }
     }
 
-       syncLivePresence(true);
-    setInterval(function() { syncLivePresence(true); }, 7000);
-    setTimeout(function() {
-      setInterval(function() {
+           // Pull cloud FIRST so we never overwrite another player's presence, then push ours
+    (async function initPresenceLoop() {
+      if (window.ChessAuth && window.ChessAuth.syncFromCloud) {
+        try { await window.ChessAuth.syncFromCloud(); } catch (e) {}
+      }
+      await syncLivePresence(true);
+
+      setInterval(async function() {
         if (window.ChessAuth && window.ChessAuth.syncFromCloud) {
-          window.ChessAuth.syncFromCloud().then(function() { syncLivePresence(false); }).catch(function() {});
+          try { await window.ChessAuth.syncFromCloud(); } catch (e) {}
         }
-      }, 6000);
-    }, 3500);
+        await syncLivePresence(true);
+      }, 8000);
+    })();
+
 
     var ONLINE_THEMES = {
       classic:  { light: '#f0d9b5', dark: '#b58863' },
