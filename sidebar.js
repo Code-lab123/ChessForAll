@@ -48,7 +48,7 @@
       'border-left: 3px solid transparent; cursor: pointer; box-sizing: border-box; text-align: left;' +
       'transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;' +
     '}' +
-    '.chess-nav-link:hover, .chess-nav-link.active, .chess-more-btn:hover {' +
+    '.chess-nav-link:hover, .chess-nav-link.active, .chess-more-btn:hover, .chess-more-btn.active {' +
       'background-color: #2b2b36; color: #7fffd4; border-left-color: #7fffd4;' +
     '}' +
     '.chess-nav-link .nav-icon, .chess-more-btn .nav-icon {' +
@@ -59,8 +59,10 @@
       'opacity: 0; transition: opacity 0.15s ease; display: flex; align-items: center; justify-content: space-between; flex: 1;' +
     '}' +
     '.chess-sidebar:hover .chess-nav-label { opacity: 1; }' +
+    '.chess-caret { font-size: 10px; opacity: 0.75; transition: transform 0.18s ease; }' +
+    '.chess-more-wrap:hover .chess-caret, .chess-more-wrap.open .chess-caret { transform: rotate(180deg); }' +
     '.chess-more-dropdown { display: none; flex-direction: column; background-color: #111115; border-left: 3px solid #2b2b36; }' +
-    '.chess-more-wrap:hover .chess-more-dropdown, .chess-more-wrap.open .chess-more-dropdown { display: flex; }' +
+    '.chess-sidebar:hover .chess-more-wrap:hover .chess-more-dropdown, .chess-sidebar:hover .chess-more-wrap.open .chess-more-dropdown { display: flex; }' +
     '.chess-sub-link {' +
       'display: flex; align-items: center; height: 38px; padding: 0 18px 0 26px; color: #bbb;' +
       'text-decoration: none; font-size: 13px; font-weight: 600; white-space: nowrap;' +
@@ -77,14 +79,21 @@
     '.chess-more-icon-wrap .chess-alert-dot { position: absolute; top: -6px; right: -7px; font-size: 10px; min-width: 15px; height: 15px; }' +
     '.chess-sidebar:hover .chess-more-icon-wrap .chess-alert-dot { display: none !important; }' +
     'body { padding-left: 68px; }';
-   (document.head || document.documentElement).appendChild(style);
+  (document.head || document.documentElement).appendChild(style);
 
   var links = [
     { href: 'index.html', icon: '🏠', label: 'Home' },
     { href: 'Play-Online.html', icon: HAND_PIECE_SVG, label: 'Play Online' },
     { href: 'Play-Bot.html', icon: '🤖', label: 'Play Bot' },
-    { href: 'Puzzle.html', icon: '🧩', label: 'Puzzles' },
-    { href: 'Puzzle-Rush.html', icon: '⚡', label: 'Puzzle Rush' },
+    {
+      icon: '🧩',
+      label: 'Puzzles',
+      items: [
+        { href: 'Puzzle.html', icon: '🧩', label: 'Puzzles' },
+        { href: 'Puzzle-Rush.html', icon: '⚡', label: 'Puzzle Rush' },
+        { href: 'Daily-Puzzle.html', icon: '📅', label: 'Daily Puzzle' }
+      ]
+    },
     { href: 'Leaderboard.html', icon: '🏆', label: 'Leaderboard' },
     { href: 'Friends.html', icon: '👥', label: 'Friends & Chat' },
     { href: 'Openings.html', icon: '📖', label: 'Openings' },
@@ -106,6 +115,31 @@
 
     for (var i = 0; i < links.length; i++) {
       var item = links[i];
+
+      if (item.items) {
+        var groupActive = item.items.some(function(sub) {
+          return currentPage.toLowerCase() === sub.href.toLowerCase();
+        }) ? ' active' : '';
+
+        html += '<div class="chess-more-wrap">' +
+                  '<button type="button" class="chess-more-btn' + groupActive + '">' +
+                    '<span class="nav-icon">' + item.icon + '</span>' +
+                    '<span class="chess-nav-label"><span>' + item.label + '</span><span class="chess-caret">▼</span></span>' +
+                  '</button>' +
+                  '<div class="chess-more-dropdown">';
+
+        for (var j = 0; j < item.items.length; j++) {
+          var sub = item.items[j];
+          var subActive = (currentPage.toLowerCase() === sub.href.toLowerCase()) ? ' active' : '';
+          html += '<a href="' + sub.href + '" class="chess-sub-link' + subActive + '">' +
+                    '<span class="nav-icon">' + sub.icon + '</span>' +
+                    '<span>' + sub.label + '</span>' +
+                  '</a>';
+        }
+        html += '</div></div>';
+        continue;
+      }
+
       var isActive = (currentPage.toLowerCase() === item.href.toLowerCase()) ? ' active' : '';
       var isFriends = item.href === 'Friends.html';
       var iconDot = isFriends ? '<span class="chess-alert-dot" id="friendsIconDot" style="position:absolute; top:-4px; right:-6px; font-size:9px; min-width:14px; height:14px;">!</span>' : '';
@@ -118,6 +152,23 @@
 
     nav.innerHTML = html;
     document.body.insertBefore(nav, document.body.firstChild);
+
+    // Toggle dropdown on click
+    var moreBtns = nav.querySelectorAll('.chess-more-btn');
+    for (var b = 0; b < moreBtns.length; b++) {
+      moreBtns[b].addEventListener('click', function(e) {
+        e.stopPropagation();
+        this.parentElement.classList.toggle('open');
+      });
+    }
+
+    // Automatically close dropdown when mouse leaves the sidebar
+    nav.addEventListener('mouseleave', function() {
+      var openDrops = nav.querySelectorAll('.chess-more-wrap.open');
+      for (var k = 0; k < openDrops.length; k++) {
+        openDrops[k].classList.remove('open');
+      }
+    });
 
     function updateSidebarAlerts() {
       var count = 0;
@@ -136,21 +187,19 @@
       } catch (e) {}
 
       var iconDot = document.getElementById('friendsIconDot');
-      var badge = document.getElementById('friendsAlertBadge');
-      if (iconDot) iconDot.style.display = count > 0 ? 'inline-flex' : 'none';
-      if (badge) {
-        badge.style.display = count > 0 ? 'inline-flex' : 'none';
-        badge.textContent = count > 0 ? String(count) : '!';
-      }
-    }
-    updateSidebarAlerts();
-    setInterval(updateSidebarAlerts, 2000);
-  }
-
-  if (document.body) {
-    mountSidebar();
-  } else {
-    document.addEventListener('DOMContentLoaded', mountSidebar);
-  }
+var badge = document.getElementById('friendsAlertBadge');
+if (iconDot) iconDot.style.display = count > 0 ? 'inline-flex' : 'none';
+if (badge) {
+badge.style.display = count > 0 ? 'inline-flex' : 'none';
+badge.textContent = count > 0 ? String(count) : '!';
+}
+}
+updateSidebarAlerts();
+setInterval(updateSidebarAlerts, 2000);
+}
+if (document.body) {
+mountSidebar();
+} else {
+document.addEventListener('DOMContentLoaded', mountSidebar);
+}
 })();
-
