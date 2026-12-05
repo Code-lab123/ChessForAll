@@ -21,12 +21,21 @@ var GIST_API_URL = atob('aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9naXN0cy8=') + GITHUB_GIS
     }
   }
 
-    function isValidUserRecord(key, obj) {
+     var CLUB_BOT_NAMES = [
+    'checkmatecharlie', 'rookliftpro', 'tacticaltiger99', 'knightrider_uk',
+    'siciliandragonx', 'endgamewizard', 'queengambit_ana', 'pawnstorm2026'
+  ];
+
+  function isValidUserRecord(key, obj) {
     if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return false;
     var low = String(key || '').toLowerCase();
+    var disp = String(obj.displayName || obj.username || '').toLowerCase();
     if (low === 'onlinegames' || low === 'rooms' || low === 'groups' || low === 'chatgroups') return false;
-    // Real accounts always have a passwordHash or createdAt timestamp
-    return Boolean(obj.passwordHash || obj.createdAt);
+    if (low.indexOf('club-') === 0 || disp.indexOf('club-') === 0) return false;
+    if (low.indexOf('queue-') === 0 || disp.indexOf('queue-') === 0) return false;
+    if (obj.isBot || CLUB_BOT_NAMES.indexOf(low) !== -1 || CLUB_BOT_NAMES.indexOf(disp) !== -1) return false;
+    // Every real human account created by auth.js has a passwordHash
+    return Boolean(obj.passwordHash);
   }
 
   function purgeFakeAccounts(db) {
