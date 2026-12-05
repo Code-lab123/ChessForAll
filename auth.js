@@ -21,6 +21,35 @@ var GIST_API_URL = atob('aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9naXN0cy8=') + GITHUB_GIS
     }
   }
 
+    function isValidUserRecord(key, obj) {
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return false;
+    var low = String(key || '').toLowerCase();
+    if (low === 'onlinegames' || low === 'rooms' || low === 'groups' || low === 'chatgroups') return false;
+    // Real accounts always have a passwordHash or createdAt timestamp
+    return Boolean(obj.passwordHash || obj.createdAt);
+  }
+
+  function purgeFakeAccounts(db) {
+    if (!db || typeof db !== 'object') return false;
+    var changed = false;
+    Object.keys(db).forEach(function(k) {
+      if (k === 'onlineGames') return; // Keep multiplayer rooms container
+      if (!isValidUserRecord(k, db[k])) {
+        delete db[k];
+        changed = true;
+      }
+    });
+    // Also clean any stale cached archive in localStorage
+    try {
+      var arch = JSON.parse(localStorage.getItem('clubAllKnownUsersArchive') || '{}');
+      Object.keys(arch).forEach(function(ak) {
+        if (!isValidUserRecord(ak, arch[ak])) delete arch[ak];
+      });
+      localStorage.setItem('clubAllKnownUsersArchive', JSON.stringify(arch));
+    } catch (e) {}
+    return changed;
+  }
+
   function syncFromCloud() {
     if (!GITHUB_GIST_ID) {
       cloudStatus = 'local';
@@ -51,16 +80,33 @@ var GIST_API_URL = atob('aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9naXN0cy8=') + GITHUB_GIS
           var merged = Object.assign({}, cloudUsers, localUsers);
           var needsUpload = false;
 
-          // Keep newest version of each user
+          // Keep newest version of each user & merge onlineGames rooms by updatedAt
           Object.keys(cloudUsers).forEach(function(k) {
+            if (k === 'onlineGames' && cloudUsers.onlineGames && typeof cloudUsers.onlineGames === 'object') {
+              merged.onlineGames = Object.assign({}, localUsers.onlineGames || {});
+              Object.keys(cloudUsers.onlineGames).forEach(function(rCode) {
+                if (rCode === 'lastUpdated') return;
+                var cRm = cloudUsers.onlineGames[rCode];
+                var lRm = merged.onlineGames[rCode];
+                if (!lRm || (cRm && (cRm.updatedAt || 0) > (lRm.updatedAt || 0))) {
+                  merged.onlineGames[rCode] = cRm;
+                }
+              });
+              return;
+            }
             if (!localUsers[k] || (cloudUsers[k].lastUpdated || 0) > (localUsers[k].lastUpdated || 0)) {
               merged[k] = cloudUsers[k];
             }
           });
 
+          // Remove any fake/group-name accounts from local + cloud Gist
+          if (purgeFakeAccounts(merged)) {
+            needsUpload = true;
+          }
+
           // Check if this computer has local accounts not yet in the cloud
           Object.keys(localUsers).forEach(function(k) {
-            if (!cloudUsers[k]) {
+            if (!cloudUsers[k] && (k === 'onlineGames' || isValidUserRecord(k, localUsers[k]))) {
               needsUpload = true;
             }
           });
@@ -101,11 +147,12 @@ var GIST_API_URL = atob('aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9naXN0cy8=') + GITHUB_GIS
     if (current && db[current]) {
       db[current].lastUpdated = Date.now();
     }
+    purgeFakeAccounts(db);
     try {
       localStorage.setItem(USERS_KEY, JSON.stringify(db));
     } catch (e) {
       Object.keys(db).forEach(function(k) {
-        if (Array.isArray(db[k].botGames)) {
+        if (db[k] && Array.isArray(db[k].botGames)) {
           db[k].botGames = db[k].botGames.slice(-25).map(function(g) {
             return { botName: g.botName, result: g.result, moves: g.moves, pgn: g.pgn, playerColor: g.playerColor, date: g.date };
           });
