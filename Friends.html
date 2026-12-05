@@ -293,21 +293,28 @@
     </div>
   </div>
 
-    <script>
+     <script>
   (function() {
     var orgTab = 'friends';
     var activeRoom = null;
+    var lastRenderedChatSig = '';
     var QUICK_REACTIONS = ['👍', '❤️', '🔥', '😂', '♟️', '👑', '🏆'];
 
-   // 1. Fix the SyntaxError in escapeHtml:
-function escapeHtml(str) {
-  return String(str || '').replace(/[&<>"']/g, function(c) {
-    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-  });
-}
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, function(c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+      });
+    }
 
     function escapeJs(str) {
       return String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    }
+
+    function isRealUserAccount(key, u) {
+      if (!u || typeof u !== 'object' || Array.isArray(u)) return false;
+      var low = String(key || '').toLowerCase();
+      if (low === 'onlinegames' || low === 'rooms' || low === 'groups' || low === 'chatgroups') return false;
+      return Boolean(u.passwordHash || u.createdAt || typeof u.elo === 'number' || typeof u.onlineElo === 'number');
     }
 
     function formatAvatarHtml(u, sz) {
@@ -328,12 +335,12 @@ function escapeHtml(str) {
     function findUserKey(db, rawQuery) {
       var q = (rawQuery || '').trim().toLowerCase();
       if (!q || !db) return null;
-      if (db[q] && typeof db[q] === 'object') return q;
+      if (db[q] && isRealUserAccount(q, db[q])) return q;
       var keys = Object.keys(db);
       for (var i = 0; i < keys.length; i++) {
         var k = keys[i];
         var u = db[k];
-        if (!u || typeof u !== 'object') continue;
+        if (!isRealUserAccount(k, u)) continue;
         if (k.toLowerCase() === q) return k;
         if (u.displayName && u.displayName.toLowerCase() === q) return k;
         if (u.username && u.username.toLowerCase() === q) return k;
@@ -350,7 +357,7 @@ function escapeHtml(str) {
       try {
         var arch = JSON.parse(localStorage.getItem('clubAllKnownUsersArchive') || '{}');
         Object.keys(arch).forEach(function(ak) {
-          if (!db[ak] && arch[ak] && typeof arch[ak] === 'object') db[ak] = arch[ak];
+          if (!db[ak] && isRealUserAccount(ak, arch[ak])) db[ak] = arch[ak];
         });
       } catch (e) {}
 
@@ -373,9 +380,14 @@ function escapeHtml(str) {
       if (window.ChessAuth && window.ChessAuth.saveUsers) {
         window.ChessAuth.saveUsers(db);
       }
-      try { localStorage.setItem('clubAllKnownUsersArchive', JSON.stringify(db)); } catch (e) {}
+      try {
+        var cleanArch = {};
+        Object.keys(db).forEach(function(k) {
+          if (isRealUserAccount(k, db[k])) cleanArch[k] = db[k];
+        });
+        localStorage.setItem('clubAllKnownUsersArchive', JSON.stringify(cleanArch));
+      } catch (e) {}
     }
-
     window.setOrgTab = function(t) {
       orgTab = t;
       document.getElementById('tabFriendsBtn').classList.toggle('active', t === 'friends');
@@ -429,6 +441,7 @@ function escapeHtml(str) {
       showFeedback('✅ Friend request sent to ' + targetDisplay + '!', false);
       renderAll(false);
     };
+
     window.acceptRequest = function(fromKeyRaw) {
       var ctx = getContext(true);
       if (!ctx) return;
@@ -520,7 +533,10 @@ function escapeHtml(str) {
       }
       ctx.me.lastUpdated = Date.now();
       saveClubDb(ctx.db);
-      if (activeRoom && activeRoom.type === 'dm' && activeRoom.key === friendKey) activeRoom = null;
+      if (activeRoom && activeRoom.type === 'dm' && activeRoom.key === friendKey) {
+        activeRoom = null;
+        lastRenderedChatSig = '';
+      }
       renderAll(false);
     };
 
@@ -530,8 +546,7 @@ function escapeHtml(str) {
       sendFriendRequestTo(inp.value);
       inp.value = '';
     });
-
-        function renderOrganizer(ctx) {
+    function renderOrganizer(ctx) {
       var friends = ctx.me.friends || [];
       var incoming = ctx.me.friendRequests || [];
       var outgoing = ctx.me.sentRequests || [];
@@ -605,14 +620,13 @@ function escapeHtml(str) {
           ]);
         });
       } else if (orgTab === 'directory') {
-        var allKeys = Object.keys(ctx.db);
+        var allKeys = Object.keys(ctx.db).filter(function(k) { return isRealUserAccount(k, ctx.db[k]); });
         var myFriendsLow = friends.map(function(x) { return x.toLowerCase(); });
         var sentLow = outgoing.map(function(x) { return x.toLowerCase(); });
         var incLow = incoming.map(function(x) { return x.toLowerCase(); });
         if (!allKeys.length) { body.innerHTML = '<div style="color:#aaa; font-size:13px;">No club accounts found yet.</div>'; return; }
         allKeys.forEach(function(k) {
           var u = ctx.db[k];
-          if (!u || typeof u !== 'object') return;
           var name = u.displayName || u.username || k;
           var lowK = k.toLowerCase(), lowName = name.toLowerCase();
           var btns = [];
@@ -639,7 +653,7 @@ function escapeHtml(str) {
       }
     }
 
-        window.toggleGroupCreator = function() {
+    window.toggleGroupCreator = function() {
       var box = document.getElementById('groupCreatorBox');
       var isHidden = box.style.display === 'none';
       box.style.display = isHidden ? 'block' : 'none';
@@ -701,9 +715,9 @@ function escapeHtml(str) {
       msgEl.textContent = '';
       document.getElementById('groupCreatorBox').style.display = 'none';
       activeRoom = { type: 'group', id: groupId };
+      lastRenderedChatSig = '';
       renderAll(false);
     };
-
     function getDmThread(ctx, friendKey) {
       var myKey = ctx.myKey;
       var friendUser = ctx.db[friendKey];
@@ -714,14 +728,12 @@ function escapeHtml(str) {
       if (friendUser && friendUser.dms) {
         theirMsgs = friendUser.dms[myKey] || friendUser.dms[(ctx.me.displayName || '').toLowerCase()] || [];
       }
-      // Merge unique messages by id/ts so both sides see all messages & reactions
       var map = {};
       myMsgs.concat(theirMsgs).forEach(function(m) {
         var id = m.id || (m.ts + '_' + m.from + '_' + m.text);
         if (!map[id]) {
           map[id] = Object.assign({}, m, { id: id, reactions: Object.assign({}, m.reactions || {}) });
         } else {
-          // Merge reactions from both copies
           var r1 = map[id].reactions || {};
           var r2 = m.reactions || {};
           Object.keys(r2).forEach(function(em) {
@@ -739,6 +751,7 @@ function escapeHtml(str) {
       if (!ctx) return;
       var fKey = findUserKey(ctx.db, friendKeyRaw) || friendKeyRaw;
       activeRoom = { type: 'dm', key: fKey };
+      lastRenderedChatSig = '';
       renderAll(false);
       var inp = document.getElementById('chatMsgInp');
       if (inp) inp.focus();
@@ -746,6 +759,7 @@ function escapeHtml(str) {
 
     window.openGroupRoom = function(groupId) {
       activeRoom = { type: 'group', id: groupId };
+      lastRenderedChatSig = '';
       renderAll(false);
       var inp = document.getElementById('chatMsgInp');
       if (inp) inp.focus();
@@ -756,36 +770,50 @@ function escapeHtml(str) {
       if (!ctx) return;
       var fKey = findUserKey(ctx.db, friendKeyRaw) || friendKeyRaw;
       var friendUser = ctx.db[fKey];
-      var friendDisplay = friendUser ? (friendUser.displayName || fKey) : fKey;
       var myDisplay = ctx.me.displayName || ctx.me.username || ctx.myKey;
       var roomCode = 'CLUB-' + Math.floor(1000 + Math.random() * 9000);
+      var now = Date.now();
+
+      // Pre-create waiting room so Play-Online.html?room=CLUB-XXXX is live immediately
+      ctx.db.onlineGames = ctx.db.onlineGames || {};
+      ctx.db.onlineGames[roomCode] = {
+        status: 'waiting',
+        hostKey: ctx.myKey,
+        hostName: myDisplay,
+        hostElo: ctx.me.onlineElo || 1000,
+        hostAvatar: ctx.me.avatar || '♚',
+        baseSec: 600,
+        incSec: 0,
+        moves: [],
+        updatedAt: now
+      };
+      ctx.db.onlineGames.lastUpdated = now;
 
       var msgObj = {
-        id: 'msg_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+        id: 'msg_' + now + '_' + Math.floor(Math.random() * 1000),
         from: myDisplay,
         fromKey: ctx.myKey,
         text: '⚔️ Chess Challenge! Room Code: ' + roomCode,
         challengeCode: roomCode,
-        ts: Date.now(),
+        ts: now,
         reactions: {}
       };
 
       ctx.me.dms = ctx.me.dms || {};
       ctx.me.dms[fKey] = ctx.me.dms[fKey] || [];
       ctx.me.dms[fKey].push(msgObj);
-      ctx.me.lastUpdated = Date.now();
+      ctx.me.lastUpdated = now;
 
       if (friendUser) {
         friendUser.dms = friendUser.dms || {};
         friendUser.dms[ctx.myKey] = friendUser.dms[ctx.myKey] || [];
         friendUser.dms[ctx.myKey].push(JSON.parse(JSON.stringify(msgObj)));
-        friendUser.lastUpdated = Date.now();
+        friendUser.lastUpdated = now;
       }
 
       saveClubDb(ctx.db);
-      activeRoom = { type: 'dm', key: fKey };
-      showFeedback('⚔️ Challenge sent to ' + friendDisplay + '! (Room: ' + roomCode + ')', false);
-      renderAll(false);
+      // Take challenger straight into the waiting game room
+      window.location.href = 'Play-Online.html?room=' + encodeURIComponent(roomCode);
     };
 
     function renderRoomsList(ctx) {
@@ -818,6 +846,7 @@ function escapeHtml(str) {
       }
       listEl.innerHTML = html;
     }
+
     window.toggleMsgReaction = function(msgId, emoji) {
       var ctx = getContext(true);
       if (!ctx || !activeRoom) return;
@@ -844,8 +873,6 @@ function escapeHtml(str) {
         var fKey = activeRoom.key;
         var friendUser = ctx.db[fKey];
         ctx.me.dms = ctx.me.dms || {};
-        ctx.me.dms[fKey] = ctx.me.dms[fKey] || [];
-        // Ensure message exists in both arrays before toggling
         var merged = getDmThread(ctx, fKey);
         ctx.me.dms[fKey] = JSON.parse(JSON.stringify(merged));
         applyReactionToArray(ctx.me.dms[fKey]);
@@ -874,6 +901,7 @@ function escapeHtml(str) {
       }
 
       saveClubDb(ctx.db);
+      lastRenderedChatSig = '';
       renderChatBox(ctx);
     };
 
@@ -882,7 +910,6 @@ function escapeHtml(str) {
       if (!el) return;
       el.style.display = (el.style.display === 'flex') ? 'none' : 'flex';
     };
-
     function renderChatBox(ctx) {
       var headerEl = document.getElementById('activeRoomHeader');
       var boxEl = document.getElementById('chatMessagesBox');
@@ -890,8 +917,11 @@ function escapeHtml(str) {
       var btnEl = document.getElementById('chatSendBtn');
 
       if (!activeRoom) {
-        headerEl.innerHTML = 'Select a friend or group on the left to start chatting';
-        boxEl.innerHTML = '<div style="color:#777; font-size:12px; text-align:center; margin-top:80px;">💬 Pick a conversation on the left!</div>';
+        if (lastRenderedChatSig !== 'empty') {
+          headerEl.innerHTML = 'Select a friend or group on the left to start chatting';
+          boxEl.innerHTML = '<div style="color:#777; font-size:12px; text-align:center; margin-top:80px;">💬 Pick a conversation on the left!</div>';
+          lastRenderedChatSig = 'empty';
+        }
         inpEl.disabled = true;
         btnEl.disabled = true;
         return;
@@ -918,6 +948,10 @@ function escapeHtml(str) {
         msgs = grp.messages || [];
       }
 
+      var sig = JSON.stringify({ room: activeRoom, msgs: msgs });
+      if (sig === lastRenderedChatSig) return;
+      lastRenderedChatSig = sig;
+
       if (msgs.length === 0) {
         boxEl.innerHTML = '<div style="color:#777; font-size:12px; text-align:center; margin-top:80px;">No messages yet — say hi or send a ⚔️ challenge!</div>';
         return;
@@ -928,9 +962,9 @@ function escapeHtml(str) {
                    (m.from && m.from.toLowerCase() === myDisplay.toLowerCase());
         var msgId = m.id || (m.ts + '_' + m.from + '_' + m.text);
         var barId = 'rbar_' + mIdx;
-        var senderUser = findUserKey(ctx.db, m.fromKey || m.from) ? ctx.db[findUserKey(ctx.db, m.fromKey || m.from)] : null;
+        var senderKey = findUserKey(ctx.db, m.fromKey || m.from);
+        var senderUser = senderKey ? ctx.db[senderKey] : null;
 
-        // Active reaction pills already on this message
         var reactions = m.reactions || {};
         var activePillsHtml = Object.keys(reactions).map(function(em) {
           var users = reactions[em] || [];
@@ -939,25 +973,22 @@ function escapeHtml(str) {
           return '<button type="button" onclick="toggleMsgReaction(\'' + escapeJs(msgId) + '\',\'' + escapeJs(em) + '\')" title="' + escapeHtml(users.join(', ')) + '" style="padding:2px 6px; border-radius:12px; border:1px solid ' + (iReacted ? '#7fffd4' : '#444') + '; background:' + (iReacted ? 'rgba(127,255,212,0.18)' : '#1e1e24') + '; color:#fff; font-size:11px; cursor:pointer;">' + em + ' ' + users.length + '</button>';
         }).join('');
 
-        // Multi-option reaction picker bar
         var pickerHtml = '<div id="' + barId + '" style="display:none; gap:4px; background:#1e1e24; border:1px solid #3c4043; border-radius:14px; padding:3px 6px; margin-top:4px; flex-wrap:wrap;">' +
           QUICK_REACTIONS.map(function(em) {
             return '<button type="button" onclick="toggleMsgReaction(\'' + escapeJs(msgId) + '\',\'' + escapeJs(em) + '\')" style="background:transparent; border:none; font-size:14px; cursor:pointer; padding:1px 3px;">' + em + '</button>';
           }).join('') +
         '</div>';
 
-        // Special interactive Challenge Card if this message is a 1-click chess challenge
         var bodyContent = escapeHtml(m.text);
         if (m.challengeCode) {
-  var playUrl = 'Play-Online.html?room=' + encodeURIComponent(m.challengeCode) + (isMe ? '&host=1' : '');
-  var btnLabel = isMe ? '▶ Enter Room' : '▶ Accept & Join Game';
-  bodyContent = '<div style="background:#16161b; border:1px solid #ffd54f; border-radius:8px; padding:8px 10px; color:#fff; margin-top:2px;">' +
-    '<div style="font-weight:900; color:#ffd54f; font-size:12px;">⚔️ 1-CLICK CHESS CHALLENGE</div>' +
-    '<div style="font-size:11px; color:#ccc; margin:3px 0 7px 0;">Room Code: <strong>' + escapeHtml(m.challengeCode) + '</strong></div>' +
-    '<a href="' + playUrl + '" style="display:inline-block; padding:5px 11px; background:#7fffd4; color:#16161b; border-radius:5px; font-weight:900; font-size:11px; text-decoration:none;">' + btnLabel + '</a>' +
-  '</div>';
-}
-
+          var playUrl = 'Play-Online.html?room=' + encodeURIComponent(m.challengeCode);
+          var btnText = isMe ? '▶ Re-enter Game Room' : '▶ Accept & Join Game';
+          bodyContent = '<div style="background:#16161b; border:1px solid #ffd54f; border-radius:8px; padding:8px 10px; color:#fff; margin-top:2px;">' +
+            '<div style="font-weight:900; color:#ffd54f; font-size:12px;">⚔️ 1-CLICK CHESS CHALLENGE</div>' +
+            '<div style="font-size:11px; color:#ccc; margin:3px 0 7px 0;">Room Code: <strong>' + escapeHtml(m.challengeCode) + '</strong></div>' +
+            '<a href="' + playUrl + '" style="display:inline-block; padding:5px 11px; background:#7fffd4; color:#16161b; border-radius:5px; font-weight:900; font-size:11px; text-decoration:none;">' + btnText + '</a>' +
+          '</div>';
+        }
 
         return '<div style="display:flex; flex-direction:column; align-items:' + (isMe ? 'flex-end' : 'flex-start') + '; margin-bottom:4px;">' +
           (!isMe ? '<div style="font-size:10px; color:#aaa; margin-bottom:2px;">' + formatAvatarHtml(senderUser, 16) + escapeHtml(m.from || 'Player') + '</div>' : '') +
@@ -1011,38 +1042,42 @@ function escapeHtml(str) {
           myGrp.messages.push(msgObj);
           ctx.me.lastUpdated = Date.now();
           (myGrp.members || []).forEach(function(mName) {
-var mKey = findUserKey(ctx.db, mName);
-if (mKey && ctx.db[mKey] && mKey !== ctx.myKey) {
-var theirGrp = (ctx.db[mKey].chatGroups || []).filter(function(g) { return g.id === activeRoom.id; })[0];
-if (theirGrp) {
-theirGrp.messages = theirGrp.messages || [];
-theirGrp.messages.push(JSON.parse(JSON.stringify(msgObj)));
-ctx.db[mKey].lastUpdated = Date.now();
-}
-}
-});
-}
-}
-inp.value = '';
-saveClubDb(ctx.db);
-renderChatBox(ctx);
-});
-async function renderAll(shouldSyncCloud) {
-if (shouldSyncCloud && window.ChessAuth && window.ChessAuth.syncFromCloud) {
-try { await window.ChessAuth.syncFromCloud(); } catch (e) {}
-}
-var ctx = getContext(false);
-if (!ctx) return;
-renderOrganizer(ctx);
-renderRoomsList(ctx);
-renderChatBox(ctx);
-}
-renderAll(true);
-setInterval(function() { renderAll(false); }, 4000);
-})();
+            var mKey = findUserKey(ctx.db, mName);
+            if (mKey && ctx.db[mKey] && mKey !== ctx.myKey) {
+              var theirGrp = (ctx.db[mKey].chatGroups || []).filter(function(g) { return g.id === activeRoom.id; })[0];
+              if (theirGrp) {
+                theirGrp.messages = theirGrp.messages || [];
+                theirGrp.messages.push(JSON.parse(JSON.stringify(msgObj)));
+                ctx.db[mKey].lastUpdated = Date.now();
+              }
+            }
+          });
+        }
+      }
 
+      inp.value = '';
+      saveClubDb(ctx.db);
+      lastRenderedChatSig = '';
+      renderChatBox(ctx);
+    });
 
+    async function renderAll(shouldSyncCloud) {
+      if (shouldSyncCloud && window.ChessAuth && window.ChessAuth.syncFromCloud) {
+        try { await window.ChessAuth.syncFromCloud(); } catch (e) {}
+      }
+      var ctx = getContext(false);
+      if (!ctx) return;
+      renderOrganizer(ctx);
+      renderRoomsList(ctx);
+      renderChatBox(ctx);
+    }
+
+    renderAll(true);
+    setInterval(function() { renderAll(false); }, 4000);
+    setInterval(function() { renderAll(true); }, 12000);
+  })();
   </script>
+
     <br>
   <hr>
   <p id="contact" style="text-align:center; color:#aaa; font-size:12px;">If there is any errors or fixes that you would like to add, contact psmith@sageridge.org</p>
