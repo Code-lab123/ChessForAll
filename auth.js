@@ -13,7 +13,7 @@ var GIST_API_URL = atob('aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9naXN0cy8=') + GITHUB_GIS
 
   var cloudStatus = 'local'; // 'local', 'online', or 'blocked'
 
-    function getUsers() {
+      function getUsers() {
     try {
       var raw = JSON.parse(localStorage.getItem(USERS_KEY)) || {};
       var cleaned = {};
@@ -183,6 +183,35 @@ var GIST_API_URL = atob('aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9naXN0cy8=') + GITHUB_GIS
   function saveUsers(db) {
     safeSetLocalDB(db);
   }
+    (function autoScrubAllStorageOnLoad() {
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var lsKey = localStorage.key(i);
+        if (!lsKey) continue;
+        var lowKey = lsKey.toLowerCase();
+        if (lowKey.indexOf('chess') !== -1 || lowKey.indexOf('club') !== -1 || lsKey === USERS_KEY) {
+          var rawVal = localStorage.getItem(lsKey);
+          if (!rawVal || rawVal.charAt(0) !== '{') continue;
+          var parsed = JSON.parse(rawVal);
+          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+            var changed = false;
+            Object.keys(parsed).forEach(function(k) {
+              if (k === 'onlineGames') return;
+              if (!isValidUserRecord(k, parsed[k])) {
+                delete parsed[k];
+                changed = true;
+              }
+            });
+            if (changed) {
+              localStorage.setItem(lsKey, JSON.stringify(parsed));
+              if (lsKey === USERS_KEY) pushAllToCloud(parsed);
+            }
+          }
+        }
+      }
+    } catch (e) {}
+  })();
+
   // Immediate purge on script load so no page ever renders CLUB-XXXX fake accounts
   (function immediateHardPurge() {
     try {
