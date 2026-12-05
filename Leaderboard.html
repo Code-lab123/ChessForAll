@@ -140,15 +140,25 @@
       <button type="button" class="view-btn" style="width:100%; padding:9px; margin-top:6px;" onclick="document.getElementById('lbPlayerModal').classList.remove('open')">Close</button>
     </div>
   </div>
-  <script>
+   <script>
   (function() {
     var activeCat = 'puzzles';
     var cachedPlayers = [];
 
     function escHtml(s) {
       return String(s || '').replace(/[&<>"']/g, function(c) {
-        return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c];
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
       });
+    }
+
+    function isRealAccount(key, u) {
+      if (!u || typeof u !== 'object' || Array.isArray(u)) return false;
+      var low = String(key || '').toLowerCase();
+      var disp = String(u.displayName || u.username || '').toLowerCase();
+      if (low === 'onlinegames' || low === 'rooms' || low === 'groups' || low === 'chatgroups') return false;
+      if (low.indexOf('club-') === 0 || disp.indexOf('club-') === 0) return false;
+      if (low.indexOf('queue-') === 0 || disp.indexOf('queue-') === 0) return false;
+      return Boolean(u.passwordHash);
     }
 
     function formatAvatarHtml(u, sz) {
@@ -197,14 +207,10 @@
         document.getElementById('lbColSub3').textContent = 'Streak';
       }
     }
+
     function renderLbRows() {
       var box = document.getElementById('lbRowsContainer');
       if (!box) return;
-      box.style.height = '320px';
-      box.style.maxHeight = '320px';
-      box.style.overflowY = 'scroll';
-      box.style.display = 'block';
-      box.style.paddingRight = '6px';
 
       if (!cachedPlayers.length) {
         box.innerHTML = '<div style="text-align:center; padding:24px; color:#888;">No players found yet.</div>';
@@ -214,24 +220,40 @@
 
       var sorted = sortPlayers(cachedPlayers, activeCat);
       var me = (window.ChessAuth && window.ChessAuth.getUser) ? window.ChessAuth.getUser() : null;
-      var myName = me ? (me.username || '').toLowerCase() : '';
+      var myName = me ? (me.username || me.displayName || '').toLowerCase() : '';
 
       box.innerHTML = sorted.map(function(u, idx) {
         var rankTxt = idx === 0 ? '🥇' : (idx === 1 ? '🥈' : (idx === 2 ? '🥉' : '#' + (idx + 1)));
-        var isMe = myName && (u.username || '').toLowerCase() === myName;
+        var uKey = (u.username || u.displayName || '').toLowerCase();
+        var isMe = myName && uKey === myName;
         var safeName = escHtml(u.displayName || u.username || 'Player');
         var mainVal, c1, c2, c3;
 
         if (activeCat === 'rush') {
-          mainVal = '⚡ ' + (u.rush3 || 0); c1 = (u.rush5 || 0); c2 = (u.rushSurv || 0); c3 = (u.elo || 1100);
+          mainVal = '⚡ ' + (u.rush3 || 0);
+          c1 = (u.rush5 || 0);
+          c2 = (u.rushSurv || 0);
+          c3 = (u.elo || 1100);
         } else if (activeCat === 'online') {
-          mainVal = (u.onlineElo || 1000); c1 = Math.max(u.peakOnlineElo || 1000, u.onlineElo || 1000); c2 = '⚡ ' + (u.rush3 || 0); c3 = (u.elo || 1100);
+          mainVal = (u.onlineElo || 1000);
+          c1 = Math.max(u.peakOnlineElo || 1000, u.onlineElo || 1000);
+          c2 = '⚡ ' + (u.rush3 || 0);
+          c3 = (u.elo || 1100);
         } else if (activeCat === 'bot') {
-          mainVal = (u.botElo || 1000); c1 = (u.botWins || 0) + 'W'; c2 = (u.botLosses || 0) + 'L'; c3 = (u.botDraws || 0) + 'D';
+          mainVal = (u.botElo || 1000);
+          c1 = (u.botWins || 0) + 'W';
+          c2 = (u.botLosses || 0) + 'L';
+          c3 = (u.botDraws || 0) + 'D';
         } else if (activeCat === 'games') {
-          mainVal = ((u.botWins || 0) + (u.onlineWins || 0)) + 'W'; c1 = (u.botElo || 1000); c2 = (u.onlineElo || 1000); c3 = '⚡ ' + (u.rush3 || 0);
+          mainVal = ((u.botWins || 0) + (u.onlineWins || 0)) + 'W';
+          c1 = (u.botElo || 1000);
+          c2 = (u.onlineElo || 1000);
+          c3 = '⚡ ' + (u.rush3 || 0);
         } else {
-          mainVal = (u.elo || 1100); c1 = (u.solved || 0); c2 = '⚡ ' + (u.rush3 || 0); c3 = Math.max(u.bestStreak || 0, u.streak || 0) + ' 🔥';
+          mainVal = (u.elo || 1100);
+          c1 = (u.solved || 0);
+          c2 = '⚡ ' + (u.rush3 || 0);
+          c3 = Math.max(u.bestStreak || 0, u.streak || 0) + ' 🔥';
         }
 
         return '' +
@@ -251,7 +273,6 @@
           '</div>';
       }).join('');
     }
-
     window.switchLbCategory = function(cat) {
       activeCat = cat;
       var tabs = document.querySelectorAll('.lb-tab');
@@ -275,7 +296,8 @@
       var gamesHtml = recentGames.length === 0 ? '' : '<div style="margin-top:8px;"><div style="font-size:11px; color:#888; text-transform:uppercase; margin-bottom:5px;">Recent Games</div>' +
         recentGames.map(function(g) {
           var col = g.result === 'win' ? '#7fffd4' : (g.result === 'loss' ? '#ff7f7f' : '#ffd54f');
-          return '<div class="game-row"><span>vs ' + escHtml(g.opponent || 'Bot') + '</span><strong style="color:' + col + '; text-transform:uppercase;">' + escHtml(g.result || '') + '</strong></div>';
+          var oppLabel = g.botName || g.opponent || 'Bot';
+          return '<div class="game-row"><span>vs ' + escHtml(oppLabel) + '</span><strong style="color:' + col + '; text-transform:uppercase;">' + escHtml(g.result || '') + '</strong></div>';
         }).join('') + '</div>';
 
       document.getElementById('lbPlayerModalBody').innerHTML = '' +
@@ -302,88 +324,34 @@
 
       document.getElementById('lbPlayerModal').classList.add('open');
     };
+
     async function loadClubLeaderboard() {
       var auth = window.ChessAuth || {};
-      if (auth.saveWidgetStatsToUser) {
+      if (typeof auth.saveWidgetStatsToUser === 'function') {
         try { await auth.saveWidgetStatsToUser(); } catch (e) {}
       }
-      var syncFns = ['syncFromCloud', 'loadCloud', 'pullCloud', 'refresh', 'sync'];
-      for (var s = 0; s < syncFns.length; s++) {
-        if (typeof auth[syncFns[s]] === 'function') {
-          try { await auth[syncFns[s]](); } catch (e) {}
+      if (typeof auth.syncFromCloud === 'function') {
+        try { await auth.syncFromCloud(); } catch (e) {}
+      }
+
+      var db = (typeof auth.getUsers === 'function') ? (auth.getUsers() || {}) : {};
+      var me = (typeof auth.getUser === 'function') ? auth.getUser() : null;
+      if (me) {
+        var myKey = String(me.username || me.displayName || '').trim().toLowerCase();
+        if (myKey && db[myKey]) {
+          db[myKey] = Object.assign({}, db[myKey], me);
         }
       }
 
-      var mergedMap = {};
-      var ignoreKeys = { messages:1, groups:1, challenges:1, games:1, chats:1, onlineGames:1, rooms:1, meta:1, config:1 };
+      var players = [];
+      Object.keys(db).forEach(function(k) {
+        var u = db[k];
+        if (!isRealAccount(k, u)) return;
+        if (!u.username) u.username = k;
+        players.push(u);
+      });
 
-      function collectFromObj(obj, depth) {
-        if (!obj || typeof obj !== 'object' || depth > 3) return;
-        if (Array.isArray(obj)) {
-          obj.forEach(function(item) {
-            if (item && typeof item === 'object' && !Array.isArray(item)) {
-              var nm = item.username || item.displayName || item.name || item.user;
-              if (nm && typeof nm === 'string') {
-                if (!item.username) item.username = nm;
-                var k = nm.trim().toLowerCase();
-                mergedMap[k] = Object.assign({}, mergedMap[k] || {}, item);
-              }
-            }
-          });
-          return;
-        }
-        Object.keys(obj).forEach(function(key) {
-          if (ignoreKeys[key]) return;
-          var val = obj[key];
-          if (!val || typeof val !== 'object') return;
-          if (key === 'users' || key === 'accounts' || key === 'players' || key === 'leaderboard') {
-            collectFromObj(val, depth + 1);
-            return;
-          }
-          if (!Array.isArray(val)) {
-            if (!val.username) val.username = key;
-            var norm = String(val.username).trim().toLowerCase();
-            mergedMap[norm] = Object.assign({}, mergedMap[norm] || {}, val);
-          }
-        });
-      }
-
-      try { collectFromObj(JSON.parse(localStorage.getItem('clubAllKnownUsersArchive') || '{}'), 0); } catch (e) {}
-
-      var getterFns = ['getLeaderboard', 'getAllUsers', 'getUsers', 'listUsers', 'getDB'];
-      for (var g = 0; g < getterFns.length; g++) {
-        if (typeof auth[getterFns[g]] === 'function') {
-          try { collectFromObj(await auth[getterFns[g]](), 0); } catch (e) {}
-        }
-      }
-
-      for (var i = 0; i < localStorage.length; i++) {
-        var lsKey = localStorage.key(i);
-        if (!lsKey || lsKey === 'clubAllKnownUsersArchive' || lsKey.indexOf('puz') !== -1 || lsKey.indexOf('Theme') !== -1 || lsKey.indexOf('Style') !== -1) continue;
-        try {
-          var parsed = JSON.parse(localStorage.getItem(lsKey));
-          if (parsed && typeof parsed === 'object') collectFromObj(parsed, 0);
-        } catch (e) {}
-      }
-
-      if (typeof auth.getUser === 'function') {
-        var me = auth.getUser();
-        if (me && (me.username || me.displayName)) {
-          var myKey = String(me.username || me.displayName).trim().toLowerCase();
-          mergedMap[myKey] = Object.assign({}, mergedMap[myKey] || {}, me);
-        }
-      }
-
-      try { localStorage.setItem('clubAllKnownUsersArchive', JSON.stringify(mergedMap)); } catch (e) {}
-            // Auto-sync any local Chromebook accounts up to the shared Gist if auth.js has a cloud save method
-      if (auth && typeof auth.saveDB === 'function') {
-        try { await auth.saveDB(); } catch (e) {}
-      } else if (auth && typeof auth.pushToCloud === 'function') {
-        try { await auth.pushToCloud(); } catch (e) {}
-      }
-
-
-      cachedPlayers = Object.keys(mergedMap).map(function(k) { return mergedMap[k]; });
+      cachedPlayers = players;
       var sub = document.querySelector('.lb-header div div');
       if (sub) sub.textContent = 'Showing all ' + cachedPlayers.length + ' club accounts across Puzzles, Rush, Online & Bot';
       renderLbRows();
@@ -392,5 +360,6 @@
     loadClubLeaderboard();
   })();
   </script>
+
 </body>
 </html>
