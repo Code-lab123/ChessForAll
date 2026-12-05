@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Daily Chess Puzzle</title>
+  <link href="Style.css" rel="stylesheet">
+  <style>
+    :root {
+      --board-light: #eeeed2;
+      --board-dark: #769656;
+    }
+    body {
+      background: #161512;
+      color: #e8e6e3;
+      font-family: system-ui, -apple-system, sans-serif;
+      margin: 0;
+      padding: 18px 18px 40px 84px;
+      box-sizing: border-box;
+    }
+    .dp-wrap {
+      max-width: 1020px;
+      margin: 0 auto;
+      display: flex;
+      gap: 18px;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .dp-board-col {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      position: relative;
+    }
+    .dp-topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #211f1c;
+      border: 1px solid #3c3a37;
+      border-radius: 6px;
+      padding: 8px 12px;
+    }
+    .dp-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: #fff;
+    }
+    .dp-sub {
+      font-size: 12px;
+      color: #a7a5a2;
+    }
+    .dp-rating-pill {
+      background: #312e2b;
+      color: #81b64c;
+      font-weight: 800;
+      font-size: 12px;
+      padding: 4px 9px;
+      border-radius: 4px;
+      border: 1px solid #3c3a37;
+    }
+    .dp-board-wrap {
+      position: relative;
+      width: 440px;
+      height: 440px;
+    }
+    .dp-board {
+      width: 440px;
+      height: 440px;
+      display: grid;
+      grid-template-columns: repeat(8, 55px);
+      grid-template-rows: repeat(8, 55px);
+      border: 2px solid #3c3a37;
+      border-radius: 6px;
+      overflow: hidden;
+      user-select: none;
+    }
+    .dp-sq {
+      width: 55px;
+      height: 55px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 40px;
+      line-height: 1;
+    }
+    .dp-l { background: var(--board-light); }
+    .dp-d { background: var(--board-dark); }
+    .dp-sel { background: #f5f682 !important; }
+    .dp-last { background: #d6d96a !important; }
+    .dp-hint { box-shadow: inset 0 0 0 4px #1baca6 !important; }
+    .dp-wrong { background: #ca3431 !important; }
+    .dp-dot::after {
+      content: "";
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.24);
+      position: absolute;
+    }
+    .dp-pw { color: #ffffff; text-shadow: 0 1px 2px #000, 0 0 2px #000; pointer-events: none; }
+    .dp-pb { color: #181715; pointer-events: none; }
+
+    /* Chess.com-style Completion Modal */
+    .dp-modal {
+      display: none;
+      position: absolute;
+      inset: 0;
+      background: rgba(22, 21, 18, 0.86);
+      backdrop-filter: blur(2px);
+      border-radius: 6px;
+      z-index: 20;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .dp-modal.show { display: flex; }
+    .dp-modal-card {
+      background: #262421;
+      border: 1px solid #45423e;
+      border-radius: 10px;
+      padding: 22px 20px;
+      width: 100%;
+      max-width: 310px;
+      text-align: center;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.75);
+    }
+    .dp-modal-icon { font-size: 40px; margin-bottom: 6px; }
+    .dp-modal-h { font-size: 20px; font-weight: 800; color: #fff; margin: 0 0 4px; }
+    .dp-modal-p { font-size: 13px; color: #b5b3b0; margin: 0 0 14px; }
+    .dp-modal-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .dp-stat-box {
+      background: #1a1916;
+      border: 1px solid #3c3a37;
+      border-radius: 6px;
+      padding: 8px;
+    }
+    .dp-stat-box small { display: block; font-size: 10px; color: #999; text-transform: uppercase; }
+    .dp-stat-box strong { font-size: 16px; color: #81b64c; }
+    .dp-modal-actions { display: flex; gap: 8px; }
+
+    /* Right Panel */
+    .dp-side {
+      flex: 1;
+      min-width: 310px;
+      max-width: 400px;
+      background: #211f1c;
+      border: 1px solid #3c3a37;
+      border-radius: 8px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .dp-turn-banner {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #262421;
+      border-left: 4px solid #81b64c;
+      border-radius: 5px;
+      padding: 10px 12px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .dp-turn-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 3px;
+      border: 1px solid #666;
+      flex-shrink: 0;
+    }
+    .dp-btn-row { display: flex; gap: 6px; }
+    .dp-btn {
+      flex: 1;
+      background: #2b2926;
+      color: #fff;
+      border: 1px solid #3c3a37;
+      padding: 9px 10px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 700;
+      transition: background 0.15s;
+    }
+    .dp-btn:hover { background: #383531; }
+    .dp-btn-green { background: #81b64c; border-color: #81b64c; color: #fff; }
+    .dp-btn-green:hover { background: #6fa03e; }
+
+    /* Calendar Widget */
+    .dp-cal {
+      background: #1a1916;
+      border: 1px solid #3c3a37;
+      border-radius: 6px;
+      padding: 10px;
+    }
+    .dp-cal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-weight: 800;
+      font-size: 14px;
+    }
+    .dp-cal-nav {
+      background: #2b2926;
+      border: 1px solid #3c3a37;
+      color: #fff;
+      border-radius: 4px;
+      padding: 3px 9px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+    .dp-cal-nav:hover { background: #3c3a37; }
+    .dp-cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      text-align: center;
+    }
+    .dp-cal-dow {
+      font-size: 10px;
+      font-weight: 700;
+      color: #888;
+      padding-bottom: 4px;
+    }
+    .dp-day {
+      height: 34px;
+      border-radius: 5px;
+      background: #262421;
+      border: 1px solid #33312e;
+      color: #e8e6e3;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+    .dp-day:hover:not(:disabled) { border-color: #81b64c; background: #2f2d29; }
+    .dp-day.selected { background: #81b64c; color: #fff; border-color: #81b64c; }
+    .dp-day.solved::after {
+      content: "✓";
+      font-size: 9px;
+      color: #81b64c;
+      line-height: 1;
+    }
+    .dp-day.selected.solved::after { color: #fff; }
+    .dp-day:disabled {
+      opacity: 0.32;
+      cursor: not-allowed;
+    }
+    .dp-day-empty { background: transparent; border: none; cursor: default; }
+  </style>
+</head>
+<body>
+  <script src="auth.js"></script>
+  <script src="sidebar.js"></script>
+
+  <main class="dp-wrap">
+    <section class="dp-board-col">
+      <div class="dp-topbar">
+        <div>
+          <div class="dp-title" id="dp-title">Loading Daily Puzzle...</div>
+          <div class="dp-sub" id="dp-date-lbl">Fetching hardest puzzles from database...</div>
+        </div>
+        <span class="dp-rating-pill" id="dp-rating">Rating: ---</span>
+      </div>
+
+      <div class="dp-board-wrap">
+        <div class="dp-board" id="dp-board"></div>
+
+        <div class="dp-modal" id="dp-modal">
+          <div class="dp-modal-card">
+            <div class="dp-modal-icon">🏆</div>
+            <h2 class="dp-modal-h">Daily Puzzle Solved!</h2>
+            <p class="dp-modal-p" id="dp-modal-sub">Great tactical vision.</p>
+            <div class="dp-modal-stats">
+              <div class="dp-stat-box"><small>Puzzle Rating</small><strong id="dp-m-rating">---</strong></div>
+              <div class="dp-stat-box"><small>Solved Days</small><strong id="dp-m-streak">1</strong></div>
+            </div>
+            <div class="dp-modal-actions">
+              <button type="button" class="dp-btn" onclick="openInAnalysis()">🔍 Analyze</button>
+              <button type="button" class="dp-btn dp-btn-green" onclick="goNextDay()">Next Puzzle ➔</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="dp-side">
+      <div class="dp-turn-banner" id="dp-status">
+        <span class="dp-turn-dot" id="dp-turn-dot" style="background:#fff;"></span>
+        <span id="dp-status-txt">Loading puzzle...</span>
+      </div>
+
+      <div class="dp-btn-row">
+        <button type="button" class="dp-btn" onclick="showHint()">💡 Hint</button>
+        <button type="button" class="dp-btn" onclick="retryPuzzle()">↺ Retry</button>
+        <button type="button" class="dp-btn" onclick="openInAnalysis()">🔍 Analyze</button>
+      </div>
+
+      <div class="dp-cal">
+        <div class="dp-cal-head">
+          <button type="button" class="dp-cal-nav" onclick="changeMonth(-1)">◀</button>
+          <span id="dp-cal-month">Month Year</span>
+          <button type="button" class="dp-cal-nav" onclick="changeMonth(1)">▶</button>
+        </div>
+        <div class="dp-cal-grid" id="dp-cal-grid"></div>
+      </div>
+
+      <div class="dp-btn-row">
+        <button type="button" class="dp-btn" onclick="shiftDay(-1)">⬅ Previous Day</button>
+        <button type="button" class="dp-btn" id="dp-next-btn" onclick="shiftDay(1)">Next Day ➔</button>
+      </div>
+    </section>
+  </main>
+  <script>
+    var UNI = { K:'♔', Q:'♕', R:'♖', B:'♗', N:'♘', P:'♙', k:'♚', q:'♛', r:'♜', b:'♝', n:'♞', p:'♟' };
+    var THEME_NAMES = {
+      mateIn1: "Mate in 1", mateIn2: "Mate in 2", mateIn3: "Mate in 3", mateIn4: "Mate in 4+",
+      fork: "Double Attack / Fork", pin: "Deadly Pin", skewer: "Tactical Skewer",
+      discoveredAttack: "Discovered Attack", deflection: "Deflection", attraction: "Decoy & Attraction",
+      sacrifice: "Tactical Sacrifice", backRankMate: "Back Rank Tactics", smotheredMate: "Smothered Mate",
+      hangingPiece: "Hanging Piece", trappedPiece: "Trapped Piece", promotion: "Pawn Promotion",
+      endgame: "Endgame Precision", rookEndgame: "Rook Endgame", pawnEndgame: "Pawn Endgame",
+      middlegame: "Middlegame Tactics", crushing: "Crushing Blow", quietMove: "Quiet Winning Move",
+      clearance: "Clearance Sacrifice", interference: "Interference", zugzwang: "Zugzwang"
+    };
+
+    var hardPool = [];
+    var todayStr = formatDateKey(new Date());
+    var selectedDate = todayStr;
+    var viewYear = new Date().getFullYear();
+    var viewMonth = new Date().getMonth();
+
+    var curPuzzle = null;
+    var boardSt = null;
+    var solverSide = 'w';
+    var moveStep = 0;
+    var selSq = null;
+    var hintSq = null;
+    var lastMove = { from: -1, to: -1 };
+    var sanHistory = [];
+    var solvedMap = JSON.parse(localStorage.getItem('chessDailySolved') || '{}');
+
+    function formatDateKey(d) {
+      var y = d.getFullYear();
+      var m = String(d.getMonth() + 1).padStart(2, '0');
+      var day = String(d.getDate()).padStart(2, '0');
+      return y + '-' + m + '-' + day;
+    }
+
+    function parseDateKey(key) {
+      var p = key.split('-').map(Number);
+      return new Date(p[0], p[1] - 1, p[2]);
+    }
+
+    function isW(p) { return p && p === p.toUpperCase(); }
+    function sqN(i) { return 'abcdefgh'[i % 8] + (8 - Math.floor(i / 8)); }
+    function nSq(s) { return (!s || s === '-') ? -1 : (8 - parseInt(s[1], 10)) * 8 + (s.charCodeAt(0) - 97); }
+    function onBoard(r, c) { return r >= 0 && r <= 7 && c >= 0 && c <= 7; }
+
+    function parseF(fen) {
+      var p = fen.trim().split(/\s+/), rows = p[0].split('/'), b = Array(64).fill(null);
+      for (var r = 0; r < 8; r++) {
+        var c = 0;
+        rows[r].split('').forEach(function(ch) {
+          if (isNaN(ch)) { b[r * 8 + c] = ch; c++; }
+          else { c += parseInt(ch, 10); }
+        });
+      }
+      return { b: b, turn: p[1] || 'w', cas: p[2] || '-', ep: p[3] || '-' };
+    }
+
+    function pseudo(st) {
+      var m = [], wt = st.turn === 'w', b = st.b;
+      for (var i = 0; i < 64; i++) {
+        var p = b[i];
+        if (!p || isW(p) !== wt) continue;
+        var r = Math.floor(i / 8), c = i % 8, t = p.toLowerCase();
+        if (t === 'p') {
+          var d = wt ? -1 : 1, sr = wt ? 6 : 1, pr = wt ? 0 : 7, f1 = (r + d) * 8 + c;
+          if (onBoard(r + d, c) && !b[f1]) {
+            if (r + d === pr) ['q','r','b','n'].forEach(function(q) { m.push({ from:i, to:f1, promo: wt ? q.toUpperCase() : q }); });
+            else m.push({ from:i, to:f1 });
+            if (r === sr && !b[(r + d * 2) * 8 + c]) m.push({ from:i, to:(r + d * 2) * 8 + c });
+          }
+          [-1, 1].forEach(function(dc) {
+            if (!onBoard(r + d, c + dc)) return;
+            var tg = (r + d) * 8 + c + dc, ep = nSq(st.ep);
+            if ((b[tg] && isW(b[tg]) !== wt) || tg === ep) {
+              if (r + d === pr) ['q','r','b','n'].forEach(function(q) { m.push({ from:i, to:tg, promo: wt ? q.toUpperCase() : q }); });
+              else m.push({ from:i, to:tg, ep: tg === ep });
+            }
+          });
+        } else if (t === 'n') {
+          [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]].forEach(function(dd) {
+            var nr = r + dd[0], nc = c + dd[1];
+            if (onBoard(nr, nc) && (!b[nr * 8 + nc] || isW(b[nr * 8 + nc]) !== wt)) m.push({ from:i, to:nr * 8 + nc });
+          });
+        } else if (t === 'k') {
+          [-1, 0, 1].forEach(function(dr) {
+            [-1, 0, 1].forEach(function(dc) {
+              if (!dr && !dc) return;
+              var nr = r + dr, nc = c + dc;
+              if (onBoard(nr, nc) && (!b[nr * 8 + nc] || isW(b[nr * 8 + nc]) !== wt)) m.push({ from:i, to:nr * 8 + nc });
+            });
+          });
+          if (wt && i === 60) {
+            if (st.cas.indexOf('K') !== -1 && !b[61] && !b[62]) m.push({ from:60, to:62, cas:'K' });
+            if (st.cas.indexOf('Q') !== -1 && !b[59] && !b[58] && !b[57]) m.push({ from:60, to:58, cas:'Q' });
+          } else if (!wt && i === 4) {
+            if (st.cas.indexOf('k') !== -1 && !b[5] && !b[6]) m.push({ from:4, to:6, cas:'k' });
+            if (st.cas.indexOf('q') !== -1 && !b[3] && !b[2] && !b[1]) m.push({ from:4, to:2, cas:'q' });
+          }
+        } else {
+          var dirs = [];
+          if (t === 'r' || t === 'q') dirs.push([-1,0],[1,0],[0,-1],[0,1]);
+          if (t === 'b' || t === 'q') dirs.push([-1,-1],[-1,1],[1,-1],[1,1]);
+          dirs.forEach(function(dd) {
+            var nr = r + dd[0], nc = c + dd[1];
+            while (onBoard(nr, nc)) {
+              var tg = nr * 8 + nc;
+              if (!b[tg]) m.push({ from:i, to:tg });
+              else { if (isW(b[tg]) !== wt) m.push({ from:i, to:tg }); break; }
+              nr += dd[0]; nc += dd[1];
+            }
+          });
+        }
+      }
+      return m;
+    }
+
+    function stepMove(st, m) {
+      var nx = { b: st.b.slice(), turn: st.turn === 'w' ? 'b' : 'w', cas: st.cas, ep: '-' };
+      var p = nx.b[m.from];
+      nx.b[m.from] = null; nx.b[m.to] = m.promo || p;
+      if (m.ep) nx.b[m.to + (st.turn === 'w' ? 8 : -8)] = null;
+      if (p && p.toLowerCase() === 'p' && Math.abs(m.to - m.from) === 16) nx.ep = sqN((m.from + m.to) / 2);
+      if (m.cas === 'K') { nx.b[61] = 'R'; nx.b[63] = null; }
+      if (m.cas === 'Q') { nx.b[59] = 'R'; nx.b[56] = null; }
+      if (m.cas === 'k') { nx.b[5] = 'r'; nx.b[7] = null; }
+      if (m.cas === 'q') { nx.b[3] = 'r'; nx.b[0] = null; }
+      if (p === 'K') nx.cas = nx.cas.replace(/[KQ]/g, '');
+      if (p === 'k') nx.cas = nx.cas.replace(/[kq]/g, '');
+      if (m.from === 63 || m.to === 63) nx.cas = nx.cas.replace('K','');
+      if (m.from === 56 || m.to === 56) nx.cas = nx.cas.replace('Q','');
+      if (m.from === 7 || m.to === 7) nx.cas = nx.cas.replace('k','');
+      if (m.from === 0 || m.to === 0) nx.cas = nx.cas.replace('q','');
+      if (!nx.cas) nx.cas = '-';
+      return nx;
+    }
+
+    function inCheck(st, wk) {
+      var k = st.b.indexOf(wk ? 'K' : 'k');
+      if (k === -1) return true;
+      return pseudo({ b: st.b, turn: wk ? 'b' : 'w', cas: st.cas, ep: st.ep }).some(function(m) { return m.to === k; });
+    }
+
+    function legalMoves(st) {
+      var wt = st.turn === 'w';
+      return pseudo(st).filter(function(m) {
+        if (m.cas && (inCheck(st, wt) || inCheck(stepMove(st, { from:m.from, to:(m.from + m.to) / 2 }), wt))) return false;
+        return !inCheck(stepMove(st, m), wt);
+      });
+    }
+    function toSan(st, m, all) {
+      if (m.cas === 'K' || m.cas === 'k') return 'O-O';
+      if (m.cas === 'Q' || m.cas === 'q') return 'O-O-O';
+      var p = st.b[m.from], t = p.toUpperCase(), cap = !!st.b[m.to] || m.ep, s = '';
+      if (t === 'P') {
+        if (cap) s += 'abcdefgh'[m.from % 8] + 'x';
+        s += sqN(m.to) + (m.promo ? '=' + m.promo.toUpperCase() : '');
+      } else {
+        s += t;
+        var dup = all.filter(function(o) { return o.from !== m.from && o.to === m.to && st.b[o.from] === p; });
+        if (dup.length) {
+          if (!dup.some(function(o) { return o.from % 8 === m.from % 8; })) s += 'abcdefgh'[m.from % 8];
+          else if (!dup.some(function(o) { return Math.floor(o.from / 8) === Math.floor(m.from / 8); })) s += (8 - Math.floor(m.from / 8));
+          else s += sqN(m.from);
+        }
+        if (cap) s += 'x';
+        s += sqN(m.to);
+      }
+      var nx = stepMove(st, m);
+      if (inCheck(nx, nx.turn === 'w')) s += legalMoves(nx).length === 0 ? '#' : '+';
+      return s;
+    }
+
+    function applyUci(uci) {
+      var ms = legalMoves(boardSt);
+      var fSq = nSq(uci.slice(0, 2)), tSq = nSq(uci.slice(2, 4)), pr = uci[4] ? uci[4].toLowerCase() : null;
+      var m = ms.find(function(x) {
+        return x.from === fSq && x.to === tSq && (!pr || (x.promo && x.promo.toLowerCase() === pr));
+      });
+      if (!m) return false;
+      sanHistory.push(toSan(boardSt, m, ms));
+      boardSt = stepMove(boardSt, m);
+      lastMove = { from: m.from, to: m.to };
+      return true;
+    }
+
+    function buildPuzzleTitle(puz) {
+      var rawThemes = Array.isArray(puz.themes) ? puz.themes.join(',').split(',') : [];
+      var labels = [];
+      var priority = ['smotheredMate','backRankMate','mateIn4','mateIn3','mateIn2','mateIn1','fork','pin','skewer','discoveredAttack','deflection','attraction','sacrifice','clearance','interference','zugzwang','promotion','trappedPiece','hangingPiece','rookEndgame','pawnEndgame','endgame','middlegame'];
+      for (var i = 0; i < priority.length; i++) {
+        if (rawThemes.indexOf(priority[i]) !== -1 && THEME_NAMES[priority[i]]) {
+          labels.push(THEME_NAMES[priority[i]]);
+          if (labels.length === 2) break;
+        }
+      }
+      return labels.length ? labels.join(' · ') : 'Master Tactical Challenge';
+    }
+
+    function getPuzzleForDate(dateKey) {
+      if (!hardPool.length) return null;
+      var parts = dateKey.split('-').map(Number);
+      var daysSinceEpoch = Math.floor(Date.UTC(parts[0], parts[1] - 1, parts[2]) / 86400000);
+      var idx = Math.abs((daysSinceEpoch * 137 + 29) % hardPool.length);
+      return hardPool[idx];
+    }
+
+    function loadDailyPuzzle(dateKey) {
+      selectedDate = dateKey;
+      var dObj = parseDateKey(dateKey);
+      viewYear = dObj.getFullYear();
+      viewMonth = dObj.getMonth();
+      renderCalendar();
+
+      document.getElementById('dp-modal').classList.remove('show');
+      document.getElementById('dp-next-btn').disabled = (dateKey >= todayStr);
+
+      curPuzzle = getPuzzleForDate(dateKey);
+      if (!curPuzzle) return;
+
+      document.getElementById('dp-title').textContent = buildPuzzleTitle(curPuzzle);
+      document.getElementById('dp-date-lbl').textContent = dObj.toLocaleDateString(undefined, { weekday:'long', month:'long', day:'numeric', year:'numeric' }) + ' · #' + curPuzzle.id;
+      document.getElementById('dp-rating').textContent = 'Rating: ' + curPuzzle.rating;
+
+      startPuzzleState();
+    }
+
+    function startPuzzleState() {
+      document.getElementById('dp-modal').classList.remove('show');
+      boardSt = parseF(curPuzzle.fen);
+      solverSide = boardSt.turn === 'w' ? 'b' : 'w';
+      moveStep = 0;
+      selSq = null;
+      hintSq = null;
+      lastMove = { from: -1, to: -1 };
+      sanHistory = [];
+
+      var sideName = solverSide === 'w' ? 'White' : 'Black';
+      document.getElementById('dp-turn-dot').style.background = solverSide === 'w' ? '#ffffff' : '#181715';
+      document.getElementById('dp-status-txt').textContent = sideName + ' to Move · Find the best continuation!';
+      renderBoard();
+
+      setTimeout(function() {
+        if (curPuzzle.moves && curPuzzle.moves[0]) {
+          applyUci(curPuzzle.moves[0]);
+          moveStep = 1;
+          renderBoard();
+        }
+      }, 350);
+    }
+
+    function retryPuzzle() {
+      if (curPuzzle) startPuzzleState();
+    }
+
+    function showHint() {
+      if (!curPuzzle || moveStep >= curPuzzle.moves.length) return;
+      var expected = curPuzzle.moves[moveStep];
+      hintSq = nSq(expected.slice(0, 2));
+      selSq = hintSq;
+      renderBoard();
+    }
+
+    function renderBoard() {
+      var boardEl = document.getElementById('dp-board');
+      boardEl.innerHTML = '';
+      var flip = (solverSide === 'b');
+      var legalTargets = new Set(
+        selSq !== null
+          ? legalMoves(boardSt).filter(function(m) { return m.from === selSq; }).map(function(m) { return m.to; })
+          : []
+      );
+
+      for (var i = 0; i < 64; i++) {
+        var idx = flip ? 63 - i : i;
+        var r = Math.floor(idx / 8), c = idx % 8;
+        var sq = document.createElement('div');
+        sq.className = 'dp-sq ' + ((r + c) % 2 === 0 ? 'dp-l' : 'dp-d');
+        if (selSq === idx) sq.classList.add('dp-sel');
+        if (lastMove.from === idx || lastMove.to === idx) sq.classList.add('dp-last');
+        if (hintSq === idx) sq.classList.add('dp-hint');
+        if (legalTargets.has(idx)) sq.classList.add('dp-dot');
+
+        var p = boardSt.b[idx];
+        if (p) {
+          sq.innerHTML = '<span class="' + (isW(p) ? 'dp-pw' : 'dp-pb') + '">' + UNI[p] + '</span>';
+        }
+
+        (function(realIdx, el) {
+          el.onclick = function() { handleSquareClick(realIdx, el); };
+        })(idx, sq);
+
+        boardEl.appendChild(sq);
+      }
+    }
+
+    function handleSquareClick(idx, el) {
+      if (!curPuzzle || moveStep >= curPuzzle.moves.length) return;
+      if (boardSt.turn !== solverSide) return;
+
+      if (selSq !== null) {
+        var legal = legalMoves(boardSt).find(function(m) {
+          return m.from === selSq && m.to === idx && (!m.promo || m.promo.toLowerCase() === 'q');
+        });
+        if (legal) {
+          var expectedUci = curPuzzle.moves[moveStep];
+          var playedUci = sqN(legal.from) + sqN(legal.to) + (legal.promo ? legal.promo.toLowerCase() : '');
+          var testSt = stepMove(boardSt, legal);
+          var isInstantMate = inCheck(testSt, testSt.turn === 'w') && legalMoves(testSt).length === 0;
+
+          if (playedUci === expectedUci || isInstantMate) {
+            applyUci(isInstantMate ? playedUci : expectedUci);
+            moveStep++;
+            selSq = null;
+            hintSq = null;
+            renderBoard();
+
+            if (isInstantMate || moveStep >= curPuzzle.moves.length) {
+              onPuzzleSolved();
+            } else {
+              document.getElementById('dp-status-txt').textContent = 'Best move! Keep going...';
+              setTimeout(function() {
+                applyUci(curPuzzle.moves[moveStep]);
+                moveStep++;
+                renderBoard();
+              }, 320);
+            }
+            return;
+          } else {
+            selSq = null;
+            renderBoard();
+            var wrongEl = document.getElementById('dp-board').children[solverSide === 'b' ? 63 - idx : idx];
+            if (wrongEl) wrongEl.classList.add('dp-wrong');
+            document.getElementById('dp-status-txt').textContent = 'Not quite! Try another move.';
+            setTimeout(renderBoard, 420);
+            return;
+          }
+        }
+      }
+
+      var piece = boardSt.b[idx];
+      selSq = (piece && isW(piece) === (solverSide === 'w')) ? idx : null;
+      renderBoard();
+    }
+    function onPuzzleSolved() {
+      solvedMap[selectedDate] = true;
+      localStorage.setItem('chessDailySolved', JSON.stringify(solvedMap));
+      renderCalendar();
+
+      var totalSolved = Object.keys(solvedMap).length;
+      document.getElementById('dp-status-txt').textContent = 'Solved! Rating ' + curPuzzle.rating;
+      document.getElementById('dp-m-rating').textContent = curPuzzle.rating;
+      document.getElementById('dp-m-streak').textContent = totalSolved;
+      document.getElementById('dp-modal-sub').textContent = buildPuzzleTitle(curPuzzle);
+      document.getElementById('dp-modal').classList.add('show');
+    }
+
+    function buildFullPuzzlePgn() {
+      var tmpSt = parseF(curPuzzle.fen);
+      var sans = [];
+      for (var i = 0; i < curPuzzle.moves.length; i++) {
+        var uci = curPuzzle.moves[i];
+        var ms = legalMoves(tmpSt);
+        var fSq = nSq(uci.slice(0, 2)), tSq = nSq(uci.slice(2, 4)), pr = uci[4] ? uci[4].toLowerCase() : null;
+        var m = ms.find(function(x) {
+          return x.from === fSq && x.to === tSq && (!pr || (x.promo && x.promo.toLowerCase() === pr));
+        });
+        if (!m) break;
+        sans.push(toSan(tmpSt, m, ms));
+        tmpSt = stepMove(tmpSt, m);
+      }
+
+      var fenParts = curPuzzle.fen.split(/\s+/);
+      var moveNum = parseInt(fenParts[5] || '1', 10);
+      var blackToStart = (fenParts[1] === 'b');
+      var moveText = [];
+
+      for (var j = 0; j < sans.length; j++) {
+        if (j === 0 && blackToStart) {
+          moveText.push(moveNum + '... ' + sans[j]);
+          moveNum++;
+        } else if ((!blackToStart && j % 2 === 0) || (blackToStart && j % 2 === 1)) {
+          moveText.push(moveNum + '. ' + sans[j]);
+          if (!blackToStart && j + 1 >= sans.length) moveNum++;
+        } else {
+          moveText.push(sans[j]);
+          moveNum++;
+        }
+      }
+
+      return '[Event "Daily Puzzle - ' + buildPuzzleTitle(curPuzzle) + '"]\n' +
+             '[FEN "' + curPuzzle.fen + '"]\n\n' +
+             moveText.join(' ');
+    }
+
+    function openInAnalysis() {
+      if (!curPuzzle) return;
+      var pgn = buildFullPuzzlePgn();
+      localStorage.setItem('chessPendingAnalysisPgn', pgn);
+      window.location.href = 'Analysis.html';
+    }
+
+    function renderCalendar() {
+      var monthNames = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+      document.getElementById('dp-cal-month').textContent = monthNames[viewMonth] + ' ' + viewYear;
+
+      var grid = document.getElementById('dp-cal-grid');
+      grid.innerHTML = '';
+      ['Su','Mo','Tu','We','Th','Fr','Sa'].forEach(function(d) {
+        var el = document.createElement('div');
+        el.className = 'dp-cal-dow';
+        el.textContent = d;
+        grid.appendChild(el);
+      });
+
+      var firstDay = new Date(viewYear, viewMonth, 1).getDay();
+      var daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+
+      for (var e = 0; e < firstDay; e++) {
+        var empty = document.createElement('div');
+        empty.className = 'dp-day dp-day-empty';
+        grid.appendChild(empty);
+      }
+
+      for (var day = 1; day <= daysInMonth; day++) {
+        var key = viewYear + '-' + String(viewMonth + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'dp-day';
+        btn.textContent = day;
+        if (key === selectedDate) btn.classList.add('selected');
+        if (solvedMap[key]) btn.classList.add('solved');
+        if (key > todayStr) btn.disabled = true;
+
+        (function(k) {
+          btn.onclick = function() { loadDailyPuzzle(k); };
+        })(key);
+
+        grid.appendChild(btn);
+      }
+    }
+
+    function changeMonth(delta) {
+      viewMonth += delta;
+      if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+      else if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+      renderCalendar();
+    }
+
+    function shiftDay(delta) {
+      var d = parseDateKey(selectedDate);
+      d.setDate(d.getDate() + delta);
+      var nextKey = formatDateKey(d);
+      if (nextKey <= todayStr) {
+        loadDailyPuzzle(nextKey);
+      }
+    }
+
+    function goNextDay() {
+      if (selectedDate < todayStr) {
+        shiftDay(1);
+      } else {
+        document.getElementById('dp-modal').classList.remove('show');
+      }
+    }
+
+    fetch('puzzles(2).json')
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        var sorted = data.slice().sort(function(a, b) { return (b.rating || 0) - (a.rating || 0); });
+        var over1800 = sorted.filter(function(p) { return (p.rating || 0) >= 1800; });
+        hardPool = over1800.length >= 100 ? over1800 : sorted.slice(0, 350);
+        loadDailyPuzzle(todayStr);
+      })
+      .catch(function() {
+        document.getElementById('dp-title').textContent = 'Could not load puzzles(2).json';
+        document.getElementById('dp-status-txt').textContent = 'Make sure puzzles(2).json is in the same folder.';
+      });
+  </script>
+</body>
+</html>
