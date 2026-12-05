@@ -140,7 +140,7 @@
       <button type="button" class="view-btn" style="width:100%; padding:9px; margin-top:6px;" onclick="document.getElementById('lbPlayerModal').classList.remove('open')">Close</button>
     </div>
   </div>
-   <script>
+    <script>
   (function() {
     var activeCat = 'puzzles';
     var cachedPlayers = [];
@@ -158,7 +158,37 @@
       if (low === 'onlinegames' || low === 'rooms' || low === 'groups' || low === 'chatgroups') return false;
       if (low.indexOf('club-') === 0 || disp.indexOf('club-') === 0) return false;
       if (low.indexOf('queue-') === 0 || disp.indexOf('queue-') === 0) return false;
-      return Boolean(u.passwordHash);
+      return Boolean(u.passwordHash || u.username || u.displayName);
+    }
+
+    function getBotWins(u) {
+      if (typeof u.botWins === 'number' && u.botWins > 0) return u.botWins;
+      if (Array.isArray(u.botGames)) {
+        return u.botGames.filter(function(g) { return g && String(g.result || '').toLowerCase() === 'win'; }).length;
+      }
+      return Number(u.botWins) || 0;
+    }
+
+    function getOnlineWins(u) {
+      if (typeof u.onlineWins === 'number' && u.onlineWins > 0) return u.onlineWins;
+      if (Array.isArray(u.onlineGames)) {
+        return u.onlineGames.filter(function(g) { return g && String(g.result || '').toLowerCase() === 'win'; }).length;
+      }
+      return Number(u.onlineWins) || 0;
+    }
+
+    function getTotalWins(u) {
+      var bW = getBotWins(u);
+      var oW = getOnlineWins(u);
+      var extra = Number(u.wins) || 0;
+      return Math.max(bW + oW, extra);
+    }
+
+    function getDailySolvedCount(u) {
+      if (u && u.dailySolved && typeof u.dailySolved === 'object') {
+        return Object.keys(u.dailySolved).length;
+      }
+      return 0;
     }
 
     function formatAvatarHtml(u, sz) {
@@ -174,7 +204,7 @@
         if (cat === 'rush') return (b.rush3 || 0) - (a.rush3 || 0) || (b.rush5 || 0) - (a.rush5 || 0) || (b.rushSurv || 0) - (a.rushSurv || 0);
         if (cat === 'online') return (b.onlineElo || 1000) - (a.onlineElo || 1000);
         if (cat === 'bot') return (b.botElo || 1000) - (a.botElo || 1000);
-        if (cat === 'games') return ((b.botWins || 0) + (b.onlineWins || 0)) - ((a.botWins || 0) + (a.onlineWins || 0));
+        if (cat === 'games') return getTotalWins(b) - getTotalWins(a) || (b.onlineElo || 1000) - (a.onlineElo || 1000);
         return (b.elo || 1100) - (a.elo || 1100);
       });
     }
@@ -197,9 +227,9 @@
         document.getElementById('lbColSub3').textContent = 'Draws';
       } else if (activeCat === 'games') {
         document.getElementById('lbColMain').textContent = 'Total Wins';
-        document.getElementById('lbColSub1').textContent = 'Bot Elo';
-        document.getElementById('lbColSub2').textContent = 'Online Elo';
-        document.getElementById('lbColSub3').textContent = 'Rush (3m)';
+        document.getElementById('lbColSub1').textContent = 'Online W';
+        document.getElementById('lbColSub2').textContent = 'Bot W';
+        document.getElementById('lbColSub3').textContent = 'Daily 📅';
       } else {
         document.getElementById('lbColMain').textContent = 'Puzzle Elo';
         document.getElementById('lbColSub1').textContent = 'Solved';
@@ -241,14 +271,14 @@
           c3 = (u.elo || 1100);
         } else if (activeCat === 'bot') {
           mainVal = (u.botElo || 1000);
-          c1 = (u.botWins || 0) + 'W';
+          c1 = getBotWins(u) + 'W';
           c2 = (u.botLosses || 0) + 'L';
           c3 = (u.botDraws || 0) + 'D';
         } else if (activeCat === 'games') {
-          mainVal = ((u.botWins || 0) + (u.onlineWins || 0)) + 'W';
-          c1 = (u.botElo || 1000);
-          c2 = (u.onlineElo || 1000);
-          c3 = '⚡ ' + (u.rush3 || 0);
+          mainVal = getTotalWins(u) + 'W';
+          c1 = getOnlineWins(u) + 'W';
+          c2 = getBotWins(u) + 'W';
+          c3 = getDailySolvedCount(u) + ' 📅';
         } else {
           mainVal = (u.elo || 1100);
           c1 = (u.solved || 0);
@@ -315,10 +345,12 @@
         '<div class="stat-grid">' +
           '<div class="stat-box"><div class="stat-label">🧩 Puzzle Elo</div><div class="stat-val" style="color:#7fffd4;">' + (u.elo || 1100) + '</div></div>' +
           '<div class="stat-box"><div class="stat-label">🌐 Online Elo</div><div class="stat-val" style="color:#7fffd4;">' + (u.onlineElo || 1000) + '</div></div>' +
-          '<div class="stat-box"><div class="stat-label">🤖 Bot Elo</div><div class="stat-val" style="color:#7fffd4;">' + (u.botElo || 1000) + ' <span style="font-size:11px; color:#aaa;">(' + (u.botWins || 0) + 'W/' + (u.botLosses || 0) + 'L/' + (u.botDraws || 0) + 'D)</span></div></div>' +
+          '<div class="stat-box"><div class="stat-label">🤖 Bot Elo</div><div class="stat-val" style="color:#7fffd4;">' + (u.botElo || 1000) + ' <span style="font-size:11px; color:#aaa;">(' + getBotWins(u) + 'W/' + (u.botLosses || 0) + 'L/' + (u.botDraws || 0) + 'D)</span></div></div>' +
+          '<div class="stat-box"><div class="stat-label">⚔️ Total Wins</div><div class="stat-val" style="color:#7fffd4;">' + getTotalWins(u) + 'W <span style="font-size:11px; color:#aaa;">(' + getOnlineWins(u) + ' Online / ' + getBotWins(u) + ' Bot)</span></div></div>' +
           '<div class="stat-box"><div class="stat-label">⚡ Rush (3m / 5m / Surv)</div><div class="stat-val" style="color:#ffd54f;">' + (u.rush3 || 0) + ' / ' + (u.rush5 || 0) + ' / ' + (u.rushSurv || 0) + '</div></div>' +
           '<div class="stat-box"><div class="stat-label">🎯 Puzzles & Accuracy</div><div class="stat-val">' + (u.solved || 0) + '/' + (u.attempts || 0) + ' <span style="font-size:12px; color:#7fffd4;">(' + acc + ')</span></div></div>' +
           '<div class="stat-box"><div class="stat-label">🔥 Best Streak</div><div class="stat-val" style="color:#ffab40;">' + bestStrk + '</div></div>' +
+          '<div class="stat-box"><div class="stat-label">📅 Daily Puzzles</div><div class="stat-val" style="color:#81b64c;">' + getDailySolvedCount(u) + ' Solved</div></div>' +
         '</div>' +
         gamesHtml;
 
@@ -334,7 +366,14 @@
         try { await auth.syncFromCloud(); } catch (e) {}
       }
 
-      var db = (typeof auth.getUsers === 'function') ? (auth.getUsers() || {}) : {};
+      var db = {};
+      if (typeof auth.getUsers === 'function') {
+        db = auth.getUsers() || {};
+      }
+      if (!Object.keys(db).length) {
+        try { db = JSON.parse(localStorage.getItem('chessSiteUsersDB') || '{}'); } catch (e) {}
+      }
+
       var me = (typeof auth.getUser === 'function') ? auth.getUser() : null;
       if (me) {
         var myKey = String(me.username || me.displayName || '').trim().toLowerCase();
@@ -353,7 +392,7 @@
 
       cachedPlayers = players;
       var sub = document.querySelector('.lb-header div div');
-            var statusBadge = auth.cloudStatus === 'online' ? '🟢 Cloud Synced' : (auth.cloudStatus === 'blocked' ? '🔴 Cloud Blocked by Network' : '🟡 Local Only');
+      var statusBadge = auth.cloudStatus === 'online' ? '🟢 Cloud Synced' : (auth.cloudStatus === 'blocked' ? '🔴 Cloud Blocked by Network' : '🟡 Local Only');
       if (sub) sub.textContent = 'Showing ' + cachedPlayers.length + ' club accounts · ' + statusBadge;
 
       renderLbRows();
@@ -362,6 +401,7 @@
     loadClubLeaderboard();
   })();
   </script>
-
 </body>
 </html>
+
+
