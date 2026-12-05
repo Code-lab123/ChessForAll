@@ -949,9 +949,11 @@
       try { localStorage.setItem('chessClubOnlineRooms', JSON.stringify(store.rooms)); } catch (e) {}
     }
 
-    function updateRoomInCloud(code, patch) {
+        function updateRoomInCloud(code, patch) {
       var st = getRoomsStore();
-      st.rooms[code] = Object.assign({}, st.rooms[code] || {}, patch, { updatedAt: Date.now() });
+      var now = Date.now();
+      st.rooms[code] = Object.assign({}, st.rooms[code] || {}, patch, { updatedAt: now });
+      st.rooms.lastUpdated = now;
       saveRoomsStore(st);
     }
 
@@ -984,7 +986,6 @@
       if (!isHuman && !playerIsWhite) setTimeout(makeAiFallbackMove, 600);
       if (isHuman && roomCode) startRoomPolling(roomCode, baseSec);
     }
-
 
     function startRoomPolling(code, baseSec) {
       clearInterval(pollRoomTimer);
@@ -1080,37 +1081,84 @@
       }
     };
 
-    window.startMatchmaking = function() {
+    window.startMatchmaking = async function() {
       if (gameActive) return;
       var tcParts = document.getElementById('timeControlSelect').value.split('|');
       var baseSec = parseInt(tcParts[0], 10);
       incSec = parseInt(tcParts[1], 10);
+      var me = getMyIdentity();
+
       document.getElementById('startOnlineBtn').disabled = true;
       document.getElementById('timeControlSelect').disabled = true;
-      document.getElementById('onlineStatusBox').textContent = '🔍 Searching club queue for live players...';
+      document.getElementById('onlineStatusBox').textContent = '🔍 Syncing club queue for live players...';
 
+      if (window.ChessAuth && window.ChessAuth.syncFromCloud) {
+        try { await window.ChessAuth.syncFromCloud(); } catch (e) {}
+      }
+
+      var st = getRoomsStore();
+      var now = Date.now();
+      var openRoomCode = null;
+
+      // 1. Check if another live human is waiting in a QUEUE room (within the last 45s)
+      Object.keys(st.rooms).forEach(function(code) {
+        if (openRoomCode || code.indexOf('QUEUE-') !== 0) return;
+        var rm = st.rooms[code];
+        if (rm && rm.status === 'waiting' && rm.hostKey !== me.key && (now - (rm.updatedAt || 0) < 45000)) {
+          openRoomCode = code;
+        }
+      });
+
+      if (openRoomCode) {
+        // Found a live human! Join their room immediately
+        window.joinOrHostRoom(openRoomCode);
+        return;
+      }
+
+      // 2. Otherwise create a QUEUE room and wait up to 15 seconds for a live human
+      var myQueueCode = 'QUEUE-' + Math.floor(1000 + Math.random() * 9000);
+      updateRoomInCloud(myQueueCode, {
+        status: 'waiting',
+        hostKey: me.key,
+        hostName: me.name,
+        hostElo: me.elo,
+        hostAvatar: me.avatar,
+        baseSec: baseSec,
+        incSec: incSec,
+        moves: []
+      });
+      document.getElementById('onlineStatusBox').textContent = '🔍 Searching club queue for live players... (waiting for human opponent)';
+      startRoomPolling(myQueueCode, baseSec);
+
+      // 3. Fallback to club bot only if no human joins after 15 seconds
       clearTimeout(searchTimer);
       searchTimer = setTimeout(function() {
-        var myElo = getMyIdentity().elo;
+        if (gameActive) return;
+        clearInterval(pollRoomTimer);
+        updateRoomInCloud(myQueueCode, { status: 'expired' });
         var swing = Math.floor(Math.random() * 321) - 160;
-        var dynElo = Math.max(800, Math.min(1650, Math.round((myElo + swing) / 10) * 10));
+        var dynElo = Math.max(800, Math.min(1650, Math.round((me.elo + swing) / 10) * 10));
         var sorted = OPPONENT_POOL.slice().sort(function(a, b) { return Math.abs(a.elo - dynElo) - Math.abs(b.elo - dynElo); });
         var pick = sorted[Math.floor(Math.random() * Math.min(3, sorted.length))];
         var noise = dynElo >= 1450 ? 22 : (dynElo >= 1050 ? 45 : 75);
         beginMatchUI(Math.random() < 0.5, { name: pick.name, elo: dynElo, avatar: pick.avatar, noise: noise }, false, null, baseSec);
-      }, 2800);
+      }, 15000);
     };
 
     renderBoard();
     previewClock();
 
-    // Auto-join if opened via ?room=CLUB-xxxx link from Friends.html!
-    var urlParams = new URLSearchParams(window.location.search);
-    var autoRoom = urlParams.get('room');
-    if (autoRoom) {
-      document.getElementById('roomCodeInp').value = autoRoom;
-      setTimeout(function() { window.joinOrHostRoom(autoRoom); }, 400);
-    }
+    // Auto-join room when arriving from a 1-click challenge link (?room=CLUB-XXXX)
+    (function autoJoinChallengeRoom() {
+      var params = new URLSearchParams(window.location.search);
+      var roomParam = params.get('room');
+      if (roomParam) {
+        var inp = document.getElementById('roomCodeInp');
+        if (inp) inp.value = roomParam.toUpperCase();
+        window.joinOrHostRoom(roomParam);
+      }
+    })();
+
   })();
   </script>
 </body>
