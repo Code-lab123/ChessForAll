@@ -436,19 +436,23 @@
     }
 
            // Pull cloud FIRST so we never overwrite another player's presence, then push ours
+        // Single clean pull-then-push loop every 4s (prevents GitHub API rate-limit blocks)
     (async function initPresenceLoop() {
-      if (window.ChessAuth && window.ChessAuth.syncFromCloud) {
-        try { await window.ChessAuth.syncFromCloud(); } catch (e) {}
-      }
-      await syncLivePresence(true);
-
-      setInterval(async function() {
+      async function tickPresence() {
         if (window.ChessAuth && window.ChessAuth.syncFromCloud) {
           try { await window.ChessAuth.syncFromCloud(); } catch (e) {}
         }
         await syncLivePresence(true);
-      }, 3000);
+        var countEl = document.getElementById('onlineCountNum');
+        var st = (window.ChessAuth && window.ChessAuth.cloudStatus) || 'local';
+        if (countEl && st !== 'online') {
+          countEl.textContent = countEl.textContent + ' (' + st + ')';
+        }
+      }
+      await tickPresence();
+      setInterval(tickPresence, 4000);
     })();
+
 
 
     var ONLINE_THEMES = {
