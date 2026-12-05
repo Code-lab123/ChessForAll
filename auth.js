@@ -117,6 +117,9 @@ var GIST_API_URL = atob('aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9naXN0cy8=') + GITHUB_GIS
               merged[k] = cloudUsers[k];
             }
           });
+if (removeOldTestAccounts(merged)) {
+  needsUpload = true;
+}
 
           // Remove any fake/group-name accounts from local + cloud Gist
           if (purgeFakeAccounts(merged)) {
@@ -437,6 +440,18 @@ var GIST_API_URL = atob('aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9naXN0cy8=') + GITHUB_GIS
       me.unlockedAchievements = mergedAch;
       safeSetLocalDB(db);
     }
+  }
+  function removeOldTestAccounts(db) {
+    var OLD_TEST_KEYS = ['chess-master11', 'chess-master12'];
+    var CUTOFF_TS = 1796450000000;
+    var changed = false;
+    OLD_TEST_KEYS.forEach(function(tk) {
+      if (db[tk] && (db[tk].createdAt || 0) < CUTOFF_TS) {
+        delete db[tk];
+        changed = true;
+      }
+    });
+    return changed;
   }
 
   setInterval(saveWidgetStatsToUser, 2500);
