@@ -1079,6 +1079,12 @@
     if (e.key === 'ArrowLeft') caGo(caIdx - 1);
     else if (e.key === 'ArrowRight') caGo(caIdx + 1);
   });
+  var pendingPgn = localStorage.getItem('chessPendingAnalysisPgn');
+  if (pendingPgn) {
+    localStorage.removeItem('chessPendingAnalysisPgn');
+    document.getElementById('ca-txt').value = pendingPgn;
+    caImport();
+  }
 
   caDraw();
   window.addEventListener('load', caDraw);
