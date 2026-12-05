@@ -348,93 +348,97 @@ var GIST_API_URL = atob('aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9naXN0cy8=') + GITHUB_GIS
 
   }
 
-  function saveWidgetStatsToUser() {
-    var current = localStorage.getItem(SESSION_KEY) || '';
+   function saveWidgetStatsToUser() {
+    var current = (localStorage.getItem(SESSION_KEY) || '').trim();
     if (!current) return;
     localStorage.setItem(LAST_ACTIVE_KEY, String(Date.now()));
-           var u = (window.ChessAuth && window.ChessAuth.getUser) ? window.ChessAuth.getUser() : null;
-
-    if (!u) return;
-
-        var r3 = parseInt(localStorage.getItem('clubRushBest_3min') || '0', 10);
-    var r5 = parseInt(localStorage.getItem('clubRushBest_5min') || '0', 10);
-    var rS = parseInt(localStorage.getItem('clubRushBest_survival') || '0', 10);
-    var curStreak = parseInt(localStorage.getItem('clubPuzStreakPersistent') || '0', 10);
-    var curPuzElo = parseInt(localStorage.getItem('clubPuzEloPersistent') || '1100', 10);
-    var curOnElo = parseInt(localStorage.getItem('clubOnlineEloPersistent') || '1000', 10);
-    var curBotElo = parseInt(localStorage.getItem('clubBotEloPersistent') || '1000', 10);
-
-    u.rush3 = Math.max(u.rush3 || 0, r3);
-    u.rush5 = Math.max(u.rush5 || 0, r5);
-    u.rushSurv = Math.max(u.rushSurv || 0, rS);
-    u.bestStreak = Math.max(u.bestStreak || 0, curStreak, parseInt(localStorage.getItem('clubBestStreakPersistent') || '0', 10));
-    u.peakPuzElo = Math.max(u.peakPuzElo || 1100, curPuzElo, parseInt(localStorage.getItem('clubPeakPuzElo') || '1100', 10));
-    u.peakOnlineElo = Math.max(u.peakOnlineElo || 1000, curOnElo, parseInt(localStorage.getItem('clubPeakOnlineElo') || '1000', 10));
-    u.peakBotElo = Math.max(u.peakBotElo || 1000, curBotElo, parseInt(localStorage.getItem('clubPeakBotElo') || '1000', 10));
-    var savedAv = localStorage.getItem('clubUserAvatar');
-    if (savedAv) u.avatar = savedAv;
-    else if (u.avatar) localStorage.setItem('clubUserAvatar', u.avatar);
-
-    // Persist unlocked achievements permanently so they never re-lock
-    var localAch = JSON.parse(localStorage.getItem('clubUnlockedAchievements') || '{}');
-    var cloudAch = u.unlockedAchievements || {};
-    var mergedAch = Object.assign({}, cloudAch, localAch);
-    u.unlockedAchievements = mergedAch;
-
-    localStorage.setItem('clubRushBest_3min', String(u.rush3));
-    localStorage.setItem('clubRushBest_5min', String(u.rush5));
-    localStorage.setItem('clubRushBest_survival', String(u.rushSurv));
-    localStorage.setItem('clubBestStreakPersistent', String(u.bestStreak));
-    localStorage.setItem('clubPeakPuzElo', String(u.peakPuzElo));
-    localStorage.setItem('clubPeakOnlineElo', String(u.peakOnlineElo));
-    localStorage.setItem('clubPeakBotElo', String(u.peakBotElo));
-    localStorage.setItem('clubUnlockedAchievements', JSON.stringify(mergedAch));
 
     var db = getUsers();
     var key = current.toLowerCase();
-    if (!db[key]) return;
-    ensureUserDefaults(db[key], current);
+    if (!db[key]) {
+      var foundKey = Object.keys(db).filter(function(k) {
+        return db[k] && (db[k].displayName || '').toLowerCase() === key;
+      })[0];
+      if (!foundKey) return;
+      key = foundKey;
+    }
 
-    var nextElo = parseInt(localStorage.getItem('clubPuzEloPersistent') || String(db[key].elo), 10);
-    var nextSolved = parseInt(localStorage.getItem('clubPuzSolvedPersistent') || String(db[key].solved), 10);
-    var nextAttempts = parseInt(localStorage.getItem('clubPuzAttemptsPersistent') || String(db[key].attempts), 10);
-    var nextStreak = parseInt(localStorage.getItem('clubPuzStreakPersistent') || String(db[key].streak), 10);
-    var nextOnlineElo = parseInt(localStorage.getItem('clubOnlineEloPersistent') || String(db[key].onlineElo), 10);
-    var nextOnlineGames = parseInt(localStorage.getItem('clubOnlineGamesPersistent') || String(db[key].onlineGames), 10);
-        var r3 = parseInt(localStorage.getItem('clubRushBest_3min') || '0', 10);
+    var me = db[key];
+    ensureUserDefaults(me, current);
+
+    var r3 = parseInt(localStorage.getItem('clubRushBest_3min') || '0', 10);
     var r5 = parseInt(localStorage.getItem('clubRushBest_5min') || '0', 10);
     var rS = parseInt(localStorage.getItem('clubRushBest_survival') || '0', 10);
-    var curStreak = parseInt(localStorage.getItem('clubPuzStreakPersistent') || '0', 10);
-    var curPuzElo = parseInt(localStorage.getItem('clubPuzEloPersistent') || '1100', 10);
-    var curOnElo = parseInt(localStorage.getItem('clubOnlineEloPersistent') || '1000', 10);
-    var curBotElo = parseInt(localStorage.getItem('clubBotEloPersistent') || '1000', 10);
+    var nextElo = parseInt(localStorage.getItem('clubPuzEloPersistent') || String(me.elo || 1100), 10);
+    var nextSolved = parseInt(localStorage.getItem('clubPuzSolvedPersistent') || String(me.solved || 0), 10);
+    var nextAttempts = parseInt(localStorage.getItem('clubPuzAttemptsPersistent') || String(me.attempts || 0), 10);
+    var nextStreak = parseInt(localStorage.getItem('clubPuzStreakPersistent') || String(me.streak || 0), 10);
+    var nextBestStreak = Math.max(me.bestStreak || 0, nextStreak, parseInt(localStorage.getItem('clubBestStreakPersistent') || '0', 10));
+    var nextOnlineElo = parseInt(localStorage.getItem('clubOnlineEloPersistent') || String(me.onlineElo || 1000), 10);
+    var nextOnlineGames = parseInt(localStorage.getItem('clubOnlineGamesPersistent') || String(me.onlineGames || 0), 10);
+    var nextBotElo = parseInt(localStorage.getItem('clubBotEloPersistent') || String(me.botElo || 1000), 10);
 
-    u.rush3 = Math.max(u.rush3 || 0, r3);
-    u.rush5 = Math.max(u.rush5 || 0, r5);
-    u.rushSurv = Math.max(u.rushSurv || 0, rS);
-    u.bestStreak = Math.max(u.bestStreak || 0, curStreak, parseInt(localStorage.getItem('clubBestStreakPersistent') || '0', 10));
-    u.peakPuzElo = Math.max(u.peakPuzElo || 1100, curPuzElo, parseInt(localStorage.getItem('clubPeakPuzElo') || '1100', 10));
-    u.peakOnlineElo = Math.max(u.peakOnlineElo || 1000, curOnElo, parseInt(localStorage.getItem('clubPeakOnlineElo') || '1000', 10));
-    u.peakBotElo = Math.max(u.peakBotElo || 1000, curBotElo, parseInt(localStorage.getItem('clubPeakBotElo') || '1000', 10));
+    var nextRush3 = Math.max(me.rush3 || 0, r3);
+    var nextRush5 = Math.max(me.rush5 || 0, r5);
+    var nextRushSurv = Math.max(me.rushSurv || 0, rS);
+    var nextPeakPuz = Math.max(me.peakPuzElo || 1100, nextElo, parseInt(localStorage.getItem('clubPeakPuzElo') || '1100', 10));
+    var nextPeakOn = Math.max(me.peakOnlineElo || 1000, nextOnlineElo, parseInt(localStorage.getItem('clubPeakOnlineElo') || '1000', 10));
+    var nextPeakBot = Math.max(me.peakBotElo || 1000, nextBotElo, parseInt(localStorage.getItem('clubPeakBotElo') || '1000', 10));
 
-    localStorage.setItem('clubBestStreakPersistent', String(u.bestStreak));
-    localStorage.setItem('clubPeakPuzElo', String(u.peakPuzElo));
-    localStorage.setItem('clubPeakOnlineElo', String(u.peakOnlineElo));
-    localStorage.setItem('clubPeakBotElo', String(u.peakBotElo));
+    var savedAv = localStorage.getItem('clubUserAvatar');
+    var nextAvatar = savedAv || me.avatar || '♚';
 
+    var localAch = {};
+    try { localAch = JSON.parse(localStorage.getItem('clubUnlockedAchievements') || '{}'); } catch (e) {}
+    var mergedAch = Object.assign({}, me.unlockedAchievements || {}, localAch);
 
-    if (db[key].elo !== nextElo || db[key].solved !== nextSolved || db[key].attempts !== nextAttempts ||
-        db[key].onlineElo !== nextOnlineElo || db[key].onlineGames !== nextOnlineGames) {
-      db[key].elo = nextElo;
-      db[key].solved = nextSolved;
-      db[key].attempts = nextAttempts;
-      db[key].streak = nextStreak;
-      db[key].bestStreak = Math.max(db[key].bestStreak || 0, nextStreak);
-      db[key].onlineElo = nextOnlineElo;
-      db[key].onlineGames = nextOnlineGames;
+    localStorage.setItem('clubRushBest_3min', String(nextRush3));
+    localStorage.setItem('clubRushBest_5min', String(nextRush5));
+    localStorage.setItem('clubRushBest_survival', String(nextRushSurv));
+    localStorage.setItem('clubBestStreakPersistent', String(nextBestStreak));
+    localStorage.setItem('clubPeakPuzElo', String(nextPeakPuz));
+    localStorage.setItem('clubPeakOnlineElo', String(nextPeakOn));
+    localStorage.setItem('clubPeakBotElo', String(nextPeakBot));
+    if (nextAvatar) localStorage.setItem('clubUserAvatar', nextAvatar);
+    localStorage.setItem('clubUnlockedAchievements', JSON.stringify(mergedAch));
+
+    var changed = (
+      me.elo !== nextElo ||
+      me.solved !== nextSolved ||
+      me.attempts !== nextAttempts ||
+      me.streak !== nextStreak ||
+      me.bestStreak !== nextBestStreak ||
+      me.rush3 !== nextRush3 ||
+      me.rush5 !== nextRush5 ||
+      me.rushSurv !== nextRushSurv ||
+      me.onlineElo !== nextOnlineElo ||
+      me.onlineGames !== nextOnlineGames ||
+      me.botElo !== nextBotElo ||
+      me.avatar !== nextAvatar ||
+      Object.keys(mergedAch).length !== Object.keys(me.unlockedAchievements || {}).length
+    );
+
+    if (changed) {
+      me.elo = nextElo;
+      me.solved = nextSolved;
+      me.attempts = nextAttempts;
+      me.streak = nextStreak;
+      me.bestStreak = nextBestStreak;
+      me.rush3 = nextRush3;
+      me.rush5 = nextRush5;
+      me.rushSurv = nextRushSurv;
+      me.onlineElo = nextOnlineElo;
+      me.peakOnlineElo = nextPeakOn;
+      me.onlineGames = nextOnlineGames;
+      me.botElo = nextBotElo;
+      me.peakBotElo = nextPeakBot;
+      me.peakPuzElo = nextPeakPuz;
+      me.avatar = nextAvatar;
+      me.unlockedAchievements = mergedAch;
       safeSetLocalDB(db);
     }
   }
+
   setInterval(saveWidgetStatsToUser, 2500);
   syncFromCloud();
   setInterval(syncFromCloud, 4000);
