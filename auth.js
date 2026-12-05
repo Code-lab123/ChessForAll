@@ -97,19 +97,19 @@ var GIST_API_URL = atob('aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9naXN0cy8=') + GITHUB_GIS
   }
 
    var lastLocalPushAt = 0;
-  var isSyncingCloud = false;
   var isPushingCloud = false;
 
-   function syncFromCloud() {
+     var activeSyncPromise = null;
+
+  function syncFromCloud() {
     if (!GITHUB_GIST_ID) {
       cloudStatus = 'local';
       if (window.ChessAuth) window.ChessAuth.cloudStatus = cloudStatus;
       return Promise.resolve();
     }
-    if (isSyncingCloud) return Promise.resolve();
-    isSyncingCloud = true;
+    if (activeSyncPromise) return activeSyncPromise;
     var freshUrl = GIST_API_URL + (GIST_API_URL.indexOf('?') === -1 ? '?t=' : '&t=') + Date.now();
-    return fetch(freshUrl, {
+    activeSyncPromise = fetch(freshUrl, {
       headers: {
         'Accept': 'application/vnd.github+json',
         'Authorization': 'Bearer ' + GITHUB_TOKEN
@@ -122,7 +122,7 @@ var GIST_API_URL = atob('aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9naXN0cy8=') + GITHUB_GIS
       })
       .then(function(gistData) {
         cloudStatus = 'online';
-        if (window.ChessAuth) window.ChessAuth.cloudStatus = cloudStatus;
+        if (window.ChessAuth) window.ChessAuth.cloudStatus = 'online';
         var fileObj = gistData && gistData.files && (gistData.files['users.json'] || gistData.files['gistfile1.txt']);
         var rawContent = fileObj && fileObj.content ? fileObj.content.trim() : '{}';
         if (!rawContent || rawContent.charAt(0) !== '{') rawContent = '{}';
@@ -183,12 +183,14 @@ var GIST_API_URL = atob('aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9naXN0cy8=') + GITHUB_GIS
       })
       .catch(function() {
         cloudStatus = 'blocked';
-        if (window.ChessAuth) window.ChessAuth.cloudStatus = cloudStatus;
+        if (window.ChessAuth) window.ChessAuth.cloudStatus = 'blocked';
       })
       .finally(function() {
-        isSyncingCloud = false;
+        activeSyncPromise = null;
       });
+    return activeSyncPromise;
   }
+
 
   function pushAllToCloud(db) {
     if (!GITHUB_GIST_ID) return Promise.resolve();
@@ -600,7 +602,8 @@ var GIST_API_URL = atob('aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9naXN0cy8=') + GITHUB_GIS
     getUsers: getUsers,
     saveUsers: saveUsers,
     syncFromCloud: syncFromCloud,
-    cloudStatus: cloudStatus,
+    get cloudStatus() { return cloudStatus; },
+
     getCurrentUsername: function() { return localStorage.getItem(SESSION_KEY) || ''; },
     getCurrentAccount: function() {
       var u = localStorage.getItem(SESSION_KEY) || '';
