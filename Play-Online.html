@@ -942,20 +942,22 @@
       return { db: null, rooms: local };
     }
 
-    function saveRoomsStore(store) {
-      if (store.db && window.ChessAuth && window.ChessAuth.saveUsers) {
-        try { window.ChessAuth.saveUsers(store.db); } catch (e) {}
-      }
+       function saveRoomsStore(store) {
       try { localStorage.setItem('chessClubOnlineRooms', JSON.stringify(store.rooms)); } catch (e) {}
+      if (store.db && window.ChessAuth && window.ChessAuth.saveUsers) {
+        try { return window.ChessAuth.saveUsers(store.db); } catch (e) {}
+      }
+      return Promise.resolve();
     }
 
-        function updateRoomInCloud(code, patch) {
+    function updateRoomInCloud(code, patch) {
       var st = getRoomsStore();
       var now = Date.now();
       st.rooms[code] = Object.assign({}, st.rooms[code] || {}, patch, { updatedAt: now });
       st.rooms.lastUpdated = now;
-      saveRoomsStore(st);
+      return saveRoomsStore(st);
     }
+
 
     function beginMatchUI(isWhite, opponentObj, isHuman, roomCode, baseSec) {
       clearTimeout(searchTimer);
@@ -1110,7 +1112,7 @@
       }
     };
 
-    window.startMatchmaking = async function() {
+       window.startMatchmaking = async function() {
       if (gameActive) return;
       clearTimeout(searchTimer);
       clearInterval(pollRoomTimer);
@@ -1126,6 +1128,7 @@
       document.getElementById('timeControlSelect').disabled = true;
       document.getElementById('onlineStatusBox').textContent = '🔍 Syncing club queue for live players...';
 
+      // Force fresh cloud read (bypass 3.5s guard once on initial search)
       if (window.ChessAuth && window.ChessAuth.syncFromCloud) {
         try { await window.ChessAuth.syncFromCloud(); } catch (e) {}
       }
@@ -1134,23 +1137,23 @@
       var now = Date.now();
       var openRoomCode = null;
 
-      // 1. Check if another live human is already waiting in a QUEUE room (within the last 45s)
+      // 1. Check if ANY live human is waiting in a QUEUE room (within last 60s)
       Object.keys(st.rooms).forEach(function(code) {
         if (openRoomCode || code.indexOf('QUEUE-') !== 0) return;
         var rm = st.rooms[code];
-        if (rm && rm.status === 'waiting' && rm.hostKey && rm.hostKey !== me.key && (now - (rm.updatedAt || 0) < 45000)) {
+        if (rm && rm.status === 'waiting' && rm.hostKey && rm.hostKey !== me.key && (now - (rm.updatedAt || 0) < 60000)) {
           openRoomCode = code;
         }
       });
 
       if (openRoomCode) {
-        window.joinOrHostRoom(openRoomCode);
+        await window.joinOrHostRoom(openRoomCode);
         return;
       }
 
-      // 2. Create a QUEUE room and wait up to 25 seconds for a live human
-      var myQueueCode = 'QUEUE-' + Math.floor(1000 + Math.random() * 9000);
-      updateRoomInCloud(myQueueCode, {
+      // 2. Post our QUEUE room to GitHub Gist and wait for it to finish uploading
+      var myQueueCode = 'QUEUE-' + me.key.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+      await updateRoomInCloud(myQueueCode, {
         status: 'waiting',
         hostKey: me.key,
         hostName: me.name,
@@ -1160,6 +1163,7 @@
         incSec: incSec,
         moves: []
       });
+
       document.getElementById('onlineStatusBox').textContent = '🔍 Searching club queue for live players... (waiting up to 25s)';
       startRoomPolling(myQueueCode, baseSec);
 
@@ -1176,6 +1180,7 @@
         beginMatchUI(Math.random() < 0.5, { name: pick.name, elo: dynElo, avatar: pick.avatar, noise: noise }, false, null, baseSec);
       }, 25000);
     };
+
 
     renderBoard();
     previewClock();
