@@ -341,11 +341,11 @@
       return '<span style="font-size:' + Math.round(sz * 0.85) + 'px; line-height:1; vertical-align:middle;">' + escapeHtml(val) + '</span>';
     }
 
-    function getMyIdentity() {
+        function getMyIdentity() {
       var auth = window.ChessAuth || {};
       var u = (auth.getUser && auth.getUser()) || (auth.getCurrentAccount && auth.getCurrentAccount()) || null;
       var name = (u && (u.displayName || u.username)) || localStorage.getItem('chessSiteCurrentUser') || 'Guest_' + Math.floor(100 + Math.random() * 899);
-      var key = ((u && u.username) || name).toLowerCase();
+      var key = ((u && u.username) || name).trim().toLowerCase();
       var elo = (u && u.onlineElo) || parseInt(localStorage.getItem('clubOnlineEloPersistent') || '1000', 10);
       var avatar = (u && u.avatar) || localStorage.getItem('clubUserAvatar') || '♚';
       return { user: u, name: name, key: key, elo: elo, avatar: avatar };
@@ -362,35 +362,41 @@
     }
     refreshMyHeaderCard();
 
-    // Cross-Device Live Presence Heartbeat (syncs to Gist + localStorage every 7s)
+    // Cross-Device Live Presence Heartbeat
     async function syncLivePresence(pushCloud) {
       var now = Date.now();
       var me = getMyIdentity();
       var auth = window.ChessAuth || {};
 
-      // Update local presence map
       var presence = {};
       try { presence = JSON.parse(localStorage.getItem('chessSiteLivePresence') || '{}'); } catch (e) {}
       if (!document.hidden) {
         presence[me.key] = { name: me.name, key: me.key, elo: me.elo, avatar: me.avatar, ts: now };
       }
 
-      // Sync with auth.js database & cloud Gist so school Chromebooks & home PCs see each other
       if (auth.getUsers) {
         var db = auth.getUsers() || {};
-        if (db[me.key] && !document.hidden) {
-          db[me.key].lastActive = now;
-          db[me.key].avatar = me.avatar;
+        // Find exact key in db (by key or displayName)
+        var myDbKey = db[me.key] ? me.key : Object.keys(db).filter(function(k) {
+          return db[k] && typeof db[k] === 'object' && ((db[k].displayName || '').toLowerCase() === me.key || k.toLowerCase() === me.key);
+        })[0];
+
+        if (myDbKey && db[myDbKey] && !document.hidden) {
+          db[myDbKey].lastActive = now;
+          db[myDbKey].avatar = me.avatar;
           if (pushCloud && auth.saveUsers) {
-            try { auth.saveUsers(db); } catch (e) {}
+            try { await auth.saveUsers(db); } catch (e) {}
           }
         }
+
         Object.keys(db).forEach(function(k) {
+          var low = k.toLowerCase();
+          if (low === 'onlinegames' || low === 'rooms' || low === 'groups' || low === 'chatgroups') return;
           var u = db[k];
           if (u && typeof u === 'object' && u.lastActive && (now - u.lastActive < 180000)) {
-            presence[k.toLowerCase()] = {
+            presence[low] = {
               name: u.displayName || u.username || k,
-              key: k.toLowerCase(),
+              key: low,
               elo: u.onlineElo || 1000,
               avatar: u.avatar || '♚',
               ts: u.lastActive
@@ -402,10 +408,7 @@
       var activeList = [];
       Object.keys(presence).forEach(function(k) {
         var entry = presence[k];
-        if (typeof entry === 'number') {
-          if (now - entry < 180000) activeList.push({ name: k, key: k, elo: 1000, avatar: '♚', ts: entry });
-          else delete presence[k];
-        } else if (entry && (now - entry.ts < 180000)) {
+        if (entry && typeof entry === 'object' && (now - (entry.ts || 0) < 180000)) {
           activeList.push(entry);
         } else {
           delete presence[k];
@@ -432,13 +435,16 @@
       }
     }
 
-    syncLivePresence(true);
-    setInterval(function() { syncLivePresence(false); }, 6000);
-    setInterval(function() {
-      if (window.ChessAuth && window.ChessAuth.syncFromCloud) {
-        window.ChessAuth.syncFromCloud().then(function() { syncLivePresence(true); }).catch(function() {});
-      }
-    }, 15000);
+       syncLivePresence(true);
+    setInterval(function() { syncLivePresence(true); }, 7000);
+    setTimeout(function() {
+      setInterval(function() {
+        if (window.ChessAuth && window.ChessAuth.syncFromCloud) {
+          window.ChessAuth.syncFromCloud().then(function() { syncLivePresence(false); }).catch(function() {});
+        }
+      }, 6000);
+    }, 3500);
+
     var ONLINE_THEMES = {
       classic:  { light: '#f0d9b5', dark: '#b58863' },
       green:    { light: '#eeeed2', dark: '#769656' },
