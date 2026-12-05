@@ -66,6 +66,27 @@ var GIST_API_URL = atob('aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9naXN0cy8=') + GITHUB_GIS
     } catch (e) {}
     return changed;
   }
+     function mergePlayerStatsSafely(localU, cloudU, isCurrentSessionUser) {
+    if (!localU) return cloudU;
+    if (!cloudU) return localU;
+    var base = isCurrentSessionUser
+      ? ((cloudU.lastUpdated || 0) > (localU.lastUpdated || 0) ? Object.assign({}, localU, cloudU) : Object.assign({}, cloudU, localU))
+      : Object.assign({}, localU, cloudU);
+
+    ['solved', 'attempts', 'rush3', 'rush5', 'rushSurv', 'bestStreak', 'onlineWins', 'botWins', 'botLosses', 'botDraws', 'onlineGames'].forEach(function(statKey) {
+      var a = Number(localU[statKey]) || 0;
+      var b = Number(cloudU[statKey]) || 0;
+      if (a > 0 || b > 0) base[statKey] = Math.max(a, b);
+    });
+
+    if ((Number(cloudU.solved) || 0) > (Number(localU.solved) || 0) && !isCurrentSessionUser) {
+      base.elo = cloudU.elo;
+      base.onlineElo = cloudU.onlineElo || base.onlineElo;
+      base.botElo = cloudU.botElo || base.botElo;
+      base.avatar = cloudU.avatar || base.avatar;
+    }
+    return base;
+  }
 
   function syncFromCloud() {
     if (!GITHUB_GIST_ID) {
@@ -73,9 +94,8 @@ var GIST_API_URL = atob('aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9naXN0cy8=') + GITHUB_GIS
       if (window.ChessAuth) window.ChessAuth.cloudStatus = cloudStatus;
       return Promise.resolve();
     }
-        var freshUrl = GIST_API_URL + (GIST_API_URL.indexOf('?') === -1 ? '?t=' : '&t=') + Date.now();
+    var freshUrl = GIST_API_URL + (GIST_API_URL.indexOf('?') === -1 ? '?t=' : '&t=') + Date.now();
     return fetch(freshUrl, {
-
       headers: {
         'Accept': 'application/vnd.github+json',
         'Authorization': 'Bearer ' + GITHUB_TOKEN
@@ -97,9 +117,9 @@ var GIST_API_URL = atob('aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9naXN0cy8=') + GITHUB_GIS
         if (cloudUsers && typeof cloudUsers === 'object') {
           var localUsers = getUsers();
           var merged = Object.assign({}, cloudUsers, localUsers);
+          var currentKey = (localStorage.getItem(SESSION_KEY) || '').trim().toLowerCase();
           var needsUpload = false;
 
-          // Keep newest version of each user & merge onlineGames rooms by updatedAt
           Object.keys(cloudUsers).forEach(function(k) {
             if (k === 'onlineGames' && cloudUsers.onlineGames && typeof cloudUsers.onlineGames === 'object') {
               merged.onlineGames = Object.assign({}, localUsers.onlineGames || {});
@@ -113,20 +133,17 @@ var GIST_API_URL = atob('aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9naXN0cy8=') + GITHUB_GIS
               });
               return;
             }
-            if (!localUsers[k] || (cloudUsers[k].lastUpdated || 0) > (localUsers[k].lastUpdated || 0)) {
-              merged[k] = cloudUsers[k];
-            }
+            var isMe = currentKey && (k.toLowerCase() === currentKey || ((cloudUsers[k].displayName || '').toLowerCase() === currentKey));
+            merged[k] = mergePlayerStatsSafely(localUsers[k], cloudUsers[k], isMe);
           });
-if (removeOldTestAccounts(merged)) {
-  needsUpload = true;
-}
 
-          // Remove any fake/group-name accounts from local + cloud Gist
           if (purgeFakeAccounts(merged)) {
             needsUpload = true;
           }
+          if (typeof removeOldTestAccounts === 'function' && removeOldTestAccounts(merged)) {
+            needsUpload = true;
+          }
 
-          // Check if this computer has local accounts not yet in the cloud
           Object.keys(localUsers).forEach(function(k) {
             if (!cloudUsers[k] && (k === 'onlineGames' || isValidUserRecord(k, localUsers[k]))) {
               needsUpload = true;
