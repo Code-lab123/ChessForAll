@@ -310,12 +310,22 @@
       return String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
     }
 
+       var CLUB_BOT_NAMES = [
+      'checkmatecharlie', 'rookliftpro', 'tacticaltiger99', 'knightrider_uk',
+      'siciliandragonx', 'endgamewizard', 'queengambit_ana', 'pawnstorm2026'
+    ];
+
     function isRealUserAccount(key, u) {
       if (!u || typeof u !== 'object' || Array.isArray(u)) return false;
       var low = String(key || '').toLowerCase();
+      var disp = String(u.displayName || u.username || '').toLowerCase();
       if (low === 'onlinegames' || low === 'rooms' || low === 'groups' || low === 'chatgroups') return false;
-      return Boolean(u.passwordHash || u.createdAt || typeof u.elo === 'number' || typeof u.onlineElo === 'number');
+      if (low.indexOf('club-') === 0 || disp.indexOf('club-') === 0) return false;
+      if (low.indexOf('queue-') === 0 || disp.indexOf('queue-') === 0) return false;
+      if (u.isBot || CLUB_BOT_NAMES.indexOf(low) !== -1 || CLUB_BOT_NAMES.indexOf(disp) !== -1) return false;
+      return Boolean(u.passwordHash);
     }
+
 
     function formatAvatarHtml(u, sz) {
       var av = (u && u.avatar) || '♚';
