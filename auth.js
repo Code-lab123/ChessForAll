@@ -85,7 +85,9 @@ var GIST_API_URL = atob('aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9naXN0cy8=') + GITHUB_GIS
       base.botElo = cloudU.botElo || base.botElo;
       base.avatar = cloudU.avatar || base.avatar;
     }
+        base.lastActive = Math.max(Number(localU.lastActive) || 0, Number(cloudU.lastActive) || 0);
     return base;
+
   }
 var lastLocalPushAt = 0;
 
@@ -110,7 +112,7 @@ var lastLocalPushAt = 0;
       .then(function(gistData) {
         cloudStatus = 'online';
         if (window.ChessAuth) window.ChessAuth.cloudStatus = cloudStatus;
-        if (Date.now() - lastLocalPushAt < 3500) return;
+        if (Date.now() - lastLocalPushAt < 1200) return;
 
         var fileObj = gistData && gistData.files && (gistData.files['users.json'] || gistData.files['gistfile1.txt']);
         var rawContent = fileObj && fileObj.content ? fileObj.content.trim() : '{}';
