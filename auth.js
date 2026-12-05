@@ -100,7 +100,7 @@ var GIST_API_URL = atob('aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9naXN0cy8=') + GITHUB_GIS
   var isSyncingCloud = false;
   var isPushingCloud = false;
 
-  function syncFromCloud() {
+   function syncFromCloud() {
     if (!GITHUB_GIST_ID) {
       cloudStatus = 'local';
       if (window.ChessAuth) window.ChessAuth.cloudStatus = cloudStatus;
@@ -176,7 +176,7 @@ var GIST_API_URL = atob('aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9naXN0cy8=') + GITHUB_GIS
           });
 
           localStorage.setItem(USERS_KEY, JSON.stringify(merged));
-          if (needsUpload) {
+          if (needsUpload && !isPushingCloud) {
             pushAllToCloud(merged);
           }
         }
@@ -196,7 +196,6 @@ var GIST_API_URL = atob('aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9naXN0cy8=') + GITHUB_GIS
     isPushingCloud = true;
     var freshUrl = GIST_API_URL + (GIST_API_URL.indexOf('?') === -1 ? '?t=' : '&t=') + Date.now();
 
-    // Always pull latest cloud state right before PATCHing so we never erase another player's lobby/queue!
     return fetch(freshUrl, {
       headers: {
         'Accept': 'application/vnd.github+json',
@@ -212,7 +211,6 @@ var GIST_API_URL = atob('aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9naXN0cy8=') + GITHUB_GIS
           if (rawContent && rawContent.charAt(0) === '{') {
             var cloudUsers = JSON.parse(rawContent);
             if (cloudUsers && typeof cloudUsers === 'object') {
-              // Merge cloud onlineLobby into db
               if (cloudUsers.onlineLobby && typeof cloudUsers.onlineLobby === 'object') {
                 db.onlineLobby = Object.assign({}, cloudUsers.onlineLobby, db.onlineLobby || {});
                 Object.keys(cloudUsers.onlineLobby).forEach(function(pk) {
@@ -221,7 +219,6 @@ var GIST_API_URL = atob('aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9naXN0cy8=') + GITHUB_GIS
                   if (!lP || (cP && (cP.ts || 0) > (lP.ts || 0))) db.onlineLobby[pk] = cP;
                 });
               }
-              // Merge cloud onlineGames into db
               if (cloudUsers.onlineGames && typeof cloudUsers.onlineGames === 'object') {
                 db.onlineGames = Object.assign({}, cloudUsers.onlineGames, db.onlineGames || {});
                 Object.keys(cloudUsers.onlineGames).forEach(function(rc) {
@@ -231,7 +228,6 @@ var GIST_API_URL = atob('aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9naXN0cy8=') + GITHUB_GIS
                   if (!lRm || (cRm && (cRm.updatedAt || 0) > (lRm.updatedAt || 0))) db.onlineGames[rc] = cRm;
                 });
               }
-              // Merge other users' cloud updates into db
               var currentKey = (localStorage.getItem(SESSION_KEY) || '').trim().toLowerCase();
               Object.keys(cloudUsers).forEach(function(k) {
                 if (k === 'onlineGames' || k === 'onlineLobby') return;
@@ -259,6 +255,12 @@ var GIST_API_URL = atob('aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9naXN0cy8=') + GITHUB_GIS
             }
           })
         });
+      })
+      .then(function(patchRes) {
+        if (patchRes && patchRes.ok) {
+          cloudStatus = 'online';
+          if (window.ChessAuth) window.ChessAuth.cloudStatus = 'online';
+        }
       })
       .catch(function() {})
       .finally(function() {
