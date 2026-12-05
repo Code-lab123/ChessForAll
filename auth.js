@@ -96,11 +96,17 @@ var GIST_API_URL = atob('aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9naXN0cy8=') + GITHUB_GIS
     return base;
   }
 
+   var lastLocalPushAt = 0;
+  var isSyncingCloud = false;
+  var isPushingCloud = false;
+
   function syncFromCloud() {
-    if (!GITHUB_GIST_ID || isSyncingCloud || isPushingCloud) {
+    if (!GITHUB_GIST_ID) {
+      cloudStatus = 'local';
+      if (window.ChessAuth) window.ChessAuth.cloudStatus = cloudStatus;
       return Promise.resolve();
     }
-    if (Date.now() - lastLocalPushAt < 1200) return Promise.resolve();
+    if (isSyncingCloud) return Promise.resolve();
     isSyncingCloud = true;
     var freshUrl = GIST_API_URL + (GIST_API_URL.indexOf('?') === -1 ? '?t=' : '&t=') + Date.now();
     return fetch(freshUrl, {
@@ -183,7 +189,6 @@ var GIST_API_URL = atob('aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9naXN0cy8=') + GITHUB_GIS
         isSyncingCloud = false;
       });
   }
-
 
   function pushAllToCloud(db) {
     if (!GITHUB_GIST_ID) return Promise.resolve();
