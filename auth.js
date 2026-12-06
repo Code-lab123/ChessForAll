@@ -1,47 +1,54 @@
 (function() {
-  const MAP = {
-    '\u265A': '\u2654', // ♚ -> ♔
-    '\u265B': '\u2655', // ♛ -> ♕
-    '\u265C': '\u2656', // ♜ -> ♖
-    '\u265D': '\u2657', // ♝ -> ♗
-    '\u265E': '\u2658', // ♞ -> ♘
-    '\u265F': '\u2659'  // ♟ -> ♙
+  // 1. Inject CSS so any swapped pawn matches the solid weight of ♚♛♜♝♞ and obeys theme CSS variables
+  const injectThemeFix = () => {
+    if (document.getElementById('chess-theme-piece-fix')) return;
+    const style = document.createElement('style');
+    style.id = 'chess-theme-piece-fix';
+    style.textContent = `
+      .chess-solid-pawn {
+        font-weight: 900 !important;
+        -webkit-text-stroke: 1.5px currentColor;
+        paint-order: stroke fill;
+      }
+    `;
+    (document.head || document.documentElement).appendChild(style);
   };
 
-  const swapPieces = (str) => typeof str === 'string'
-    ? str.replace(/[\u265A-\u265F]\uFE0E?/g, (ch) => MAP[ch[0]] || ch)
-    : str;
-
-  const cleanNode = (node) => {
-    if (node.nodeType === Node.TEXT_NODE && /[\u265A-\u265F]/.test(node.nodeValue)) {
-      node.nodeValue = swapPieces(node.nodeValue);
+  // 2. Replace ONLY the emoji-triggering black pawn (♟) with ♙ and tag its element so CSS fills it in
+  const fixNode = (node) => {
+    if (node.nodeType === Node.TEXT_NODE && node.nodeValue.includes('\u265F')) {
+      node.nodeValue = node.nodeValue.replace(/\u265F\uFE0E?/g, '\u2659');
+      if (node.parentElement) {
+        node.parentElement.classList.add('chess-solid-pawn');
+      }
     } else if (node.childNodes) {
-      node.childNodes.forEach(cleanNode);
+      node.childNodes.forEach(fixNode);
     }
   };
 
-  const startObserver = () => {
-    cleanNode(document.documentElement);
+  const start = () => {
+    injectThemeFix();
+    fixNode(document.documentElement);
     new MutationObserver((mutations) => {
       for (const m of mutations) {
-        if (m.type === 'characterData') cleanNode(m.target);
-        m.addedNodes.forEach(cleanNode);
+        if (m.type === 'characterData') fixNode(m.target);
+        m.addedNodes.forEach(fixNode);
       }
     }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
   };
 
-  if (document.documentElement) startObserver();
-  else window.addEventListener('DOMContentLoaded', startObserver);
+  if (document.documentElement) start();
+  else window.addEventListener('DOMContentLoaded', start);
 
+  // 3. Also protect HTML5 <canvas> if any board renders on canvas
   if (typeof CanvasRenderingContext2D !== 'undefined') {
     const origFill = CanvasRenderingContext2D.prototype.fillText;
     CanvasRenderingContext2D.prototype.fillText = function(text, ...args) {
-      return origFill.call(this, swapPieces(text), ...args);
+      return origFill.call(this, typeof text === 'string' ? text.replace(/\u265F\uFE0E?/g, '\u2659') : text, ...args);
     };
-
     const origStroke = CanvasRenderingContext2D.prototype.strokeText;
     CanvasRenderingContext2D.prototype.strokeText = function(text, ...args) {
-      return origStroke.call(this, swapPieces(text), ...args);
+      return origStroke.call(this, typeof text === 'string' ? text.replace(/\u265F\uFE0E?/g, '\u2659') : text, ...args);
     };
   }
 })();
