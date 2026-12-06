@@ -17,12 +17,11 @@
       font-family: system-ui, -apple-system, sans-serif;
       min-height: 100vh;
     }
-      body {
-      padding: 76px 20px 56px 84px;
+    body {
+      padding: 24px 20px 56px 84px;
       box-sizing: border-box;
     }
-
-       .tr-wrap {
+    .tr-wrap {
       max-width: 920px;
       margin: 0 auto;
       padding-top: 64px !important;
@@ -36,7 +35,6 @@
       padding-bottom: 14px;
       margin-bottom: 18px;
     }
-
     .tr-title {
       font-size: 24px;
       font-weight: 900;
@@ -281,7 +279,7 @@
       <!-- SIDE PANEL: COORDINATE VISION SPRINT -->
       <div class="tr-side" id="panel-vision" style="display:none;">
         <div class="tr-target-box">
-          <div style="font-size:11px; color:#aaa; text-transform:uppercase; font-weight:800;">Click Square</div>
+          <div id="vis-target-label" style="font-size:11px; color:#aaa; text-transform:uppercase; font-weight:800;">Ready</div>
           <div class="tr-target-sq" id="vis-target">--</div>
         </div>
 
@@ -295,7 +293,7 @@
         <div class="tr-banner" id="vis-status">Hit Start Sprint and click each named square as fast as you can!</div>
 
         <div class="tr-btn-row">
-          <button type="button" class="tr-btn tr-btn-mint" onclick="startVisionSprint()">▶ Start 30s Sprint</button>
+          <button type="button" class="tr-btn tr-btn-mint" id="vis-start-btn" onclick="toggleVisionSprint()">▶ Start 30s Sprint</button>
           <button type="button" class="tr-btn" onclick="flipVisionBoard()">⇅ Flip Board</button>
         </div>
       </div>
@@ -677,22 +675,20 @@
         if (flashSq === idx && flashCls) sq.classList.add(flashCls);
         if (legalTargets.has(idx)) sq.classList.add('tr-dot');
 
-        if (activeMode !== 'vision') {
-          var dispRow = Math.floor(i / 8), dispCol = i % 8;
-          if (dispCol === 0) {
-            var rk = document.createElement('span');
-            rk.className = 'tr-coord-rank';
-            rk.style.color = isLight ? 'var(--board-dark)' : 'var(--board-light)';
-            rk.textContent = (8 - r);
-            sq.appendChild(rk);
-          }
-          if (dispRow === 7) {
-            var fl = document.createElement('span');
-            fl.className = 'tr-coord-file';
-            fl.style.color = isLight ? 'var(--board-dark)' : 'var(--board-light)';
-            fl.textContent = 'abcdefgh'[c];
-            sq.appendChild(fl);
-          }
+        var dispRow = Math.floor(i / 8), dispCol = i % 8;
+        if (dispCol === 0) {
+          var rk = document.createElement('span');
+          rk.className = 'tr-coord-rank';
+          rk.style.color = isLight ? 'var(--board-dark)' : 'var(--board-light)';
+          rk.textContent = (8 - r);
+          sq.appendChild(rk);
+        }
+        if (dispRow === 7) {
+          var fl = document.createElement('span');
+          fl.className = 'tr-coord-file';
+          fl.style.color = isLight ? 'var(--board-dark)' : 'var(--board-light)';
+          fl.textContent = 'abcdefgh'[c];
+          sq.appendChild(fl);
         }
 
         var p = boardSt.b[idx];
@@ -863,10 +859,59 @@
       startEndgameDrill();
     }
 
+    function setVisionButtonState(running) {
+      var btn = document.getElementById('vis-start-btn');
+      if (!btn) return;
+      if (running) {
+        btn.textContent = '⏹ End Sprint';
+        btn.classList.remove('tr-btn-mint');
+        btn.style.background = '#ff5252';
+        btn.style.borderColor = '#ff5252';
+        btn.style.color = '#ffffff';
+      } else {
+        btn.textContent = '▶ Start 30s Sprint';
+        btn.classList.add('tr-btn-mint');
+        btn.style.background = '';
+        btn.style.borderColor = '';
+        btn.style.color = '';
+      }
+    }
+
+    function stopVisionSprint(manualStop) {
+      if (visTimer) {
+        clearInterval(visTimer);
+        visTimer = null;
+      }
+      visActive = false;
+      setVisionButtonState(false);
+
+      if (manualStop) {
+        document.getElementById('vis-target-label').textContent = 'Sprint Ended';
+        document.getElementById('vis-target').textContent = '--';
+        document.getElementById('vis-status').textContent = '⏹️ Sprint ended early. Score: ' + visScore;
+      } else {
+        var best = Math.max(visScore, parseInt(localStorage.getItem('clubVisionBest') || '0', 10));
+        localStorage.setItem('clubVisionBest', String(best));
+        document.getElementById('vis-best').textContent = best;
+        document.getElementById('vis-target-label').textContent = 'Sprint Complete';
+        document.getElementById('vis-target').textContent = 'DONE';
+        document.getElementById('vis-status').textContent = '⏱️ Time up! Final Score: ' + visScore + ' (Best: ' + best + ')';
+      }
+    }
+
+    function toggleVisionSprint() {
+      if (visActive) {
+        stopVisionSprint(true);
+      } else {
+        startVisionSprint();
+      }
+    }
+
     function pickNextVisionTarget() {
       var next = Math.floor(Math.random() * 64);
       if (next === visTargetSq) next = (next + 7) % 64;
       visTargetSq = next;
+      document.getElementById('vis-target-label').textContent = 'Click Square';
       document.getElementById('vis-target').textContent = sqN(visTargetSq);
     }
 
@@ -875,6 +920,7 @@
       boardSt = parseF(START_FEN);
       selSq = null; hintSq = null; lastMove = { from: -1, to: -1 };
       visLeft = 30; visScore = 0; visClicks = 0; visActive = true;
+      setVisionButtonState(true);
       document.getElementById('vis-score').textContent = '0';
       document.getElementById('vis-acc').textContent = '100%';
       document.getElementById('vis-time').textContent = '30s';
@@ -886,13 +932,7 @@
         visLeft--;
         document.getElementById('vis-time').textContent = visLeft + 's';
         if (visLeft <= 0) {
-          clearInterval(visTimer);
-          visActive = false;
-          var best = Math.max(visScore, parseInt(localStorage.getItem('clubVisionBest') || '0', 10));
-          localStorage.setItem('clubVisionBest', String(best));
-          document.getElementById('vis-best').textContent = best;
-          document.getElementById('vis-target').textContent = 'DONE';
-          document.getElementById('vis-status').textContent = '⏱️ Time up! Final Score: ' + visScore + ' (Best: ' + best + ')';
+          stopVisionSprint(false);
         }
       }, 1000);
     }
@@ -918,47 +958,52 @@
       renderBoard();
     }
 
-    function switchTrainMode(mode) {
-      activeMode = mode;
-      if (visTimer && mode !== 'vision') { clearInterval(visTimer); visActive = false; }
-      var tabs = document.querySelectorAll('.tr-tab');
-      for (var i = 0; i < tabs.length; i++) {
-        tabs[i].classList.toggle('active', tabs[i].getAttribute('data-mode') === mode);
-      }
-      document.getElementById('panel-openings').style.display = mode === 'openings' ? 'flex' : 'none';
-      document.getElementById('panel-endgames').style.display = mode === 'endgames' ? 'flex' : 'none';
-      document.getElementById('panel-vision').style.display = mode === 'vision' ? 'flex' : 'none';
+function switchTrainMode(mode) {
+activeMode = mode;
+if (visTimer && mode !== 'vision') {
+clearInterval(visTimer);
+visTimer = null;
+visActive = false;
+setVisionButtonState(false);
+}
+var tabs = document.querySelectorAll('.tr-tab');
+for (var i = 0; i < tabs.length; i++) {
+tabs[i].classList.toggle('active', tabs[i].getAttribute('data-mode') === mode);
+}
+document.getElementById('panel-openings').style.display = mode === 'openings' ? 'flex' : 'none';
+document.getElementById('panel-endgames').style.display = mode === 'endgames' ? 'flex' : 'none';
+document.getElementById('panel-vision').style.display = mode === 'vision' ? 'flex' : 'none';
+if (mode === 'openings') startOpeningDrill();
+else if (mode === 'endgames') startEndgameDrill();
+else {
+boardSt = parseF(START_FEN);
+selSq = null; lastMove = { from: -1, to: -1 };
+document.getElementById('vis-best').textContent = localStorage.getItem('clubVisionBest') || '0';
+document.getElementById('vis-target-label').textContent = 'Ready';
+document.getElementById('vis-target').textContent = '--';
+renderBoard();
+}
+}
+(function initTrainPage() {
+var opSel = document.getElementById('op-select');
+OPENING_DRILLS.forEach(function(o, i) {
+var opt = document.createElement('option');
+opt.value = i;
+opt.textContent = o.name;
+opSel.appendChild(opt);
+});
+var egSel = document.getElementById('eg-select');
+ENDGAME_DRILLS.forEach(function(e, i) {
+var opt = document.createElement('option');
+opt.value = i;
+opt.textContent = e.name;
+egSel.appendChild(opt);
+});
+refreshTrainDropdowns();
+startOpeningDrill();
+setTimeout(refreshTrainDropdowns, 1800);
+})();
 
-      if (mode === 'openings') startOpeningDrill();
-      else if (mode === 'endgames') startEndgameDrill();
-      else {
-        boardSt = parseF(START_FEN);
-        selSq = null; lastMove = { from: -1, to: -1 };
-        document.getElementById('vis-best').textContent = localStorage.getItem('clubVisionBest') || '0';
-        document.getElementById('vis-target').textContent = '--';
-        renderBoard();
-      }
-    }
-
-    (function initTrainPage() {
-      var opSel = document.getElementById('op-select');
-      OPENING_DRILLS.forEach(function(o, i) {
-        var opt = document.createElement('option');
-        opt.value = i;
-        opt.textContent = o.name;
-        opSel.appendChild(opt);
-      });
-      var egSel = document.getElementById('eg-select');
-      ENDGAME_DRILLS.forEach(function(e, i) {
-        var opt = document.createElement('option');
-        opt.value = i;
-        opt.textContent = e.name;
-        egSel.appendChild(opt);
-      });
-      refreshTrainDropdowns();
-      startOpeningDrill();
-      setTimeout(refreshTrainDropdowns, 1800);
-    })();
-  </script>
+</script>
 </body>
 </html>
