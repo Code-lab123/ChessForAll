@@ -12,7 +12,7 @@
       color: #ffffff;
       font-family: system-ui, -apple-system, sans-serif;
     }
-    .lb-wrap { max-width: 820px; margin: 0 auto; }
+    .lb-wrap { max-width: 820px; margin: 0 auto; padding-top: 76px !important; }
     .lb-card {
       background: #1e1e24;
       border: 1px solid #3c4043;
@@ -114,6 +114,8 @@
           <button type="button" class="lb-tab" data-cat="rush" onclick="switchLbCategory('rush')">⚡ Puzzle Rush</button>
           <button type="button" class="lb-tab" data-cat="online" onclick="switchLbCategory('online')">🌐 Online</button>
           <button type="button" class="lb-tab" data-cat="bot" onclick="switchLbCategory('bot')">🤖 Bot</button>
+          <button type="button" class="lb-tab" data-cat="variants" onclick="switchLbCategory('variants')">🎲 Variants</button>
+
           <button type="button" class="lb-tab" data-cat="games" onclick="switchLbCategory('games')">⚔️ Wins</button>
         </div>
       </div>
@@ -199,13 +201,48 @@
       return '<span style="font-size:' + Math.round(sz * 0.8) + 'px; line-height:1;">' + escHtml(av) + '</span>';
     }
 
-    function sortPlayers(list, cat) {
-      return list.slice().sort(function(a, b) {
-        if (cat === 'rush') return (b.rush3 || 0) - (a.rush3 || 0) || (b.rush5 || 0) - (a.rush5 || 0) || (b.rushSurv || 0) - (a.rushSurv || 0);
-        if (cat === 'online') return (b.onlineElo || 1000) - (a.onlineElo || 1000);
-        if (cat === 'bot') return (b.botElo || 1000) - (a.botElo || 1000);
-        if (cat === 'games') return getTotalWins(b) - getTotalWins(a) || (b.onlineElo || 1000) - (a.onlineElo || 1000);
-        return (b.elo || 1100) - (a.elo || 1100);
+        function sortPlayers(list, cat) {
+      var arr = list.slice();
+      if (cat === 'rush') {
+        return arr.sort(function(a, b) {
+          var ar = a.rush3 || 0, br = b.rush3 || 0;
+          if (br !== ar) return br - ar;
+          return (b.elo || 1100) - (a.elo || 1100);
+        });
+      }
+      if (cat === 'online') {
+        return arr.sort(function(a, b) {
+          var ao = a.onlineElo || 1000, bo = b.onlineElo || 1000;
+          if (bo !== ao) return bo - ao;
+          return (b.elo || 1100) - (a.elo || 1100);
+        });
+      }
+      if (cat === 'bot') {
+        return arr.sort(function(a, b) {
+          var ab = a.botElo || 1000, bb = b.botElo || 1000;
+          if (bb !== ab) return bb - ab;
+          return getBotWins(b) - getBotWins(a);
+        });
+      }
+      if (cat === 'games') {
+        return arr.sort(function(a, b) {
+          var aw = getTotalWins(a), bw = getTotalWins(b);
+          if (bw !== aw) return bw - aw;
+          return (b.onlineElo || 1000) - (a.onlineElo || 1000);
+        });
+      }
+      if (cat === 'variants') {
+        return arr.sort(function(a, b) {
+          var av = (a.variantStats && a.variantStats.totalWins) || 0;
+          var bv = (b.variantStats && b.variantStats.totalWins) || 0;
+          if (bv !== av) return bv - av;
+          return ((b.variantStats && b.variantStats.chess960Wins) || 0) - ((a.variantStats && a.variantStats.chess960Wins) || 0);
+        });
+      }
+      return arr.sort(function(a, b) {
+        var ae = a.elo || 1100, be = b.elo || 1100;
+        if (be !== ae) return be - ae;
+        return (b.solved || 0) - (a.solved || 0);
       });
     }
 
@@ -230,6 +267,11 @@
         document.getElementById('lbColSub1').textContent = 'Online W';
         document.getElementById('lbColSub2').textContent = 'Bot W';
         document.getElementById('lbColSub3').textContent = 'Daily 📅';
+      } else if (activeCat === 'variants') {
+        document.getElementById('lbColMain').textContent = 'Variant W';
+        document.getElementById('lbColSub1').textContent = '🎲 960';
+        document.getElementById('lbColSub2').textContent = '👑 KOTH';
+        document.getElementById('lbColSub3').textContent = '⚡3C / 💥Atm';
       } else {
         document.getElementById('lbColMain').textContent = 'Puzzle Elo';
         document.getElementById('lbColSub1').textContent = 'Solved';
@@ -237,6 +279,7 @@
         document.getElementById('lbColSub3').textContent = 'Streak';
       }
     }
+
 
     function renderLbRows() {
       var box = document.getElementById('lbRowsContainer');
