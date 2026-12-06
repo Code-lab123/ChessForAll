@@ -9,8 +9,9 @@ var GITHUB_TOKEN = 'github_pat_' + '11CT66Z7I0baMbxGqJGr9h_kqwNLP8WpbrtgBqWCi1mt
 var GIST_API_URL = atob('aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9naXN0cy8=') + GITHUB_GIST_ID;
 
 window.getClubGistCreds = function() {
-  return { token: GITHUB_TOKEN, gistId: GIST_API_URL };
+  return { token: GITHUB_TOKEN, gistId: GITHUB_GIST_ID, apiUrl: GIST_API_URL };
 };
+
 
 
 
