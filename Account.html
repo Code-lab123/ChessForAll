@@ -873,13 +873,110 @@ if (window.ChessAuth && window.ChessAuth.saveWidgetStatsToUser) window.ChessAuth
         return bd;
       }
 
+           function buildReplayFramesFromMoves(mvs) {
+        var b = fenToBoard('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR');
+        var frames = [b.map(function(r) { return r.slice(); })];
+        if (!Array.isArray(mvs) || !mvs.length) return frames;
+
+        var files = 'abcdefgh';
+        for (var i = 0; i < mvs.length; i++) {
+          var isW = (i % 2 === 0);
+          var san = String(mvs[i] || '').replace(/[+#?!]/g, '').trim();
+          if (!san) continue;
+
+          if (san === 'O-O' || san === '0-0') {
+            var r = isW ? 7 : 0;
+            b[r][6] = isW ? 'K' : 'k'; b[r][4] = '.';
+            b[r][5] = isW ? 'R' : 'r'; b[r][7] = '.';
+          } else if (san === 'O-O-O' || san === '0-0-0') {
+            var r2 = isW ? 7 : 0;
+            b[r2][2] = isW ? 'K' : 'k'; b[r2][4] = '.';
+            b[r2][3] = isW ? 'R' : 'r'; b[r2][0] = '.';
+          } else {
+            var promo = null;
+            if (san.indexOf('=') !== -1) {
+              var parts = san.split('=');
+              san = parts[0];
+              promo = isW ? parts[1][0].toUpperCase() : parts[1][0].toLowerCase();
+            }
+            var destStr = san.slice(-2);
+            var dc = files.indexOf(destStr[0]);
+            var dr = 8 - parseInt(destStr[1], 10);
+            if (dc < 0 || dr < 0 || dr > 7) continue;
+
+            var prefix = san.slice(0, -2).replace('x', '');
+            var pChar = 'P';
+            var disambig = '';
+            if (prefix && 'KQRBN'.indexOf(prefix[0]) !== -1) {
+              pChar = prefix[0];
+              disambig = prefix.slice(1);
+            } else {
+              disambig = prefix;
+            }
+            var targetPiece = isW ? pChar : pChar.toLowerCase();
+
+            var fromR = -1, fromC = -1;
+            for (var rr = 0; rr < 8; rr++) {
+              for (var cc = 0; cc < 8; cc++) {
+                if (b[rr][cc] !== targetPiece) continue;
+                if (disambig) {
+                  if (disambig.length === 2 && (files[cc] + (8 - rr)) !== disambig) continue;
+                  if (disambig.length === 1) {
+                    if (files.indexOf(disambig) !== -1 && cc !== files.indexOf(disambig)) continue;
+                    if ('12345678'.indexOf(disambig) !== -1 && (8 - rr) !== parseInt(disambig, 10)) continue;
+                  }
+                }
+                var dRow = dr - rr, dCol = dc - cc;
+                var ok = false;
+                if (pChar === 'P') {
+                  var dir = isW ? -1 : 1;
+                  if (dCol === 0 && dRow === dir && b[dr][dc] === '.') ok = true;
+                  else if (dCol === 0 && dRow === dir * 2 && rr === (isW ? 6 : 1) && b[rr + dir][cc] === '.' && b[dr][dc] === '.') ok = true;
+                  else if (Math.abs(dCol) === 1 && dRow === dir) ok = true;
+                } else if (pChar === 'N') {
+                  ok = (Math.abs(dRow) === 2 && Math.abs(dCol) === 1) || (Math.abs(dRow) === 1 && Math.abs(dCol) === 2);
+                } else if (pChar === 'K') {
+                  ok = Math.abs(dRow) <= 1 && Math.abs(dCol) <= 1;
+                } else {
+                  var isRookMove = (dRow === 0 || dCol === 0);
+                  var isBishMove = (Math.abs(dRow) === Math.abs(dCol));
+                  if ((pChar === 'R' && isRookMove) || (pChar === 'B' && isBishMove) || (pChar === 'Q' && (isRookMove || isBishMove))) {
+                    var sr = dRow === 0 ? 0 : (dRow > 0 ? 1 : -1);
+                    var sc = dCol === 0 ? 0 : (dCol > 0 ? 1 : -1);
+                    var cr = rr + sr, cc2 = cc + sc, blocked = false;
+                    while (cr !== dr || cc2 !== dc) {
+                      if (b[cr][cc2] !== '.') { blocked = true; break; }
+                      cr += sr; cc2 += sc;
+                    }
+                    ok = !blocked;
+                  }
+                }
+                if (ok) { fromR = rr; fromC = cc; break; }
+              }
+              if (fromR !== -1) break;
+            }
+
+            if (fromR !== -1) {
+              // Handle en passant capture
+              if (pChar === 'P' && fromC !== dc && b[dr][dc] === '.') {
+                b[fromR][dc] = '.';
+              }
+              b[dr][dc] = promo || targetPiece;
+              b[fromR][fromC] = '.';
+            }
+          }
+          frames.push(b.map(function(r) { return r.slice(); }));
+        }
+        return frames;
+      }
+
       window.openGameReplay = function(gameIdx) {
         var curUser = localStorage.getItem('chessSiteCurrentUser') || '';
         var db = JSON.parse(localStorage.getItem('chessSiteUsersDB') || '{}');
         var user = db[curUser.toLowerCase()];
-        if (!user || !user.botGames || !user.botGames.at(gameIdx)) return;
+        if (!user || !user.botGames || !user.botGames[gameIdx]) return;
 
-        var g = user.botGames.at(gameIdx);
+        var g = user.botGames[gameIdx];
         document.getElementById('repTitle').textContent = 'vs ' + (g.botName || 'Opponent') + ' (' + g.result.toUpperCase() + ')';
         document.getElementById('repMeta').textContent = 'Played ' + new Date(g.date).toLocaleString() + ' • ' + (g.moves ? g.moves.length : 0) + ' moves';
 
@@ -887,8 +984,8 @@ if (window.ChessAuth && window.ChessAuth.saveWidgetStatsToUser) window.ChessAuth
         var pgnBox = document.getElementById('repPgnText');
         if (pgnBox) pgnBox.textContent = currentReplayPgn;
 
-        replayFrames = (g.fens && g.fens.length > 0) ? g.fens.map(fenToBoard) : Array.of(fenToBoard('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR'));
-        replayMoves = g.moves || Array.of();
+        replayMoves = g.moves || [];
+        replayFrames = (g.fens && g.fens.length > 1) ? g.fens.map(fenToBoard) : buildReplayFramesFromMoves(replayMoves);
         replayIdx = 0;
         document.getElementById('replayModal').style.display = 'flex';
         renderReplayBoard();
@@ -911,7 +1008,7 @@ if (window.ChessAuth && window.ChessAuth.saveWidgetStatsToUser) window.ChessAuth
 
       function renderReplayBoard() {
         var box = document.getElementById('replayBoard');
-        var bd = replayFrames.at(replayIdx);
+        var bd = replayFrames[replayIdx];
         if (!box || !bd) return;
         box.innerHTML = '';
         var cs = getComputedStyle(document.documentElement);
@@ -923,7 +1020,7 @@ if (window.ChessAuth && window.ChessAuth.saveWidgetStatsToUser) window.ChessAuth
             var sq = document.createElement('div');
             sq.className = 'r-sq';
             sq.style.backgroundColor = ((r + c) % 2 === 0) ? lightCol : darkCol;
-            var p = bd.at(r).at(c);
+            var p = bd[r][c];
             if (p && p !== '.') {
               var isW = (p === p.toUpperCase());
               sq.style.color = isW ? '#ffffff' : '#151515';
@@ -934,9 +1031,10 @@ if (window.ChessAuth && window.ChessAuth.saveWidgetStatsToUser) window.ChessAuth
           }
         }
         var mvLabel = 'Position ' + replayIdx + ' / ' + (replayFrames.length - 1);
-        if (replayIdx > 0 && replayMoves.at(replayIdx - 1)) mvLabel += ': ' + replayMoves.at(replayIdx - 1);
+        if (replayIdx > 0 && replayMoves[replayIdx - 1]) mvLabel += ': ' + replayMoves[replayIdx - 1];
         document.getElementById('repMoveText').textContent = mvLabel;
       }
+
       window.togglePasswordReveal = function() {
         var curName = localStorage.getItem('chessSiteCurrentUser') || '';
         var db = JSON.parse(localStorage.getItem('chessSiteUsersDB') || '{}');
