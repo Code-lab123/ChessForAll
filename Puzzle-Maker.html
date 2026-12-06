@@ -701,7 +701,19 @@
       };
     }
 
-       async function fetchClubPuzzlesList() {
+           var lastGistFetchAt = 0;
+    async function fetchClubPuzzlesList(forceRefresh) {
+      if (!forceRefresh && (Date.now() - lastGistFetchAt) < 30000) {
+        try {
+          var cached = JSON.parse(localStorage.getItem('clubCustomPuzzlesCache') || '[]');
+          if (Array.isArray(cached) && cached.length > 0) {
+            setSyncPill('☁️ Gist Synced (' + cached.length + ')', true);
+            return cached;
+          }
+        } catch (e) {}
+      }
+      lastGistFetchAt = Date.now();
+
       var cfg = getGistSyncConfig();
       var list = [];
       if (cfg.token && cfg.apiUrl) {
