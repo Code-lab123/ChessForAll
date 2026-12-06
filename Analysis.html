@@ -763,41 +763,26 @@
     return Math.max(0, Math.min(100, acc));
   }
 
-    function estElo(acc, moves, baseElo, counts) {
+      function estElo(acc, moves, baseElo, counts) {
     if (!moves || moves < 4) return '---';
-    var baseRating = baseElo > 0 ? baseElo : 1350;
-    var oppRating = baseRating;
-
-    // Infer outcome from final position evaluation if available
-    var outcome = 0.5;
-    if (caHist && caHist.length > 1) {
-      var last = caHist[caHist.length - 1];
-      var isWhite = (counts === undefined) ? true : (document.getElementById('ca-we') && document.getElementById('ca-we').textContent.indexOf('---') !== -1);
-      if (last.mate !== null) {
-        if (last.mate > 0) outcome = isWhite ? 1 : 0;
-        else if (last.mate < 0) outcome = isWhite ? 0 : 1;
-      } else if (typeof last.cp === 'number') {
-        if (last.cp >= 500) outcome = isWhite ? 1 : 0;
-        else if (last.cp <= -500) outcome = isWhite ? 0 : 1;
-      }
-    }
-
     var blunders = (counts && counts.blunder) ? counts.blunder : 0;
     var mistakes = (counts && counts.mistake) ? counts.mistake : 0;
-
-    var expectedAcc = 32 + 64 * Math.pow(Math.min(2800, Math.max(100, baseRating)) / 2800, 0.58);
-    var accDiff = acc - expectedAcc;
-    var outcomeShift = (outcome === 1 ? 140 : (outcome === 0.5 ? 0 : -140));
     var compMoves = Math.max(moves, 1);
-    var errorPenalty = ((blunders / compMoves) * 700) + ((mistakes / compMoves) * 220);
 
-    var anchoredBase = (baseRating * 0.90) + (oppRating * 0.10);
-    var rawRating = anchoredBase + (accDiff * 12) + outcomeShift - errorPenalty;
+    // If PGN has an explicit [WhiteElo]/[BlackElo] header, anchor to it like Play-Bot
+    if (baseElo > 0) {
+      var expectedAcc = 32 + 64 * Math.pow(Math.min(2800, Math.max(100, baseElo)) / 2800, 0.58);
+      var accDiff = acc - expectedAcc;
+      var errorPenalty = ((blunders / compMoves) * 700) + ((mistakes / compMoves) * 220);
+      var rawAnchored = baseElo + (accDiff * 12) - errorPenalty;
+      var floor = Math.max(100, baseElo - 100);
+      return Math.max(floor, Math.min(3150, Math.round(rawAnchored / 10) * 10));
+    }
 
-    var floor = Math.max(100, baseRating - 100);
-    var maxGain = (outcome === 0) ? 150 : 650;
-    var ceiling = Math.min(3150, baseRating + maxGain);
-    return Math.max(floor, Math.min(ceiling, Math.round(rawRating / 10) * 10));
+    // Otherwise compute an unanchored performance rating from accuracy & error rate
+    var errRate = ((blunders * 2.2) + (mistakes * 1.0)) / compMoves;
+    var perf = 350 + (Math.pow(Math.max(0, Math.min(100, acc)) / 100, 1.35) * 2350) - (errRate * 650);
+    return Math.max(200, Math.min(3000, Math.round(perf / 10) * 10));
   }
 
   function caDraw() {
