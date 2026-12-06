@@ -281,7 +281,7 @@
     }
 
 
-    function renderLbRows() {
+       function renderLbRows() {
       var box = document.getElementById('lbRowsContainer');
       if (!box) return;
 
@@ -322,6 +322,12 @@
           c1 = getOnlineWins(u) + 'W';
           c2 = getBotWins(u) + 'W';
           c3 = getDailySolvedCount(u) + ' 📅';
+        } else if (activeCat === 'variants') {
+          var vs = u.variantStats || {};
+          mainVal = '🎲 ' + (Number(vs.totalWins) || 0) + 'W';
+          c1 = (Number(vs.chess960Wins) || 0) + 'W';
+          c2 = (Number(vs.kothWins) || 0) + 'W';
+          c3 = (Number(vs.threecheckWins) || 0) + ' / ' + (Number(vs.atomicWins) || 0);
         } else {
           mainVal = (u.elo || 1100);
           c1 = (u.solved || 0);
@@ -346,6 +352,7 @@
           '</div>';
       }).join('');
     }
+
     window.switchLbCategory = function(cat) {
       activeCat = cat;
       var tabs = document.querySelectorAll('.lb-tab');
