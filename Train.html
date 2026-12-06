@@ -312,18 +312,50 @@
       document.documentElement.style.setProperty('--board-dark', cols[1]);
     })();
 
-    var OPENING_DRILLS = [
-      { name: "C60 · Ruy Lopez (Morpy Defense)", moves: ["e4","e5","Nf3","Nc6","Bb5","a6","Ba4","Nf6","O-O","Be7"], tip: "White pressures e5 indirectly by targeting its c6 defender, then castles rapidly." },
-      { name: "C50 · Italian Game (Giuoco Piano)", moves: ["e4","e5","Nf3","Nc6","Bc4","Bc5","c3","Nf6","d4","exd4","cxd4","Bb4+"], tip: "White builds a classical e4-d4 pawn center while Black counterattacks immediately." },
-      { name: "B90 · Sicilian Najdorf", moves: ["e4","c5","Nf3","d6","d4","cxd4","Nxd4","Nf6","Nc3","a6","Be3","e5"], tip: "Black fights for dark squares and prevents Bb5 checks with ...a6 before striking with ...e5." },
-      { name: "B12 · Caro-Kann Advance", moves: ["e4","c6","d4","d5","e5","Bf5","Nf3","e6","Be2","c5","O-O","Nc6"], tip: "Black develops the light-squared bishop outside the pawn chain before playing ...e6 and ...c5." },
-      { name: "C02 · French Advance", moves: ["e4","e6","d4","d5","e5","c5","c3","Nc6","Nf3","Qb6","a3","c4"], tip: "Black attacks the base of White's d4-e5 pawn chain immediately with ...c5 and ...Nc6." },
-      { name: "D37 · Queen's Gambit Declined", moves: ["d4","d5","c4","e6","Nc3","Nf6","Nf3","Be7","Bf4","O-O","e3","Nbd7"], tip: "Both sides develop harmoniously around the central d5 tension." },
-      { name: "D02 · London System", moves: ["d4","d5","Bf4","Nf6","e3","c5","c3","Nc6","Nd2","e6","Ngf3","Bd6"], tip: "White forms a rock-solid dark-square pyramid (d4-e3-c3-Bf4) resistant to early tactics." },
-      { name: "E60 · King's Indian Defense", moves: ["d4","Nf6","c4","g6","Nc3","Bg7","e4","d6","Nf3","O-O","Be2","e5"], tip: "Black lets White claim the center, then undermines it with ...e5 and a kingside storm." },
-      { name: "E20 · Nimzo-Indian Defense", moves: ["d4","Nf6","c4","e6","Nc3","Bb4","e3","O-O","Bd3","d5","Nf3","c5"], tip: "Black pins the c3-knight to control e4 and keep flexible pawn breaks." },
-      { name: "C42 · Petrov's Defense", moves: ["e4","e5","Nf3","Nf6","Nxe5","d6","Nf3","Nxe4","d4","d5","Bd3","Bd6"], tip: "Solid symmetrical counterplay neutralizing White's first-move initiative." }
+       var OPENING_DRILLS = [
+      { name: "1. The Sicilian", side: "b", moves: ["e4","c5","Nf3","d6","d4","cxd4","Nxd4","Nf6","Nc3","a6"], tip: "Black creates an asymmetrical pawn structure with ...c5 and launches queenside counterplay." },
+      { name: "2. The Pirc & Modern Defense", side: "b", moves: ["e4","d6","d4","Nf6","Nc3","g6","Nf3","Bg7","Be2","O-O"], tip: "Black allows White a broad center early on, planning to undermine it with ...c5 or ...e5 after fianchettoing." },
+      { name: "3. The London System", side: "w", moves: ["d4","d5","Bf4","Nf6","e3","c5","c3","Nc6","Nd2","e6","Ngf3","Bd6"], tip: "White builds a sturdy dark-square pyramid (d4-e3-c3-Bf4) for reliable, low-theory development." },
+      { name: "4. The Queen's Gambit", side: "w", moves: ["d4","d5","c4","e6","Nc3","Nf6","Bg5","Be7","e3","O-O"], tip: "White offers the c-pawn to deflect Black's central d5-pawn and seize control of the center." },
+      { name: "5. The Slav Defense", side: "b", moves: ["d4","d5","c4","c6","Nf3","Nf6","Nc3","dxc4","a4","Bf5"], tip: "Black supports d5 with ...c6 while keeping the light-squared c8-bishop free to develop outside the pawn chain." },
+      { name: "6. The Scandinavian", side: "b", moves: ["e4","d5","exd5","Qxd5","Nc3","Qa5","d4","Nf6","Nf3","Bf5"], tip: "Black immediately challenges White's e4-pawn on move 1 and establishes a solid Caro-Kann-like pawn structure." },
+      { name: "7. Ruy Lopez", side: "w", moves: ["e4","e5","Nf3","Nc6","Bb5","a6","Ba4","Nf6","O-O","Be7"], tip: "White pressures e5 indirectly by attacking its c6 defender, then castles quickly to prepare central play." },
+      { name: "8. The Italian Game", side: "w", moves: ["e4","e5","Nf3","Nc6","Bc4","Bc5","c3","Nf6","d4","exd4","cxd4","Bb4+"], tip: "White targets the vulnerable f7 square and builds a classical e4-d4 pawn center." },
+      { name: "9. The 2 Knights Defense", side: "b", moves: ["e4","e5","Nf3","Nc6","Bc4","Nf6","Ng5","d5","exd5","Na5","Bb5+","c6"], tip: "Black counterattacks e4 immediately with ...Nf6 and sacrifices a pawn for rapid initiative." },
+      { name: "10. The French Defense", side: "b", moves: ["e4","e6","d4","d5","Nc3","Nf6","Bg5","Be7","e5","Nfd7"], tip: "Black builds a resilient e6-d5 chain and strikes back against White's center with ...c5." },
+      { name: "11. The Caro-Kann", side: "b", moves: ["e4","c6","d4","d5","Nc3","dxe4","Nxe4","Bf5","Ng3","Bg6"], tip: "Black prepares ...d5 with ...c6, achieving a rock-solid endgame structure with an active light-squared bishop." },
+      { name: "12. The English", side: "w", moves: ["c4","e5","Nc3","Nf6","Nf3","Nc6","g3","d5","cxd5","Nxd5","Bg2"], tip: "White controls d5 from the flank and fianchettoes on g2 to exert long-diagonal pressure." },
+      { name: "13. King's Indian Attack", side: "w", moves: ["Nf3","d5","g3","Nf6","Bg2","c6","O-O","Bg4","d3","Nbd7"], tip: "A flexible hypermodern setup where White fianchettoes kingside and prepares an e2-e4 central break." },
+      { name: "14. The Petrov Defense", side: "b", moves: ["e4","e5","Nf3","Nf6","Nxe5","d6","Nf3","Nxe4","d4","d5","Bd3"], tip: "Black mirrors White's knight move to immediately counterattack e4 and neutralize early pressure." },
+      { name: "15. The Vienna Game", side: "w", moves: ["e4","e5","Nc3","Nf6","f4","d5","fxe5","Nxe4","Nf3","Bc5"], tip: "White delays Nf3 so f2-f4 can be played with strong central support." },
+      { name: "16. The Nimzo-Indian", side: "b", moves: ["d4","Nf6","c4","e6","Nc3","Bb4","e3","O-O","Bd3","d5","Nf3"], tip: "Black pins the c3-knight to fight for e4 and inflict doubled c-pawns if White forces the bishop." },
+      { name: "17. The Benoni", side: "b", moves: ["d4","Nf6","c4","c5","d5","e6","Nc3","exd5","cxd5","d6","e4","g6"], tip: "Black creates a queenside pawn majority and dynamic dark-square counterplay." },
+      { name: "18. The King's Gambit", side: "w", moves: ["e4","e5","f4","exf4","Nf3","g5","h4","g4","Ne5"], tip: "White sacrifices the f-pawn on move 2 to open the f-file and seize rapid central control." },
+      { name: "19. The Scotch Game", side: "w", moves: ["e4","e5","Nf3","Nc6","d4","exd4","Nxd4","Nf6","Nxc6","bxc6"], tip: "White opens the center immediately on move 3 to gain free piece activity and space." },
+      { name: "20. The Evans Gambit", side: "w", moves: ["e4","e5","Nf3","Nc6","Bc4","Bc5","b4","Bxb4","c3","Ba5","d4"], tip: "White sacrifices the b4-pawn to gain tempos on Black's bishop and build an overwhelming center." },
+      { name: "21. Alekhine's Defense", side: "b", moves: ["e4","Nf6","e5","Nd5","d4","d6","Nf3","Bg4","Be2","e6"], tip: "Black provokes White's pawns forward with ...Nf6, planning to undermine them later." },
+      { name: "22. The Dutch Defense", side: "b", moves: ["d4","f5","g3","Nf6","Bg2","e6","Nf3","Be7","O-O","O-O"], tip: "Black claims immediate control over the e4 square with ...f5 and prepares a kingside attack." },
+      { name: "23. The Catalan Opening", side: "w", moves: ["d4","Nf6","c4","e6","g3","d5","Bg2","Be7","Nf3","O-O","O-O"], tip: "White combines Queen's Gambit central pressure with a powerful kingside fianchetto bishop on g2." },
+      { name: "24. The Grünfeld Defense", side: "b", moves: ["d4","Nf6","c4","g6","Nc3","d5","cxd5","Nxd5","e4","Nxc3","bxc3","Bg7"], tip: "Black strikes at d5 on move 3, letting White build a big center only to target it with pieces." },
+      { name: "25. The Four Knights Game", side: "w", moves: ["e4","e5","Nf3","Nc6","Nc3","Nf6","Bb5","Bb4","O-O","O-O"], tip: "Classical symmetrical development leading to balanced positional maneuvering." },
+      { name: "26. The King's Indian Defense", side: "b", moves: ["d4","Nf6","c4","g6","Nc3","Bg7","e4","d6","Nf3","O-O","Be2","e5"], tip: "Black lets White establish a broad center before launching a fierce kingside attack with ...e5 and ...f5." },
+      { name: "27. The Queen's Indian Defense", side: "b", moves: ["d4","Nf6","c4","e6","Nf3","b6","g3","Bb7","Bg2","Be7","O-O","O-O"], tip: "Black fianchettoes the c8-bishop to control the e4 square from afar." },
+      { name: "28. The Philidor Defense", side: "b", moves: ["e4","e5","Nf3","d6","d4","exd4","Nxd4","Nf6","Nc3","Be7"], tip: "Black defends e5 solidly with ...d6 and maintains a compact, resilient position." },
+      { name: "29. The Réti Opening", side: "w", moves: ["Nf3","d5","c4","e6","g3","Nf6","Bg2","Be7","O-O","O-O"], tip: "White controls the center hypermodernly with knights and flank pawns before committing central pawns." },
+      { name: "30. Bird's Opening", side: "w", moves: ["f4","d5","Nf3","Nf6","e3","g6","Be2","Bg7","O-O","O-O"], tip: "White clamps down on e5 from move 1 and builds a reversed Dutch attacking setup." },
+      { name: "31. Larsen's Opening", side: "w", moves: ["b3","e5","Bb2","Nc6","e3","Nf6","Bb5","Bd6"], tip: "White fianchettoes the dark-squared bishop immediately to put long-diagonal pressure on e5." },
+      { name: "32. The Ponziani Opening", side: "w", moves: ["e4","e5","Nf3","Nc6","c3","Nf6","d4","Nxe4","d5","Ne7"], tip: "White prepares a supported d2-d4 central push with c2-c3 on move 3." },
+      { name: "33. The Trompowsky Attack", side: "w", moves: ["d4","Nf6","Bg5","Ne4","Bf4","d5","e3","c5"], tip: "White sidesteps main-line Indian theory by developing the dark-squared bishop to g5 on move 2." },
+      { name: "34. The Budapest Gambit", side: "b", moves: ["d4","Nf6","c4","e5","dxe5","Ng4","Bf4","Nc6","Nf3","Bb4+"], tip: "Black sacrifices the e5-pawn to activate the knights rapidly and target White's overextended pawn." },
+      { name: "35. The Danish Gambit", side: "w", moves: ["e4","e5","d4","exd4","c3","dxc3","Bc4","cxb2","Bxb2"], tip: "White sacrifices two pawns to unleash both bishops on sweeping diagonals toward Black's kingside." },
+      { name: "36. The Schliemann Defense", side: "b", moves: ["e4","e5","Nf3","Nc6","Bb5","f5","Nc3","fxe4","Nxe4","d5"], tip: "An aggressive countergambit against the Ruy Lopez that immediately opens lines on the kingside." },
+      { name: "37. The Bogo-Indian Defense", side: "b", moves: ["d4","Nf6","c4","e6","Nf3","Bb4+","Bd2","Qe7","g3","Nc6"], tip: "Black checks on b4 to trade off dark-squared bishops and simplify smoothly." },
+      { name: "38. The Benko Gambit", side: "b", moves: ["d4","Nf6","c4","c5","d5","b5","cxb5","a6","bxa6","Bxa6"], tip: "Black sacrifices a queenside pawn to open the a- and b-files for long-term positional pressure." },
+      { name: "39. The Smith-Morra Gambit", side: "w", moves: ["e4","c5","d4","cxd4","c3","dxc3","Nxc3","Nc6","Nf3","d6","Bc4"], tip: "White sacrifices a pawn against the Sicilian for open central files and rapid piece development." },
+      { name: "40. The Alapin Sicilian", side: "w", moves: ["e4","c5","c3","Nf6","e5","Nd5","d4","cxd4","cxd4","d6"], tip: "White prepares d2-d4 with c2-c3 to sidestep main-line Open Sicilian theory." },
+      { name: "41. The Colle System", side: "w", moves: ["d4","d5","Nf3","Nf6","e3","e6","Bd3","c5","c3","Nc6","Nbd2"], tip: "White builds a solid d4-e3-c3 triangle and prepares a well-timed e3-e4 central break." }
     ];
+
 
        var ENDGAME_DRILLS = [
       // --- Basic Checkmates ---
@@ -690,16 +722,21 @@
       }
     }
 
-    function setOpeningSide(side) {
+        function setOpeningSide(side) {
       userSide = side;
       document.getElementById('op-side-w').classList.toggle('tr-btn-mint', side === 'w');
       document.getElementById('op-side-b').classList.toggle('tr-btn-mint', side === 'b');
-      startOpeningDrill();
+      startOpeningDrill(true);
     }
 
-    function startOpeningDrill() {
+    function startOpeningDrill(keepSide) {
       var idx = parseInt(document.getElementById('op-select').value, 10) || 0;
       var drill = OPENING_DRILLS[idx];
+      if (!keepSide && drill && drill.side) {
+        userSide = drill.side;
+        document.getElementById('op-side-w').classList.toggle('tr-btn-mint', userSide === 'w');
+        document.getElementById('op-side-b').classList.toggle('tr-btn-mint', userSide === 'b');
+      }
       boardSt = parseF(START_FEN);
       opStep = 0; selSq = null; hintSq = null; lastMove = { from: -1, to: -1 };
       document.getElementById('op-desc').textContent = drill.tip;
