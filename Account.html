@@ -735,6 +735,15 @@ if (window.ChessAuth && window.ChessAuth.saveWidgetStatsToUser) window.ChessAuth
         { id: 'peak_puz_1500', icon: '📈', name: 'Peak Performer', desc: 'Reach 1500+ Peak Puzzle Elo', check: function() { return Math.max(parseInt(localStorage.getItem('clubPuzEloPersistent') || '1100', 10), parseInt(localStorage.getItem('clubPeakPuzElo') || '1100', 10)) >= 1500; } },
         { id: 'peak_on_1300', icon: '🌐', name: 'Peak Arena Player', desc: 'Reach 1300+ Peak Online Elo', check: function() { return Math.max(parseInt(localStorage.getItem('clubOnlineEloPersistent') || '1000', 10), parseInt(localStorage.getItem('clubPeakOnlineElo') || '1000', 10)) >= 1300; } },
         { id: 'rush_triple', icon: '🏅', name: 'Triple Threat', desc: 'Set a record in 3-Min, 5-Min & Survival', check: function() { return parseInt(localStorage.getItem('clubRushBest_3min') || '0', 10) >= 1 && parseInt(localStorage.getItem('clubRushBest_5min') || '0', 10) >= 1 && parseInt(localStorage.getItem('clubRushBest_survival') || '0', 10) >= 1; } },
+        // --- Daily Puzzles & Daily Streaks ---
+        { id: 'daily_first', icon: '📅', name: 'Daily Challenger', desc: 'Solve your first Daily Puzzle', check: function(s) { return s.dailySolvedCount >= 1; } },
+        { id: 'daily_7', icon: '🗓️', name: 'Weekly Tactician', desc: 'Solve 7 Daily Puzzles', check: function(s) { return s.dailySolvedCount >= 7; } },
+        { id: 'daily_30', icon: '📆', name: 'Monthly Grinder', desc: 'Solve 30 Daily Puzzles', check: function(s) { return s.dailySolvedCount >= 30; } },
+        { id: 'daily_100', icon: '🏛️', name: 'Daily Centurion', desc: 'Solve 100 Daily Puzzles', check: function(s) { return s.dailySolvedCount >= 100; } },
+        { id: 'daily_streak_3', icon: '🔥', name: '3-Day Habit', desc: 'Reach a 3-day Daily Puzzle streak', check: function(s) { return s.dailyBestStreak >= 3; } },
+        { id: 'daily_streak_7', icon: '⚡', name: 'Unbroken Week', desc: 'Reach a 7-day Daily Puzzle streak', check: function(s) { return s.dailyBestStreak >= 7; } },
+        { id: 'daily_streak_14', icon: '🌟', name: 'Two-Week Titan', desc: 'Reach a 14-day Daily Puzzle streak', check: function(s) { return s.dailyBestStreak >= 14; } },
+        { id: 'daily_streak_30', icon: '👑', name: 'Monthly Immortal', desc: 'Reach a 30-day Daily Puzzle streak', check: function(s) { return s.dailyBestStreak >= 30; } },
 
 
         // --- Social & Club ---
@@ -1213,6 +1222,39 @@ if (window.ChessAuth && window.ChessAuth.saveWidgetStatsToUser) window.ChessAuth
         var msg = document.getElementById('privacySaveMsg');
         if (msg) { msg.style.color = '#7fffd4'; msg.textContent = '✓ Privacy settings saved!'; }
       };
+      function getDailyStatsForUser(user, curName) {
+        var merged = {};
+        try {
+          var gSaved = JSON.parse(localStorage.getItem('chessDailySolved_global') || '{}');
+          Object.assign(merged, gSaved);
+          var uKey = (curName || (user && user.username) || 'guest').toLowerCase();
+          var uSaved = JSON.parse(localStorage.getItem('chessDailySolved_' + uKey) || '{}');
+          Object.assign(merged, uSaved);
+          if (user && user.dailySolved && typeof user.dailySolved === 'object') {
+            Object.assign(merged, user.dailySolved);
+          }
+        } catch (e) {}
+
+        var dates = Object.keys(merged).filter(function(k) { return merged[k]; }).sort();
+        var count = dates.length;
+        var bestStreak = 0;
+        var curRun = 0;
+        var prevMs = null;
+
+        for (var i = 0; i < dates.length; i++) {
+          var parts = dates[i].split('-').map(Number);
+          if (parts.length !== 3) continue;
+          var ms = Date.UTC(parts[0], parts[1] - 1, parts[2]);
+          if (prevMs !== null && (ms - prevMs) === 86400000) {
+            curRun++;
+          } else {
+            curRun = 1;
+          }
+          if (curRun > bestStreak) bestStreak = curRun;
+          prevMs = ms;
+        }
+        return { count: count, bestStreak: bestStreak };
+      }
 
       var privacyLoadedOnce = false;
       function renderAccountAll() {
@@ -1287,7 +1329,8 @@ if (typeof renderAvatarPicker === 'function') renderAvatarPicker();
         }
         renderOpeningsSection(games);
 
-                var draws = games.filter(function(g) { return g.result === 'draw'; }).length;
+                       var dailyInfo = getDailyStatsForUser(user, curName);
+        var draws = games.filter(function(g) { return g.result === 'draw'; }).length;
         var botEloVal = (typeof user.botElo === 'number') ? user.botElo : 1000;
         var curThemeId = localStorage.getItem('chessSiteBoardTheme') || 'classic';
         var statsObj = {
@@ -1301,10 +1344,13 @@ if (typeof renderAvatarPicker === 'function') renderAvatarPicker();
           botGames: games,
           botWins: wins,
           botDraws: draws,
+          dailySolvedCount: dailyInfo.count,
+          dailyBestStreak: dailyInfo.bestStreak,
           friendCount: (user.friends || Array.of()).length,
           groupCount: (user.groupChats || Array.of()).length,
           customTheme: curThemeId !== 'classic'
         };
+
 
         var bGrid = document.getElementById('badgesGrid');
         var unlocked = 0;
