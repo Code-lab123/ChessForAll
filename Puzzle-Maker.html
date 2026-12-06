@@ -1,0 +1,1357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Puzzle Studio — Club Chess</title>
+  <style>
+    :root {
+      --board-light: #eeeed2;
+      --board-dark: #769656;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #16161b;
+      color: #ffffff;
+      font-family: system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+    }
+    body {
+      padding: 24px 20px 56px 84px;
+      box-sizing: border-box;
+    }
+    .pm-wrap {
+      max-width: 1020px;
+      margin: 0 auto;
+      padding-top: 64px !important;
+    }
+    .pm-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 12px;
+      border-bottom: 1px solid #3c4043;
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+    }
+    .pm-title {
+      font-size: 24px;
+      font-weight: 900;
+      color: #7fffd4;
+      margin: 0;
+    }
+    .pm-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .pm-tab {
+      padding: 10px 16px;
+      background: #1e1e24;
+      color: #ccc;
+      border: 1px solid #3c4043;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .pm-tab:hover { border-color: #7fffd4; color: #fff; }
+    .pm-tab.active {
+      background: #7fffd4;
+      color: #16161b;
+      border-color: #7fffd4;
+    }
+    .pm-card {
+      background: #1e1e24;
+      border: 1px solid #3c4043;
+      border-radius: 12px;
+      padding: 20px;
+      display: flex;
+      gap: 22px;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: flex-start;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    }
+    .pm-board {
+      width: 440px;
+      height: 440px;
+      display: grid;
+      grid-template-columns: repeat(8, 55px);
+      grid-template-rows: repeat(8, 55px);
+      border: 2px solid #3c4043;
+      border-radius: 8px;
+      overflow: hidden;
+      user-select: none;
+    }
+    .pm-sq {
+      width: 55px;
+      height: 55px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 38px;
+      line-height: 1;
+      cursor: pointer;
+      box-sizing: border-box;
+    }
+    .pm-l { background: var(--board-light); }
+    .pm-d { background: var(--board-dark); }
+    .pm-sel { background: #f5f682 !important; }
+    .pm-last { background: #d6d96a !important; }
+    .pm-good { background: #64dd17 !important; }
+    .pm-wrong { background: #ff5252 !important; }
+    .pm-dot::after {
+      content: "";
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.25);
+      position: absolute;
+    }
+    .pm-coord-rank {
+      position: absolute;
+      top: 2px;
+      left: 4px;
+      font-size: 10px;
+      font-weight: 800;
+      opacity: 0.75;
+      pointer-events: none;
+    }
+    .pm-coord-file {
+      position: absolute;
+      bottom: 2px;
+      right: 4px;
+      font-size: 10px;
+      font-weight: 800;
+      opacity: 0.75;
+      pointer-events: none;
+    }
+    .pm-pw { color: #ffffff; text-shadow: 0 1px 2px #000, 0 0 2px #000; pointer-events: none; }
+    .pm-pb { color: #151515; pointer-events: none; }
+    .pm-side {
+      flex: 1;
+      min-width: 310px;
+      max-width: 450px;
+      background: #25252e;
+      border: 1px solid #3c4043;
+      border-radius: 10px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+    .pm-banner {
+      background: #16161b;
+      border: 1px solid #3c4043;
+      border-left: 4px solid #7fffd4;
+      border-radius: 6px;
+      padding: 10px 12px;
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.4;
+    }
+    .pm-btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .pm-btn {
+      flex: 1;
+      min-width: 85px;
+      padding: 9px 10px;
+      border-radius: 6px;
+      border: 1px solid #3c4043;
+      background: #2b2b36;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .pm-btn:hover { border-color: #7fffd4; color: #7fffd4; }
+    .pm-btn-mint {
+      background: #7fffd4;
+      color: #16161b;
+      border-color: #7fffd4;
+    }
+    .pm-btn-mint:hover { background: #64e6bc; color: #16161b; }
+    .pm-btn-danger {
+      background: rgba(255, 82, 82, 0.16);
+      border-color: #ff5252;
+      color: #ff8a80;
+    }
+    .pm-btn-danger:hover {
+      background: #ff5252;
+      color: #ffffff;
+    }
+    .pm-input, .pm-select {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 9px 10px;
+      border-radius: 6px;
+      border: 1px solid #3c4043;
+      background: #16161b;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      outline: none;
+    }
+    .pm-input:focus, .pm-select:focus { border-color: #7fffd4; }
+    .pm-palette {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 5px;
+      background: #16161b;
+      border: 1px solid #2b2b36;
+      border-radius: 8px;
+      padding: 8px;
+    }
+    .pm-pal-btn {
+      height: 38px;
+      border-radius: 6px;
+      border: 1px solid #3c4043;
+      background: #25252e;
+      font-size: 24px;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .pm-pal-btn.active {
+      background: #7fffd4;
+      border-color: #7fffd4;
+    }
+    .pm-feed-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+      background: #1e1e24;
+      border: 1px solid #3c4043;
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .pm-feed-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 14px;
+    }
+    .pm-puz-card {
+      background: #1e1e24;
+      border: 1px solid #3c4043;
+      border-radius: 10px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: 0.15s;
+    }
+    .pm-puz-card:hover { border-color: #7fffd4; }
+    .pm-badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 5px;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+    .pm-vote-btn {
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: 1px solid #3c4043;
+      background: #16161b;
+      color: #ccc;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .pm-vote-btn.up-active {
+      background: rgba(127, 255, 212, 0.18);
+      border-color: #7fffd4;
+      color: #7fffd4;
+    }
+    .pm-vote-btn.down-active {
+      background: rgba(255, 82, 82, 0.18);
+      border-color: #ff5252;
+      color: #ff8a80;
+    }
+  </style>
+</head>
+<body>
+  <script src="auth.js"></script>
+  <script src="sidebar.js"></script>
+
+  <div class="pm-wrap">
+    <div class="pm-header">
+      <div>
+        <h1 class="pm-title">🛠️ Club Puzzle Studio</h1>
+        <div style="font-size:12px; color:#888; margin-top:3px;">Build custom chess puzzles, challenge your club, and vote on the best creations</div>
+      </div>
+      <div class="pm-tabs">
+        <button type="button" class="pm-tab active" id="tab-feed" onclick="switchStudioTab('feed')">🌍 Community Feed</button>
+        <button type="button" class="pm-tab" id="tab-solve" onclick="switchStudioTab('solve')" style="display:none;">🧩 Solving Puzzle</button>
+        <button type="button" class="pm-tab" id="tab-create" onclick="switchStudioTab('create')">➕ Create Puzzle</button>
+      </div>
+    </div>
+
+    <!-- VIEW 1: COMMUNITY FEED -->
+    <div id="view-feed">
+      <div class="pm-feed-bar">
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <select id="feed-filter-diff" class="pm-select" style="width:auto;" onchange="renderCommunityFeed()">
+            <option value="all">All Difficulties</option>
+            <option value="Easy">🟢 Easy</option>
+            <option value="Medium">🟡 Medium</option>
+            <option value="Hard">🟠 Hard</option>
+            <option value="Insane">🔴 Insane</option>
+          </select>
+          <select id="feed-sort" class="pm-select" style="width:auto;" onchange="renderCommunityFeed()">
+            <option value="newest">🕒 Newest First</option>
+            <option value="top">🔥 Top Rated (Net Votes)</option>
+            <option value="solves">🏆 Most Solved</option>
+          </select>
+          <label style="font-size:12px; color:#ccc; font-weight:700; display:flex; align-items:center; gap:5px; cursor:pointer;">
+            <input type="checkbox" id="feed-only-mine" onchange="renderCommunityFeed()" /> My Puzzles Only
+          </label>
+        </div>
+        <button type="button" class="pm-btn pm-btn-mint" style="flex:none;" onclick="loadCommunityPuzzles(true)">↻ Refresh Feed</button>
+      </div>
+
+      <div id="pm-feed-grid" class="pm-feed-grid">
+        <div style="color:#888; padding:24px;">Loading club puzzles...</div>
+      </div>
+    </div>
+
+    <!-- VIEW 2: SOLVE CUSTOM PUZZLE -->
+    <div id="view-solve" style="display:none;">
+      <div class="pm-card">
+        <div class="pm-board" id="solve-board"></div>
+
+        <div class="pm-side">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <button type="button" class="pm-btn" style="flex:none;" onclick="switchStudioTab('feed')">← Back to Feed</button>
+            <span id="solve-diff-badge" class="pm-badge" style="background:#2b2b36; color:#7fffd4;">Medium</span>
+          </div>
+
+          <div>
+            <h2 id="solve-title" style="margin:0; font-size:18px; color:#fff;">Puzzle Title</h2>
+            <div id="solve-meta" style="font-size:12px; color:#aaa; margin-top:3px;">Created by Player • 0 Solves</div>
+          </div>
+
+          <div class="pm-banner" id="solve-status">White to move — find the best sequence!</div>
+
+          <div id="solve-hint-box" style="display:none; background:#16161b; border:1px solid #ffd54f; border-radius:6px; padding:9px 11px; font-size:12px; color:#ffd54f;"></div>
+
+          <div class="pm-btn-row">
+            <button type="button" class="pm-btn" id="solve-hint-btn" onclick="revealSolveHint()">💡 Show Hint</button>
+            <button type="button" class="pm-btn" onclick="retryActivePuzzle()">↻ Retry</button>
+            <button type="button" class="pm-btn" id="solve-share-btn" onclick="copyPuzzleShareLink()">🔗 Share</button>
+          </div>
+
+          <div class="pm-btn-row" style="margin-top:2px;">
+            <button type="button" class="pm-vote-btn" id="solve-up-btn" onclick="voteActivePuzzle('up')" style="flex:1;">👍 Upvote (0)</button>
+            <button type="button" class="pm-vote-btn" id="solve-down-btn" onclick="voteActivePuzzle('down')" style="flex:1;">👎 Downvote (0)</button>
+            <button type="button" class="pm-btn pm-btn-danger" id="solve-delete-btn" onclick="deleteActivePuzzle()" style="display:none; flex:none;">🗑️ Take Down</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW 3: CREATE PUZZLE STUDIO -->
+    <div id="view-create" style="display:none;">
+      <div class="pm-card">
+        <div class="pm-board" id="create-board"></div>
+
+        <div class="pm-side">
+          <div class="pm-banner" id="create-status">Step 1: Set up the board position below, then click Record Solution.</div>
+
+          <!-- Setup Controls -->
+          <div id="create-setup-panel" style="display:flex; flex-direction:column; gap:10px;">
+            <div style="font-size:11px; font-weight:800; color:#aaa; text-transform:uppercase;">Select Piece to Place (Click Square)</div>
+            <div class="pm-palette" id="pm-palette"></div>
+
+            <div class="pm-btn-row">
+              <button type="button" class="pm-btn" onclick="setCreatorBoardPreset('empty')">🧹 Clear Board</button>
+              <button type="button" class="pm-btn" onclick="setCreatorBoardPreset('start')">♟️ Start Pos</button>
+              <button type="button" class="pm-btn" onclick="flipCreatorBoard()">⇅ Flip View</button>
+            </div>
+
+            <div style="font-size:11px; font-weight:800; color:#aaa; text-transform:uppercase;">Who Moves First?</div>
+            <div class="pm-btn-row">
+              <button type="button" class="pm-btn pm-btn-mint" id="create-turn-w" onclick="setCreatorTurn('w')">♔ White to Move</button>
+              <button type="button" class="pm-btn" id="create-turn-b" onclick="setCreatorTurn('b')">♚ Black to Move</button>
+            </div>
+
+            <div style="display:flex; gap:6px;">
+              <input type="text" id="create-fen-input" class="pm-input" placeholder="Or paste custom FEN..." style="font-size:11px; font-family:monospace;" />
+              <button type="button" class="pm-btn" style="flex:none;" onclick="loadCreatorFromFen()">Load FEN</button>
+            </div>
+
+            <button type="button" class="pm-btn pm-btn-mint" onclick="startRecordingSolution()">⏺ Step 2: Record Winning Moves</button>
+          </div>
+
+          <!-- Recording & Publishing Controls -->
+          <div id="create-record-panel" style="display:none; flex-direction:column; gap:10px;">
+            <div style="background:#16161b; border:1px solid #3c4043; border-radius:6px; padding:8px 10px; font-family:monospace; font-size:12px; color:#7fffd4;">
+              Recorded Moves: <span id="create-rec-moves">(none yet — play move 1 on board!)</span>
+            </div>
+
+            <div class="pm-btn-row">
+              <button type="button" class="pm-btn" onclick="undoRecordedMove()">↩ Undo Move</button>
+              <button type="button" class="pm-btn" onclick="cancelRecordingSolution()">← Edit Board</button>
+            </div>
+
+            <input type="text" id="create-title-input" class="pm-input" placeholder="Puzzle Title (e.g., Find the Back-Rank Mate!)" maxlength="60" />
+
+            <div style="display:flex; gap:8px;">
+              <select id="create-diff-select" class="pm-select" style="flex:1;">
+                <option value="Easy">🟢 Easy</option>
+                <option value="Medium" selected>🟡 Medium</option>
+                <option value="Hard">🟠 Hard</option>
+                <option value="Insane">🔴 Insane</option>
+              </select>
+              <input type="text" id="create-hint-input" class="pm-input" placeholder="Optional Hint..." maxlength="90" style="flex:1.4;" />
+            </div>
+
+            <button type="button" class="pm-btn pm-btn-mint" id="create-publish-btn" onclick="publishCustomPuzzle()">🚀 Publish to Club Feed</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    var UNI = { K:'♔', Q:'♕', R:'♖', B:'♗', N:'♘', P:'♙', k:'♚', q:'♛', r:'♜', b:'♝', n:'♞', p:'♟' };
+    var START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+    var BOARD_THEMES = {
+      classic: ['#f0d9b5', '#b58863'], green: ['#eeeed2', '#769656'], blue: ['#dee3e6', '#8ca2ad'],
+      purple: ['#e8e0f5', '#7b61a8'], midnight: ['#9aa0a6', '#3c4043'], walnut: ['#d7ba89', '#6f4e37'],
+      emerald: ['#e3f5ee', '#2e8b6e'], crimson: ['#f5dede', '#a63a3a'], ocean: ['#d6eaf8', '#2874a6'],
+      coral: ['#fdebd0', '#d35400'], cyber: ['#2b2b36', '#14141a'], sand: ['#faf0ca', '#c29b61']
+    };
+    (function syncBoardTheme() {
+      var id = localStorage.getItem('chessSiteBoardTheme') || 'green';
+      var cols = BOARD_THEMES[id] || BOARD_THEMES.green;
+      document.documentElement.style.setProperty('--board-light', cols[0]);
+      document.documentElement.style.setProperty('--board-dark', cols[1]);
+    })();
+
+    var communityPuzzles = [];
+    var activePuzzle = null;
+    var solveSt = null;
+    var solveStep = 0;
+    var solveSelSq = null;
+    var solveLastMove = { from: -1, to: -1 };
+    var solveComplete = false;
+
+    var createBoardArr = Array(64).fill(null);
+    var createTurn = 'w';
+    var createFlip = false;
+    var selectedPalettePiece = 'K';
+    var isRecording = false;
+    var recordBaseFen = '';
+    var recordSt = null;
+    var recordSelSq = null;
+    var recordLastMove = { from: -1, to: -1 };
+    var recordedSans = [];
+    var recordHistoryStates = [];
+
+    function isW(p) { return p && p === p.toUpperCase(); }
+    function sqN(i) { return 'abcdefgh'[i % 8] + (8 - Math.floor(i / 8)); }
+    function nSq(s) { return (!s || s === '-') ? -1 : (8 - parseInt(s[1], 10)) * 8 + (s.charCodeAt(0) - 97); }
+    function onBoard(r, c) { return r >= 0 && r <= 7 && c >= 0 && c <= 7; }
+
+    function escHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, function(ch) {
+        return ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[ch];
+      });
+    }
+
+    function getCurrentUserKey() {
+      return (localStorage.getItem('chessSiteCurrentUser') || '').trim().toLowerCase();
+    }
+
+    function getCurrentDisplayName() {
+      var cur = getCurrentUserKey();
+      if (!cur) return '';
+      try {
+        var db = JSON.parse(localStorage.getItem('chessSiteUsersDB') || '{}');
+        if (db[cur] && db[cur].displayName) return db[cur].displayName;
+      } catch (e) {}
+      return localStorage.getItem('chessSiteCurrentUser') || '';
+    }
+
+    function parseF(fen) {
+      var p = fen.trim().split(/\s+/), rows = p[0].split('/'), b = Array(64).fill(null);
+      for (var r = 0; r < 8; r++) {
+        var c = 0;
+        (rows[r] || '').split('').forEach(function(ch) {
+          if (isNaN(ch)) { if (c < 8) { b[r * 8 + c] = ch; c++; } }
+          else { c += parseInt(ch, 10); }
+        });
+      }
+      return { b: b, turn: p[1] || 'w', cas: p[2] || '-', ep: p[3] || '-' };
+    }
+
+    function buildFen(bArr, turn) {
+      var rows = [];
+      for (var r = 0; r < 8; r++) {
+        var empty = 0, rowStr = '';
+        for (var c = 0; c < 8; c++) {
+          var p = bArr[r * 8 + c];
+          if (!p) { empty++; }
+          else {
+            if (empty > 0) { rowStr += empty; empty = 0; }
+            rowStr += p;
+          }
+        }
+        if (empty > 0) rowStr += empty;
+        rows.push(rowStr);
+      }
+      return rows.join('/') + ' ' + (turn || 'w') + ' - - 0 1';
+    }
+
+    function pseudo(st) {
+      var m = [], wt = st.turn === 'w', b = st.b;
+      for (var i = 0; i < 64; i++) {
+        var p = b[i];
+        if (!p || isW(p) !== wt) continue;
+        var r = Math.floor(i / 8), c = i % 8, t = p.toLowerCase();
+        if (t === 'p') {
+          var d = wt ? -1 : 1, sr = wt ? 6 : 1, pr = wt ? 0 : 7, f1 = (r + d) * 8 + c;
+          if (onBoard(r + d, c) && !b[f1]) {
+            if (r + d === pr) ['q','r','b','n'].forEach(function(q) { m.push({ from:i, to:f1, promo: wt ? q.toUpperCase() : q }); });
+            else m.push({ from:i, to:f1 });
+            if (r === sr && !b[(r + d * 2) * 8 + c]) m.push({ from:i, to:(r + d * 2) * 8 + c });
+          }
+          [-1, 1].forEach(function(dc) {
+            if (!onBoard(r + d, c + dc)) return;
+            var tg = (r + d) * 8 + c + dc, ep = nSq(st.ep);
+            if ((b[tg] && isW(b[tg]) !== wt) || tg === ep) {
+              if (r + d === pr) ['q','r','b','n'].forEach(function(q) { m.push({ from:i, to:tg, promo: wt ? q.toUpperCase() : q }); });
+              else m.push({ from:i, to:tg, ep: tg === ep });
+            }
+          });
+        } else if (t === 'n') {
+          [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]].forEach(function(dd) {
+            var nr = r + dd[0], nc = c + dd[1];
+            if (onBoard(nr, nc) && (!b[nr * 8 + nc] || isW(b[nr * 8 + nc]) !== wt)) m.push({ from:i, to:nr * 8 + nc });
+          });
+        } else if (t === 'k') {
+          [-1, 0, 1].forEach(function(dr) {
+            [-1, 0, 1].forEach(function(dc) {
+              if (!dr && !dc) return;
+              var nr = r + dr, nc = c + dc;
+              if (onBoard(nr, nc) && (!b[nr * 8 + nc] || isW(b[nr * 8 + nc]) !== wt)) m.push({ from:i, to:nr * 8 + nc });
+            });
+          });
+        } else {
+          var dirs = [];
+          if (t === 'r' || t === 'q') dirs.push([-1,0],[1,0],[0,-1],[0,1]);
+          if (t === 'b' || t === 'q') dirs.push([-1,-1],[-1,1],[1,-1],[1,1]);
+          dirs.forEach(function(dd) {
+            var nr = r + dd[0], nc = c + dd[1];
+            while (onBoard(nr, nc)) {
+              var tg = nr * 8 + nc;
+              if (!b[tg]) m.push({ from:i, to:tg });
+              else { if (isW(b[tg]) !== wt) m.push({ from:i, to:tg }); break; }
+              nr += dd[0]; nc += dd[1];
+            }
+          });
+        }
+      }
+      return m;
+    }
+
+    function stepMove(st, m) {
+      var nx = { b: st.b.slice(), turn: st.turn === 'w' ? 'b' : 'w', cas: st.cas, ep: '-' };
+      var p = nx.b[m.from];
+      nx.b[m.from] = null;
+      nx.b[m.to] = m.promo || p;
+      if (m.ep) nx.b[m.to + (st.turn === 'w' ? 8 : -8)] = null;
+      if (p && p.toLowerCase() === 'p' && Math.abs(m.to - m.from) === 16) nx.ep = sqN((m.from + m.to) / 2);
+      return nx;
+    }
+
+    function inCheck(st, wk) {
+      var k = st.b.indexOf(wk ? 'K' : 'k');
+      if (k === -1) return true;
+      return pseudo({ b: st.b, turn: wk ? 'b' : 'w', cas: st.cas, ep: st.ep }).some(function(m) { return m.to === k; });
+    }
+
+    function legalMoves(st) {
+      var wt = st.turn === 'w';
+      return pseudo(st).filter(function(m) { return !inCheck(stepMove(st, m), wt); });
+    }
+
+    function toSan(st, m, all) {
+      var p = st.b[m.from], t = p.toUpperCase(), cap = !!st.b[m.to] || m.ep, s = '';
+      if (t === 'P') {
+        if (cap) s += 'abcdefgh'[m.from % 8] + 'x';
+        s += sqN(m.to) + (m.promo ? '=' + m.promo.toUpperCase() : '');
+      } else {
+        s += t;
+        var dup = all.filter(function(o) { return o.from !== m.from && o.to === m.to && st.b[o.from] === p; });
+        if (dup.length) {
+          if (!dup.some(function(o) { return o.from % 8 === m.from % 8; })) s += 'abcdefgh'[m.from % 8];
+          else if (!dup.some(function(o) { return Math.floor(o.from / 8) === Math.floor(m.from / 8); })) s += (8 - Math.floor(m.from / 8));
+          else s += sqN(m.from);
+        }
+        if (cap) s += 'x';
+        s += sqN(m.to);
+      }
+      var nx = stepMove(st, m);
+      if (inCheck(nx, nx.turn === 'w')) s += legalMoves(nx).length === 0 ? '#' : '+';
+      return s;
+    }
+    function getGistSyncConfig() {
+      var token = localStorage.getItem('chessSiteCloudToken') || localStorage.getItem('chessSiteGistToken') || '';
+      var gistId = localStorage.getItem('chessSiteCloudGistId') || localStorage.getItem('chessSiteGistId') || '';
+      if ((!token || !gistId) && window.ChessAuth && typeof window.ChessAuth.getCloudConfig === 'function') {
+        var cfg = window.ChessAuth.getCloudConfig() || {};
+        token = token || cfg.token || '';
+        gistId = gistId || cfg.gistId || '';
+      }
+      return { token: token, gistId: gistId };
+    }
+
+    function canTakeDownPuzzle(puz) {
+      var me = getCurrentUserKey();
+      if (!me || !puz) return false;
+      var creator = String(puz.authorKey || puz.author || '').trim().toLowerCase();
+      return creator === me || me === 'chess-master';
+    }
+
+    async function fetchClubPuzzlesList() {
+      var cfg = getGistSyncConfig();
+      var list = [];
+      if (cfg.token && cfg.gistId) {
+        try {
+          var res = await fetch('https://github.com' + cfg.gistId + '?t=' + Date.now(), {
+            cache: 'no-store',
+            headers: { 'Authorization': 'Bearer ' + cfg.token, 'Accept': 'application/vnd.github+json' }
+          });
+          if (res.ok) {
+            var data = await res.json();
+            if (data.files && data.files['club_custom_puzzles.json']) {
+              list = JSON.parse(data.files['club_custom_puzzles.json'].content || '[]');
+              if (!Array.isArray(list)) list = [];
+              localStorage.setItem('clubCustomPuzzlesCache', JSON.stringify(list));
+              return list;
+            }
+          }
+        } catch (e) {}
+      }
+      try {
+        list = JSON.parse(localStorage.getItem('clubCustomPuzzlesCache') || '[]');
+        if (!Array.isArray(list)) list = [];
+      } catch (e) { list = []; }
+      return list;
+    }
+
+    async function saveClubPuzzlesList(list) {
+      localStorage.setItem('clubCustomPuzzlesCache', JSON.stringify(list));
+      var cfg = getGistSyncConfig();
+      if (!cfg.token || !cfg.gistId) return;
+
+      try {
+        await fetch('https://github.com' + cfg.gistId, {
+          method: 'PATCH',
+          headers: {
+            'Authorization': 'Bearer ' + cfg.token,
+            'Accept': 'application/vnd.github+json',
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            files: {
+              'club_custom_puzzles.json': { content: JSON.stringify(list) }
+            }
+          })
+        });
+      } catch (e) {}
+    }
+
+    async function loadCommunityPuzzles(forceRefresh) {
+      var grid = document.getElementById('pm-feed-grid');
+      if (forceRefresh && grid) {
+        grid.innerHTML = '<div style="color:#888; padding:24px;">Refreshing club puzzles...</div>';
+      }
+      communityPuzzles = await fetchClubPuzzlesList();
+      renderCommunityFeed();
+    }
+
+    function getNetVotes(p) {
+      var ups = Array.isArray(p.upvotes) ? p.upvotes.length : 0;
+      var downs = Array.isArray(p.downvotes) ? p.downvotes.length : 0;
+      return ups - downs;
+    }
+
+    function renderCommunityFeed() {
+      var grid = document.getElementById('pm-feed-grid');
+      if (!grid) return;
+
+      var diffFilter = document.getElementById('feed-filter-diff').value;
+      var sortBy = document.getElementById('feed-sort').value;
+      var onlyMine = document.getElementById('feed-only-mine').checked;
+      var me = getCurrentUserKey();
+
+      var filtered = communityPuzzles.filter(function(p) {
+        if (diffFilter !== 'all' && p.difficulty !== diffFilter) return false;
+        if (onlyMine && String(p.authorKey || p.author || '').toLowerCase() !== me) return false;
+        return true;
+      });
+
+      if (sortBy === 'top') {
+        filtered.sort(function(a, b) {
+          var diff = getNetVotes(b) - getNetVotes(a);
+          return diff !== 0 ? diff : (b.createdAt || 0) - (a.createdAt || 0);
+        });
+      } else if (sortBy === 'solves') {
+        filtered.sort(function(a, b) {
+          var sd = (b.solves || 0) - (a.solves || 0);
+          return sd !== 0 ? sd : (b.createdAt || 0) - (a.createdAt || 0);
+        });
+      } else {
+        filtered.sort(function(a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
+      }
+
+      if (!filtered.length) {
+        grid.innerHTML = '<div style="grid-column:1/-1; text-align:center; padding:32px; background:#1e1e24; border:1px solid #3c4043; border-radius:10px; color:#888;">' +
+          'No custom puzzles match this filter yet. Click <strong style="color:#7fffd4;">➕ Create Puzzle</strong> to publish the first one!</div>';
+        return;
+      }
+
+      var diffColors = {
+        Easy: '#7fffd4',
+        Medium: '#ffd54f',
+        Hard: '#ffab40',
+        Insane: '#ff5252'
+      };
+
+      grid.innerHTML = filtered.map(function(p) {
+        var ups = Array.isArray(p.upvotes) ? p.upvotes : [];
+        var downs = Array.isArray(p.downvotes) ? p.downvotes : [];
+        var isUp = me && ups.indexOf(me) !== -1;
+        var isDown = me && downs.indexOf(me) !== -1;
+        var solvedByMe = me && Array.isArray(p.solvedBy) && p.solvedBy.indexOf(me) !== -1;
+        var dCol = diffColors[p.difficulty] || '#7fffd4';
+        var canDel = canTakeDownPuzzle(p);
+        var moveCount = Math.ceil((p.solution ? p.solution.length : 1) / 2);
+
+        return '<div class="pm-puz-card">' +
+          '<div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">' +
+            '<span class="pm-badge" style="background:rgba(255,255,255,0.06); color:' + dCol + '; border:1px solid ' + dCol + ';">' + escHtml(p.difficulty || 'Medium') + ' · ' + moveCount + ' Move' + (moveCount > 1 ? 's' : '') + '</span>' +
+            (solvedByMe ? '<span style="font-size:11px; font-weight:800; color:#7fffd4;">✅ Solved</span>' : '<span style="font-size:11px; color:#888;">' + (p.side === 'b' ? '♚ Black' : '♔ White') + '</span>') +
+          '</div>' +
+          '<div>' +
+            '<div style="font-size:16px; font-weight:900; color:#fff;">' + escHtml(p.title || 'Untitled Puzzle') + '</div>' +
+            '<div style="font-size:12px; color:#aaa; margin-top:3px;">By <strong style="color:#7fffd4;">' + escHtml(p.author || 'Member') + '</strong> • ' + (p.solves || 0) + ' Solves</div>' +
+          '</div>' +
+          '<div style="display:flex; gap:6px; align-items:center; margin-top:auto;">' +
+            '<button type="button" class="pm-btn pm-btn-mint" onclick="openPuzzleToSolve(\'' + escHtml(p.id) + '\')">▶ Solve</button>' +
+            '<button type="button" class="pm-vote-btn ' + (isUp ? 'up-active' : '') + '" onclick="toggleFeedVote(\'' + escHtml(p.id) + '\', \'up\')">👍 ' + ups.length + '</button>' +
+            '<button type="button" class="pm-vote-btn ' + (isDown ? 'down-active' : '') + '" onclick="toggleFeedVote(\'' + escHtml(p.id) + '\', \'down\')">👎 ' + downs.length + '</button>' +
+            (canDel ? '<button type="button" class="pm-btn pm-btn-danger" style="flex:none; min-width:auto; padding:6px 9px;" title="Take Down Puzzle" onclick="deletePuzzleById(\'' + escHtml(p.id) + '\')">🗑️</button>' : '') +
+          '</div>' +
+        '</div>';
+      }).join('');
+    }
+
+    async function applyVoteToPuzzleId(id, dir) {
+      var me = getCurrentUserKey();
+      if (!me) {
+        alert('Log in to vote on club puzzles!');
+        return;
+      }
+      var fresh = await fetchClubPuzzlesList();
+      var target = fresh.find(function(x) { return x.id === id; });
+      if (!target) return;
+
+      if (!Array.isArray(target.upvotes)) target.upvotes = [];
+      if (!Array.isArray(target.downvotes)) target.downvotes = [];
+
+      var upIdx = target.upvotes.indexOf(me);
+      var downIdx = target.downvotes.indexOf(me);
+
+      if (dir === 'up') {
+        if (upIdx !== -1) target.upvotes.splice(upIdx, 1);
+        else {
+          target.upvotes.push(me);
+          if (downIdx !== -1) target.downvotes.splice(downIdx, 1);
+        }
+      } else {
+        if (downIdx !== -1) target.downvotes.splice(downIdx, 1);
+        else {
+          target.downvotes.push(me);
+          if (upIdx !== -1) target.upvotes.splice(upIdx, 1);
+        }
+      }
+
+      communityPuzzles = fresh;
+      await saveClubPuzzlesList(communityPuzzles);
+      renderCommunityFeed();
+      if (activePuzzle && activePuzzle.id === id) {
+        activePuzzle = target;
+        updateSolveVoteButtons();
+      }
+    }
+
+    function toggleFeedVote(id, dir) {
+      applyVoteToPuzzleId(id, dir);
+    }
+
+    function voteActivePuzzle(dir) {
+      if (!activePuzzle) return;
+      applyVoteToPuzzleId(activePuzzle.id, dir);
+    }
+
+    async function deletePuzzleById(id) {
+      var target = communityPuzzles.find(function(x) { return x.id === id; });
+      if (!target || !canTakeDownPuzzle(target)) return;
+      if (!confirm('Take down "' + (target.title || 'this puzzle') + '" from the Club Feed?')) return;
+
+      var fresh = await fetchClubPuzzlesList();
+      communityPuzzles = fresh.filter(function(x) { return x.id !== id; });
+      await saveClubPuzzlesList(communityPuzzles);
+
+      if (activePuzzle && activePuzzle.id === id) {
+        activePuzzle = null;
+        document.getElementById('tab-solve').style.display = 'none';
+        switchStudioTab('feed');
+      } else {
+        renderCommunityFeed();
+      }
+    }
+
+    function deleteActivePuzzle() {
+      if (!activePuzzle) return;
+      deletePuzzleById(activePuzzle.id);
+    }
+    function updateSolveVoteButtons() {
+      if (!activePuzzle) return;
+      var me = getCurrentUserKey();
+      var ups = Array.isArray(activePuzzle.upvotes) ? activePuzzle.upvotes : [];
+      var downs = Array.isArray(activePuzzle.downvotes) ? activePuzzle.downvotes : [];
+
+      var upBtn = document.getElementById('solve-up-btn');
+      var downBtn = document.getElementById('solve-down-btn');
+      var delBtn = document.getElementById('solve-delete-btn');
+
+      upBtn.textContent = '👍 Upvote (' + ups.length + ')';
+      downBtn.textContent = '👎 Downvote (' + downs.length + ')';
+      upBtn.classList.toggle('up-active', !!(me && ups.indexOf(me) !== -1));
+      downBtn.classList.toggle('down-active', !!(me && downs.indexOf(me) !== -1));
+      delBtn.style.display = canTakeDownPuzzle(activePuzzle) ? 'block' : 'none';
+    }
+
+    function openPuzzleToSolve(id) {
+      var puz = communityPuzzles.find(function(x) { return x.id === id; });
+      if (!puz) return;
+
+      activePuzzle = puz;
+      solveSt = parseF(puz.fen);
+      solveStep = 0;
+      solveSelSq = null;
+      solveLastMove = { from: -1, to: -1 };
+      solveComplete = false;
+
+      document.getElementById('tab-solve').style.display = 'inline-block';
+      document.getElementById('solve-title').textContent = puz.title || 'Custom Puzzle';
+      document.getElementById('solve-meta').textContent = 'Created by ' + (puz.author || 'Member') + ' • ' + (puz.solves || 0) + ' Solves';
+      document.getElementById('solve-diff-badge').textContent = puz.difficulty || 'Medium';
+      document.getElementById('solve-status').textContent = (solveSt.turn === 'w' ? '♔ White' : '♚ Black') + ' to move — find the winning sequence!';
+
+      var hintBox = document.getElementById('solve-hint-box');
+      hintBox.style.display = 'none';
+      hintBox.textContent = puz.hint ? ('💡 Hint: ' + puz.hint) : '';
+      document.getElementById('solve-hint-btn').style.display = puz.hint ? 'block' : 'none';
+
+      updateSolveVoteButtons();
+      switchStudioTab('solve');
+      renderSolveBoard();
+    }
+
+    function retryActivePuzzle() {
+      if (!activePuzzle) return;
+      openPuzzleToSolve(activePuzzle.id);
+    }
+
+    function revealSolveHint() {
+      if (!activePuzzle || !activePuzzle.hint) return;
+      document.getElementById('solve-hint-box').style.display = 'block';
+    }
+
+    function copyPuzzleShareLink() {
+      if (!activePuzzle) return;
+      var url = window.location.origin + window.location.pathname + '?id=' + encodeURIComponent(activePuzzle.id);
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url);
+      var btn = document.getElementById('solve-share-btn');
+      btn.textContent = '✓ Copied!';
+      setTimeout(function() { btn.textContent = '🔗 Share'; }, 1600);
+    }
+
+    function renderSolveBoard(flashSq, flashCls) {
+      var el = document.getElementById('solve-board');
+      if (!el || !solveSt) return;
+      el.innerHTML = '';
+      var flip = (activePuzzle && activePuzzle.side === 'b');
+      var legalTargets = new Set(
+        (!solveComplete && solveSelSq !== null)
+          ? legalMoves(solveSt).filter(function(m) { return m.from === solveSelSq; }).map(function(m) { return m.to; })
+          : []
+      );
+
+      for (var i = 0; i < 64; i++) {
+        var idx = flip ? 63 - i : i;
+        var r = Math.floor(idx / 8), c = idx % 8;
+        var isLight = (r + c) % 2 === 0;
+        var sq = document.createElement('div');
+        sq.className = 'pm-sq ' + (isLight ? 'pm-l' : 'pm-d');
+        if (solveSelSq === idx) sq.classList.add('pm-sel');
+        if (solveLastMove.from === idx || solveLastMove.to === idx) sq.classList.add('pm-last');
+        if (flashSq === idx && flashCls) sq.classList.add(flashCls);
+        if (legalTargets.has(idx)) sq.classList.add('pm-dot');
+
+        var dispRow = Math.floor(i / 8), dispCol = i % 8;
+        if (dispCol === 0) {
+          var rk = document.createElement('span');
+          rk.className = 'pm-coord-rank';
+          rk.style.color = isLight ? 'var(--board-dark)' : 'var(--board-light)';
+          rk.textContent = (8 - r);
+          sq.appendChild(rk);
+        }
+        if (dispRow === 7) {
+          var fl = document.createElement('span');
+          fl.className = 'pm-coord-file';
+          fl.style.color = isLight ? 'var(--board-dark)' : 'var(--board-light)';
+          fl.textContent = 'abcdefgh'[c];
+          sq.appendChild(fl);
+        }
+
+        var p = solveSt.b[idx];
+        if (p) {
+          var sp = document.createElement('span');
+          sp.className = isW(p) ? 'pm-pw' : 'pm-pb';
+          sp.textContent = UNI[p];
+          sq.appendChild(sp);
+        }
+
+        (function(realIdx) {
+          sq.onclick = function() { handleSolveSquareClick(realIdx); };
+        })(idx);
+
+        el.appendChild(sq);
+      }
+    }
+
+    async function markPuzzleSolvedInCloud(puzzleId) {
+      var me = getCurrentUserKey();
+      var fresh = await fetchClubPuzzlesList();
+      var target = fresh.find(function(x) { return x.id === puzzleId; });
+      if (!target) return;
+
+      if (!Array.isArray(target.solvedBy)) target.solvedBy = [];
+      if (me) {
+        if (target.solvedBy.indexOf(me) === -1) {
+          target.solvedBy.push(me);
+          target.solves = (target.solves || 0) + 1;
+        }
+      } else {
+        target.solves = (target.solves || 0) + 1;
+      }
+
+      communityPuzzles = fresh;
+      activePuzzle = target;
+      document.getElementById('solve-meta').textContent = 'Created by ' + (target.author || 'Member') + ' • ' + (target.solves || 0) + ' Solves';
+      await saveClubPuzzlesList(communityPuzzles);
+      renderCommunityFeed();
+    }
+
+    function playSolveOpponentReply() {
+      if (!activePuzzle || solveComplete) return;
+      var sol = activePuzzle.solution || [];
+      if (solveStep >= sol.length) return;
+
+      var targetSan = sol[solveStep];
+      var ms = legalMoves(solveSt);
+      var m = ms.find(function(x) { return toSan(solveSt, x, ms) === targetSan; });
+      if (!m) return;
+
+      solveSt = stepMove(solveSt, m);
+      solveLastMove = { from: m.from, to: m.to };
+      solveStep++;
+      renderSolveBoard();
+
+      if (solveStep >= sol.length) {
+        solveComplete = true;
+        document.getElementById('solve-status').textContent = '🎉 Puzzle Solved! Nice work!';
+        markPuzzleSolvedInCloud(activePuzzle.id);
+      } else {
+        document.getElementById('solve-status').textContent = 'Your turn — find the next winning move!';
+      }
+    }
+
+    function handleSolveSquareClick(idx) {
+      if (!activePuzzle || solveComplete) return;
+      var solverSide = activePuzzle.side || 'w';
+      if (solveSt.turn !== solverSide) return;
+
+      if (solveSelSq !== null) {
+        var allLegal = legalMoves(solveSt);
+        var moveObj = allLegal.find(function(m) {
+          return m.from === solveSelSq && m.to === idx && (!m.promo || m.promo.toLowerCase() === 'q');
+        });
+
+        if (moveObj) {
+          var sol = activePuzzle.solution || [];
+          var expectedSan = sol[solveStep];
+          var playedSan = toSan(solveSt, moveObj, allLegal);
+
+          if (playedSan === expectedSan) {
+            solveSt = stepMove(solveSt, moveObj);
+            solveLastMove = { from: moveObj.from, to: moveObj.to };
+            solveSelSq = null;
+            solveStep++;
+            renderSolveBoard(idx, 'pm-good');
+
+            if (solveStep >= sol.length) {
+              solveComplete = true;
+              document.getElementById('solve-status').textContent = '🎉 Puzzle Solved! Awesome find!';
+              markPuzzleSolvedInCloud(activePuzzle.id);
+            } else {
+              document.getElementById('solve-status').textContent = '✓ Best move (' + playedSan + ')! Opponent replying...';
+              setTimeout(playSolveOpponentReply, 320);
+            }
+          } else {
+            solveSelSq = null;
+            document.getElementById('solve-status').textContent = '❌ Not quite (' + playedSan + ') — try again!';
+            renderSolveBoard(idx, 'pm-wrong');
+            setTimeout(renderSolveBoard, 420);
+          }
+          return;
+        }
+      }
+
+      var p = solveSt.b[idx];
+      solveSelSq = (p && isW(p) === (solverSide === 'w')) ? idx : null;
+      renderSolveBoard();
+    }
+    function renderPiecePalette() {
+      var pal = document.getElementById('pm-palette');
+      if (!pal) return;
+      var items = [
+        { code: 'K', sym: '♔', cls: 'pm-pw' },
+        { code: 'Q', sym: '♕', cls: 'pm-pw' },
+        { code: 'R', sym: '♖', cls: 'pm-pw' },
+        { code: 'B', sym: '♗', cls: 'pm-pw' },
+        { code: 'N', sym: '♘', cls: 'pm-pw' },
+        { code: 'P', sym: '♙', cls: 'pm-pw' },
+        { code: 'ERASE', sym: '🧹', cls: '' },
+        { code: 'k', sym: '♚', cls: 'pm-pb' },
+        { code: 'q', sym: '♛', cls: 'pm-pb' },
+        { code: 'r', sym: '♜', cls: 'pm-pb' },
+        { code: 'b', sym: '♝', cls: 'pm-pb' },
+        { code: 'n', sym: '♞', cls: 'pm-pb' },
+        { code: 'p', sym: '♟', cls: 'pm-pb' }
+      ];
+
+      pal.innerHTML = items.map(function(it) {
+        var act = (selectedPalettePiece === it.code) ? ' active' : '';
+        return '<button type="button" class="pm-pal-btn' + act + '" onclick="selectPalettePiece(\'' + it.code + '\')">' +
+          '<span class="' + it.cls + '">' + it.sym + '</span></button>';
+      }).join('');
+    }
+
+    function selectPalettePiece(code) {
+      selectedPalettePiece = code;
+      renderPiecePalette();
+    }
+
+    function setCreatorBoardPreset(type) {
+      if (isRecording) return;
+      if (type === 'start') {
+        createBoardArr = parseF(START_FEN).b;
+      } else {
+        createBoardArr = Array(64).fill(null);
+      }
+      renderCreateBoard();
+    }
+
+    function flipCreatorBoard() {
+      createFlip = !createFlip;
+      renderCreateBoard();
+    }
+
+    function setCreatorTurn(t) {
+      if (isRecording) return;
+      createTurn = t;
+      document.getElementById('create-turn-w').classList.toggle('pm-btn-mint', t === 'w');
+      document.getElementById('create-turn-b').classList.toggle('pm-btn-mint', t === 'b');
+    }
+
+    function loadCreatorFromFen() {
+      if (isRecording) return;
+      var raw = (document.getElementById('create-fen-input').value || '').trim();
+      if (!raw) return;
+      var parsed = parseF(raw);
+      createBoardArr = parsed.b;
+      setCreatorTurn(parsed.turn === 'b' ? 'b' : 'w');
+      renderCreateBoard();
+      document.getElementById('create-status').textContent = '✓ Custom FEN loaded onto board!';
+    }
+
+    function renderCreateBoard() {
+      var el = document.getElementById('create-board');
+      if (!el) return;
+      el.innerHTML = '';
+
+      var boardArr = isRecording ? recordSt.b : createBoardArr;
+      var legalTargets = new Set(
+        (isRecording && recordSelSq !== null)
+          ? legalMoves(recordSt).filter(function(m) { return m.from === recordSelSq; }).map(function(m) { return m.to; })
+          : []
+      );
+
+      for (var i = 0; i < 64; i++) {
+        var idx = createFlip ? 63 - i : i;
+        var r = Math.floor(idx / 8), c = idx % 8;
+        var isLight = (r + c) % 2 === 0;
+        var sq = document.createElement('div');
+        sq.className = 'pm-sq ' + (isLight ? 'pm-l' : 'pm-d');
+        if (isRecording && recordSelSq === idx) sq.classList.add('pm-sel');
+        if (isRecording && (recordLastMove.from === idx || recordLastMove.to === idx)) sq.classList.add('pm-last');
+        if (legalTargets.has(idx)) sq.classList.add('pm-dot');
+
+        var dispRow = Math.floor(i / 8), dispCol = i % 8;
+        if (dispCol === 0) {
+          var rk = document.createElement('span');
+          rk.className = 'pm-coord-rank';
+          rk.style.color = isLight ? 'var(--board-dark)' : 'var(--board-light)';
+          rk.textContent = (8 - r);
+          sq.appendChild(rk);
+        }
+        if (dispRow === 7) {
+          var fl = document.createElement('span');
+          fl.className = 'pm-coord-file';
+          fl.style.color = isLight ? 'var(--board-dark)' : 'var(--board-light)';
+          fl.textContent = 'abcdefgh'[c];
+          sq.appendChild(fl);
+        }
+
+        var p = boardArr[idx];
+        if (p) {
+          var sp = document.createElement('span');
+          sp.className = isW(p) ? 'pm-pw' : 'pm-pb';
+          sp.textContent = UNI[p];
+          sq.appendChild(sp);
+        }
+
+        (function(realIdx) {
+          sq.onclick = function() { handleCreateSquareClick(realIdx); };
+        })(idx);
+
+        el.appendChild(sq);
+      }
+    }
+
+    function updateRecordedMovesUI() {
+      var box = document.getElementById('create-rec-moves');
+      if (!box) return;
+      if (!recordedSans.length) {
+        box.textContent = '(none yet — play move 1 on board!)';
+      } else {
+        box.textContent = recordedSans.join(' → ');
+      }
+    }
+
+    function startRecordingSolution() {
+      var wKings = createBoardArr.filter(function(x) { return x === 'K'; }).length;
+      var bKings = createBoardArr.filter(function(x) { return x === 'k'; }).length;
+      if (wKings !== 1 || bKings !== 1) {
+        document.getElementById('create-status').textContent = '⚠️ Board must have exactly 1 White King (♔) and 1 Black King (♚)!';
+        return;
+      }
+
+      var fen = buildFen(createBoardArr, createTurn);
+      var testSt = parseF(fen);
+      if (inCheck(testSt, createTurn === 'b')) {
+        document.getElementById('create-status').textContent = '⚠️ Illegal position: the side NOT moving is already in check!';
+        return;
+      }
+      if (legalMoves(testSt).length === 0) {
+        document.getElementById('create-status').textContent = '⚠️ Illegal position: side to move has zero legal moves!';
+        return;
+      }
+
+      isRecording = true;
+      recordBaseFen = fen;
+      recordSt = testSt;
+      recordSelSq = null;
+      recordLastMove = { from: -1, to: -1 };
+      recordedSans = [];
+      recordHistoryStates = [];
+
+      document.getElementById('create-setup-panel').style.display = 'none';
+      document.getElementById('create-record-panel').style.display = 'flex';
+      document.getElementById('create-status').textContent = '⏺ Recording! Play the winning move(s) (and opponent replies if multi-move) on the board.';
+      updateRecordedMovesUI();
+      renderCreateBoard();
+    }
+
+    function cancelRecordingSolution() {
+      isRecording = false;
+      recordSelSq = null;
+      recordLastMove = { from: -1, to: -1 };
+      recordedSans = [];
+      recordHistoryStates = [];
+      document.getElementById('create-record-panel').style.display = 'none';
+      document.getElementById('create-setup-panel').style.display = 'flex';
+      document.getElementById('create-status').textContent = 'Step 1: Edit the board position below, then click Record Solution.';
+      renderCreateBoard();
+    }
+
+    function undoRecordedMove() {
+      if (!isRecording || !recordHistoryStates.length) return;
+      var prev = recordHistoryStates.pop();
+      recordSt = prev.st;
+      recordLastMove = prev.lastMove;
+      recordedSans.pop();
+      recordSelSq = null;
+      updateRecordedMovesUI();
+      renderCreateBoard();
+    }
+
+    function handleCreateSquareClick(idx) {
+      if (!isRecording) {
+        if (selectedPalettePiece === 'ERASE') {
+          createBoardArr[idx] = null;
+        } else {
+          if ((selectedPalettePiece === 'P' || selectedPalettePiece === 'p') && (idx < 8 || idx >= 56)) {
+            document.getElementById('create-status').textContent = '⚠️ Pawns cannot be placed on the 1st or 8th rank!';
+            return;
+          }
+          createBoardArr[idx] = (createBoardArr[idx] === selectedPalettePiece) ? null : selectedPalettePiece;
+        }
+        renderCreateBoard();
+        return;
+      }
+
+      if (recordedSans.length >= 6) {
+        document.getElementById('create-status').textContent = 'Maximum 6 half-moves (3 full moves) reached—enter a title and Publish!';
+        return;
+      }
+
+      if (recordSelSq !== null) {
+        var allLegal = legalMoves(recordSt);
+        var moveObj = allLegal.find(function(m) {
+          return m.from === recordSelSq && m.to === idx && (!m.promo || m.promo.toLowerCase() === 'q');
+        });
+        if (moveObj) {
+          var san = toSan(recordSt, moveObj, allLegal);
+          recordHistoryStates.push({
+            st: { b: recordSt.b.slice(), turn: recordSt.turn, cas: recordSt.cas, ep: recordSt.ep },
+            lastMove: { from: recordLastMove.from, to: recordLastMove.to }
+          });
+          recordSt = stepMove(recordSt, moveObj);
+          recordLastMove = { from: moveObj.from, to: moveObj.to };
+          recordSelSq = null;
+          recordedSans.push(san);
+          updateRecordedMovesUI();
+          renderCreateBoard();
+          return;
+        }
+      }
+
+      var p = recordSt.b[idx];
+      recordSelSq = (p && isW(p) === (recordSt.turn === 'w')) ? idx : null;
+      renderCreateBoard();
+    }
+
+    async function publishCustomPuzzle() {
+      var meKey = getCurrentUserKey();
+      if (!meKey) {
+        alert('Please log in to your Club account before publishing a puzzle!');
+        return;
+      }
+      if (!isRecording || recordedSans.length === 0) {
+        document.getElementById('create-status').textContent = '⚠️ Play at least 1 winning move on the board first!';
+        return;
+      }
+      if (recordedSans.length % 2 === 0) {
+        document.getElementById('create-status').textContent = '⚠️ Solution must end on YOUR winning move (odd number of half-moves: 1, 3, or 5)!';
+        return;
+      }
+
+      var title = (document.getElementById('create-title-input').value || '').trim();
+      if (!title) {
+        document.getElementById('create-status').textContent = '⚠️ Give your puzzle a title before publishing!';
+        return;
+      }
+
+      var btn = document.getElementById('create-publish-btn');
+      btn.disabled = true;
+      btn.textContent = '⏳ Publishing...';
+
+      var newPuzzle = {
+        id: 'puz_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
+        title: title,
+        author: getCurrentDisplayName() || meKey,
+        authorKey: meKey,
+        fen: recordBaseFen,
+        side: createTurn,
+        solution: recordedSans.slice(),
+        difficulty: document.getElementById('create-diff-select').value || 'Medium',
+        hint: (document.getElementById('create-hint-input').value || '').trim(),
+        upvotes: [meKey],
+        downvotes: [],
+        solves: 0,
+        solvedBy: [],
+        createdAt: Date.now()
+      };
+
+      var fresh = await fetchClubPuzzlesList();
+      fresh.unshift(newPuzzle);
+      communityPuzzles = fresh;
+      await saveClubPuzzlesList(communityPuzzles);
+
+      btn.disabled = false;
+      btn.textContent = '🚀 Publish to Club Feed';
+      document.getElementById('create-title-input').value = '';
+      document.getElementById('create-hint-input').value = '';
+      cancelRecordingSolution();
+      renderCommunityFeed();
+      switchStudioTab('feed');
+    }
+
+    function switchStudioTab(tab) {
+      document.getElementById('tab-feed').classList.toggle('active', tab === 'feed');
+      document.getElementById('tab-solve').classList.toggle('active', tab === 'solve');
+      document.getElementById('tab-create').classList.toggle('active', tab === 'create');
+
+      document.getElementById('view-feed').style.display = (tab === 'feed') ? 'block' : 'none';
+      document.getElementById('view-solve').style.display = (tab === 'solve') ? 'block' : 'none';
+      document.getElementById('view-create').style.display = (tab === 'create') ? 'block' : 'none';
+
+      if (tab === 'create') {
+        renderPiecePalette();
+        renderCreateBoard();
+      }
+    }
+
+    (async function initPuzzleStudio() {
+      setCreatorBoardPreset('start');
+      renderPiecePalette();
+      await loadCommunityPuzzles(false);
+
+      var params = new URLSearchParams(window.location.search);
+      var puzId = params.get('id');
+      if (puzId) {
+        openPuzzleToSolve(puzId);
+      }
+    })();
+  </script>
+</body>
+</html>
