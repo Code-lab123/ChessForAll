@@ -103,6 +103,15 @@ var GIST_API_URL = atob('aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9naXN0cy8=') + GITHUB_GIS
     if (locDate > cldDate) { base.lastActivityDate = locDate; base.dailyActivityStreak = locStrk; }
     else if (cldDate > locDate) { base.lastActivityDate = cldDate; base.dailyActivityStreak = cldStrk; }
     else { base.lastActivityDate = locDate || cldDate; base.dailyActivityStreak = Math.max(locStrk, cldStrk); }
+    // Sync completed Train.html openings & endgames across all devices via Gist
+    if (localU.trainProgress || cloudU.trainProgress) {
+      var lTp = localU.trainProgress || {};
+      var cTp = cloudU.trainProgress || {};
+      base.trainProgress = {
+        openings: Object.assign({}, cTp.openings || {}, lTp.openings || {}),
+        endgames: Object.assign({}, cTp.endgames || {}, lTp.endgames || {})
+      };
+    }
 
     return base;
   }
