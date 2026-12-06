@@ -1,46 +1,26 @@
 (function() {
-  const TTF_B64 = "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";
-
-  // 1. Inject the self-contained TrueType chess font covering U+2654 to U+265F
-  const injectFont = () => {
-    if (document.getElementById('chess-solid-ttf')) return;
-    const style = document.createElement('style');
-    style.id = 'chess-solid-ttf';
-    style.textContent = `
-      @font-face {
-        font-family: 'ChessUnicodeSolid';
-        src: url(data:font/ttf;base64,${TTF_B64}) format('truetype');
-        unicode-range: U+2654-265F;
-      }
-      .chess-unicode-solid {
-        font-variant-emoji: text !important;
-      }
-    `;
-    (document.head || document.documentElement).appendChild(style);
+  const MAP = {
+    '\u265A': '\u2654', // ♚ -> ♔
+    '\u265B': '\u2655', // ♛ -> ♕
+    '\u265C': '\u2656', // ♜ -> ♖
+    '\u265D': '\u2657', // ♝ -> ♗
+    '\u265E': '\u2658', // ♞ -> ♘
+    '\u265F': '\u2659'  // ♟ -> ♙
   };
 
-  // 2. Append \uFE0E AND force 'ChessUnicodeSolid' onto every element holding chess symbols
-  const fixChess = (str) => typeof str === 'string' ? str.replace(/([\u2654-\u265F])(?!\uFE0E)/g, '$1\uFE0E') : str;
+  const swapPieces = (str) => typeof str === 'string'
+    ? str.replace(/[\u265A-\u265F]\uFE0E?/g, (ch) => MAP[ch[0]] || ch)
+    : str;
 
   const cleanNode = (node) => {
-    if (node.nodeType === Node.TEXT_NODE && /[\u2654-\u265F]/.test(node.nodeValue)) {
-      const fixed = fixChess(node.nodeValue);
-      if (node.nodeValue !== fixed) node.nodeValue = fixed;
-      const el = node.parentElement;
-      if (el && !el.classList.contains('chess-unicode-solid')) {
-        el.classList.add('chess-unicode-solid');
-        const currentFont = el.style.fontFamily || getComputedStyle(el).fontFamily;
-        if (!currentFont.includes('ChessUnicodeSolid')) {
-          el.style.fontFamily = `'ChessUnicodeSolid', ${currentFont}`;
-        }
-      }
+    if (node.nodeType === Node.TEXT_NODE && /[\u265A-\u265F]/.test(node.nodeValue)) {
+      node.nodeValue = swapPieces(node.nodeValue);
     } else if (node.childNodes) {
       node.childNodes.forEach(cleanNode);
     }
   };
 
   const startObserver = () => {
-    injectFont();
     cleanNode(document.documentElement);
     new MutationObserver((mutations) => {
       for (const m of mutations) {
@@ -53,14 +33,15 @@
   if (document.documentElement) startObserver();
   else window.addEventListener('DOMContentLoaded', startObserver);
 
-  // 3. Also support HTML5 <canvas> if used anywhere
   if (typeof CanvasRenderingContext2D !== 'undefined') {
     const origFill = CanvasRenderingContext2D.prototype.fillText;
     CanvasRenderingContext2D.prototype.fillText = function(text, ...args) {
-      if (typeof text === 'string' && /[\u2654-\u265F]/.test(text) && !this.font.includes('ChessUnicodeSolid')) {
-        this.font = this.font.replace(/(["']?[\w\s-]+["']?)$/, "'ChessUnicodeSolid', $1");
-      }
-      return origFill.call(this, fixChess(text), ...args);
+      return origFill.call(this, swapPieces(text), ...args);
+    };
+
+    const origStroke = CanvasRenderingContext2D.prototype.strokeText;
+    CanvasRenderingContext2D.prototype.strokeText = function(text, ...args) {
+      return origStroke.call(this, swapPieces(text), ...args);
     };
   }
 })();
