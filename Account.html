@@ -873,7 +873,7 @@ if (window.ChessAuth && window.ChessAuth.saveWidgetStatsToUser) window.ChessAuth
         return bd;
       }
 
-           function buildReplayFramesFromMoves(mvs) {
+                 function buildReplayFramesFromMoves(mvs) {
         var b = fenToBoard('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR');
         var frames = [b.map(function(r) { return r.slice(); })];
         if (!Array.isArray(mvs) || !mvs.length) return frames;
@@ -881,24 +881,27 @@ if (window.ChessAuth && window.ChessAuth.saveWidgetStatsToUser) window.ChessAuth
         var files = 'abcdefgh';
         for (var i = 0; i < mvs.length; i++) {
           var isW = (i % 2 === 0);
-          var san = String(mvs[i] || '').replace(/[+#?!]/g, '').trim();
-          if (!san) continue;
+          var rawSan = String(mvs[i] || '').replace(/[+#?!]/g, '').trim();
+          if (!rawSan) continue;
 
-          if (san === 'O-O' || san === '0-0') {
+          if (rawSan === 'O-O' || rawSan === '0-0') {
             var r = isW ? 7 : 0;
             b[r][6] = isW ? 'K' : 'k'; b[r][4] = '.';
             b[r][5] = isW ? 'R' : 'r'; b[r][7] = '.';
-          } else if (san === 'O-O-O' || san === '0-0-0') {
+          } else if (rawSan === 'O-O-O' || rawSan === '0-0-0') {
             var r2 = isW ? 7 : 0;
             b[r2][2] = isW ? 'K' : 'k'; b[r2][4] = '.';
             b[r2][3] = isW ? 'R' : 'r'; b[r2][0] = '.';
           } else {
+            var san = rawSan;
             var promo = null;
             if (san.indexOf('=') !== -1) {
               var parts = san.split('=');
               san = parts[0];
               promo = isW ? parts[1][0].toUpperCase() : parts[1][0].toLowerCase();
             }
+
+            var isCapture = (san.indexOf('x') !== -1);
             var destStr = san.slice(-2);
             var dc = files.indexOf(destStr[0]);
             var dr = 8 - parseInt(destStr[1], 10);
@@ -915,7 +918,7 @@ if (window.ChessAuth && window.ChessAuth.saveWidgetStatsToUser) window.ChessAuth
             }
             var targetPiece = isW ? pChar : pChar.toLowerCase();
 
-            var fromR = -1, fromC = -1;
+            var candidates = [];
             for (var rr = 0; rr < 8; rr++) {
               for (var cc = 0; cc < 8; cc++) {
                 if (b[rr][cc] !== targetPiece) continue;
@@ -930,9 +933,12 @@ if (window.ChessAuth && window.ChessAuth.saveWidgetStatsToUser) window.ChessAuth
                 var ok = false;
                 if (pChar === 'P') {
                   var dir = isW ? -1 : 1;
-                  if (dCol === 0 && dRow === dir && b[dr][dc] === '.') ok = true;
-                  else if (dCol === 0 && dRow === dir * 2 && rr === (isW ? 6 : 1) && b[rr + dir][cc] === '.' && b[dr][dc] === '.') ok = true;
-                  else if (Math.abs(dCol) === 1 && dRow === dir) ok = true;
+                  if (!isCapture) {
+                    if (dCol === 0 && dRow === dir && b[dr][dc] === '.') ok = true;
+                    else if (dCol === 0 && dRow === dir * 2 && rr === (isW ? 6 : 1) && b[rr + dir][cc] === '.' && b[dr][dc] === '.') ok = true;
+                  } else {
+                    if (Math.abs(dCol) === 1 && dRow === dir) ok = true;
+                  }
                 } else if (pChar === 'N') {
                   ok = (Math.abs(dRow) === 2 && Math.abs(dCol) === 1) || (Math.abs(dRow) === 1 && Math.abs(dCol) === 2);
                 } else if (pChar === 'K') {
@@ -951,24 +957,58 @@ if (window.ChessAuth && window.ChessAuth.saveWidgetStatsToUser) window.ChessAuth
                     ok = !blocked;
                   }
                 }
-                if (ok) { fromR = rr; fromC = cc; break; }
+                if (ok) candidates.push({ r: rr, c: cc });
               }
-              if (fromR !== -1) break;
             }
 
-            if (fromR !== -1) {
-              // Handle en passant capture
-              if (pChar === 'P' && fromC !== dc && b[dr][dc] === '.') {
-                b[fromR][dc] = '.';
+            // If multiple pieces can reach the destination (e.g. one is pinned to the king), pick the one that doesn't leave own king in check
+            var chosen = candidates[0];
+            if (candidates.length > 1) {
+              var myKing = isW ? 'K' : 'k';
+              var oppR = isW ? 'r' : 'R', oppB = isW ? 'b' : 'B', oppQ = isW ? 'q' : 'Q';
+              for (var k = 0; k < candidates.length; k++) {
+                var cand = candidates[k];
+                var testB = b.map(function(row) { return row.slice(); });
+                testB[dr][dc] = promo || targetPiece;
+                testB[cand.r][cand.c] = '.';
+                var kr = -1, kc = -1;
+                for (var r3 = 0; r3 < 8; r3++) {
+                  for (var c3 = 0; c3 < 8; c3++) {
+                    if (testB[r3][c3] === myKing) { kr = r3; kc = c3; }
+                  }
+                }
+                var inCheck = false;
+                var dirs = [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,-1],[1,1]];
+                for (var d = 0; d < 8; d++) {
+                  var tr = kr + dirs[d][0], tc = kc + dirs[d][1];
+                  var diag = d >= 4;
+                  while (tr >= 0 && tr < 8 && tc >= 0 && tc < 8) {
+                    var tp = testB[tr][tc];
+                    if (tp !== '.') {
+                      if ((!diag && (tp === oppR || tp === oppQ)) || (diag && (tp === oppB || tp === oppQ))) inCheck = true;
+                      break;
+                    }
+                    tr += dirs[d][0]; tc += dirs[d][1];
+                  }
+                }
+                if (!inCheck) { chosen = cand; break; }
+              }
+            }
+
+            if (chosen) {
+              // Only clear en passant pawn when it is an actual diagonal pawn capture onto an empty square
+              if (pChar === 'P' && isCapture && chosen.c !== dc && b[dr][dc] === '.') {
+                b[chosen.r][dc] = '.';
               }
               b[dr][dc] = promo || targetPiece;
-              b[fromR][fromC] = '.';
+              b[chosen.r][chosen.c] = '.';
             }
           }
           frames.push(b.map(function(r) { return r.slice(); }));
         }
         return frames;
       }
+
 
       window.openGameReplay = function(gameIdx) {
         var curUser = localStorage.getItem('chessSiteCurrentUser') || '';
