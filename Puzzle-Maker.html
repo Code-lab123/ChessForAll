@@ -633,60 +633,34 @@
       el.style.color = ok ? '#7fffd4' : '#ffab40';
     }
 
-    function getGistSyncConfig() {
-            if (typeof window.getClubGistCreds === 'function') {
+        function getGistSyncConfig() {
+      if (typeof window.getClubGistCreds === 'function') {
         var direct = window.getClubGistCreds() || {};
-        if (direct.token && direct.gistId) return { token: direct.token, gistId: direct.gistId };
+        if (direct.token && (direct.apiUrl || direct.gistId)) {
+          return {
+            token: String(direct.token).trim(),
+            gistId: String(direct.gistId || '').trim(),
+            apiUrl: String(direct.apiUrl || ('https://github.com' + direct.gistId)).trim()
+          };
+        }
       }
-
       var token = localStorage.getItem('chessSiteCloudToken') || localStorage.getItem('chessSiteGistToken') || '';
       var gistId = localStorage.getItem('chessSiteCloudGistId') || localStorage.getItem('chessSiteGistId') || '';
-
-      if (!token || !gistId) {
-        try {
-          var rawCfg = localStorage.getItem('chessSiteGistConfig');
-          if (rawCfg) {
-            var parsedCfg = JSON.parse(rawCfg);
-            token = token || parsedCfg.token || '';
-            gistId = gistId || parsedCfg.gistId || '';
-          }
-        } catch (e) {}
-      }
-
-      if ((!token || !gistId) && window.ChessAuth) {
-        if (typeof window.ChessAuth.getCloudConfig === 'function') {
-          var cfg = window.ChessAuth.getCloudConfig() || {};
-          token = token || cfg.token || '';
-          gistId = gistId || cfg.gistId || '';
-        }
-        if (typeof window.ChessAuth.getGistConfig === 'function') {
-          var cfg2 = window.ChessAuth.getGistConfig() || {};
-          token = token || cfg2.token || '';
-          gistId = gistId || cfg2.gistId || '';
-        }
-      }
-
-      if (!token || !gistId) {
-        for (var i = 0; i < localStorage.length; i++) {
-          var k = localStorage.key(i) || '';
-          var v = localStorage.getItem(k) || '';
-          if (!token && (v.indexOf('ghp_') === 0 || v.indexOf('github_pat_') === 0)) token = v;
-          if (!gistId && k.toLowerCase().indexOf('gist') !== -1 && /^[a-f0-9]{20,40}$/i.test(v)) gistId = v;
-        }
-      }
-
-      return { token: String(token || '').trim(), gistId: String(gistId || '').trim() };
+      return {
+        token: String(token).trim(),
+        gistId: String(gistId).trim(),
+        apiUrl: gistId ? ('https://github.com' + String(gistId).trim()) : ''
+      };
     }
 
     async function fetchClubPuzzlesList() {
       var cfg = getGistSyncConfig();
       var list = [];
-      if (cfg.token && cfg.gistId) {
+      if (cfg.token && cfg.apiUrl) {
         try {
-          var res = await fetch('https://github.com' + cfg.gistId + '?t=' + Date.now(), {
-            cache: 'no-store',
+          var res = await fetch(cfg.apiUrl + '?t=' + Date.now(), {
             headers: {
-              'Authorization': 'Bearer ' + cfg.token,
+              'Authorization': 'token ' + cfg.token,
               'Accept': 'application/vnd.github+json'
             }
           });
@@ -704,10 +678,9 @@
           } else {
             setSyncPill('⚠️ Gist Error ' + res.status + ' (Local Backup)', false);
           }
-                } catch (e) {
+        } catch (e) {
           setSyncPill('⚠️ Error: ' + (e && e.message ? e.message : 'Network'), false);
         }
-
       } else {
         setSyncPill('⚠️ Local Only (Connect Gist in Account)', false);
       }
@@ -722,17 +695,17 @@
     async function saveClubPuzzlesList(list) {
       localStorage.setItem('clubCustomPuzzlesCache', JSON.stringify(list));
       var cfg = getGistSyncConfig();
-      if (!cfg.token || !cfg.gistId) {
+      if (!cfg.token || !cfg.apiUrl) {
         setSyncPill('⚠️ Saved Locally Only (No Gist)', false);
         return false;
       }
 
       try {
         setSyncPill('⏳ Saving to Gist...', true);
-        var res = await fetch('https://github.com' + cfg.gistId, {
+        var res = await fetch(cfg.apiUrl, {
           method: 'PATCH',
           headers: {
-            'Authorization': 'Bearer ' + cfg.token,
+            'Authorization': 'token ' + cfg.token,
             'Accept': 'application/vnd.github+json',
             'Content-Type': 'application/json'
           },
