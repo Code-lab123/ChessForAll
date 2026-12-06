@@ -110,6 +110,20 @@ var GIST_API_URL = atob('aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9naXN0cy8=') + GITHUB_GIS
           if (localU.visionStats || cloudU.visionStats) {
       var lVs = localU.visionStats || {};
       var cVs = cloudU.visionStats || {};
+                if (localU.variantStats || cloudU.variantStats) {
+      var lVr = localU.variantStats || {};
+      var cVr = cloudU.variantStats || {};
+      base.variantStats = {
+        totalWins: Math.max(Number(lVr.totalWins) || 0, Number(cVr.totalWins) || 0),
+        chess960Wins: Math.max(Number(lVr.chess960Wins) || 0, Number(cVr.chess960Wins) || 0),
+        kothWins: Math.max(Number(lVr.kothWins) || 0, Number(cVr.kothWins) || 0),
+        threecheckWins: Math.max(Number(lVr.threecheckWins) || 0, Number(cVr.threecheckWins) || 0),
+        atomicWins: Math.max(Number(lVr.atomicWins) || 0, Number(cVr.atomicWins) || 0),
+        onlineWins: Math.max(Number(lVr.onlineWins) || 0, Number(cVr.onlineWins) || 0),
+        masterBotWins: Math.max(Number(lVr.masterBotWins) || 0, Number(cVr.masterBotWins) || 0)
+      };
+    }
+
       base.visionStats = {
         best: Math.max(Number(lVs.best) || 0, Number(cVs.best) || 0),
         hits: Math.max(Number(lVs.hits) || 0, Number(cVs.hits) || 0),
