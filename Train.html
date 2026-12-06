@@ -226,7 +226,10 @@
     <div class="tr-header">
       <div>
         <h1 class="tr-title">🎯 Interactive Training Hub</h1>
-        <div style="font-size:12px; color:#888; margin-top:3px;">Master openings, convert endgames &amp; sharpen board vision</div>
+        <div style="font-size:12px; color:#888; margin-top:3px;">Master all 41 openings, convert 23 endgames &amp; sharpen board vision</div>
+        <div id="tr-mastery-bar" style="font-size:12px; font-weight:800; color:#7fffd4; margin-top:6px;">
+          📖 Openings: 0 / 41 &nbsp;·&nbsp; ♔ Endgames: 0 / 23
+        </div>
       </div>
       <div class="tr-tabs">
         <button type="button" class="tr-tab active" data-mode="openings" onclick="switchTrainMode('openings')">📖 Opening Trainer</button>
@@ -242,7 +245,7 @@
 
       <!-- SIDE PANEL: OPENING TRAINER -->
       <div class="tr-side" id="panel-openings">
-        <div style="font-size:12px; font-weight:800; color:#ffd54f; text-transform:uppercase;">Select Opening Line</div>
+        <div style="font-size:12px; font-weight:800; color:#ffd54f; text-transform:uppercase;">Select Opening Line (41)</div>
         <select id="op-select" class="tr-select" onchange="startOpeningDrill()"></select>
 
         <div class="tr-btn-row">
@@ -255,13 +258,13 @@
 
         <div class="tr-btn-row">
           <button type="button" class="tr-btn" onclick="hintOpeningMove()">💡 Hint</button>
-          <button type="button" class="tr-btn" onclick="startOpeningDrill()">↺ Restart Line</button>
+          <button type="button" class="tr-btn" onclick="startOpeningDrill(true)">↺ Restart Line</button>
         </div>
       </div>
 
       <!-- SIDE PANEL: ENDGAME DRILLS -->
       <div class="tr-side" id="panel-endgames" style="display:none;">
-        <div style="font-size:12px; font-weight:800; color:#ffd54f; text-transform:uppercase;">Select Theoretical Endgame</div>
+        <div style="font-size:12px; font-weight:800; color:#ffd54f; text-transform:uppercase;">Select Theoretical Endgame (23)</div>
         <select id="eg-select" class="tr-select" onchange="startEndgameDrill()"></select>
 
         <div class="tr-banner" id="eg-status">Convert the winning endgame against the defender!</div>
@@ -311,8 +314,7 @@
       document.documentElement.style.setProperty('--board-light', cols[0]);
       document.documentElement.style.setProperty('--board-dark', cols[1]);
     })();
-
-       var OPENING_DRILLS = [
+    var OPENING_DRILLS = [
       { name: "1. The Sicilian", side: "b", moves: ["e4","c5","Nf3","d6","d4","cxd4","Nxd4","Nf6","Nc3","a6"], tip: "Black creates an asymmetrical pawn structure with ...c5 and launches queenside counterplay." },
       { name: "2. The Pirc & Modern Defense", side: "b", moves: ["e4","d6","d4","Nf6","Nc3","g6","Nf3","Bg7","Be2","O-O"], tip: "Black allows White a broad center early on, planning to undermine it with ...c5 or ...e5 after fianchettoing." },
       { name: "3. The London System", side: "w", moves: ["d4","d5","Bf4","Nf6","e3","c5","c3","Nc6","Nd2","e6","Ngf3","Bd6"], tip: "White builds a sturdy dark-square pyramid (d4-e3-c3-Bf4) for reliable, low-theory development." },
@@ -355,17 +357,12 @@
       { name: "40. The Alapin Sicilian", side: "w", moves: ["e4","c5","c3","Nf6","e5","Nd5","d4","cxd4","cxd4","d6"], tip: "White prepares d2-d4 with c2-c3 to sidestep main-line Open Sicilian theory." },
       { name: "41. The Colle System", side: "w", moves: ["d4","d5","Nf3","Nf6","e3","e6","Bd3","c5","c3","Nc6","Nbd2"], tip: "White builds a solid d4-e3-c3 triangle and prepares a well-timed e3-e4 central break." }
     ];
-
-
-       var ENDGAME_DRILLS = [
-      // --- Basic Checkmates ---
+    var ENDGAME_DRILLS = [
       { name: "1. King + Queen vs. Lone King (Checkmate)", fen: "4k3/8/8/8/8/8/4Q3/4K3 w - - 0 1", goal: "mate", tip: "Keep your Queen a knight's move away from the enemy king to herd it to the edge, then bring your King in for mate (avoid stalemate!)." },
       { name: "2. King + Rook vs. Lone King (Box Method)", fen: "4k3/8/8/8/8/8/R7/4K3 w - - 0 1", goal: "mate", tip: "Cut off ranks with your Rook and use King opposition to force Black's king onto the 8th rank for checkmate." },
       { name: "3. Two Rooks Ladder Mate", fen: "4k3/8/8/8/8/8/RR6/4K3 w - - 0 1", goal: "mate", tip: "Alternate your two Rooks rank by rank like a rolling ladder until Black's king is checkmated on the 8th rank." },
       { name: "4. Two Bishops Checkmate", fen: "4k3/8/8/8/8/8/2BB4/4K3 w - - 0 1", goal: "mate", tip: "Place your Bishops side-by-side to slice adjacent diagonals and herd the lone king into a corner." },
       { name: "5. Queen vs. Pawn on the 7th Rank (Bishop Pawn)", fen: "8/2p5/8/8/8/3Q4/2k5/4K3 w - - 0 1", goal: "mate", tip: "Check the Black king onto the promotion square (c1) so it blocks its own pawn, then step your King closer every time!" },
-
-      // --- King & Pawn Endgames ---
       { name: "6. Direct Opposition & Key Squares (K+P vs. K)", fen: "4k3/8/8/8/4P3/8/4K3/8 w - - 0 1", goal: "promote", tip: "Lead with your King in front of the pawn! Seize opposition so your King controls the key promotion squares." },
       { name: "7. Distant Opposition Breakthrough", fen: "4k3/8/8/8/8/4P3/8/4K3 w - - 0 1", goal: "promote", tip: "Step onto the same file with an odd number of squares between the kings (1. Ke2!) to seize distant opposition." },
       { name: "8. Outflanking on the Wing", fen: "8/4k3/8/4P3/4K3/8/8/8 w - - 0 1", goal: "promote", tip: "Swing your King to the side (1. Kd5 or 1. Kf5) to outflank Black's king and claim f6/d6." },
@@ -374,22 +371,17 @@
       { name: "11. Pawn Breakthrough (3 vs. 3)", fen: "8/ppp5/8/PPP5/8/8/5K2/5k2 w - - 0 1", goal: "promote", tip: "Play 1. b6! Sacrificing two pawns forces one of your three pawns to break straight through to promotion!" },
       { name: "12. Rule of the Square (Pawn Race)", fen: "8/8/8/8/p7/8/7P/6K1 w - - 0 1", goal: "promote", tip: "Your h-pawn is faster! Sprint h2-h4-h5-h6-h7-h8=Q while Black's king is outside the square." },
       { name: "13. Triangulation Tempo Gain", fen: "8/4k3/4p3/4P3/3K4/8/8/8 w - - 0 1", goal: "promote", tip: "Triangulate with your King (Kd4-c4-d3) to reach the exact same position with Black to move!" },
-
-      // --- Rook Endgames ---
       { name: "14. Lucena Position (Building a Bridge)", fen: "1K1k4/1P6/8/8/8/8/r7/4R3 w - - 0 1", goal: "promote", tip: "Check Black's king away from the file (1. Rd1+ Ke7), then lift your Rook to the 4th rank (2. Rd4!) to block checks." },
       { name: "15. Active Rook Behind Passed Pawn", fen: "8/P7/8/8/8/4k3/4r3/R5K1 w - - 0 1", goal: "promote", tip: "Put your Rook behind the passed pawn or check the enemy king horizontally so a8=Q succeeds." },
       { name: "16. Cutting Off the King by Two Files", fen: "8/8/4k3/4P3/4K3/8/8/2R3r1 w - - 0 1", goal: "promote", tip: "Keep your Rook active cutting off Black's king from your passed pawn while escorting it forward." },
       { name: "17. Back-Rank Skewer Technique", fen: "6k1/P7/6K1/8/8/8/8/r6R w - - 0 1", goal: "promote", tip: "Play 1. Rh8+! Kxh8 2. a8=Q+—a classic rook sacrifice skewer that promotes with check." },
       { name: "18. 7th Rank Pig Rooks Domination", fen: "6k1/R4ppp/8/8/8/8/5PPP/6K1 w - - 0 1", goal: "mate", tip: "Invade with your Rook and King together against passive kingside pawns." },
-
-      // --- Minor Piece & Queen Endgames ---
       { name: "19. Good Bishop vs. Bad Bishop", fen: "8/pp2k3/2p1p3/4P3/2P2B2/4K3/PP6/5b2 w - - 0 1", goal: "promote", tip: "Black's pawns are stuck on light squares blocking their own bishop—invade on the dark squares!" },
       { name: "20. Knight Outpost Dominance", fen: "8/5k2/4p3/3N4/4P3/5K2/8/4b3 w - - 0 1", goal: "promote", tip: "Use your centralized Knight to fork and control key entry squares for your King." },
-      { name: "21. Bishop + Wrong Rook Pawn Escape Test (Winning File)", fen: "8/1P6/k7/8/2B5/1K6/8/8 w - - 0 1", goal: "promote", tip: "Since this is a b-pawn (not an edge a/h pawn), your Bishop and King easily force b8=Q!" },
+      { name: "21. Bishop + Winning b-Pawn Technique", fen: "8/1P6/k7/8/2B5/1K6/8/8 w - - 0 1", goal: "promote", tip: "Since this is a b-pawn (not an edge a/h pawn), your Bishop and King easily force b8=Q!" },
       { name: "22. Passed Pawn + Knight vs. Lone Rook", fen: "8/3P4/3k4/3N4/8/8/4K3/r7 w - - 0 1", goal: "promote", tip: "Use your Knight to shield the promotion square d8 (1. Nf6 or 1. Nb6) so your pawn promotes safely." },
       { name: "23. Queen Endgame Centralization", fen: "8/5k2/8/3Q4/4P3/8/5K2/1q6 w - - 0 1", goal: "promote", tip: "Centralize your Queen to block checks and escort your passed e-pawn up the board." }
     ];
-
     var START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
     var activeMode = 'openings';
     var boardSt = null;
@@ -578,6 +570,89 @@
         document.getElementById('eg-status').textContent = inCheck(boardSt, true) ? 'Checkmate! Defender won.' : 'Stalemate! Try keeping the enemy king a flight square.';
       }
     }
+    function getTrainProgress() {
+      var cur = (localStorage.getItem('chessSiteCurrentUser') || '').trim().toLowerCase();
+      var db = {};
+      try { db = JSON.parse(localStorage.getItem('chessSiteUsersDB') || '{}'); } catch (e) {}
+      var u = cur && db[cur] ? db[cur] : null;
+      var tp = (u && u.trainProgress) || {};
+      var localTp = {};
+      try { localTp = JSON.parse(localStorage.getItem('clubTrainProgress_' + (cur || 'guest')) || '{}'); } catch (e) {}
+      return {
+        openings: Object.assign({}, tp.openings || {}, localTp.openings || {}),
+        endgames: Object.assign({}, tp.endgames || {}, localTp.endgames || {})
+      };
+    }
+
+    function markDrillCompleted(type, index) {
+      var cur = (localStorage.getItem('chessSiteCurrentUser') || '').trim().toLowerCase();
+      var prog = getTrainProgress();
+      prog[type][String(index)] = true;
+
+      try {
+        localStorage.setItem('clubTrainProgress_' + (cur || 'guest'), JSON.stringify(prog));
+      } catch (e) {}
+
+      if (cur && window.ChessAuth && typeof window.ChessAuth.getUsers === 'function') {
+        var db = window.ChessAuth.getUsers();
+        var key = db[cur] ? cur : Object.keys(db).find(function(k) {
+          return db[k] && (db[k].displayName || '').toLowerCase() === cur;
+        });
+        if (key && db[key]) {
+          db[key].trainProgress = prog;
+          db[key].lastUpdated = Date.now();
+          if (typeof window.ChessAuth.saveUsers === 'function') {
+            window.ChessAuth.saveUsers(db);
+          }
+        }
+      }
+      refreshTrainDropdowns();
+    }
+
+    function refreshTrainDropdowns() {
+      var prog = getTrainProgress();
+      var opDoneCount = 0;
+      var egDoneCount = 0;
+
+      var opSel = document.getElementById('op-select');
+      if (opSel) {
+        for (var i = 0; i < OPENING_DRILLS.length; i++) {
+          var opt = opSel.options[i];
+          if (!opt) continue;
+          var done = !!prog.openings[String(i)];
+          if (done) opDoneCount++;
+          opt.textContent = (done ? '✅ ' : '') + OPENING_DRILLS[i].name;
+          opt.style.color = done ? '#7fffd4' : '#ffffff';
+          opt.style.fontWeight = done ? '800' : '600';
+        }
+        var curOpDone = !!prog.openings[String(opSel.value)];
+        opSel.style.borderColor = curOpDone ? '#7fffd4' : '#3c4043';
+        opSel.style.color = curOpDone ? '#7fffd4' : '#ffffff';
+      }
+
+      var egSel = document.getElementById('eg-select');
+      if (egSel) {
+        for (var j = 0; j < ENDGAME_DRILLS.length; j++) {
+          var eOpt = egSel.options[j];
+          if (!eOpt) continue;
+          var eDone = !!prog.endgames[String(j)];
+          if (eDone) egDoneCount++;
+          eOpt.textContent = (eDone ? '✅ ' : '') + ENDGAME_DRILLS[j].name;
+          eOpt.style.color = eDone ? '#7fffd4' : '#ffffff';
+          eOpt.style.fontWeight = eDone ? '800' : '600';
+        }
+        var curEgDone = !!prog.endgames[String(egSel.value)];
+        egSel.style.borderColor = curEgDone ? '#7fffd4' : '#3c4043';
+        egSel.style.color = curEgDone ? '#7fffd4' : '#ffffff';
+      }
+
+      var masteryBar = document.getElementById('tr-mastery-bar');
+      if (masteryBar) {
+        masteryBar.innerHTML = '📖 Openings: ' + opDoneCount + ' / ' + OPENING_DRILLS.length +
+          ' &nbsp;·&nbsp; ♔ Endgames: ' + egDoneCount + ' / ' + ENDGAME_DRILLS.length;
+      }
+    }
+
     function renderBoard(flashSq, flashCls) {
       var el = document.getElementById('tr-board');
       el.innerHTML = '';
@@ -600,7 +675,6 @@
         if (flashSq === idx && flashCls) sq.classList.add(flashCls);
         if (legalTargets.has(idx)) sq.classList.add('tr-dot');
 
-        // Show subtle rank/file coordinates in Openings & Endgames (hide in Vision Sprint so it's a real test!)
         if (activeMode !== 'vision') {
           var dispRow = Math.floor(i / 8), dispCol = i % 8;
           if (dispCol === 0) {
@@ -634,7 +708,6 @@
         el.appendChild(sq);
       }
     }
-
     function handleSquareClick(idx) {
       if (activeMode === 'vision') {
         handleVisionClick(idx);
@@ -652,7 +725,8 @@
 
         if (moveObj) {
           if (activeMode === 'openings') {
-            var drill = OPENING_DRILLS[parseInt(document.getElementById('op-select').value, 10) || 0];
+            var opIdx = parseInt(document.getElementById('op-select').value, 10) || 0;
+            var drill = OPENING_DRILLS[opIdx];
             var expectedSan = drill.moves[opStep];
             var playedSan = toSan(boardSt, moveObj, allLegal);
             if (playedSan === expectedSan) {
@@ -661,6 +735,7 @@
               selSq = null; hintSq = null; opStep++;
               renderBoard();
               if (opStep >= drill.moves.length) {
+                markDrillCompleted('openings', opIdx);
                 document.getElementById('op-status').textContent = '🎉 Line Mastered! You completed ' + drill.name + '!';
               } else {
                 document.getElementById('op-status').textContent = '✓ Great move (' + playedSan + ')! Opponent replying...';
@@ -676,20 +751,25 @@
           }
 
           if (activeMode === 'endgames') {
-            var eg = ENDGAME_DRILLS[parseInt(document.getElementById('eg-select').value, 10) || 0];
+            var egIdx = parseInt(document.getElementById('eg-select').value, 10) || 0;
+            var eg = ENDGAME_DRILLS[egIdx];
             boardSt = stepMove(boardSt, moveObj);
             lastMove = { from: moveObj.from, to: moveObj.to };
             selSq = null; hintSq = null;
             renderBoard();
 
             if (eg.goal === 'promote' && moveObj.promo) {
+              markDrillCompleted('endgames', egIdx);
               document.getElementById('eg-status').textContent = '🎉 Pawn Promoted! Drill Complete!';
               return;
             }
             if (legalMoves(boardSt).length === 0) {
-              document.getElementById('eg-status').textContent = inCheck(boardSt, false)
-                ? '🏆 Checkmate! Endgame Drill Solved!'
-                : '⚠️ Stalemate! Reset and leave the king a legal square.';
+              if (inCheck(boardSt, false)) {
+                markDrillCompleted('endgames', egIdx);
+                document.getElementById('eg-status').textContent = '🏆 Checkmate! Endgame Drill Solved!';
+              } else {
+                document.getElementById('eg-status').textContent = '⚠️ Stalemate! Reset and leave the king a legal square.';
+              }
               return;
             }
             document.getElementById('eg-status').textContent = 'Defender thinking...';
@@ -705,7 +785,8 @@
     }
 
     function playOpeningOpponentMove() {
-      var drill = OPENING_DRILLS[parseInt(document.getElementById('op-select').value, 10) || 0];
+      var opIdx = parseInt(document.getElementById('op-select').value, 10) || 0;
+      var drill = OPENING_DRILLS[opIdx];
       if (opStep >= drill.moves.length) return;
       var targetSan = drill.moves[opStep];
       var ms = legalMoves(boardSt);
@@ -716,13 +797,14 @@
       opStep++;
       renderBoard();
       if (opStep >= drill.moves.length) {
+        markDrillCompleted('openings', opIdx);
         document.getElementById('op-status').textContent = '🎉 Line Mastered! You completed ' + drill.name + '!';
       } else {
         document.getElementById('op-status').textContent = 'Your turn (' + (userSide === 'w' ? 'White' : 'Black') + ') — find move #' + (Math.floor(opStep / 2) + 1) + '!';
       }
     }
 
-        function setOpeningSide(side) {
+    function setOpeningSide(side) {
       userSide = side;
       document.getElementById('op-side-w').classList.toggle('tr-btn-mint', side === 'w');
       document.getElementById('op-side-b').classList.toggle('tr-btn-mint', side === 'b');
@@ -740,6 +822,7 @@
       boardSt = parseF(START_FEN);
       opStep = 0; selSq = null; hintSq = null; lastMove = { from: -1, to: -1 };
       document.getElementById('op-desc').textContent = drill.tip;
+      refreshTrainDropdowns();
       renderBoard();
       if (userSide === 'b') {
         document.getElementById('op-status').textContent = 'White plays first...';
@@ -768,6 +851,7 @@
       selSq = null; hintSq = null; lastMove = { from: -1, to: -1 };
       document.getElementById('eg-status').textContent = 'White to move — convert the win!';
       document.getElementById('eg-tip').textContent = eg.tip;
+      refreshTrainDropdowns();
       renderBoard();
     }
 
@@ -824,50 +908,55 @@
       }
       var acc = visClicks ? Math.round((visScore / visClicks) * 100) : 100;
       document.getElementById('vis-acc').textContent = acc + '%';
-setTimeout(renderBoard, 180);
-}
-function flipVisionBoard() {
-visFlip = !visFlip;
-renderBoard();
-}
-function switchTrainMode(mode) {
-activeMode = mode;
-if (visTimer && mode !== 'vision') { clearInterval(visTimer); visActive = false; }
-var tabs = document.querySelectorAll('.tr-tab');
-for (var i = 0; i < tabs.length; i++) {
-tabs[i].classList.toggle('active', tabs[i].getAttribute('data-mode') === mode);
-}
-document.getElementById('panel-openings').style.display = mode === 'openings' ? 'flex' : 'none';
-document.getElementById('panel-endgames').style.display = mode === 'endgames' ? 'flex' : 'none';
-document.getElementById('panel-vision').style.display = mode === 'vision' ? 'flex' : 'none';
-if (mode === 'openings') startOpeningDrill();
-else if (mode === 'endgames') startEndgameDrill();
-else {
-boardSt = parseF(START_FEN);
-selSq = null; lastMove = { from: -1, to: -1 };
-document.getElementById('vis-best').textContent = localStorage.getItem('clubVisionBest') || '0';
-document.getElementById('vis-target').textContent = '--';
-renderBoard();
-}
-}
-(function initTrainPage() {
-var opSel = document.getElementById('op-select');
-OPENING_DRILLS.forEach(function(o, i) {
-var opt = document.createElement('option');
-opt.value = i;
-opt.textContent = o.name;
-opSel.appendChild(opt);
-});
-var egSel = document.getElementById('eg-select');
-ENDGAME_DRILLS.forEach(function(e, i) {
-var opt = document.createElement('option');
-opt.value = i;
-opt.textContent = e.name;
-egSel.appendChild(opt);
-});
-startOpeningDrill();
-})();
+      setTimeout(renderBoard, 180);
+    }
 
-</script>
+    function flipVisionBoard() {
+      visFlip = !visFlip;
+      renderBoard();
+    }
+
+    function switchTrainMode(mode) {
+      activeMode = mode;
+      if (visTimer && mode !== 'vision') { clearInterval(visTimer); visActive = false; }
+      var tabs = document.querySelectorAll('.tr-tab');
+      for (var i = 0; i < tabs.length; i++) {
+        tabs[i].classList.toggle('active', tabs[i].getAttribute('data-mode') === mode);
+      }
+      document.getElementById('panel-openings').style.display = mode === 'openings' ? 'flex' : 'none';
+      document.getElementById('panel-endgames').style.display = mode === 'endgames' ? 'flex' : 'none';
+      document.getElementById('panel-vision').style.display = mode === 'vision' ? 'flex' : 'none';
+
+      if (mode === 'openings') startOpeningDrill();
+      else if (mode === 'endgames') startEndgameDrill();
+      else {
+        boardSt = parseF(START_FEN);
+        selSq = null; lastMove = { from: -1, to: -1 };
+        document.getElementById('vis-best').textContent = localStorage.getItem('clubVisionBest') || '0';
+        document.getElementById('vis-target').textContent = '--';
+        renderBoard();
+      }
+    }
+
+    (function initTrainPage() {
+      var opSel = document.getElementById('op-select');
+      OPENING_DRILLS.forEach(function(o, i) {
+        var opt = document.createElement('option');
+        opt.value = i;
+        opt.textContent = o.name;
+        opSel.appendChild(opt);
+      });
+      var egSel = document.getElementById('eg-select');
+      ENDGAME_DRILLS.forEach(function(e, i) {
+        var opt = document.createElement('option');
+        opt.value = i;
+        opt.textContent = e.name;
+        egSel.appendChild(opt);
+      });
+      refreshTrainDropdowns();
+      startOpeningDrill();
+      setTimeout(refreshTrainDropdowns, 1800);
+    })();
+  </script>
 </body>
 </html>
