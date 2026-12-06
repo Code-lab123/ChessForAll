@@ -630,7 +630,7 @@ decodePwDisplay: decodePwDisplay,
 hashPassword: hashPassword,
 saveWidgetStatsToUser: saveWidgetStatsToUser
 };
-   function getTodayDateStr() {
+     function getTodayDateStr() {
     var d = new Date();
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
@@ -703,6 +703,45 @@ saveWidgetStatsToUser: saveWidgetStatsToUser
     }, 3400);
   }
 
+  function updateStreakBadgeUI(days) {
+    var fireEl = document.getElementById('chessStreakFire');
+    var numEl = document.getElementById('chessStreakNum');
+    if (fireEl) fireEl.style.cssText = 'font-size:15px; line-height:1; transition:0.3s; ' + getStreakFireStyle(days);
+    if (numEl) {
+      numEl.textContent = 'Daily Streak: ' + days + (days === 1 ? ' day' : ' days');
+      numEl.style.color = days >= 50 ? '#ff80cc' : (days >= 8 ? '#ffb74d' : (days >= 2 ? '#ffd54f' : '#ccc'));
+    }
+  }
+
+
+   function getDisplayStreakState() {
+    var current = (localStorage.getItem(SESSION_KEY) || '').trim();
+    if (!current) return { days: 0, activeToday: false };
+    var db = getUsers();
+    var key = current.toLowerCase();
+    if (!db[key]) {
+      var foundKey = Object.keys(db).filter(function(k) {
+        return db[k] && (db[k].displayName || '').toLowerCase() === key;
+      })[0];
+      if (!foundKey) return { days: 0, activeToday: false };
+      key = foundKey;
+    }
+
+    var me = db[key];
+    var today = getTodayDateStr();
+    var yesterday = getYesterdayDateStr();
+    var lastDate = String(me.lastActivityDate || '');
+    var curStreak = Number(me.dailyActivityStreak) || 0;
+
+    if (lastDate === today) {
+      return { days: Math.max(1, curStreak), activeToday: true };
+    }
+    if (lastDate === yesterday) {
+      return { days: curStreak, activeToday: false };
+    }
+    return { days: 0, activeToday: false };
+  }
+
   function recordDailySiteActivity() {
     var current = (localStorage.getItem(SESSION_KEY) || '').trim();
     if (!current) return 0;
@@ -734,6 +773,7 @@ saveWidgetStatsToUser: saveWidgetStatsToUser
       lastDate = today;
       updated = true;
     } else {
+      prevStreak = 0;
       curStreak = 1;
       lastDate = today;
       updated = true;
@@ -747,16 +787,6 @@ saveWidgetStatsToUser: saveWidgetStatsToUser
       showStreakToast(prevStreak, curStreak);
     }
     return curStreak;
-  }
-
-  function updateStreakBadgeUI(days) {
-    var fireEl = document.getElementById('chessStreakFire');
-    var numEl = document.getElementById('chessStreakNum');
-    if (fireEl) fireEl.style.cssText = 'font-size:15px; line-height:1; transition:0.3s; ' + getStreakFireStyle(days);
-    if (numEl) {
-      numEl.textContent = 'Daily Streak: ' + days + (days === 1 ? ' day' : ' days');
-      numEl.style.color = days >= 50 ? '#ff80cc' : (days >= 8 ? '#ffb74d' : (days >= 2 ? '#ffd54f' : '#ccc'));
-    }
   }
 
   var lastActivityPing = 0;
@@ -774,7 +804,7 @@ saveWidgetStatsToUser: saveWidgetStatsToUser
     if (old) old.remove();
     if (!username) return;
 
-    var streakDays = recordDailySiteActivity() || 1;
+    var st = getDisplayStreakState();
 
     var badge = document.createElement('div');
     badge.id = 'chessUserBadge';
@@ -812,7 +842,7 @@ saveWidgetStatsToUser: saveWidgetStatsToUser
     topRow.appendChild(outBtn);
 
     var streakRow = document.createElement('div');
-    streakRow.title = 'Daily Activity Streak — visit or play each day to power up your flame (50+ days unlocks Pink Flame!)';
+    streakRow.title = 'Daily Activity Streak — click or play each day to power up your flame (50+ days unlocks Pink Flame!)';
     streakRow.style.cssText = 'width:100%; box-sizing:border-box; display:flex; align-items:center; justify-content:center; gap:6px; font-size:12px; font-weight:800; background:#16161b; border:1px solid #2b2b36; border-radius:10px; padding:4px 10px;';
 
     var fireSpan = document.createElement('span');
@@ -829,8 +859,9 @@ saveWidgetStatsToUser: saveWidgetStatsToUser
     badge.appendChild(streakRow);
     document.body.appendChild(badge);
 
-    updateStreakBadgeUI(streakDays);
+    updateStreakBadgeUI(st.days);
   }
+
   function showAuthModal() {
     if (document.getElementById('chessAuthOverlay')) return;
     var mode = 'login';
