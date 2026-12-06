@@ -7,10 +7,18 @@
 var GITHUB_GIST_ID = 'afe413d7ca0f7df3ef26d72e22ceff82';
 var GITHUB_TOKEN = 'github_pat_' + '11CT66Z7I0baMbxGqJGr9h_kqwNLP8WpbrtgBqWCi1mtyVyyiDel6yCFnzOXLpKWcwIAZGQWISqGc94wWC';
 var GIST_API_URL = atob('aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9naXN0cy8=') + GITHUB_GIST_ID;
+var PUZZLES_GIST_ID = 'd7f83e646b23d499d8bf36db21a26d8e';
+var PUZZLES_API_URL = atob('aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9naXN0cy8=') + PUZZLES_GIST_ID;
 
 window.getClubGistCreds = function() {
-  return { token: GITHUB_TOKEN, gistId: GITHUB_GIST_ID, apiUrl: GIST_API_URL };
+  return {
+    token: GITHUB_TOKEN,
+    gistId: GITHUB_GIST_ID,
+    apiUrl: GIST_API_URL,
+    puzzlesApiUrl: PUZZLES_API_URL
+  };
 };
+
 
 
 
