@@ -701,7 +701,7 @@
       };
     }
 
-    async function fetchClubPuzzlesList() {
+       async function fetchClubPuzzlesList() {
       var cfg = getGistSyncConfig();
       var list = [];
       if (cfg.token && cfg.apiUrl) {
@@ -717,12 +717,34 @@
             if (data.files && data.files['club_custom_puzzles.json']) {
               list = JSON.parse(data.files['club_custom_puzzles.json'].content || '[]');
               if (!Array.isArray(list)) list = [];
-              localStorage.setItem('clubCustomPuzzlesCache', JSON.stringify(list));
-              setSyncPill('☁️ Gist Synced (' + list.length + ')', true);
-              return list;
-            } else {
-              setSyncPill('☁️ Gist Connected (Ready)', true);
             }
+
+            // One-time auto-migration from old primary Gist if new Gist is still empty
+            if (list.length === 0 && typeof window.getClubGistCreds === 'function') {
+              var direct = window.getClubGistCreds() || {};
+              if (direct.apiUrl && direct.apiUrl !== cfg.apiUrl) {
+                var oldRes = await fetch(direct.apiUrl + '?t=' + Date.now(), {
+                  headers: {
+                    'Authorization': 'Bearer ' + cfg.token,
+                    'Accept': 'application/vnd.github+json'
+                  }
+                });
+                if (oldRes.ok) {
+                  var oldData = await oldRes.json();
+                  if (oldData.files && oldData.files['club_custom_puzzles.json']) {
+                    var oldList = JSON.parse(oldData.files['club_custom_puzzles.json'].content || '[]');
+                    if (Array.isArray(oldList) && oldList.length > 0) {
+                      list = oldList;
+                      saveClubPuzzlesList(list);
+                    }
+                  }
+                }
+              }
+            }
+
+            localStorage.setItem('clubCustomPuzzlesCache', JSON.stringify(list));
+            setSyncPill('☁️ Gist Synced (' + list.length + ')', true);
+            return list;
           } else {
             setSyncPill('⚠️ Gist Error ' + res.status + ' (Local Backup)', false);
           }
