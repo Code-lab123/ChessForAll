@@ -701,144 +701,40 @@
       };
     }
 
-           var lastGistFetchAt = 0;
-    async function fetchClubPuzzlesList(forceRefresh) {
-      if (!forceRefresh && (Date.now() - lastGistFetchAt) < 30000) {
-        try {
-          var cached = JSON.parse(localStorage.getItem('clubCustomPuzzlesCache') || '[]');
-          if (Array.isArray(cached) && cached.length > 0) {
-            setSyncPill('☁️ Gist Synced (' + cached.length + ')', true);
+             async function fetchClubPuzzlesList() {
+      var creds = (typeof window.getClubGistCreds === 'function') ? (window.getClubGistCreds() || {}) : {};
+      var puzGistId = creds.puzzlesGistId || creds.gistId || '';
+      var cached = [];
+      try { cached = JSON.parse(localStorage.getItem('clubCustomPuzzlesCache') || '[]'); } catch (e) {}
+      if (!Array.isArray(cached)) cached = [];
+
+      if (puzGistId && typeof window.safeGistReadFile === 'function') {
+        var cloudList = await window.safeGistReadFile(puzGistId, 'club_custom_puzzles.json', null);
+        if (Array.isArray(cloudList)) {
+          if (cloudList.length === 0 && cached.length > 0) {
+            saveClubPuzzlesList(cached);
+            setSyncPill('☁️ Restored ' + cached.length + ' Puzzles', true);
             return cached;
           }
-        } catch (e) {}
-      }
-      lastGistFetchAt = Date.now();
-
-      var cfg = getGistSyncConfig();
-      var list = [];
-      if (cfg.token && cfg.apiUrl) {
-        try {
-          var res = await fetch(cfg.apiUrl + '?t=' + Date.now(), {
-            headers: {
-              'Authorization': 'Bearer ' + cfg.token,
-              'Accept': 'application/vnd.github+json'
-            }
-          });
-          if (res.ok) {
-            var data = await res.json();
-            if (data.files && data.files['club_custom_puzzles.json']) {
-              list = JSON.parse(data.files['club_custom_puzzles.json'].content || '[]');
-              if (!Array.isArray(list)) list = [];
-            }
-
-            // One-time auto-migration from old primary Gist if new Gist is still empty
-            if (list.length === 0 && typeof window.getClubGistCreds === 'function') {
-              var direct = window.getClubGistCreds() || {};
-              if (direct.apiUrl && direct.apiUrl !== cfg.apiUrl) {
-                var oldRes = await fetch(direct.apiUrl + '?t=' + Date.now(), {
-                  headers: {
-                    'Authorization': 'Bearer ' + cfg.token,
-                    'Accept': 'application/vnd.github+json'
-                  }
-                });
-                if (oldRes.ok) {
-                  var oldData = await oldRes.json();
-                  if (oldData.files && oldData.files['club_custom_puzzles.json']) {
-                    var oldList = JSON.parse(oldData.files['club_custom_puzzles.json'].content || '[]');
-                    if (Array.isArray(oldList) && oldList.length > 0) {
-                      list = oldList;
-                      saveClubPuzzlesList(list);
-                    }
-                  }
-                }
-              }
-            }
-
-            localStorage.setItem('clubCustomPuzzlesCache', JSON.stringify(list));
-            setSyncPill('☁️ Gist Synced (' + list.length + ')', true);
-            return list;
-          } else {
-            setSyncPill('⚠️ Gist Error ' + res.status + ' (Local Backup)', false);
-          }
-        } catch (e) {
-          setSyncPill('⚠️ Error: ' + (e && e.message ? e.message : 'Network'), false);
+          localStorage.setItem('clubCustomPuzzlesCache', JSON.stringify(cloudList));
+          setSyncPill('☁️ Cloud Synced (' + cloudList.length + ')', true);
+          return cloudList;
         }
-      } else {
-        setSyncPill('⚠️ Local Only (Connect Gist in Account)', false);
       }
 
-      try {
-        list = JSON.parse(localStorage.getItem('clubCustomPuzzlesCache') || '[]');
-        if (!Array.isArray(list)) list = [];
-      } catch (e) { list = []; }
-      return list;
+      setSyncPill('💾 Local Backup (' + cached.length + ')', false);
+      return cached;
     }
-
-         var gistSaveTimer = null;
-    var gistSaveInFlight = false;
-    var lastGistPatchAt = 0;
-    var MIN_PATCH_GAP_MS = 8000;
 
     function saveClubPuzzlesList(list) {
       localStorage.setItem('clubCustomPuzzlesCache', JSON.stringify(list));
-      var cfg = getGistSyncConfig();
-      if (!cfg.token || !cfg.apiUrl) {
-        setSyncPill('⚠️ Saved Locally Only (No Gist)', false);
-        return Promise.resolve(false);
+      var creds = (typeof window.getClubGistCreds === 'function') ? (window.getClubGistCreds() || {}) : {};
+      var puzGistId = creds.puzzlesGistId || creds.gistId || '';
+      if (puzGistId && typeof window.safeGistWriteFile === 'function') {
+        return window.safeGistWriteFile(puzGistId, 'club_custom_puzzles.json', list, setSyncPill);
       }
-
-      if (gistSaveTimer) clearTimeout(gistSaveTimer);
-
-      var elapsed = Date.now() - lastGistPatchAt;
-      var waitMs = Math.max(1500, MIN_PATCH_GAP_MS - elapsed);
-      setSyncPill('⏳ Syncing in ' + Math.ceil(waitMs / 1000) + 's...', true);
-
-      return new Promise(function(resolve) {
-        gistSaveTimer = setTimeout(async function() {
-          if (gistSaveInFlight) {
-            resolve(false);
-            return;
-          }
-          gistSaveInFlight = true;
-          lastGistPatchAt = Date.now();
-
-          try {
-            setSyncPill('☁️ Saving to Gist...', true);
-            var latestList = JSON.parse(localStorage.getItem('clubCustomPuzzlesCache') || '[]');
-            var res = await fetch(cfg.apiUrl, {
-              method: 'PATCH',
-              headers: {
-                'Accept': 'application/vnd.github+json',
-                'Authorization': 'Bearer ' + cfg.token,
-                'Content-Type': 'application/json'
-              },
-              body: JSON.stringify({
-                files: {
-                  'club_custom_puzzles.json': { content: JSON.stringify(latestList) }
-                }
-              })
-            });
-
-            if (res.ok) {
-              setSyncPill('☁️ Saved to Gist (' + latestList.length + ')', true);
-              resolve(true);
-            } else {
-              var msg = 'HTTP ' + res.status;
-              try {
-                var j = await res.json();
-                if (j && j.message) msg = j.message;
-              } catch (e) {}
-              setSyncPill('⚠️ Gist Paused (' + msg + ') — Click Refresh Later', false);
-              resolve(false);
-            }
-          } catch (e) {
-            setSyncPill('⚠️ Gist Network Error', false);
-            resolve(false);
-          } finally {
-            gistSaveInFlight = false;
-          }
-        }, waitMs);
-      });
+      setSyncPill('💾 Saved Locally', false);
+      return Promise.resolve(false);
     }
 
     async function loadCommunityPuzzles(forceRefresh) {
