@@ -679,14 +679,16 @@
       el.style.color = ok ? '#7fffd4' : '#ffab40';
     }
 
-        function getGistSyncConfig() {
+            function getGistSyncConfig() {
+      var gistBase = atob('aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9naXN0cy8=');
       if (typeof window.getClubGistCreds === 'function') {
         var direct = window.getClubGistCreds() || {};
-        if (direct.token && (direct.apiUrl || direct.gistId)) {
+        var targetUrl = direct.puzzlesApiUrl || direct.apiUrl || (direct.gistId ? (gistBase + direct.gistId) : '');
+        if (direct.token && targetUrl) {
           return {
             token: String(direct.token).trim(),
             gistId: String(direct.gistId || '').trim(),
-            apiUrl: String(direct.apiUrl || ('https://github.com' + direct.gistId)).trim()
+            apiUrl: String(targetUrl).trim()
           };
         }
       }
@@ -695,7 +697,7 @@
       return {
         token: String(token).trim(),
         gistId: String(gistId).trim(),
-        apiUrl: gistId ? ('https://github.com' + String(gistId).trim()) : ''
+        apiUrl: gistId ? (gistBase + String(gistId).trim()) : ''
       };
     }
 
