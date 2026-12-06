@@ -92,6 +92,7 @@
     { href: 'index.html', icon: '🏠', label: 'Home' },
     { href: 'Play-Online.html', icon: HAND_PIECE_SVG, label: 'Play Online' },
     { href: 'Play-Bot.html', icon: '🤖', label: 'Play Bot' },
+    { href: 'Variants.html', icon: '🎲', label: 'Variants' },
     {
       icon: '🧩',
       label: 'Puzzles',
@@ -112,14 +113,14 @@
   ];
 
   var currentPage = window.location.pathname.split('/').pop() || 'index.html';
-
+var html = '';
   function mountSidebar() {
     if (document.querySelector('.chess-sidebar')) return;
     var nav = document.createElement('nav');
     nav.className = 'chess-sidebar';
     nav.setAttribute('aria-label', 'Chess Navigation');
 
-    var html = '<div class="chess-sidebar-header"><span class="nav-icon">♚</span></div>';
+   
 
     for (var i = 0; i < links.length; i++) {
       var item = links[i];
