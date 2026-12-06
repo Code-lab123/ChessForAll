@@ -745,6 +745,14 @@ if (window.ChessAuth && window.ChessAuth.saveWidgetStatsToUser) window.ChessAuth
         { id: 'daily_streak_14', icon: '🌟', name: 'Two-Week Titan', desc: 'Reach a 14-day Daily Puzzle streak', check: function(s) { return s.dailyBestStreak >= 14; } },
         { id: 'daily_streak_30', icon: '👑', name: 'Monthly Immortal', desc: 'Reach a 30-day Daily Puzzle streak', check: function(s) { return s.dailyBestStreak >= 30; } },
 
+        // --- Training Hub (Openings & Endgames) ---
+        { id: 'train_op_1', icon: '📖', name: 'Theory Apprentice', desc: 'Master your first opening line in Train', check: function(s) { return s.trainOpeningsDone >= 1; } },
+        { id: 'train_op_10', icon: '🧭', name: 'Repertoire Builder', desc: 'Master 10 different opening lines in Train', check: function(s) { return s.trainOpeningsDone >= 10; } },
+        { id: 'train_op_25', icon: '🎓', name: 'Opening Scholar', desc: 'Master 25 different opening lines in Train', check: function(s) { return s.trainOpeningsDone >= 25; } },
+        { id: 'train_op_41', icon: '🏛️', name: 'Encyclopedia of Openings', desc: 'Master all 41 opening lines in Train', check: function(s) { return s.trainOpeningsDone >= 41; } },
+        { id: 'train_eg_1', icon: '♔', name: 'Endgame Student', desc: 'Complete your first Endgame Drill in Train', check: function(s) { return s.trainEndgamesDone >= 1; } },
+        { id: 'train_eg_10', icon: '⚖️', name: 'Technician', desc: 'Complete 10 Endgame Drills in Train', check: function(s) { return s.trainEndgamesDone >= 10; } },
+        { id: 'train_eg_23', icon: '👑', name: 'Endgame Virtuoso', desc: 'Complete all 23 Endgame Drills in Train', check: function(s) { return s.trainEndgamesDone >= 23; } },
 
         // --- Social & Club ---
         { id: 'loyal_member', icon: '🛡️', name: 'Verified Member', desc: 'Create a club account', check: function() { return true; } },
@@ -1471,6 +1479,16 @@ if (typeof renderAvatarPicker === 'function') renderAvatarPicker();
         var draws = games.filter(function(g) { return g.result === 'draw'; }).length;
         var botEloVal = (typeof user.botElo === 'number') ? user.botElo : 1000;
         var curThemeId = localStorage.getItem('chessSiteBoardTheme') || 'classic';
+                var tp = (user && user.trainProgress) || {};
+        var localTp = {};
+        try {
+          localTp = JSON.parse(localStorage.getItem('clubTrainProgress_' + (curName || 'guest').toLowerCase()) || '{}');
+        } catch (e) {}
+        var mergedOp = Object.assign({}, tp.openings || {}, localTp.openings || {});
+        var mergedEg = Object.assign({}, tp.endgames || {}, localTp.endgames || {});
+        var trainOpeningsDone = Object.keys(mergedOp).filter(function(k) { return mergedOp[k]; }).length;
+        var trainEndgamesDone = Object.keys(mergedEg).filter(function(k) { return mergedEg[k]; }).length;
+
         var statsObj = {
           elo: elo,
           onlineElo: onlineElo,
@@ -1486,7 +1504,13 @@ if (typeof renderAvatarPicker === 'function') renderAvatarPicker();
           dailyBestStreak: dailyInfo.bestStreak,
           friendCount: (user.friends || Array.of()).length,
           groupCount: (user.groupChats || Array.of()).length,
-          customTheme: curThemeId !== 'classic'
+          customTheme: curThemeId !== 'classic',
+                    dailySolvedCount: dailyInfo.count,
+          dailyBestStreak: dailyInfo.bestStreak,
+          trainOpeningsDone: trainOpeningsDone,
+          trainEndgamesDone: trainEndgamesDone,
+          friendCount: (user.friends || Array.of()).length
+
         };
 
 
