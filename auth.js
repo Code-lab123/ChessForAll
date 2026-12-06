@@ -1,4 +1,45 @@
 (function() {
+  const fixChess = (str) => typeof str === 'string' ? str.replace(/([\u2654-\u265F])(?!\uFE0E)/g, '$1\uFE0E') : str;
+
+  const cleanNode = (node) => {
+    if (node.nodeType === Node.TEXT_NODE && /[\u2654-\u265F]/.test(node.nodeValue)) {
+      const fixed = fixChess(node.nodeValue);
+      if (node.nodeValue !== fixed) node.nodeValue = fixed;
+    } else if (node.childNodes) {
+      node.childNodes.forEach(cleanNode);
+    }
+  };
+
+  const startObserver = () => {
+    cleanNode(document.documentElement);
+    new MutationObserver((mutations) => {
+      for (const m of mutations) {
+        if (m.type === 'characterData') cleanNode(m.target);
+        m.addedNodes.forEach(cleanNode);
+      }
+    }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+  };
+
+  if (document.documentElement) {
+    startObserver();
+  } else {
+    window.addEventListener('DOMContentLoaded', startObserver);
+  }
+
+  if (typeof CanvasRenderingContext2D !== 'undefined') {
+    const origFill = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function(text, ...args) {
+      return origFill.call(this, fixChess(text), ...args);
+    };
+
+    const origStroke = CanvasRenderingContext2D.prototype.strokeText;
+    CanvasRenderingContext2D.prototype.strokeText = function(text, ...args) {
+      return origStroke.call(this, fixChess(text), ...args);
+    };
+  }
+})();
+
+(function() {
   var USERS_KEY = 'chessSiteUsersDB';
   var SESSION_KEY = 'chessSiteCurrentUser';
   var LAST_ACTIVE_KEY = 'chessSiteLastActive';
