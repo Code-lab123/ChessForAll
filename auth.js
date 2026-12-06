@@ -93,6 +93,17 @@ var GIST_API_URL = atob('aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9naXN0cy8=') + GITHUB_GIS
       base.avatar = cloudU.avatar || base.avatar;
     }
     base.lastActive = Math.max(Number(localU.lastActive) || 0, Number(cloudU.lastActive) || 0);
+        if (localU.dailySolved || cloudU.dailySolved) {
+      base.dailySolved = Object.assign({}, cloudU.dailySolved || {}, localU.dailySolved || {});
+    }
+    var locDate = String(localU.lastActivityDate || '');
+    var cldDate = String(cloudU.lastActivityDate || '');
+    var locStrk = Number(localU.dailyActivityStreak) || 0;
+    var cldStrk = Number(cloudU.dailyActivityStreak) || 0;
+    if (locDate > cldDate) { base.lastActivityDate = locDate; base.dailyActivityStreak = locStrk; }
+    else if (cldDate > locDate) { base.lastActivityDate = cldDate; base.dailyActivityStreak = cldStrk; }
+    else { base.lastActivityDate = locDate || cldDate; base.dailyActivityStreak = Math.max(locStrk, cldStrk); }
+
     return base;
   }
 
@@ -176,6 +187,9 @@ var GIST_API_URL = atob('aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9naXN0cy8=') + GITHUB_GIS
           });
 
           localStorage.setItem(USERS_KEY, JSON.stringify(merged));
+              var syncedDays = recordDailySiteActivity();
+    if (syncedDays) updateStreakBadgeUI(syncedDays);
+
           if (needsUpload && !isPushingCloud) {
             pushAllToCloud(merged);
           }
@@ -616,7 +630,7 @@ decodePwDisplay: decodePwDisplay,
 hashPassword: hashPassword,
 saveWidgetStatsToUser: saveWidgetStatsToUser
 };
-  function getTodayDateStr() {
+   function getTodayDateStr() {
     var d = new Date();
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
@@ -625,47 +639,6 @@ saveWidgetStatsToUser: saveWidgetStatsToUser
     var d = new Date();
     d.setDate(d.getDate() - 1);
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-  }
-
-  function recordDailySiteActivity() {
-    var current = (localStorage.getItem(SESSION_KEY) || '').trim();
-    if (!current) return 0;
-    var db = getUsers();
-    var key = current.toLowerCase();
-    if (!db[key]) {
-      var foundKey = Object.keys(db).filter(function(k) {
-        return db[k] && (db[k].displayName || '').toLowerCase() === key;
-      })[0];
-      if (!foundKey) return 0;
-      key = foundKey;
-    }
-
-    var me = db[key];
-    var today = getTodayDateStr();
-    var yesterday = getYesterdayDateStr();
-    var lastDate = String(me.lastActivityDate || '');
-    var curStreak = Number(me.dailyActivityStreak) || 0;
-    var updated = false;
-
-    if (lastDate === today) {
-      if (curStreak < 1) { curStreak = 1; updated = true; }
-    } else if (lastDate === yesterday) {
-      curStreak = curStreak + 1;
-      lastDate = today;
-      updated = true;
-    } else {
-      curStreak = 1;
-      lastDate = today;
-      updated = true;
-    }
-
-    if (updated) {
-      me.dailyActivityStreak = curStreak;
-      me.lastActivityDate = lastDate;
-      safeSetLocalDB(db);
-      updateStreakBadgeUI(curStreak);
-    }
-    return curStreak;
   }
 
   function getStreakFireStyle(days) {
@@ -685,13 +658,104 @@ saveWidgetStatsToUser: saveWidgetStatsToUser
     var glowBlur = 2 + tier * 1.2;
     return 'filter: grayscale(' + grayPct + '%) saturate(' + satPct + '%); text-shadow: 0 0 ' + glowBlur + 'px rgba(255, 145, 0, ' + glowAlpha + ');';
   }
+
+  function showStreakToast(oldDays, newDays) {
+    var oldToast = document.getElementById('chessStreakToast');
+    if (oldToast) oldToast.remove();
+
+    var toast = document.createElement('div');
+    toast.id = 'chessStreakToast';
+    var isPink = newDays >= 50;
+    var accent = isPink ? '#ff66c4' : '#ffb74d';
+
+    toast.style.cssText =
+      'position:fixed; top:16px; left:50%; transform:translateX(-50%) translateY(-20px); opacity:0;' +
+      'background:#1e1e24; border:1px solid ' + accent + '; border-radius:12px;' +
+      'padding:10px 20px; display:flex; align-items:center; gap:10px;' +
+      'font-family:system-ui,-apple-system,sans-serif; font-size:14px; font-weight:800; color:#fff;' +
+      'box-shadow:0 8px 28px rgba(0,0,0,0.65), 0 0 14px ' + (isPink ? 'rgba(255,102,196,0.4)' : 'rgba(255,183,77,0.35)') + ';' +
+      'z-index:999999; pointer-events:none; transition:transform 0.28s cubic-bezier(0.2,0.8,0.2,1), opacity 0.28s ease;';
+
+    var fire = document.createElement('span');
+    fire.textContent = '🔥';
+    fire.style.cssText = 'font-size:20px; line-height:1; ' + getStreakFireStyle(newDays);
+
+    var msg = document.createElement('span');
+    if (oldDays > 0 && newDays > oldDays) {
+      msg.innerHTML = 'Streak Updated! <span style="color:#aaa; text-decoration:line-through; margin:0 4px;">' + oldDays + 'd</span> ➔ <span style="color:' + accent + ';">' + newDays + (newDays === 1 ? ' Day' : ' Days') + '</span>';
+    } else {
+      msg.innerHTML = 'Daily Streak Started! <span style="color:' + accent + '; margin-left:4px;">' + newDays + (newDays === 1 ? ' Day' : ' Days') + '</span>';
+    }
+
+    toast.appendChild(fire);
+    toast.appendChild(msg);
+    document.body.appendChild(toast);
+
+    requestAnimationFrame(function() {
+      toast.style.transform = 'translateX(-50%) translateY(0)';
+      toast.style.opacity = '1';
+    });
+
+    setTimeout(function() {
+      toast.style.transform = 'translateX(-50%) translateY(-20px)';
+      toast.style.opacity = '0';
+      setTimeout(function() { if (toast.parentNode) toast.remove(); }, 320);
+    }, 3400);
+  }
+
+  function recordDailySiteActivity() {
+    var current = (localStorage.getItem(SESSION_KEY) || '').trim();
+    if (!current) return 0;
+    var db = getUsers();
+    var key = current.toLowerCase();
+    if (!db[key]) {
+      var foundKey = Object.keys(db).filter(function(k) {
+        return db[k] && (db[k].displayName || '').toLowerCase() === key;
+      })[0];
+      if (!foundKey) return 0;
+      key = foundKey;
+    }
+
+    var me = db[key];
+    var today = getTodayDateStr();
+    var yesterday = getYesterdayDateStr();
+    var lastDate = String(me.lastActivityDate || '');
+    var prevStreak = Number(me.dailyActivityStreak) || 0;
+    var curStreak = prevStreak;
+    var updated = false;
+
+    if (lastDate === today) {
+      if (curStreak < 1) {
+        curStreak = 1;
+        updated = true;
+      }
+    } else if (lastDate === yesterday) {
+      curStreak = prevStreak + 1;
+      lastDate = today;
+      updated = true;
+    } else {
+      curStreak = 1;
+      lastDate = today;
+      updated = true;
+    }
+
+    if (updated) {
+      me.dailyActivityStreak = curStreak;
+      me.lastActivityDate = lastDate;
+      safeSetLocalDB(db);
+      updateStreakBadgeUI(curStreak);
+      showStreakToast(prevStreak, curStreak);
+    }
+    return curStreak;
+  }
+
   function updateStreakBadgeUI(days) {
     var fireEl = document.getElementById('chessStreakFire');
     var numEl = document.getElementById('chessStreakNum');
     if (fireEl) fireEl.style.cssText = 'font-size:15px; line-height:1; transition:0.3s; ' + getStreakFireStyle(days);
     if (numEl) {
-      numEl.textContent = days + (days === 1 ? ' day' : ' days');
-      numEl.style.color = days >= 50 ? '#ff80cc' : (days >= 8 ? '#ffb74d' : (days >= 2 ? '#ffd54f' : '#aaa'));
+      numEl.textContent = 'Daily Streak: ' + days + (days === 1 ? ' day' : ' days');
+      numEl.style.color = days >= 50 ? '#ff80cc' : (days >= 8 ? '#ffb74d' : (days >= 2 ? '#ffd54f' : '#ccc'));
     }
   }
 
@@ -714,10 +778,10 @@ saveWidgetStatsToUser: saveWidgetStatsToUser
 
     var badge = document.createElement('div');
     badge.id = 'chessUserBadge';
-    badge.style.cssText = 'position:fixed; top:12px; right:16px; background:#1e1e24; border:1px solid #3c4043; border-radius:16px; padding:7px 14px; display:flex; flex-direction:column; align-items:flex-end; gap:5px; font-family:system-ui,-apple-system,sans-serif; font-size:13px; color:#fff; z-index:9998; box-shadow:0 4px 12px rgba(0,0,0,0.45);';
+    badge.style.cssText = 'position:fixed; top:12px; right:16px; background:#1e1e24; border:1px solid #3c4043; border-radius:16px; padding:8px 14px; display:flex; flex-direction:column; align-items:stretch; gap:6px; font-family:system-ui,-apple-system,sans-serif; font-size:13px; color:#fff; z-index:9998; box-shadow:0 4px 12px rgba(0,0,0,0.45);';
 
     var topRow = document.createElement('div');
-    topRow.style.cssText = 'display:flex; align-items:center; gap:8px;';
+    topRow.style.cssText = 'display:flex; align-items:center; justify-content:space-between; gap:8px;';
 
     var link = document.createElement('a');
     link.href = 'Account.html';
@@ -749,7 +813,7 @@ saveWidgetStatsToUser: saveWidgetStatsToUser
 
     var streakRow = document.createElement('div');
     streakRow.title = 'Daily Activity Streak — visit or play each day to power up your flame (50+ days unlocks Pink Flame!)';
-    streakRow.style.cssText = 'display:flex; align-items:center; gap:5px; font-size:11px; font-weight:800; background:#16161b; border:1px solid #2b2b36; border-radius:10px; padding:2px 9px;';
+    streakRow.style.cssText = 'width:100%; box-sizing:border-box; display:flex; align-items:center; justify-content:center; gap:6px; font-size:12px; font-weight:800; background:#16161b; border:1px solid #2b2b36; border-radius:10px; padding:4px 10px;';
 
     var fireSpan = document.createElement('span');
     fireSpan.id = 'chessStreakFire';
