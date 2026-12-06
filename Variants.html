@@ -288,12 +288,7 @@
             <button type="button" class="vr-btn" id="vr-side-b" onclick="setVariantSide('b')">♚ Black</button>
           </div>
 
-          <div style="font-size:11px; font-weight:800; color:#aaa; text-transform:uppercase;">Bot Strength</div>
-          <div class="vr-btn-row">
-            <button type="button" class="vr-btn" id="vr-diff-1" onclick="setVariantDiff(1)">Casual (1000)</button>
-            <button type="button" class="vr-btn vr-btn-mint" id="vr-diff-2" onclick="setVariantDiff(2)">Club (1500)</button>
-            <button type="button" class="vr-btn" id="vr-diff-3" onclick="setVariantDiff(3)">Master (2000)</button>
-          </div>
+        
 
           <div class="vr-btn-row">
             <button type="button" class="vr-btn vr-btn-mint" onclick="startVariantGame()">↻ New Game</button>
@@ -855,7 +850,8 @@ return null;
       if (variantKey === 'threecheck') vs.threecheckWins++;
       if (variantKey === 'atomic') vs.atomicWins++;
       if (opponentMode === 'online') vs.onlineWins++;
-      if (opponentMode === 'bot' && botDiff === 3) vs.masterBotWins++;
+            if (opponentMode === 'bot' && botDiff >= 2) vs.masterBotWins++;
+
 
       db[key].variantStats = vs;
       db[key].lastUpdated = Date.now();
