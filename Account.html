@@ -816,6 +816,11 @@ if (window.ChessAuth && window.ChessAuth.saveWidgetStatsToUser) window.ChessAuth
         { id: 'var_atom_1', cat: 'Chess Variants', icon: '💥', name: 'Chain Reaction', desc: 'Win a game of Atomic Chess', check: function(s) { return s.varAtomWins >= 1; } },
         { id: 'var_atom_5', cat: 'Chess Variants', icon: '☢️', name: 'Nuclear Strategist', desc: 'Win 5 games of Atomic Chess', check: function(s) { return s.varAtomWins >= 5; } },
                { id: 'var_master', cat: 'Chess Variants', icon: '🤖', name: 'Variant Bot Slayer', desc: 'Defeat the Club Variant Bot', check: function(s) { return s.varMasterWins >= 1 || s.varTotalWins >= 1; } },
+        { id: 'pm_creator1', cat: 'Puzzle Studio', icon: '🛠️', name: 'Puzzle Architect', desc: 'Publish your first custom puzzle in Puzzle Studio', check: function(s) { return s.pmCreated >= 1; } },
+        { id: 'pm_creator5', cat: 'Puzzle Studio', icon: '🏗️', name: 'Master Composer', desc: 'Publish 5 custom puzzles to the Club Feed', check: function(s) { return s.pmCreated >= 5; } },
+        { id: 'pm_solver1', cat: 'Puzzle Studio', icon: '🧩', name: 'Community Solver', desc: 'Solve a custom puzzle created by a club member', check: function(s) { return s.pmSolved >= 1; } },
+        { id: 'pm_solver10', cat: 'Puzzle Studio', icon: '🎓', name: 'Club Critic', desc: 'Solve 10 custom community puzzles', check: function(s) { return s.pmSolved >= 10; } },
+        { id: 'pm_popular', cat: 'Puzzle Studio', icon: '🌟', name: 'Crowd Favorite', desc: 'Earn 5+ net upvotes across your published puzzles', check: function(s) { return s.pmNetVotes >= 5; } },
 
         // --- Social & Club ---
         { id: 'loyal_member', cat: 'Social & Club', icon: '🛡️', name: 'Verified Member', desc: 'Create a club account', check: function() { return true; } },
@@ -1560,6 +1565,30 @@ if (typeof renderAvatarPicker === 'function') renderAvatarPicker();
         var visionHits = Math.max(Number(vs.hits) || 0, Number(localVs.hits) || 0);
         var visionClicks = Math.max(Number(vs.clicks) || 0, Number(localVs.clicks) || 0);
         var vr = (user && user.variantStats) || {};
+        var pmList = [];
+        try { pmList = JSON.parse(localStorage.getItem('clubCustomPuzzlesCache') || '[]'); } catch (e) {}
+        if (!Array.isArray(pmList)) pmList = [];
+        var meLower = (curName || '').trim().toLowerCase();
+        var dispLower = ((user && user.displayName) || '').trim().toLowerCase();
+        var pmCreated = 0, pmSolved = 0, pmNetVotes = 0;
+
+        for (var pIdx = 0; pIdx < pmList.length; pIdx++) {
+          var pz = pmList[pIdx];
+          if (!pz) continue;
+          var aKey = String(pz.authorKey || '').trim().toLowerCase();
+          var aName = String(pz.author || '').trim().toLowerCase();
+          var isAuthor = (meLower && (aKey === meLower || aName === meLower)) ||
+                         (dispLower && (aKey === dispLower || aName === dispLower));
+          if (isAuthor) {
+            pmCreated++;
+            var ups = Array.isArray(pz.upvotes) ? pz.upvotes.length : 0;
+            var downs = Array.isArray(pz.downvotes) ? pz.downvotes.length : 0;
+            pmNetVotes += (ups - downs);
+          }
+          if (Array.isArray(pz.solvedBy) && ((meLower && pz.solvedBy.indexOf(meLower) !== -1) || (dispLower && pz.solvedBy.indexOf(dispLower) !== -1))) {
+            pmSolved++;
+          }
+        }
 
                var statsObj = {
           elo: elo,
@@ -1587,17 +1616,22 @@ if (typeof renderAvatarPicker === 'function') renderAvatarPicker();
           varMasterWins: Number(vr.masterBotWins) || 0,
           friendCount: (user.friends || Array.of()).length,
           groupCount: (user.groupChats || Array.of()).length,
-          customTheme: curThemeId !== 'classic'
+          customTheme: curThemeId !== 'classic',
+                           pmCreated: pmCreated,
+          pmSolved: pmSolved,
+          pmNetVotes: pmNetVotes,
         };
 
-        var sectionOrder = [
+                var sectionOrder = [
           'Puzzles & Rush',
           'Daily Puzzles & Streaks',
           'Bot & Online Games',
           'Training & Vision',
           'Chess Variants',
+          'Puzzle Studio',
           'Social & Club'
         ];
+
         var grouped = {};
         var unlocked = 0;
 
