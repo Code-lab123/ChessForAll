@@ -288,6 +288,45 @@
       border: 1px solid #3c4043;
       color: #7fffd4;
     }
+        .pm-promo-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+    }
+    .pm-promo-box {
+      background: #1e1e24;
+      border: 2px solid #7fffd4;
+      border-radius: 12px;
+      padding: 16px 20px;
+      text-align: center;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+    }
+    .pm-promo-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .pm-promo-choice {
+      width: 58px;
+      height: 58px;
+      font-size: 38px;
+      border-radius: 8px;
+      border: 1px solid #3c4043;
+      background: #25252e;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .pm-promo-choice:hover {
+      border-color: #7fffd4;
+      background: #2b2b36;
+    }
+
   </style>
 </head>
 <body>
@@ -440,6 +479,13 @@
       </div>
     </div>
   </div>
+    <div id="pm-promo-modal" class="pm-promo-overlay">
+    <div class="pm-promo-box">
+      <div style="font-size:13px; font-weight:800; color:#7fffd4; text-transform:uppercase;">Choose Promotion Piece</div>
+      <div class="pm-promo-row" id="pm-promo-choices"></div>
+    </div>
+  </div>
+
   <script>
     var UNI = { K:'♔', Q:'♕', R:'♖', B:'♗', N:'♘', P:'♙', k:'♚', q:'♛', r:'♜', b:'♝', n:'♞', p:'♟' };
     var START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
@@ -1122,19 +1168,48 @@
         document.getElementById('solve-status').textContent = 'Your turn — find the next winning move!';
       }
     }
+    function askPromotionPiece(isWhite) {
+      return new Promise(function(resolve) {
+        var modal = document.getElementById('pm-promo-modal');
+        var row = document.getElementById('pm-promo-choices');
+        var pieces = isWhite ? ['Q', 'R', 'B', 'N'] : ['q', 'r', 'b', 'n'];
+        var cls = isWhite ? 'pm-pw' : 'pm-pb';
 
-    function handleSolveSquareClick(idx) {
+        row.innerHTML = pieces.map(function(p) {
+          return '<button type="button" class="pm-promo-choice" data-p="' + p + '">' +
+            '<span class="' + cls + '">' + UNI[p] + '</span></button>';
+        }).join('');
+
+        modal.style.display = 'flex';
+        var btns = row.querySelectorAll('button');
+        for (var i = 0; i < btns.length; i++) {
+          btns[i].onclick = function() {
+            var chosen = this.getAttribute('data-p');
+            modal.style.display = 'none';
+            resolve(chosen);
+          };
+        }
+      });
+    }
+
+       async function handleSolveSquareClick(idx) {
       if (!activePuzzle || solveComplete) return;
       var solverSide = activePuzzle.side || 'w';
       if (solveSt.turn !== solverSide) return;
 
       if (solveSelSq !== null) {
         var allLegal = legalMoves(solveSt);
-        var moveObj = allLegal.find(function(m) {
-          return m.from === solveSelSq && m.to === idx && (!m.promo || m.promo.toLowerCase() === 'q');
+        var matching = allLegal.filter(function(m) {
+          return m.from === solveSelSq && m.to === idx;
         });
 
-        if (moveObj) {
+        if (matching.length > 0) {
+          var moveObj = matching[0];
+          if (matching.length > 1) {
+            var chosenPromo = await askPromotionPiece(solveSt.turn === 'w');
+            moveObj = matching.find(function(m) { return m.promo === chosenPromo; }) || matching[0];
+          }
+
           var sol = activePuzzle.solution || [];
           var expectedSan = sol[solveStep];
           var playedSan = toSan(solveSt, moveObj, allLegal);
@@ -1168,6 +1243,7 @@
       solveSelSq = (p && isW(p) === (solverSide === 'w')) ? idx : null;
       renderSolveBoard();
     }
+
     function renderPiecePalette() {
       var pal = document.getElementById('pm-palette');
       if (!pal) return;
@@ -1355,7 +1431,7 @@
       renderCreateBoard();
     }
 
-    function handleCreateSquareClick(idx) {
+        async function handleCreateSquareClick(idx) {
       if (!isRecording) {
         if (selectedPalettePiece === 'ERASE') {
           createBoardArr[idx] = null;
@@ -1377,10 +1453,15 @@
 
       if (recordSelSq !== null) {
         var allLegal = legalMoves(recordSt);
-        var moveObj = allLegal.find(function(m) {
-          return m.from === recordSelSq && m.to === idx && (!m.promo || m.promo.toLowerCase() === 'q');
+        var matching = allLegal.filter(function(m) {
+          return m.from === recordSelSq && m.to === idx;
         });
-        if (moveObj) {
+        if (matching.length > 0) {
+          var moveObj = matching[0];
+          if (matching.length > 1) {
+            var chosenPromo = await askPromotionPiece(recordSt.turn === 'w');
+            moveObj = matching.find(function(m) { return m.promo === chosenPromo; }) || matching[0];
+          }
           var san = toSan(recordSt, moveObj, allLegal);
           recordHistoryStates.push({
             st: { b: recordSt.b.slice(), turn: recordSt.turn, cas: recordSt.cas, ep: recordSt.ep },
@@ -1400,6 +1481,7 @@
       recordSelSq = (p && isW(p) === (recordSt.turn === 'w')) ? idx : null;
       renderCreateBoard();
     }
+
     function editPuzzleById(id) {
       var puz = communityPuzzles.find(function(x) { return String(x.id) === String(id); });
       if (!puz || !canTakeDownPuzzle(puz)) return;
