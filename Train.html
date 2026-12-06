@@ -801,7 +801,6 @@
         document.getElementById('op-status').textContent = 'Your turn (' + (userSide === 'w' ? 'White' : 'Black') + ') — find move #' + (Math.floor(opStep / 2) + 1) + '!';
       }
     }
-
     function setOpeningSide(side) {
       userSide = side;
       document.getElementById('op-side-w').classList.toggle('tr-btn-mint', side === 'w');
@@ -859,6 +858,49 @@
       startEndgameDrill();
     }
 
+    function getVisionTotals() {
+      var cur = (localStorage.getItem('chessSiteCurrentUser') || '').trim().toLowerCase();
+      var db = {};
+      try { db = JSON.parse(localStorage.getItem('chessSiteUsersDB') || '{}'); } catch (e) {}
+      var u = cur && db[cur] ? db[cur] : null;
+      var cloudVs = (u && u.visionStats) || {};
+      var localVs = {};
+      try { localVs = JSON.parse(localStorage.getItem('clubVisionTotals_' + (cur || 'guest')) || '{}'); } catch (e) {}
+      return {
+        best: Math.max(Number(cloudVs.best) || 0, Number(localVs.best) || 0, parseInt(localStorage.getItem('clubVisionBest') || '0', 10)),
+        hits: Math.max(Number(cloudVs.hits) || 0, Number(localVs.hits) || 0),
+        clicks: Math.max(Number(cloudVs.clicks) || 0, Number(localVs.clicks) || 0)
+      };
+    }
+
+    function saveVisionTotals(totals) {
+      var cur = (localStorage.getItem('chessSiteCurrentUser') || '').trim().toLowerCase();
+      try {
+        localStorage.setItem('clubVisionTotals_' + (cur || 'guest'), JSON.stringify(totals));
+        localStorage.setItem('clubVisionBest', String(totals.best));
+      } catch (e) {}
+
+      if (cur && window.ChessAuth && typeof window.ChessAuth.getUsers === 'function') {
+        var db = window.ChessAuth.getUsers();
+        var key = db[cur] ? cur : Object.keys(db).find(function(k) {
+          return db[k] && (db[k].displayName || '').toLowerCase() === cur;
+        });
+        if (key && db[key]) {
+          db[key].visionStats = totals;
+          db[key].lastUpdated = Date.now();
+          if (typeof window.ChessAuth.saveUsers === 'function') {
+            window.ChessAuth.saveUsers(db);
+          }
+        }
+      }
+    }
+
+    function refreshVisionSummaryUI() {
+      var tot = getVisionTotals();
+      var acc = tot.clicks > 0 ? Math.round((tot.hits / tot.clicks) * 100) : 100;
+      document.getElementById('vis-best').textContent = tot.best;
+      document.getElementById('vis-acc').textContent = acc + '%';
+    }
     function setVisionButtonState(running) {
       var btn = document.getElementById('vis-start-btn');
       if (!btn) return;
@@ -885,17 +927,19 @@
       visActive = false;
       setVisionButtonState(false);
 
+      var tot = getVisionTotals();
+      if (visScore > tot.best) tot.best = visScore;
+      saveVisionTotals(tot);
+      refreshVisionSummaryUI();
+
       if (manualStop) {
         document.getElementById('vis-target-label').textContent = 'Sprint Ended';
         document.getElementById('vis-target').textContent = '--';
         document.getElementById('vis-status').textContent = '⏹️ Sprint ended early. Score: ' + visScore;
       } else {
-        var best = Math.max(visScore, parseInt(localStorage.getItem('clubVisionBest') || '0', 10));
-        localStorage.setItem('clubVisionBest', String(best));
-        document.getElementById('vis-best').textContent = best;
         document.getElementById('vis-target-label').textContent = 'Sprint Complete';
         document.getElementById('vis-target').textContent = 'DONE';
-        document.getElementById('vis-status').textContent = '⏱️ Time up! Final Score: ' + visScore + ' (Best: ' + best + ')';
+        document.getElementById('vis-status').textContent = '⏱️ Time up! Final Score: ' + visScore + ' (Best: ' + tot.best + ')';
       }
     }
 
@@ -922,9 +966,9 @@
       visLeft = 30; visScore = 0; visClicks = 0; visActive = true;
       setVisionButtonState(true);
       document.getElementById('vis-score').textContent = '0';
-      document.getElementById('vis-acc').textContent = '100%';
       document.getElementById('vis-time').textContent = '30s';
       document.getElementById('vis-status').textContent = 'Go! Click the named square on the board!';
+      refreshVisionSummaryUI();
       pickNextVisionTarget();
       renderBoard();
 
@@ -940,16 +984,22 @@
     function handleVisionClick(idx) {
       if (!visActive) return;
       visClicks++;
+      var tot = getVisionTotals();
+      tot.clicks++;
+
       if (idx === visTargetSq) {
         visScore++;
+        tot.hits++;
+        if (visScore > tot.best) tot.best = visScore;
         document.getElementById('vis-score').textContent = visScore;
         pickNextVisionTarget();
         renderBoard(idx, 'tr-good');
       } else {
         renderBoard(idx, 'tr-wrong');
       }
-      var acc = visClicks ? Math.round((visScore / visClicks) * 100) : 100;
-      document.getElementById('vis-acc').textContent = acc + '%';
+
+      saveVisionTotals(tot);
+      refreshVisionSummaryUI();
       setTimeout(renderBoard, 180);
     }
 
@@ -958,52 +1008,57 @@
       renderBoard();
     }
 
-function switchTrainMode(mode) {
-activeMode = mode;
-if (visTimer && mode !== 'vision') {
-clearInterval(visTimer);
-visTimer = null;
-visActive = false;
-setVisionButtonState(false);
-}
-var tabs = document.querySelectorAll('.tr-tab');
-for (var i = 0; i < tabs.length; i++) {
-tabs[i].classList.toggle('active', tabs[i].getAttribute('data-mode') === mode);
-}
-document.getElementById('panel-openings').style.display = mode === 'openings' ? 'flex' : 'none';
-document.getElementById('panel-endgames').style.display = mode === 'endgames' ? 'flex' : 'none';
-document.getElementById('panel-vision').style.display = mode === 'vision' ? 'flex' : 'none';
-if (mode === 'openings') startOpeningDrill();
-else if (mode === 'endgames') startEndgameDrill();
-else {
-boardSt = parseF(START_FEN);
-selSq = null; lastMove = { from: -1, to: -1 };
-document.getElementById('vis-best').textContent = localStorage.getItem('clubVisionBest') || '0';
-document.getElementById('vis-target-label').textContent = 'Ready';
-document.getElementById('vis-target').textContent = '--';
-renderBoard();
-}
-}
-(function initTrainPage() {
-var opSel = document.getElementById('op-select');
-OPENING_DRILLS.forEach(function(o, i) {
-var opt = document.createElement('option');
-opt.value = i;
-opt.textContent = o.name;
-opSel.appendChild(opt);
-});
-var egSel = document.getElementById('eg-select');
-ENDGAME_DRILLS.forEach(function(e, i) {
-var opt = document.createElement('option');
-opt.value = i;
-opt.textContent = e.name;
-egSel.appendChild(opt);
-});
-refreshTrainDropdowns();
-startOpeningDrill();
-setTimeout(refreshTrainDropdowns, 1800);
-})();
+    function switchTrainMode(mode) {
+      activeMode = mode;
+      if (visTimer && mode !== 'vision') {
+        clearInterval(visTimer);
+        visTimer = null;
+        visActive = false;
+        setVisionButtonState(false);
+      }
+      var tabs = document.querySelectorAll('.tr-tab');
+      for (var i = 0; i < tabs.length; i++) {
+        tabs[i].classList.toggle('active', tabs[i].getAttribute('data-mode') === mode);
+      }
+      document.getElementById('panel-openings').style.display = mode === 'openings' ? 'flex' : 'none';
+      document.getElementById('panel-endgames').style.display = mode === 'endgames' ? 'flex' : 'none';
+      document.getElementById('panel-vision').style.display = mode === 'vision' ? 'flex' : 'none';
 
-</script>
+      if (mode === 'openings') startOpeningDrill();
+      else if (mode === 'endgames') startEndgameDrill();
+      else {
+        boardSt = parseF(START_FEN);
+        selSq = null; lastMove = { from: -1, to: -1 };
+        refreshVisionSummaryUI();
+        document.getElementById('vis-target-label').textContent = 'Ready';
+        document.getElementById('vis-target').textContent = '--';
+        renderBoard();
+      }
+    }
+
+    (function initTrainPage() {
+      var opSel = document.getElementById('op-select');
+      OPENING_DRILLS.forEach(function(o, i) {
+        var opt = document.createElement('option');
+        opt.value = i;
+        opt.textContent = o.name;
+        opSel.appendChild(opt);
+      });
+      var egSel = document.getElementById('eg-select');
+      ENDGAME_DRILLS.forEach(function(e, i) {
+        var opt = document.createElement('option');
+        opt.value = i;
+        opt.textContent = e.name;
+        egSel.appendChild(opt);
+      });
+      refreshTrainDropdowns();
+      refreshVisionSummaryUI();
+      startOpeningDrill();
+      setTimeout(function() {
+        refreshTrainDropdowns();
+        refreshVisionSummaryUI();
+      }, 1800);
+    })();
+  </script>
 </body>
 </html>
