@@ -158,7 +158,7 @@
     .pm-btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
     .pm-btn {
       flex: 1;
-      min-width: 85px;
+      min-width: 80px;
       padding: 9px 10px;
       border-radius: 6px;
       border: 1px solid #3c4043;
@@ -279,6 +279,15 @@
       border-color: #ff5252;
       color: #ff8a80;
     }
+    .pm-sync-pill {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: #16161b;
+      border: 1px solid #3c4043;
+      color: #7fffd4;
+    }
   </style>
 </head>
 <body>
@@ -289,7 +298,10 @@
     <div class="pm-header">
       <div>
         <h1 class="pm-title">🛠️ Club Puzzle Studio</h1>
-        <div style="font-size:12px; color:#888; margin-top:3px;">Build custom chess puzzles, challenge your club, and vote on the best creations</div>
+        <div style="font-size:12px; color:#888; margin-top:3px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <span>Build custom chess puzzles, challenge your club, and vote on the best creations</span>
+          <span id="pm-sync-status" class="pm-sync-pill">☁️ Checking Cloud...</span>
+        </div>
       </div>
       <div class="pm-tabs">
         <button type="button" class="pm-tab active" id="tab-feed" onclick="switchStudioTab('feed')">🌍 Community Feed</button>
@@ -355,13 +367,17 @@
           <div class="pm-btn-row" style="margin-top:2px;">
             <button type="button" class="pm-vote-btn" id="solve-up-btn" onclick="voteActivePuzzle('up')" style="flex:1;">👍 Upvote (0)</button>
             <button type="button" class="pm-vote-btn" id="solve-down-btn" onclick="voteActivePuzzle('down')" style="flex:1;">👎 Downvote (0)</button>
-            <button type="button" class="pm-btn pm-btn-danger" id="solve-delete-btn" onclick="deleteActivePuzzle()" style="display:none; flex:none;">🗑️ Take Down</button>
+          </div>
+
+          <div class="pm-btn-row" id="solve-owner-bar" style="display:none;">
+            <button type="button" class="pm-btn" id="solve-edit-btn" onclick="editActivePuzzle()">✏️ Edit Puzzle</button>
+            <button type="button" class="pm-btn pm-btn-danger" id="solve-delete-btn" onclick="requestDeleteActivePuzzle()">🗑️ Take Down</button>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- VIEW 3: CREATE PUZZLE STUDIO -->
+    <!-- VIEW 3: CREATE / EDIT PUZZLE STUDIO -->
     <div id="view-create" style="display:none;">
       <div class="pm-card">
         <div class="pm-board" id="create-board"></div>
@@ -369,7 +385,6 @@
         <div class="pm-side">
           <div class="pm-banner" id="create-status">Step 1: Set up the board position below, then click Record Solution.</div>
 
-          <!-- Setup Controls -->
           <div id="create-setup-panel" style="display:flex; flex-direction:column; gap:10px;">
             <div style="font-size:11px; font-weight:800; color:#aaa; text-transform:uppercase;">Select Piece to Place (Click Square)</div>
             <div class="pm-palette" id="pm-palette"></div>
@@ -391,10 +406,12 @@
               <button type="button" class="pm-btn" style="flex:none;" onclick="loadCreatorFromFen()">Load FEN</button>
             </div>
 
-            <button type="button" class="pm-btn pm-btn-mint" onclick="startRecordingSolution()">⏺ Step 2: Record Winning Moves</button>
+            <div class="pm-btn-row">
+              <button type="button" class="pm-btn pm-btn-mint" onclick="startRecordingSolution()">⏺ Step 2: Record Winning Moves</button>
+              <button type="button" class="pm-btn pm-btn-danger" id="create-cancel-edit-btn" onclick="cancelEditingMode()" style="display:none; flex:none;">✕ Cancel Edit</button>
+            </div>
           </div>
 
-          <!-- Recording & Publishing Controls -->
           <div id="create-record-panel" style="display:none; flex-direction:column; gap:10px;">
             <div style="background:#16161b; border:1px solid #3c4043; border-radius:6px; padding:8px 10px; font-family:monospace; font-size:12px; color:#7fffd4;">
               Recorded Moves: <span id="create-rec-moves">(none yet — play move 1 on board!)</span>
@@ -458,6 +475,8 @@
     var recordLastMove = { from: -1, to: -1 };
     var recordedSans = [];
     var recordHistoryStates = [];
+    var editingPuzzleId = null;
+    var pendingDeleteId = null;
 
     function isW(p) { return p && p === p.toUpperCase(); }
     function sqN(i) { return 'abcdefgh'[i % 8] + (8 - Math.floor(i / 8)); }
@@ -607,26 +626,51 @@
       if (inCheck(nx, nx.turn === 'w')) s += legalMoves(nx).length === 0 ? '#' : '+';
       return s;
     }
+    function setSyncPill(text, ok) {
+      var el = document.getElementById('pm-sync-status');
+      if (!el) return;
+      el.textContent = text;
+      el.style.color = ok ? '#7fffd4' : '#ffab40';
+    }
+
     function getGistSyncConfig() {
       var token = localStorage.getItem('chessSiteCloudToken') || localStorage.getItem('chessSiteGistToken') || '';
       var gistId = localStorage.getItem('chessSiteCloudGistId') || localStorage.getItem('chessSiteGistId') || '';
-      if ((!token || !gistId) && window.ChessAuth && typeof window.ChessAuth.getCloudConfig === 'function') {
-        var cfg = window.ChessAuth.getCloudConfig() || {};
-        token = token || cfg.token || '';
-        gistId = gistId || cfg.gistId || '';
-      }
-      return { token: token, gistId: gistId };
-    }
 
-     function canTakeDownPuzzle(puz) {
-      var me = getCurrentUserKey();
-      var myDisp = (getCurrentDisplayName() || '').trim().toLowerCase();
-      if ((!me && !myDisp) || !puz) return false;
-      var creatorKey = String(puz.authorKey || '').trim().toLowerCase();
-      var creatorName = String(puz.author || '').trim().toLowerCase();
-      if (me === 'chess-master' || myDisp === 'chess-master') return true;
-      return (me && (creatorKey === me || creatorName === me)) ||
-             (myDisp && (creatorKey === myDisp || creatorName === myDisp));
+      if (!token || !gistId) {
+        try {
+          var rawCfg = localStorage.getItem('chessSiteGistConfig');
+          if (rawCfg) {
+            var parsedCfg = JSON.parse(rawCfg);
+            token = token || parsedCfg.token || '';
+            gistId = gistId || parsedCfg.gistId || '';
+          }
+        } catch (e) {}
+      }
+
+      if ((!token || !gistId) && window.ChessAuth) {
+        if (typeof window.ChessAuth.getCloudConfig === 'function') {
+          var cfg = window.ChessAuth.getCloudConfig() || {};
+          token = token || cfg.token || '';
+          gistId = gistId || cfg.gistId || '';
+        }
+        if (typeof window.ChessAuth.getGistConfig === 'function') {
+          var cfg2 = window.ChessAuth.getGistConfig() || {};
+          token = token || cfg2.token || '';
+          gistId = gistId || cfg2.gistId || '';
+        }
+      }
+
+      if (!token || !gistId) {
+        for (var i = 0; i < localStorage.length; i++) {
+          var k = localStorage.key(i) || '';
+          var v = localStorage.getItem(k) || '';
+          if (!token && (v.indexOf('ghp_') === 0 || v.indexOf('github_pat_') === 0)) token = v;
+          if (!gistId && k.toLowerCase().indexOf('gist') !== -1 && /^[a-f0-9]{20,40}$/i.test(v)) gistId = v;
+        }
+      }
+
+      return { token: String(token || '').trim(), gistId: String(gistId || '').trim() };
     }
 
     async function fetchClubPuzzlesList() {
@@ -636,7 +680,10 @@
         try {
           var res = await fetch('https://github.com' + cfg.gistId + '?t=' + Date.now(), {
             cache: 'no-store',
-            headers: { 'Authorization': 'Bearer ' + cfg.token, 'Accept': 'application/vnd.github+json' }
+            headers: {
+              'Authorization': 'Bearer ' + cfg.token,
+              'Accept': 'application/vnd.github+json'
+            }
           });
           if (res.ok) {
             var data = await res.json();
@@ -644,11 +691,21 @@
               list = JSON.parse(data.files['club_custom_puzzles.json'].content || '[]');
               if (!Array.isArray(list)) list = [];
               localStorage.setItem('clubCustomPuzzlesCache', JSON.stringify(list));
+              setSyncPill('☁️ Gist Synced (' + list.length + ')', true);
               return list;
+            } else {
+              setSyncPill('☁️ Gist Connected (Ready)', true);
             }
+          } else {
+            setSyncPill('⚠️ Gist Error ' + res.status + ' (Local Backup)', false);
           }
-        } catch (e) {}
+        } catch (e) {
+          setSyncPill('⚠️ Offline (Local Backup)', false);
+        }
+      } else {
+        setSyncPill('⚠️ Local Only (Connect Gist in Account)', false);
       }
+
       try {
         list = JSON.parse(localStorage.getItem('clubCustomPuzzlesCache') || '[]');
         if (!Array.isArray(list)) list = [];
@@ -659,10 +716,14 @@
     async function saveClubPuzzlesList(list) {
       localStorage.setItem('clubCustomPuzzlesCache', JSON.stringify(list));
       var cfg = getGistSyncConfig();
-      if (!cfg.token || !cfg.gistId) return;
+      if (!cfg.token || !cfg.gistId) {
+        setSyncPill('⚠️ Saved Locally Only (No Gist)', false);
+        return false;
+      }
 
       try {
-        await fetch('https://github.com' + cfg.gistId, {
+        setSyncPill('⏳ Saving to Gist...', true);
+        var res = await fetch('https://github.com' + cfg.gistId, {
           method: 'PATCH',
           headers: {
             'Authorization': 'Bearer ' + cfg.token,
@@ -675,7 +736,17 @@
             }
           })
         });
-      } catch (e) {}
+        if (res.ok) {
+          setSyncPill('☁️ Saved to Gist (' + list.length + ')', true);
+          return true;
+        } else {
+          setSyncPill('⚠️ Gist Save Error ' + res.status, false);
+          return false;
+        }
+      } catch (e) {
+        setSyncPill('⚠️ Gist Network Error', false);
+        return false;
+      }
     }
 
     async function loadCommunityPuzzles(forceRefresh) {
@@ -685,6 +756,16 @@
       }
       communityPuzzles = await fetchClubPuzzlesList();
       renderCommunityFeed();
+    }
+    function canTakeDownPuzzle(puz) {
+      var me = getCurrentUserKey();
+      var myDisp = (getCurrentDisplayName() || '').trim().toLowerCase();
+      if ((!me && !myDisp) || !puz) return false;
+      var creatorKey = String(puz.authorKey || '').trim().toLowerCase();
+      var creatorName = String(puz.author || '').trim().toLowerCase();
+      if (me === 'chess-master' || myDisp === 'chess-master') return true;
+      return (me && (creatorKey === me || creatorName === me)) ||
+             (myDisp && (creatorKey === myDisp || creatorName === myDisp));
     }
 
     function getNetVotes(p) {
@@ -704,7 +785,7 @@
 
       var filtered = communityPuzzles.filter(function(p) {
         if (diffFilter !== 'all' && p.difficulty !== diffFilter) return false;
-        if (onlyMine && String(p.authorKey || p.author || '').toLowerCase() !== me) return false;
+        if (onlyMine && !canTakeDownPuzzle(p)) return false;
         return true;
       });
 
@@ -728,12 +809,7 @@
         return;
       }
 
-      var diffColors = {
-        Easy: '#7fffd4',
-        Medium: '#ffd54f',
-        Hard: '#ffab40',
-        Insane: '#ff5252'
-      };
+      var diffColors = { Easy: '#7fffd4', Medium: '#ffd54f', Hard: '#ffab40', Insane: '#ff5252' };
 
       grid.innerHTML = filtered.map(function(p) {
         var ups = Array.isArray(p.upvotes) ? p.upvotes : [];
@@ -744,6 +820,7 @@
         var dCol = diffColors[p.difficulty] || '#7fffd4';
         var canDel = canTakeDownPuzzle(p);
         var moveCount = Math.ceil((p.solution ? p.solution.length : 1) / 2);
+        var isArmed = (String(pendingDeleteId) === String(p.id));
 
         return '<div class="pm-puz-card">' +
           '<div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">' +
@@ -758,7 +835,8 @@
             '<button type="button" class="pm-btn pm-btn-mint" onclick="openPuzzleToSolve(\'' + escHtml(p.id) + '\')">▶ Solve</button>' +
             '<button type="button" class="pm-vote-btn ' + (isUp ? 'up-active' : '') + '" onclick="toggleFeedVote(\'' + escHtml(p.id) + '\', \'up\')">👍 ' + ups.length + '</button>' +
             '<button type="button" class="pm-vote-btn ' + (isDown ? 'down-active' : '') + '" onclick="toggleFeedVote(\'' + escHtml(p.id) + '\', \'down\')">👎 ' + downs.length + '</button>' +
-            (canDel ? '<button type="button" class="pm-btn pm-btn-danger" style="flex:none; min-width:auto; padding:6px 9px;" title="Take Down Puzzle" onclick="deletePuzzleById(\'' + escHtml(p.id) + '\')">🗑️</button>' : '') +
+            (canDel ? '<button type="button" class="pm-btn" style="flex:none; min-width:auto; padding:6px 9px;" title="Edit Puzzle" onclick="editPuzzleById(\'' + escHtml(p.id) + '\')">✏️</button>' : '') +
+            (canDel ? '<button type="button" class="pm-btn pm-btn-danger" style="flex:none; min-width:auto; padding:6px 9px;" title="Take Down Puzzle" onclick="handleCardDeleteClick(\'' + escHtml(p.id) + '\')">' + (isArmed ? '⚠️ Confirm' : '🗑️') + '</button>' : '') +
           '</div>' +
         '</div>';
       }).join('');
@@ -771,7 +849,7 @@
         return;
       }
       var fresh = await fetchClubPuzzlesList();
-      var target = fresh.find(function(x) { return x.id === id; });
+      var target = fresh.find(function(x) { return String(x.id) === String(id); });
       if (!target) return;
 
       if (!Array.isArray(target.upvotes)) target.upvotes = [];
@@ -797,7 +875,7 @@
       communityPuzzles = fresh;
       await saveClubPuzzlesList(communityPuzzles);
       renderCommunityFeed();
-      if (activePuzzle && activePuzzle.id === id) {
+      if (activePuzzle && String(activePuzzle.id) === String(id)) {
         activePuzzle = target;
         updateSolveVoteButtons();
       }
@@ -812,12 +890,8 @@
       applyVoteToPuzzleId(activePuzzle.id, dir);
     }
 
-   async function deletePuzzleById(id) {
-      var target = communityPuzzles.find(function(x) { return String(x.id) === String(id); });
-      if (!target || !canTakeDownPuzzle(target)) return;
-      if (!confirm('Take down "' + (target.title || 'this puzzle') + '" from the Club Feed?')) return;
-
-      // Immediately remove from local list & cache so UI updates instantly
+    async function executeDeletePuzzle(id) {
+      pendingDeleteId = null;
       communityPuzzles = communityPuzzles.filter(function(x) { return String(x.id) !== String(id); });
       localStorage.setItem('clubCustomPuzzlesCache', JSON.stringify(communityPuzzles));
 
@@ -829,17 +903,46 @@
         renderCommunityFeed();
       }
 
-      // Sync removal to Gist (fetching fresh first so we don't overwrite other users' puzzles)
       var fresh = await fetchClubPuzzlesList();
-      var cleaned = fresh.filter(function(x) { return String(x.id) !== String(id); });
-      communityPuzzles = cleaned;
+      communityPuzzles = fresh.filter(function(x) { return String(x.id) !== String(id); });
       await saveClubPuzzlesList(communityPuzzles);
       renderCommunityFeed();
     }
 
-    function deleteActivePuzzle() {
-      if (!activePuzzle) return;
-      deletePuzzleById(activePuzzle.id);
+    function handleCardDeleteClick(id) {
+      var target = communityPuzzles.find(function(x) { return String(x.id) === String(id); });
+      if (!target || !canTakeDownPuzzle(target)) return;
+      if (String(pendingDeleteId) === String(id)) {
+        executeDeletePuzzle(id);
+      } else {
+        pendingDeleteId = id;
+        renderCommunityFeed();
+        setTimeout(function() {
+          if (String(pendingDeleteId) === String(id)) {
+            pendingDeleteId = null;
+            renderCommunityFeed();
+          }
+        }, 3500);
+      }
+    }
+
+    function requestDeleteActivePuzzle() {
+      if (!activePuzzle || !canTakeDownPuzzle(activePuzzle)) return;
+      var btn = document.getElementById('solve-delete-btn');
+      if (btn.getAttribute('data-armed') === '1') {
+        btn.removeAttribute('data-armed');
+        btn.textContent = '🗑️ Take Down';
+        executeDeletePuzzle(activePuzzle.id);
+      } else {
+        btn.setAttribute('data-armed', '1');
+        btn.textContent = '⚠️ Click Again to Confirm';
+        setTimeout(function() {
+          if (btn) {
+            btn.removeAttribute('data-armed');
+            btn.textContent = '🗑️ Take Down';
+          }
+        }, 3500);
+      }
     }
     function updateSolveVoteButtons() {
       if (!activePuzzle) return;
@@ -849,17 +952,24 @@
 
       var upBtn = document.getElementById('solve-up-btn');
       var downBtn = document.getElementById('solve-down-btn');
+      var ownerBar = document.getElementById('solve-owner-bar');
       var delBtn = document.getElementById('solve-delete-btn');
 
       upBtn.textContent = '👍 Upvote (' + ups.length + ')';
       downBtn.textContent = '👎 Downvote (' + downs.length + ')';
       upBtn.classList.toggle('up-active', !!(me && ups.indexOf(me) !== -1));
       downBtn.classList.toggle('down-active', !!(me && downs.indexOf(me) !== -1));
-      delBtn.style.display = canTakeDownPuzzle(activePuzzle) ? 'block' : 'none';
+
+      var isOwner = canTakeDownPuzzle(activePuzzle);
+      if (ownerBar) ownerBar.style.display = isOwner ? 'flex' : 'none';
+      if (delBtn) {
+        delBtn.removeAttribute('data-armed');
+        delBtn.textContent = '🗑️ Take Down';
+      }
     }
 
     function openPuzzleToSolve(id) {
-      var puz = communityPuzzles.find(function(x) { return x.id === id; });
+      var puz = communityPuzzles.find(function(x) { return String(x.id) === String(id); });
       if (!puz) return;
 
       activePuzzle = puz;
@@ -961,7 +1071,7 @@
     async function markPuzzleSolvedInCloud(puzzleId) {
       var me = getCurrentUserKey();
       var fresh = await fetchClubPuzzlesList();
-      var target = fresh.find(function(x) { return x.id === puzzleId; });
+      var target = fresh.find(function(x) { return String(x.id) === String(puzzleId); });
       if (!target) return;
 
       if (!Array.isArray(target.solvedBy)) target.solvedBy = [];
@@ -1220,7 +1330,9 @@
       recordHistoryStates = [];
       document.getElementById('create-record-panel').style.display = 'none';
       document.getElementById('create-setup-panel').style.display = 'flex';
-      document.getElementById('create-status').textContent = 'Step 1: Edit the board position below, then click Record Solution.';
+      document.getElementById('create-status').textContent = editingPuzzleId
+        ? '✏️ Editing puzzle — adjust board if needed, then click Record Winning Moves.'
+        : 'Step 1: Edit the board position below, then click Record Solution.';
       renderCreateBoard();
     }
 
@@ -1280,6 +1392,40 @@
       recordSelSq = (p && isW(p) === (recordSt.turn === 'w')) ? idx : null;
       renderCreateBoard();
     }
+    function editPuzzleById(id) {
+      var puz = communityPuzzles.find(function(x) { return String(x.id) === String(id); });
+      if (!puz || !canTakeDownPuzzle(puz)) return;
+
+      editingPuzzleId = puz.id;
+      var parsed = parseF(puz.fen);
+      createBoardArr = parsed.b;
+      setCreatorTurn(puz.side === 'b' ? 'b' : 'w');
+
+      document.getElementById('create-title-input').value = puz.title || '';
+      document.getElementById('create-diff-select').value = puz.difficulty || 'Medium';
+      document.getElementById('create-hint-input').value = puz.hint || '';
+      document.getElementById('create-publish-btn').textContent = '💾 Save Changes';
+      document.getElementById('create-cancel-edit-btn').style.display = 'inline-block';
+
+      cancelRecordingSolution();
+      switchStudioTab('create');
+    }
+
+    function editActivePuzzle() {
+      if (!activePuzzle) return;
+      editPuzzleById(activePuzzle.id);
+    }
+
+    function cancelEditingMode() {
+      editingPuzzleId = null;
+      document.getElementById('create-title-input').value = '';
+      document.getElementById('create-hint-input').value = '';
+      document.getElementById('create-publish-btn').textContent = '🚀 Publish to Club Feed';
+      document.getElementById('create-cancel-edit-btn').style.display = 'none';
+      setCreatorBoardPreset('start');
+      cancelRecordingSolution();
+      switchStudioTab('feed');
+    }
 
     async function publishCustomPuzzle() {
       var meKey = getCurrentUserKey();
@@ -1304,32 +1450,48 @@
 
       var btn = document.getElementById('create-publish-btn');
       btn.disabled = true;
-      btn.textContent = '⏳ Publishing...';
-
-      var newPuzzle = {
-        id: 'puz_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
-        title: title,
-        author: getCurrentDisplayName() || meKey,
-        authorKey: meKey,
-        fen: recordBaseFen,
-        side: createTurn,
-        solution: recordedSans.slice(),
-        difficulty: document.getElementById('create-diff-select').value || 'Medium',
-        hint: (document.getElementById('create-hint-input').value || '').trim(),
-        upvotes: [meKey],
-        downvotes: [],
-        solves: 0,
-        solvedBy: [],
-        createdAt: Date.now()
-      };
+      btn.textContent = editingPuzzleId ? '⏳ Saving...' : '⏳ Publishing...';
 
       var fresh = await fetchClubPuzzlesList();
-      fresh.unshift(newPuzzle);
+
+      if (editingPuzzleId) {
+        var idx = fresh.findIndex(function(x) { return String(x.id) === String(editingPuzzleId); });
+        if (idx !== -1) {
+          fresh[idx].title = title;
+          fresh[idx].fen = recordBaseFen;
+          fresh[idx].side = createTurn;
+          fresh[idx].solution = recordedSans.slice();
+          fresh[idx].difficulty = document.getElementById('create-diff-select').value || 'Medium';
+          fresh[idx].hint = (document.getElementById('create-hint-input').value || '').trim();
+          fresh[idx].updatedAt = Date.now();
+        }
+        editingPuzzleId = null;
+      } else {
+        var newPuzzle = {
+          id: 'puz_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
+          title: title,
+          author: getCurrentDisplayName() || meKey,
+          authorKey: meKey,
+          fen: recordBaseFen,
+          side: createTurn,
+          solution: recordedSans.slice(),
+          difficulty: document.getElementById('create-diff-select').value || 'Medium',
+          hint: (document.getElementById('create-hint-input').value || '').trim(),
+          upvotes: [meKey],
+          downvotes: [],
+          solves: 0,
+          solvedBy: [],
+          createdAt: Date.now()
+        };
+        fresh.unshift(newPuzzle);
+      }
+
       communityPuzzles = fresh;
       await saveClubPuzzlesList(communityPuzzles);
 
       btn.disabled = false;
       btn.textContent = '🚀 Publish to Club Feed';
+      document.getElementById('create-cancel-edit-btn').style.display = 'none';
       document.getElementById('create-title-input').value = '';
       document.getElementById('create-hint-input').value = '';
       cancelRecordingSolution();
