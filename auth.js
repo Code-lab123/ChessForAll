@@ -351,83 +351,59 @@ window.getClubGistCreds = function() {
   }
 
 
-  function pushAllToCloud(db) {
-    if (!GITHUB_GIST_ID) return Promise.resolve();
-    lastLocalPushAt = Date.now();
-    isPushingCloud = true;
-    var freshUrl = GIST_API_URL + (GIST_API_URL.indexOf('?') === -1 ? '?t=' : '&t=') + Date.now();
+    function pushAllToCloud(usersObj) {
+    if (!GITHUB_GIST_ID || !GITHUB_TOKEN || !usersObj || typeof usersObj !== 'object') {
+      return Promise.resolve();
+    }
+    if (Date.now() < globalRateLimitPausedUntil) {
+      cloudStatus = 'blocked';
+      if (window.ChessAuth) window.ChessAuth.cloudStatus = 'blocked';
+      return Promise.resolve();
+    }
+    if (isPushingCloud) {
+      return Promise.resolve();
+    }
 
-    return fetch(freshUrl, {
+    isPushingCloud = true;
+    lastLocalPushAt = Date.now();
+
+    return fetch(GIST_API_URL, {
+      method: 'PATCH',
       headers: {
         'Accept': 'application/vnd.github+json',
-        'Authorization': 'Bearer ' + GITHUB_TOKEN
+        'Authorization': 'Bearer ' + GITHUB_TOKEN,
+        'Content-Type': 'application/json'
       },
-      cache: 'no-store'
-    })
-      .then(function(res) { return res.ok ? res.json() : null; })
-      .then(function(gistData) {
-        if (gistData && gistData.files) {
-          var fileObj = gistData.files['users.json'] || gistData.files['gistfile1.txt'];
-          var rawContent = fileObj && fileObj.content ? fileObj.content.trim() : '{}';
-          if (rawContent && rawContent.charAt(0) === '{') {
-            var cloudUsers = JSON.parse(rawContent);
-            if (cloudUsers && typeof cloudUsers === 'object') {
-              if (cloudUsers.onlineLobby && typeof cloudUsers.onlineLobby === 'object') {
-                db.onlineLobby = Object.assign({}, cloudUsers.onlineLobby, db.onlineLobby || {});
-                Object.keys(cloudUsers.onlineLobby).forEach(function(pk) {
-                  var cP = cloudUsers.onlineLobby[pk];
-                  var lP = db.onlineLobby[pk];
-                  if (!lP || (cP && (cP.ts || 0) > (lP.ts || 0))) db.onlineLobby[pk] = cP;
-                });
-              }
-              if (cloudUsers.onlineGames && typeof cloudUsers.onlineGames === 'object') {
-                db.onlineGames = Object.assign({}, cloudUsers.onlineGames, db.onlineGames || {});
-                Object.keys(cloudUsers.onlineGames).forEach(function(rc) {
-                  if (rc === 'lastUpdated') return;
-                  var cRm = cloudUsers.onlineGames[rc];
-                  var lRm = db.onlineGames[rc];
-                  if (!lRm || (cRm && (cRm.updatedAt || 0) > (lRm.updatedAt || 0))) db.onlineGames[rc] = cRm;
-                });
-              }
-              var currentKey = (localStorage.getItem(SESSION_KEY) || '').trim().toLowerCase();
-              Object.keys(cloudUsers).forEach(function(k) {
-                if (k === 'onlineGames' || k === 'onlineLobby') return;
-                var isMe = currentKey && (k.toLowerCase() === currentKey || ((cloudUsers[k].displayName || '').toLowerCase() === currentKey));
-                if (!isMe) {
-                  db[k] = mergePlayerStatsSafely(db[k], cloudUsers[k], false);
-                }
-              });
-              try { localStorage.setItem(USERS_KEY, JSON.stringify(db)); } catch (e) {}
-            }
+      body: JSON.stringify({
+        files: {
+          'users.json': {
+            content: JSON.stringify(usersObj)
           }
         }
-        return fetch(GIST_API_URL, {
-          method: 'PATCH',
-          headers: {
-            'Accept': 'application/vnd.github+json',
-            'Authorization': 'Bearer ' + GITHUB_TOKEN,
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            files: {
-              'users.json': {
-                content: JSON.stringify(db)
-              }
-            }
-          })
-        });
       })
-      .then(function(patchRes) {
-        if (patchRes && patchRes.ok) {
-          cloudStatus = 'online';
-          if (window.ChessAuth) window.ChessAuth.cloudStatus = 'online';
+    })
+      .then(function(res) {
+        if (res.status === 403 || res.status === 429) {
+          globalRateLimitPausedUntil = Date.now() + (10 * 60 * 1000);
+          cloudStatus = 'blocked';
+          if (window.ChessAuth) window.ChessAuth.cloudStatus = 'blocked';
+          return;
         }
+        if (!res.ok) {
+          throw new Error('HTTP ' + res.status);
+        }
+        cloudStatus = 'online';
+        if (window.ChessAuth) window.ChessAuth.cloudStatus = 'online';
       })
-      .catch(function() {})
+      .catch(function() {
+        cloudStatus = 'blocked';
+        if (window.ChessAuth) window.ChessAuth.cloudStatus = 'blocked';
+      })
       .finally(function() {
         isPushingCloud = false;
       });
   }
+
 
   function safeSetLocalDB(db) {
     var current = (localStorage.getItem(SESSION_KEY) || '').toLowerCase();
