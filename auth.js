@@ -14,10 +14,12 @@ window.getClubGistCreds = function() {
   return {
     token: GITHUB_TOKEN,
     gistId: GITHUB_GIST_ID,
+    puzzlesGistId: PUZZLES_GIST_ID,
     apiUrl: GIST_API_URL,
     puzzlesApiUrl: PUZZLES_API_URL
   };
 };
+
 
   var globalPatchTimers = {};
   var globalPatchInFlight = {};
