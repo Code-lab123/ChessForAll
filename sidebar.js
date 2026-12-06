@@ -102,6 +102,7 @@
         { href: 'Daily-Puzzle.html', icon: '📅', label: 'Daily Puzzle' }
       ]
     },
+    { href: 'Puzzle-Maker.html', icon: '🛠️', label: 'Puzzle Studio' },
     { href: 'Train.html', icon: '🎯', label: 'Train' },
     { href: 'Leaderboard.html', icon: '🏆', label: 'Leaderboard' },
     { href: 'Friends.html', icon: '👥', label: 'Friends & Chat' },
