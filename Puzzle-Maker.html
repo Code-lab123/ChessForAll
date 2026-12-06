@@ -618,11 +618,15 @@
       return { token: token, gistId: gistId };
     }
 
-    function canTakeDownPuzzle(puz) {
+     function canTakeDownPuzzle(puz) {
       var me = getCurrentUserKey();
-      if (!me || !puz) return false;
-      var creator = String(puz.authorKey || puz.author || '').trim().toLowerCase();
-      return creator === me || me === 'chess-master';
+      var myDisp = (getCurrentDisplayName() || '').trim().toLowerCase();
+      if ((!me && !myDisp) || !puz) return false;
+      var creatorKey = String(puz.authorKey || '').trim().toLowerCase();
+      var creatorName = String(puz.author || '').trim().toLowerCase();
+      if (me === 'chess-master' || myDisp === 'chess-master') return true;
+      return (me && (creatorKey === me || creatorName === me)) ||
+             (myDisp && (creatorKey === myDisp || creatorName === myDisp));
     }
 
     async function fetchClubPuzzlesList() {
@@ -808,22 +812,29 @@
       applyVoteToPuzzleId(activePuzzle.id, dir);
     }
 
-    async function deletePuzzleById(id) {
-      var target = communityPuzzles.find(function(x) { return x.id === id; });
+   async function deletePuzzleById(id) {
+      var target = communityPuzzles.find(function(x) { return String(x.id) === String(id); });
       if (!target || !canTakeDownPuzzle(target)) return;
       if (!confirm('Take down "' + (target.title || 'this puzzle') + '" from the Club Feed?')) return;
 
-      var fresh = await fetchClubPuzzlesList();
-      communityPuzzles = fresh.filter(function(x) { return x.id !== id; });
-      await saveClubPuzzlesList(communityPuzzles);
+      // Immediately remove from local list & cache so UI updates instantly
+      communityPuzzles = communityPuzzles.filter(function(x) { return String(x.id) !== String(id); });
+      localStorage.setItem('clubCustomPuzzlesCache', JSON.stringify(communityPuzzles));
 
-      if (activePuzzle && activePuzzle.id === id) {
+      if (activePuzzle && String(activePuzzle.id) === String(id)) {
         activePuzzle = null;
         document.getElementById('tab-solve').style.display = 'none';
         switchStudioTab('feed');
       } else {
         renderCommunityFeed();
       }
+
+      // Sync removal to Gist (fetching fresh first so we don't overwrite other users' puzzles)
+      var fresh = await fetchClubPuzzlesList();
+      var cleaned = fresh.filter(function(x) { return String(x.id) !== String(id); });
+      communityPuzzles = cleaned;
+      await saveClubPuzzlesList(communityPuzzles);
+      renderCommunityFeed();
     }
 
     function deleteActivePuzzle() {
