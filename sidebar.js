@@ -101,6 +101,7 @@
         { href: 'Daily-Puzzle.html', icon: '📅', label: 'Daily Puzzle' }
       ]
     },
+    { href: 'Train.html', icon: '🎯', label: 'Train' },
     { href: 'Leaderboard.html', icon: '🏆', label: 'Leaderboard' },
     { href: 'Friends.html', icon: '👥', label: 'Friends & Chat' },
     { href: 'Openings.html', icon: '📖', label: 'Openings' },
