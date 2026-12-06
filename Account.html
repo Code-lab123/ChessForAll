@@ -753,6 +753,12 @@ if (window.ChessAuth && window.ChessAuth.saveWidgetStatsToUser) window.ChessAuth
         { id: 'train_eg_1', icon: '♔', name: 'Endgame Student', desc: 'Complete your first Endgame Drill in Train', check: function(s) { return s.trainEndgamesDone >= 1; } },
         { id: 'train_eg_10', icon: '⚖️', name: 'Technician', desc: 'Complete 10 Endgame Drills in Train', check: function(s) { return s.trainEndgamesDone >= 10; } },
         { id: 'train_eg_23', icon: '👑', name: 'Endgame Virtuoso', desc: 'Complete all 23 Endgame Drills in Train', check: function(s) { return s.trainEndgamesDone >= 23; } },
+        // --- Coordinate Vision Sprint ---
+        { id: 'vision_10', icon: '👁️', name: 'Board Spotter', desc: 'Score 10+ in a 30-second Coordinate Sprint', check: function(s) { return s.visionBest >= 10; } },
+        { id: 'vision_20', icon: '🎯', name: 'Coordinate Sharpshooter', desc: 'Score 20+ in a 30-second Coordinate Sprint', check: function(s) { return s.visionBest >= 20; } },
+        { id: 'vision_30', icon: '⚡', name: 'Radar Vision', desc: 'Score 30+ in a 30-second Coordinate Sprint', check: function(s) { return s.visionBest >= 30; } },
+        { id: 'vision_40', icon: '🦅', name: 'Grandmaster Sight', desc: 'Score 40+ in a 30-second Coordinate Sprint', check: function(s) { return s.visionBest >= 40; } },
+        { id: 'vision_sniper', icon: '💎', name: '95% Square Sniper', desc: 'Maintain 95%+ all-time Coordinate Vision accuracy (min 50 clicks)', check: function(s) { return s.visionClicks >= 50 && (s.visionHits / s.visionClicks) >= 0.95; } },
 
         // --- Social & Club ---
         { id: 'loyal_member', icon: '🛡️', name: 'Verified Member', desc: 'Create a club account', check: function() { return true; } },
@@ -1488,6 +1494,14 @@ if (typeof renderAvatarPicker === 'function') renderAvatarPicker();
         var mergedEg = Object.assign({}, tp.endgames || {}, localTp.endgames || {});
         var trainOpeningsDone = Object.keys(mergedOp).filter(function(k) { return mergedOp[k]; }).length;
         var trainEndgamesDone = Object.keys(mergedEg).filter(function(k) { return mergedEg[k]; }).length;
+        var vs = (user && user.visionStats) || {};
+        var localVs = {};
+        try {
+          localVs = JSON.parse(localStorage.getItem('clubVisionTotals_' + (curName || 'guest').toLowerCase()) || '{}');
+        } catch (e) {}
+        var visionBest = Math.max(Number(vs.best) || 0, Number(localVs.best) || 0, parseInt(localStorage.getItem('clubVisionBest') || '0', 10));
+        var visionHits = Math.max(Number(vs.hits) || 0, Number(localVs.hits) || 0);
+        var visionClicks = Math.max(Number(vs.clicks) || 0, Number(localVs.clicks) || 0);
 
         var statsObj = {
           elo: elo,
@@ -1509,7 +1523,13 @@ if (typeof renderAvatarPicker === 'function') renderAvatarPicker();
           dailyBestStreak: dailyInfo.bestStreak,
           trainOpeningsDone: trainOpeningsDone,
           trainEndgamesDone: trainEndgamesDone,
-          friendCount: (user.friends || Array.of()).length
+          friendCount: (user.friends || Array.of()).length,
+                    trainOpeningsDone: trainOpeningsDone,
+          trainEndgamesDone: trainEndgamesDone,
+          visionBest: visionBest,
+          visionHits: visionHits,
+          visionClicks: visionClicks
+
 
         };
 
