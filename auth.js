@@ -847,6 +847,12 @@ saveWidgetStatsToUser: saveWidgetStatsToUser
 
     var streakRow = document.createElement('div');
     streakRow.title = 'Daily Activity Streak — click or play each day to power up your flame (50+ days unlocks Pink Flame!)';
+        streakRow.style.cursor = 'pointer';
+    streakRow.onclick = function() {
+      var cur = getDisplayStreakState().days || 1;
+      showStreakToast(Math.max(0, cur - 1), cur);
+    };
+
     streakRow.style.cssText = 'width:100%; box-sizing:border-box; display:flex; align-items:center; justify-content:center; gap:6px; font-size:12px; font-weight:800; background:#16161b; border:1px solid #2b2b36; border-radius:10px; padding:4px 10px;';
 
       var fireSpan = document.createElement('span');
