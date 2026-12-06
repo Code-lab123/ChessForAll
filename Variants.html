@@ -761,26 +761,34 @@ return null;
       executeVariantMove(bestMove, ms);
     }
 
-    function getGistSyncConfig() {
+       function getGistSyncConfig() {
+      if (typeof window.getClubGistCreds === 'function') {
+        var direct = window.getClubGistCreds() || {};
+        if (direct.token && (direct.apiUrl || direct.gistId)) {
+          return {
+            token: String(direct.token).trim(),
+            gistId: String(direct.gistId || '').trim(),
+            apiUrl: String(direct.apiUrl || ('https://github.com' + direct.gistId)).trim()
+          };
+        }
+      }
       var token = localStorage.getItem('chessSiteCloudToken') || localStorage.getItem('chessSiteGistToken') || '';
       var gistId = localStorage.getItem('chessSiteCloudGistId') || localStorage.getItem('chessSiteGistId') || '';
-      if ((!token || !gistId) && window.ChessAuth && typeof window.ChessAuth.getCloudConfig === 'function') {
-        var cfg = window.ChessAuth.getCloudConfig() || {};
-        token = token || cfg.token || '';
-        gistId = gistId || cfg.gistId || '';
-      }
-      return { token: token, gistId: gistId };
+      return {
+        token: String(token).trim(),
+        gistId: String(gistId).trim(),
+        apiUrl: gistId ? ('https://github.com' + String(gistId).trim()) : ''
+      };
     }
 
     async function pushVariantRoomState(roomObj) {
       localStorage.setItem('clubVariantRoom_' + roomObj.code, JSON.stringify(roomObj));
       var cfg = getGistSyncConfig();
-      if (!cfg.token || !cfg.gistId) return;
+      if (!cfg.token || !cfg.apiUrl) return;
 
       try {
-        var res = await fetch('https://github.com' + cfg.gistId + '?t=' + Date.now(), {
-          cache: 'no-store',
-          headers: { 'Authorization': 'Bearer ' + cfg.token, 'Accept': 'application/vnd.github+json' }
+        var res = await fetch(cfg.apiUrl + '?t=' + Date.now(), {
+          headers: { 'Authorization': 'token ' + cfg.token, 'Accept': 'application/vnd.github+json' }
         });
         if (!res.ok) return;
         var data = await res.json();
@@ -794,10 +802,10 @@ return null;
         });
         rooms[roomObj.code] = roomObj;
 
-        await fetch('https://github.com' + cfg.gistId, {
+        await fetch(cfg.apiUrl, {
           method: 'PATCH',
           headers: {
-            'Authorization': 'Bearer ' + cfg.token,
+            'Authorization': 'token ' + cfg.token,
             'Accept': 'application/vnd.github+json',
             'Content-Type': 'application/json'
           },
@@ -808,11 +816,10 @@ return null;
 
     async function fetchVariantRoomState(code) {
       var cfg = getGistSyncConfig();
-      if (cfg.token && cfg.gistId) {
+      if (cfg.token && cfg.apiUrl) {
         try {
-          var res = await fetch('https://github.com' + cfg.gistId + '?t=' + Date.now(), {
-            cache: 'no-store',
-            headers: { 'Authorization': 'Bearer ' + cfg.token, 'Accept': 'application/vnd.github+json' }
+          var res = await fetch(cfg.apiUrl + '?t=' + Date.now(), {
+            headers: { 'Authorization': 'token ' + cfg.token, 'Accept': 'application/vnd.github+json' }
           });
           if (res.ok) {
             var data = await res.json();
@@ -858,18 +865,17 @@ return null;
       if (typeof window.ChessAuth.saveUsers === 'function') window.ChessAuth.saveUsers(db);
     }
 
-    async function refreshOpenVariantLobby() {
+        async function refreshOpenVariantLobby() {
       var box = document.getElementById('vr-open-lobby');
       if (!box) return;
       var cfg = getGistSyncConfig();
       var openList = [];
       var cutoff = Date.now() - (45 * 60 * 1000);
 
-      if (cfg.token && cfg.gistId) {
+      if (cfg.token && cfg.apiUrl) {
         try {
-          var res = await fetch('https://github.com' + cfg.gistId + '?t=' + Date.now(), {
-            cache: 'no-store',
-            headers: { 'Authorization': 'Bearer ' + cfg.token, 'Accept': 'application/vnd.github+json' }
+          var res = await fetch(cfg.apiUrl + '?t=' + Date.now(), {
+            headers: { 'Authorization': 'token ' + cfg.token, 'Accept': 'application/vnd.github+json' }
           });
           if (res.ok) {
             var data = await res.json();
@@ -898,6 +904,7 @@ return null;
         '</div>';
       }).join('');
     }
+
 
     function applyOnlineRoomSnapshot(room) {
       if (!room) return;
