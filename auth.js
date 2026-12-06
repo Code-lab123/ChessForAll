@@ -28,14 +28,15 @@ window.getClubGistCreds = function() {
 
   window.safeGistReadFile = async function(gistId, filename, fallbackVal) {
     if (!gistId) return fallbackVal;
-    try {
-      var rawUrl = 'https://githubusercontent.com' + gistId + '/' + encodeURIComponent(filename) + '?t=' + Math.floor(Date.now() / 15000);
+        try {
+      var rawUrl = 'https://githubusercontent.com' + gistId + '/raw/' + encodeURIComponent(filename) + '?t=' + Math.floor(Date.now() / 15000);
       var res = await fetch(rawUrl);
       if (res.ok) {
         var txt = await res.text();
         return JSON.parse(txt);
       }
     } catch (e) {}
+
 
     if (Date.now() < globalRateLimitPausedUntil) return fallbackVal;
     try {
