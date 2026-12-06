@@ -763,18 +763,41 @@
     return Math.max(0, Math.min(100, acc));
   }
 
-  function estElo(acc, n, headerElo, sideCnt) {
-    if (!n) return '---';
-    // Realistic Chess.com Game Rating when no PGN Elo header is present:
-    // 60% -> ~650 | 70% -> ~900 | 80% -> ~1200 | 88% -> ~1500 | 95% -> ~1800
-    var perf = Math.round(150 + Math.pow(acc / 100, 4.4) * 2050);
-    if (sideCnt) {
-      perf -= (sideCnt.blunder * 250 + sideCnt.mistake * 105 + sideCnt.inaccuracy * 35);
+    function estElo(acc, moves, baseElo, counts) {
+    if (!moves || moves < 4) return '---';
+    var baseRating = baseElo > 0 ? baseElo : 1350;
+    var oppRating = baseRating;
+
+    // Infer outcome from final position evaluation if available
+    var outcome = 0.5;
+    if (caHist && caHist.length > 1) {
+      var last = caHist[caHist.length - 1];
+      var isWhite = (counts === undefined) ? true : (document.getElementById('ca-we') && document.getElementById('ca-we').textContent.indexOf('---') !== -1);
+      if (last.mate !== null) {
+        if (last.mate > 0) outcome = isWhite ? 1 : 0;
+        else if (last.mate < 0) outcome = isWhite ? 0 : 1;
+      } else if (typeof last.cp === 'number') {
+        if (last.cp >= 500) outcome = isWhite ? 1 : 0;
+        else if (last.cp <= -500) outcome = isWhite ? 0 : 1;
+      }
     }
-    if (headerElo) {
-      perf = Math.round(perf * 0.60 + headerElo * 0.40);
-    }
-    return Math.max(150, Math.min(3000, perf));
+
+    var blunders = (counts && counts.blunder) ? counts.blunder : 0;
+    var mistakes = (counts && counts.mistake) ? counts.mistake : 0;
+
+    var expectedAcc = 32 + 64 * Math.pow(Math.min(2800, Math.max(100, baseRating)) / 2800, 0.58);
+    var accDiff = acc - expectedAcc;
+    var outcomeShift = (outcome === 1 ? 140 : (outcome === 0.5 ? 0 : -140));
+    var compMoves = Math.max(moves, 1);
+    var errorPenalty = ((blunders / compMoves) * 700) + ((mistakes / compMoves) * 220);
+
+    var anchoredBase = (baseRating * 0.90) + (oppRating * 0.10);
+    var rawRating = anchoredBase + (accDiff * 12) + outcomeShift - errorPenalty;
+
+    var floor = Math.max(100, baseRating - 100);
+    var maxGain = (outcome === 0) ? 150 : 650;
+    var ceiling = Math.min(3150, baseRating + maxGain);
+    return Math.max(floor, Math.min(ceiling, Math.round(rawRating / 10) * 10));
   }
 
   function caDraw() {
@@ -967,8 +990,9 @@
         var ab = bDen ? (bNum / bDen) : 0;
         document.getElementById('ca-wa').textContent = aw.toFixed(1) + '%';
         document.getElementById('ca-ba').textContent = ab.toFixed(1) + '%';
-        document.getElementById('ca-we').textContent = 'Rating: ' + estElo(aw, wDen, PGN_W_ELO, cnt.w);
-        document.getElementById('ca-be').textContent = 'Rating: ' + estElo(ab, bDen, PGN_B_ELO, cnt.b);
+               document.getElementById('ca-we').textContent = 'Rating: ' + estElo(aw, cnt.w.brilliant + cnt.w.great + cnt.w.best + cnt.w.book + cnt.w.good + cnt.w.inaccuracy + cnt.w.mistake + cnt.w.blunder, PGN_W_ELO || PGN_B_ELO, cnt.w);
+        document.getElementById('ca-be').textContent = 'Rating: ' + estElo(ab, cnt.b.brilliant + cnt.b.great + cnt.b.best + cnt.b.book + cnt.b.good + cnt.b.inaccuracy + cnt.b.mistake + cnt.b.blunder, PGN_B_ELO || PGN_W_ELO, cnt.b);
+
         ['brilliant','great','best','book','inaccuracy','mistake','blunder','good'].forEach(function(k) {
           document.getElementById('s-' + k).textContent = cnt.w[k] + ' / ' + cnt.b[k];
         });
