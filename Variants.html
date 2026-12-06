@@ -269,7 +269,6 @@
       <div class="vr-board" id="vr-board"></div>
 
       <div class="vr-side">
-        <!-- Opponent Mode Toggle -->
         <div class="vr-btn-row">
           <button type="button" class="vr-btn vr-btn-mint" id="vr-mode-bot" onclick="setOpponentMode('bot')">🤖 vs. Variant Bot</button>
           <button type="button" class="vr-btn" id="vr-mode-online" onclick="setOpponentMode('online')">🌐 Play Online</button>
@@ -277,13 +276,11 @@
 
         <div class="vr-banner" id="vr-status">Your turn (White) — Chess960!</div>
 
-        <!-- Live Variant Meter (960 Position # or Three-Check Counter) -->
         <div class="vr-meter" id="vr-meter" style="display:none;">
           <div class="vr-meter-box"><small id="vr-m1-lbl">White</small><strong id="vr-m1-val">0</strong></div>
           <div class="vr-meter-box"><small id="vr-m2-lbl">Black</small><strong id="vr-m2-val">0</strong></div>
         </div>
 
-        <!-- BOT CONTROLS -->
         <div id="vr-bot-controls" style="display:flex; flex-direction:column; gap:10px;">
           <div style="font-size:11px; font-weight:800; color:#aaa; text-transform:uppercase;">Play Side</div>
           <div class="vr-btn-row">
@@ -304,8 +301,6 @@
           </div>
         </div>
 
-        <!-- ONLINE MULTIPLAYER CONTROLS -->
-                
         <div id="vr-online-controls" style="display:none; flex-direction:column; gap:10px;">
           <div style="font-size:11px; font-weight:800; color:#aaa; text-transform:uppercase;">Online Variant Room</div>
           <div class="vr-btn-row">
@@ -327,8 +322,10 @@
           </div>
         </div>
 
+        <div class="vr-moves" id="vr-moves">Moves will appear here...</div>
+      </div>
+    </div>
 
-    <!-- HOW TO PLAY GUIDE SECTION -->
     <div class="vr-guide-card">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
         <h3 style="margin:0; font-size:18px; color:#7fffd4;" id="vr-guide-title">📖 How to Play: Chess960</h3>
@@ -352,7 +349,7 @@
   </div>
   <script>
     var UNI = { K:'♔', Q:'♕', R:'♖', B:'♗', N:'♘', P:'♙', k:'♚', q:'♛', r:'♜', b:'♝', n:'♞', p:'♟' };
-    var HILL_SQUARES = new Set([27, 28, 35, 36]); // d5, e5, d4, e4
+    var HILL_SQUARES = new Set([27, 28, 35, 36]);
     var BOARD_THEMES = {
       classic: ['#f0d9b5', '#b58863'], green: ['#eeeed2', '#769656'], blue: ['#dee3e6', '#8ca2ad'],
       purple: ['#e8e0f5', '#7b61a8'], midnight: ['#9aa0a6', '#3c4043'], walnut: ['#d7ba89', '#6f4e37'],
@@ -395,9 +392,9 @@
 
     var START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
     var activeVariant = 'chess960';
-    var opponentMode = 'bot'; // 'bot' | 'online'
+    var opponentMode = 'bot';
     var userSide = 'w';
-    var botDiff = 2; // 1 = Casual, 2 = Club, 3 = Master
+    var botDiff = 2;
     var state = null;
     var selSq = null;
     var lastMove = { from: -1, to: -1 };
@@ -427,9 +424,7 @@
       for (var i = 0; i < 8; i++) if (!rank[i]) empty.push(i);
       rank[empty[q]] = 'Q';
 
-      var knightTable = [
-        [0,1],[0,2],[0,3],[0,4],[1,2],[1,3],[1,4],[2,3],[2,4],[3,4]
-      ];
+      var knightTable = [[0,1],[0,2],[0,3],[0,4],[1,2],[1,3],[1,4],[2,3],[2,4],[3,4]];
       empty = [];
       for (var j = 0; j < 8; j++) if (!rank[j]) empty.push(j);
       var pair = knightTable[n];
@@ -443,6 +438,7 @@
       rank[empty[2]] = 'R';
       return rank.join('');
     }
+
     function parseF(fen) {
       var p = fen.trim().split(/\s+/), rows = p[0].split('/'), b = Array(64).fill(null);
       for (var r = 0; r < 8; r++) {
@@ -452,13 +448,7 @@
           else { c += parseInt(ch, 10); }
         });
       }
-      return {
-        b: b,
-        turn: p[1] || 'w',
-        cas: p[2] || '-',
-        ep: p[3] || '-',
-        checks: { w: 0, b: 0 }
-      };
+      return { b: b, turn: p[1] || 'w', cas: p[2] || '-', ep: p[3] || '-', checks: { w: 0, b: 0 } };
     }
 
     function pseudo(st) {
@@ -548,9 +538,7 @@
             if (!onBoard(nr, nc)) continue;
             var sq = nr * 8 + nc;
             var victim = nx.b[sq];
-            if (victim && victim.toLowerCase() !== 'p') {
-              nx.b[sq] = null;
-            }
+            if (victim && victim.toLowerCase() !== 'p') nx.b[sq] = null;
           }
         }
       }
@@ -561,76 +549,64 @@
       if (m.cas === 'k') { nx.b[5] = 'r'; nx.b[7] = null; }
       if (m.cas === 'q') { nx.b[3] = 'r'; nx.b[0] = null; }
       if (p === 'K') nx.cas = nx.cas.replace(/[KQ]/g, '');
-      if (p === 'k') nx.cas = nx.cas.replace(/[kq]/g, '');
-      if (m.from === 63 || m.to === 63) nx.cas = nx.cas.replace('K','');
-      if (m.from === 56 || m.to === 56) nx.cas = nx.cas.replace('Q','');
-      if (m.from === 7 || m.to === 7) nx.cas = nx.cas.replace('k','');
-      if (m.from === 0 || m.to === 0) nx.cas = nx.cas.replace('q','');
-      if (!nx.cas) nx.cas = '-';
-      return nx;
-    }
-
-    function inCheck(st, wk) {
-      var k = st.b.indexOf(wk ? 'K' : 'k');
-      if (k === -1) return true;
-      if (activeVariant === 'atomic') {
-        var oppK = st.b.indexOf(wk ? 'k' : 'K');
-        if (oppK !== -1) {
-          var kr = Math.floor(k / 8), kc = k % 8;
-          var or = Math.floor(oppK / 8), oc = oppK % 8;
-          if (Math.abs(kr - or) <= 1 && Math.abs(kc - oc) <= 1) return false;
-        }
-      }
-      return pseudo({ b: st.b, turn: wk ? 'b' : 'w', cas: st.cas, ep: st.ep }).some(function(m) { return m.to === k; });
-    }
-
-    function legalMoves(st) {
-      var wt = st.turn === 'w';
-      var myKing = wt ? 'K' : 'k';
-      var oppKing = wt ? 'k' : 'K';
-
-      return pseudo(st).filter(function(m) {
-        if (m.cas && (inCheck(st, wt) || inCheck(stepMove(st, { from:m.from, to:(m.from + m.to) / 2 }), wt))) return false;
-        var nx = stepMove(st, m);
-        if (nx.b.indexOf(myKing) === -1) return false;
-        if (activeVariant === 'atomic' && nx.b.indexOf(oppKing) === -1) return true;
-        return !inCheck(nx, wt);
-      });
-    }
-
-    function checkVariantWin(st, moverSide) {
-      var wk = st.b.indexOf('K');
-      var bk = st.b.indexOf('k');
-
-      if (activeVariant === 'atomic') {
-        if (bk === -1) return { winner: 'w', reason: '💥 Black King Exploded! White Wins!' };
-        if (wk === -1) return { winner: 'b', reason: '💥 White King Exploded! Black Wins!' };
-      }
-
-      if (activeVariant === 'koth') {
-        if (wk !== -1 && HILL_SQUARES.has(wk)) return { winner: 'w', reason: '👑 White King Reached the Hill! White Wins!' };
-        if (bk !== -1 && HILL_SQUARES.has(bk)) return { winner: 'b', reason: '👑 Black King Reached the Hill! Black Wins!' };
-      }
-
-      if (activeVariant === 'threecheck' && st.checks) {
-        if (st.checks.w >= 3) return { winner: 'w', reason: '⚡ 3 Checks Delivered! White Wins!' };
-        if (st.checks.b >= 3) return { winner: 'b', reason: '⚡ 3 Checks Delivered! Black Wins!' };
-      }
-
-      var oppIsWhite = (moverSide === 'b');
-      if (legalMoves(st).length === 0) {
-        if (inCheck(st, oppIsWhite)) {
-          return {
-            winner: moverSide,
-            reason: (moverSide === 'w' ? '🏆 Checkmate! White Wins!' : '🏆 Checkmate! Black Wins!')
-          };
-        }
-        return { winner: 'draw', reason: '🤝 Stalemate! Game Drawn.' };
-      }
-
-      return null;
-    }
-    function toSan(st, m, all) {
+if (p === 'k') nx.cas = nx.cas.replace(/[kq]/g, '');
+if (m.from === 63 || m.to === 63) nx.cas = nx.cas.replace('K','');
+if (m.from === 56 || m.to === 56) nx.cas = nx.cas.replace('Q','');
+if (m.from === 7 || m.to === 7) nx.cas = nx.cas.replace('k','');
+if (m.from === 0 || m.to === 0) nx.cas = nx.cas.replace('q','');
+if (!nx.cas) nx.cas = '-';
+return nx;
+}
+function inCheck(st, wk) {
+var k = st.b.indexOf(wk ? 'K' : 'k');
+if (k === -1) return true;
+if (activeVariant === 'atomic') {
+var oppK = st.b.indexOf(wk ? 'k' : 'K');
+if (oppK !== -1) {
+var kr = Math.floor(k / 8), kc = k % 8;
+var or = Math.floor(oppK / 8), oc = oppK % 8;
+if (Math.abs(kr - or) <= 1 && Math.abs(kc - oc) <= 1) return false;
+}
+}
+return pseudo({ b: st.b, turn: wk ? 'b' : 'w', cas: st.cas, ep: st.ep }).some(function(m) { return m.to === k; });
+}
+function legalMoves(st) {
+var wt = st.turn === 'w';
+var myKing = wt ? 'K' : 'k';
+var oppKing = wt ? 'k' : 'K';
+return pseudo(st).filter(function(m) {
+if (m.cas && (inCheck(st, wt) || inCheck(stepMove(st, { from:m.from, to:(m.from + m.to) / 2 }), wt))) return false;
+var nx = stepMove(st, m);
+if (nx.b.indexOf(myKing) === -1) return false;
+if (activeVariant === 'atomic' && nx.b.indexOf(oppKing) === -1) return true;
+return !inCheck(nx, wt);
+});
+}
+function checkVariantWin(st, moverSide) {
+var wk = st.b.indexOf('K');
+var bk = st.b.indexOf('k');
+if (activeVariant === 'atomic') {
+if (bk === -1) return { winner: 'w', reason: '💥 Black King Exploded! White Wins!' };
+if (wk === -1) return { winner: 'b', reason: '💥 White King Exploded! Black Wins!' };
+}
+if (activeVariant === 'koth') {
+if (wk !== -1 && HILL_SQUARES.has(wk)) return { winner: 'w', reason: '👑 White King Reached the Hill! White Wins!' };
+if (bk !== -1 && HILL_SQUARES.has(bk)) return { winner: 'b', reason: '👑 Black King Reached the Hill! Black Wins!' };
+}
+if (activeVariant === 'threecheck' && st.checks) {
+if (st.checks.w >= 3) return { winner: 'w', reason: '⚡ 3 Checks Delivered! White Wins!' };
+if (st.checks.b >= 3) return { winner: 'b', reason: '⚡ 3 Checks Delivered! Black Wins!' };
+}
+var oppIsWhite = (moverSide === 'b');
+if (legalMoves(st).length === 0) {
+if (inCheck(st, oppIsWhite)) {
+return { winner: moverSide, reason: (moverSide === 'w' ? '🏆 Checkmate! White Wins!' : '🏆 Checkmate! Black Wins!') };
+}
+return { winner: 'draw', reason: '🤝 Stalemate! Game Drawn.' };
+}
+return null;
+}
+        function toSan(st, m, all) {
       if (m.cas === 'K' || m.cas === 'k') return 'O-O';
       if (m.cas === 'Q' || m.cas === 'q') return 'O-O-O';
       var p = st.b[m.from], t = p.toUpperCase(), cap = !!st.b[m.to] || m.ep, s = '';
@@ -673,13 +649,11 @@
         var v = vals[low] || 0;
         var r = Math.floor(i / 8), c = i % 8;
 
-        // Center control & development bonus
         var centerBonus = (3.5 - Math.abs(3.5 - r)) + (3.5 - Math.abs(3.5 - c));
         if (low === 'n' || low === 'b') v += centerBonus * 7;
         if (p === 'P') v += (6 - r) * 12 + (c >= 2 && c <= 5 ? 8 : 0);
         if (p === 'p') v += (r - 1) * 12 + (c >= 2 && c <= 5 ? 8 : 0);
 
-        // In Atomic Chess, penalize opponent pieces hovering near our King
         if (activeVariant === 'atomic') {
           if (isW(p) && low !== 'k') {
             var distToBk = Math.max(Math.abs(r - bkr), Math.abs(c - bkc));
@@ -691,7 +665,6 @@
             else if (distToWk === 2) v += 55;
           }
         }
-
         sc += isW(p) ? v : -v;
       }
 
@@ -708,7 +681,6 @@
         if (st.checks.b >= 3) return -99999;
         sc += (st.checks.w - st.checks.b) * 340;
       }
-
       return sc;
     }
 
@@ -733,7 +705,6 @@
         if (st.checks.w >= 3) return 90000 + depth * 100;
         if (st.checks.b >= 3) return -90000 - depth * 100;
       }
-
       if (depth <= 0) return evalVariantBoard(st);
 
       var ms = orderVariantMoves(st, legalMoves(st));
@@ -785,19 +756,17 @@
           if (botIsWhite) nx.checks.w++;
           else nx.checks.b++;
         }
-
         var score = minimaxVariant(nx, depth - 1, -Infinity, Infinity, !botIsWhite);
         score += (Math.random() * noise * 2) - noise;
-
         if (botIsWhite ? (score > bestScore) : (score < bestScore)) {
           bestScore = score;
           bestMove = m;
         }
       }
-
       executeVariantMove(bestMove, ms);
     }
-        function getGistSyncConfig() {
+
+    function getGistSyncConfig() {
       var token = localStorage.getItem('chessSiteCloudToken') || localStorage.getItem('chessSiteGistToken') || '';
       var gistId = localStorage.getItem('chessSiteCloudGistId') || localStorage.getItem('chessSiteGistId') || '';
       if ((!token || !gistId) && window.ChessAuth && typeof window.ChessAuth.getCloudConfig === 'function') {
@@ -808,8 +777,7 @@
       return { token: token, gistId: gistId };
     }
 
-
-        async function pushVariantRoomState(roomObj) {
+    async function pushVariantRoomState(roomObj) {
       localStorage.setItem('clubVariantRoom_' + roomObj.code, JSON.stringify(roomObj));
       var cfg = getGistSyncConfig();
       if (!cfg.token || !cfg.gistId) return;
@@ -817,10 +785,7 @@
       try {
         var res = await fetch('https://github.com' + cfg.gistId + '?t=' + Date.now(), {
           cache: 'no-store',
-          headers: {
-            'Authorization': 'Bearer ' + cfg.token,
-            'Accept': 'application/vnd.github+json'
-          }
+          headers: { 'Authorization': 'Bearer ' + cfg.token, 'Accept': 'application/vnd.github+json' }
         });
         if (!res.ok) return;
         var data = await res.json();
@@ -828,14 +793,10 @@
         var rooms = {};
         try { rooms = JSON.parse(raw || '{}'); } catch (e) {}
 
-        // Prune rooms older than 6 hours to keep the Gist file lightweight
         var cutoff = Date.now() - (6 * 60 * 60 * 1000);
         Object.keys(rooms).forEach(function(k) {
-          if (rooms[k] && rooms[k].updatedAt && rooms[k].updatedAt < cutoff) {
-            delete rooms[k];
-          }
+          if (rooms[k] && rooms[k].updatedAt && rooms[k].updatedAt < cutoff) delete rooms[k];
         });
-
         rooms[roomObj.code] = roomObj;
 
         await fetch('https://github.com' + cfg.gistId, {
@@ -845,11 +806,7 @@
             'Accept': 'application/vnd.github+json',
             'Content-Type': 'application/json'
           },
-          body: JSON.stringify({
-            files: {
-              'club_variant_rooms.json': { content: JSON.stringify(rooms) }
-            }
-          })
+          body: JSON.stringify({ files: { 'club_variant_rooms.json': { content: JSON.stringify(rooms) } } })
         });
       } catch (e) {}
     }
@@ -860,10 +817,7 @@
         try {
           var res = await fetch('https://github.com' + cfg.gistId + '?t=' + Date.now(), {
             cache: 'no-store',
-            headers: {
-              'Authorization': 'Bearer ' + cfg.token,
-              'Accept': 'application/vnd.github+json'
-            }
+            headers: { 'Authorization': 'Bearer ' + cfg.token, 'Accept': 'application/vnd.github+json' }
           });
           if (res.ok) {
             var data = await res.json();
@@ -877,12 +831,10 @@
           }
         } catch (e) {}
       }
-      try {
-        return JSON.parse(localStorage.getItem('clubVariantRoom_' + code) || 'null');
-      } catch (e) {
-        return null;
-      }
+      try { return JSON.parse(localStorage.getItem('clubVariantRoom_' + code) || 'null'); }
+      catch (e) { return null; }
     }
+
     function recordVariantWin(variantKey) {
       var cur = (localStorage.getItem('chessSiteCurrentUser') || '').trim().toLowerCase();
       if (!cur || !window.ChessAuth || typeof window.ChessAuth.getUsers !== 'function') return;
@@ -907,10 +859,9 @@
 
       db[key].variantStats = vs;
       db[key].lastUpdated = Date.now();
-      if (typeof window.ChessAuth.saveUsers === 'function') {
-        window.ChessAuth.saveUsers(db);
-      }
+      if (typeof window.ChessAuth.saveUsers === 'function') window.ChessAuth.saveUsers(db);
     }
+
     async function refreshOpenVariantLobby() {
       var box = document.getElementById('vr-open-lobby');
       if (!box) return;
@@ -922,10 +873,7 @@
         try {
           var res = await fetch('https://github.com' + cfg.gistId + '?t=' + Date.now(), {
             cache: 'no-store',
-            headers: {
-              'Authorization': 'Bearer ' + cfg.token,
-              'Accept': 'application/vnd.github+json'
-            }
+            headers: { 'Authorization': 'Bearer ' + cfg.token, 'Accept': 'application/vnd.github+json' }
           });
           if (res.ok) {
             var data = await res.json();
@@ -933,9 +881,7 @@
               var rooms = JSON.parse(data.files['club_variant_rooms.json'].content || '{}');
               Object.keys(rooms).forEach(function(code) {
                 var r = rooms[code];
-                if (r && !r.blackName && (!r.updatedAt || r.updatedAt > cutoff)) {
-                  openList.push(r);
-                }
+                if (r && !r.blackName && (!r.updatedAt || r.updatedAt > cutoff)) openList.push(r);
               });
             }
           }
@@ -957,7 +903,7 @@
       }).join('');
     }
 
-     function applyOnlineRoomSnapshot(room) {
+    function applyOnlineRoomSnapshot(room) {
       if (!room) return;
       if (room.variant && room.variant !== activeVariant) {
         activeVariant = room.variant;
@@ -992,9 +938,7 @@
         if (outcome) {
           gameOver = true;
           document.getElementById('vr-status').textContent = outcome.reason;
-          if (outcome.winner === userSide) {
-            recordVariantWin(activeVariant);
-          }
+          if (outcome.winner === userSide) recordVariantWin(activeVariant);
           return;
         }
       }
@@ -1024,7 +968,6 @@
       }, 2200);
     }
 
-
     async function createOnlineVariantRoom() {
       var code = Math.random().toString(36).substring(2, 7).toUpperCase();
       onlineRoomCode = code;
@@ -1034,21 +977,10 @@
 
       var me = localStorage.getItem('chessSiteCurrentUser') || 'Club Player';
       var roomObj = {
-        code: code,
-        variant: activeVariant,
-        whiteName: me,
-        blackName: '',
-        ply: 0,
-        b: state.b,
-        turn: state.turn,
-        cas: state.cas,
-        ep: state.ep,
-        checks: state.checks,
-        lastMove: lastMove,
-        moveLog: [],
-        pos960Id: pos960Id,
-        last960Rank: last960Rank,
-        updatedAt: Date.now()
+        code: code, variant: activeVariant, whiteName: me, blackName: '',
+        ply: 0, b: state.b, turn: state.turn, cas: state.cas, ep: state.ep,
+        checks: state.checks, lastMove: lastMove, moveLog: [],
+        pos960Id: pos960Id, last960Rank: last960Rank, updatedAt: Date.now()
       };
 
       document.getElementById('vr-room-input').value = code;
@@ -1092,9 +1024,7 @@
     function copyOnlineVariantLink() {
       if (!onlineRoomCode) return;
       var url = window.location.origin + window.location.pathname + '?room=' + onlineRoomCode;
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(url);
-      }
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url);
       var btn = document.getElementById('vr-copy-room');
       btn.textContent = '✓ Link Copied!';
       setTimeout(function() { btn.textContent = '🔗 Copy Invite'; }, 1600);
@@ -1156,6 +1086,7 @@
         el.appendChild(sq);
       }
     }
+
     function updateGuideUI() {
       var g = VARIANT_GUIDES[activeVariant];
       if (!g) return;
@@ -1206,62 +1137,6 @@
       box.scrollTop = box.scrollHeight;
     }
 
-        function applyOnlineRoomSnapshot(room) {
-      if (!room) return;
-      if (room.variant && room.variant !== activeVariant) {
-        activeVariant = room.variant;
-        var tabs = document.querySelectorAll('.vr-tab');
-        for (var i = 0; i < tabs.length; i++) {
-          tabs[i].classList.toggle('active', tabs[i].getAttribute('data-var') === activeVariant);
-        }
-        updateGuideUI();
-      }
-
-      if (room.ply > lastSyncedPly) {
-        lastSyncedPly = room.ply;
-        state = {
-          b: room.b,
-          turn: room.turn,
-          cas: room.cas || '-',
-          ep: room.ep || '-',
-          checks: room.checks || { w: 0, b: 0 }
-        };
-        lastMove = room.lastMove || { from: -1, to: -1 };
-        moveLog = room.moveLog || [];
-        pos960Id = room.pos960Id || 518;
-        last960Rank = room.last960Rank || 'RNBQKBNR';
-        selSq = null;
-
-        updateMoveLogUI();
-        updateVariantMeter();
-        renderBoard();
-
-        var lastMover = (state.turn === 'w') ? 'b' : 'w';
-        var outcome = checkVariantWin(state, lastMover);
-        if (outcome) {
-          gameOver = true;
-          document.getElementById('vr-status').textContent = outcome.reason;
-          if (outcome.winner === userSide) {
-            recordVariantWin(activeVariant);
-          }
-          return;
-        }
-      }
-
-      var oppName = (userSide === 'w') ? (room.blackName || 'Waiting for opponent...') : (room.whiteName || 'Host');
-      document.getElementById('vr-room-info').textContent = 'Room ' + room.code + ' • You: ' + (userSide === 'w' ? 'White' : 'Black') + ' vs ' + oppName;
-
-      if (!gameOver) {
-        if (userSide === 'w' && !room.blackName) {
-          document.getElementById('vr-status').textContent = 'Share room code ' + room.code + ' — waiting for Black to join...';
-        } else if (state.turn === userSide) {
-          document.getElementById('vr-status').textContent = 'Your turn (' + (userSide === 'w' ? 'White' : 'Black') + ')!';
-        } else {
-          document.getElementById('vr-status').textContent = 'Waiting for ' + oppName + ' to move...';
-        }
-      }
-    }
-
     async function executeVariantMove(m, allLegal) {
       var moverSide = state.turn;
       var wasCapture = !!state.b[m.to] || !!m.ep;
@@ -1291,9 +1166,7 @@
       if (outcome) {
         gameOver = true;
         document.getElementById('vr-status').textContent = outcome.reason;
-        if (outcome.winner === userSide) {
-          recordVariantWin(activeVariant);
-        }
+        if (outcome.winner === userSide) recordVariantWin(activeVariant);
       }
 
       if (opponentMode === 'online' && onlineRoomCode) {
@@ -1314,9 +1187,7 @@
         existing.updatedAt = Date.now();
         await pushVariantRoomState(existing);
 
-        if (!gameOver) {
-          document.getElementById('vr-status').textContent = 'Move sent! Waiting for opponent...';
-        }
+        if (!gameOver) document.getElementById('vr-status').textContent = 'Move sent! Waiting for opponent...';
         return;
       }
 
@@ -1366,6 +1237,7 @@
         startOnlineRoomPolling();
       }
     }
+
     function setVariantSide(side) {
       userSide = side;
       document.getElementById('vr-side-w').classList.toggle('vr-btn-mint', side === 'w');
