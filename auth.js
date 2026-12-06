@@ -642,21 +642,23 @@ saveWidgetStatsToUser: saveWidgetStatsToUser
   }
 
   function getStreakFireStyle(days) {
-    if (days <= 1) {
-      return 'filter: grayscale(100%) brightness(0.95) opacity(0.65); text-shadow: none;';
+    if (days <= 0) {
+      // 0 days (before first action today): cool grey dormant flame
+      return 'background:transparent !important; border:none !important; padding:0 !important; filter: grayscale(100%) brightness(0.95) opacity(0.65); text-shadow: none;';
     }
     if (days >= 50) {
+      // 50+ Days: Glowing pink flame that intensifies at 75+ and 100+
       var pinkGlow = days >= 100 ? '0 0 12px #ff4da6, 0 0 22px #ff80bf' :
                      (days >= 75 ? '0 0 10px #ff55b8, 0 0 16px #ff99cc' : '0 0 8px #ff66c4');
       var pinkSat = days >= 100 ? 2.1 : (days >= 75 ? 1.9 : 1.7);
-      return 'filter: hue-rotate(295deg) saturate(' + pinkSat + ') brightness(1.12); text-shadow: ' + pinkGlow + ';';
+      return 'background:transparent !important; border:none !important; padding:0 !important; filter: hue-rotate(295deg) saturate(' + pinkSat + ') brightness(1.12); text-shadow: ' + pinkGlow + ';';
     }
-    var tier = Math.min(7, Math.floor((days - 2) / 7) + 1);
-    var grayPct = Math.max(0, 75 - tier * 11);
-    var satPct = 100 + tier * 14;
-    var glowAlpha = (0.15 + tier * 0.11).toFixed(2);
-    var glowBlur = 2 + tier * 1.2;
-    return 'filter: grayscale(' + grayPct + '%) saturate(' + satPct + '%); text-shadow: 0 0 ' + glowBlur + 'px rgba(255, 145, 0, ' + glowAlpha + ');';
+    // Day 1 ignites warm orange, then steps up every 7 days through Day 49
+    var tier = Math.min(7, Math.floor((days - 1) / 7));
+    var satPct = 105 + tier * 14;
+    var glowAlpha = (0.25 + tier * 0.10).toFixed(2);
+    var glowBlur = 3 + tier * 1.4;
+    return 'background:transparent !important; border:none !important; padding:0 !important; filter: saturate(' + satPct + '%); text-shadow: 0 0 ' + glowBlur + 'px rgba(255, 145, 0, ' + glowAlpha + ');';
   }
 
   function showStreakToast(oldDays, newDays) {
@@ -708,11 +710,11 @@ saveWidgetStatsToUser: saveWidgetStatsToUser
     var numEl = document.getElementById('chessStreakNum');
     if (fireEl) fireEl.style.cssText = 'font-size:15px; line-height:1; transition:0.3s; ' + getStreakFireStyle(days);
     if (numEl) {
+      numEl.style.cssText = 'background:transparent !important; border:none !important; padding:0 !important; margin:0 !important;';
       numEl.textContent = 'Daily Streak: ' + days + (days === 1 ? ' day' : ' days');
-      numEl.style.color = days >= 50 ? '#ff80cc' : (days >= 8 ? '#ffb74d' : (days >= 2 ? '#ffd54f' : '#ccc'));
+      numEl.style.color = days >= 50 ? '#ff80cc' : (days >= 8 ? '#ffb74d' : (days >= 1 ? '#ffd54f' : '#aaa'));
     }
   }
-
 
    function getDisplayStreakState() {
     var current = (localStorage.getItem(SESSION_KEY) || '').trim();
@@ -810,8 +812,8 @@ saveWidgetStatsToUser: saveWidgetStatsToUser
     badge.id = 'chessUserBadge';
     badge.style.cssText = 'position:fixed; top:12px; right:16px; background:#1e1e24; border:1px solid #3c4043; border-radius:16px; padding:8px 14px; display:flex; flex-direction:column; align-items:stretch; gap:6px; font-family:system-ui,-apple-system,sans-serif; font-size:13px; color:#fff; z-index:9998; box-shadow:0 4px 12px rgba(0,0,0,0.45);';
 
-    var topRow = document.createElement('div');
-    topRow.style.cssText = 'display:flex; align-items:center; justify-content:space-between; gap:8px;';
+       var topRow = document.createElement('div');
+    topRow.style.cssText = 'display:flex; align-items:center; justify-content:space-between; gap:8px; background:transparent !important; border:none !important; padding:0 !important; margin:0 !important;';
 
     var link = document.createElement('a');
     link.href = 'Account.html';
@@ -845,12 +847,15 @@ saveWidgetStatsToUser: saveWidgetStatsToUser
     streakRow.title = 'Daily Activity Streak — click or play each day to power up your flame (50+ days unlocks Pink Flame!)';
     streakRow.style.cssText = 'width:100%; box-sizing:border-box; display:flex; align-items:center; justify-content:center; gap:6px; font-size:12px; font-weight:800; background:#16161b; border:1px solid #2b2b36; border-radius:10px; padding:4px 10px;';
 
-    var fireSpan = document.createElement('span');
+      var fireSpan = document.createElement('span');
     fireSpan.id = 'chessStreakFire';
     fireSpan.textContent = '🔥';
+    fireSpan.style.cssText = 'background:transparent !important; border:none !important; padding:0 !important; margin:0 !important;';
 
     var numSpan = document.createElement('span');
     numSpan.id = 'chessStreakNum';
+    numSpan.style.cssText = 'background:transparent !important; border:none !important; padding:0 !important; margin:0 !important;';
+
 
     streakRow.appendChild(fireSpan);
     streakRow.appendChild(numSpan);
