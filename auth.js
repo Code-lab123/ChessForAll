@@ -661,7 +661,7 @@ saveWidgetStatsToUser: saveWidgetStatsToUser
     return 'background:transparent !important; border:none !important; padding:0 !important; filter: saturate(' + satPct + '%); text-shadow: 0 0 ' + glowBlur + 'px rgba(255, 145, 0, ' + glowAlpha + ');';
   }
 
-  function showStreakToast(oldDays, newDays) {
+    function showStreakToast(oldDays, newDays) {
     var oldToast = document.getElementById('chessStreakToast');
     if (oldToast) oldToast.remove();
 
@@ -672,21 +672,22 @@ saveWidgetStatsToUser: saveWidgetStatsToUser
 
     toast.style.cssText =
       'position:fixed; top:16px; left:50%; transform:translateX(-50%) translateY(-20px); opacity:0;' +
-      'background:#1e1e24; border:1px solid ' + accent + '; border-radius:12px;' +
-      'padding:10px 20px; display:flex; align-items:center; gap:10px;' +
+      'background:#1e1e24 !important; border:1px solid ' + accent + ' !important; border-radius:12px;' +
+      'padding:10px 20px !important; display:flex; align-items:center; gap:10px;' +
       'font-family:system-ui,-apple-system,sans-serif; font-size:14px; font-weight:800; color:#fff;' +
       'box-shadow:0 8px 28px rgba(0,0,0,0.65), 0 0 14px ' + (isPink ? 'rgba(255,102,196,0.4)' : 'rgba(255,183,77,0.35)') + ';' +
       'z-index:999999; pointer-events:none; transition:transform 0.28s cubic-bezier(0.2,0.8,0.2,1), opacity 0.28s ease;';
 
     var fire = document.createElement('span');
     fire.textContent = '🔥';
-    fire.style.cssText = 'font-size:20px; line-height:1; ' + getStreakFireStyle(newDays);
+    fire.style.cssText = 'background:transparent !important; border:none !important; padding:0 !important; margin:0 !important; font-size:20px; line-height:1; ' + getStreakFireStyle(newDays);
 
     var msg = document.createElement('span');
+    msg.style.cssText = 'background:transparent !important; border:none !important; padding:0 !important; margin:0 !important; color:#fff;';
     if (oldDays > 0 && newDays > oldDays) {
-      msg.innerHTML = 'Streak Updated! <span style="color:#aaa; text-decoration:line-through; margin:0 4px;">' + oldDays + 'd</span> ➔ <span style="color:' + accent + ';">' + newDays + (newDays === 1 ? ' Day' : ' Days') + '</span>';
+      msg.innerHTML = 'Streak Updated! <span style="background:transparent !important; border:none !important; padding:0 !important; color:#aaa; text-decoration:line-through; margin:0 4px;">' + oldDays + 'd</span> ➔ <span style="background:transparent !important; border:none !important; padding:0 !important; color:' + accent + ';">' + newDays + (newDays === 1 ? ' Day' : ' Days') + '</span>';
     } else {
-      msg.innerHTML = 'Daily Streak Started! <span style="color:' + accent + '; margin-left:4px;">' + newDays + (newDays === 1 ? ' Day' : ' Days') + '</span>';
+      msg.innerHTML = 'Daily Streak Started! <span style="background:transparent !important; border:none !important; padding:0 !important; color:' + accent + '; margin-left:4px;">' + newDays + (newDays === 1 ? ' Day' : ' Days') + '</span>';
     }
 
     toast.appendChild(fire);
@@ -704,6 +705,7 @@ saveWidgetStatsToUser: saveWidgetStatsToUser
       setTimeout(function() { if (toast.parentNode) toast.remove(); }, 320);
     }, 3400);
   }
+
 
   function updateStreakBadgeUI(days) {
     var fireEl = document.getElementById('chessStreakFire');
