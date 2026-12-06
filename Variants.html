@@ -1,0 +1,1299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chess Variants — Club Chess</title>
+  <style>
+    :root {
+      --board-light: #eeeed2;
+      --board-dark: #769656;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #16161b;
+      color: #ffffff;
+      font-family: system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+    }
+    body {
+      padding: 24px 20px 56px 84px;
+      box-sizing: border-box;
+    }
+    .vr-wrap {
+      max-width: 960px;
+      margin: 0 auto;
+      padding-top: 64px !important;
+    }
+    .vr-header {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 12px;
+      border-bottom: 1px solid #3c4043;
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+    }
+    .vr-title {
+      font-size: 24px;
+      font-weight: 900;
+      color: #7fffd4;
+      margin: 0;
+    }
+    .vr-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .vr-tab {
+      padding: 9px 14px;
+      background: #1e1e24;
+      color: #ccc;
+      border: 1px solid #3c4043;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .vr-tab:hover { border-color: #7fffd4; color: #fff; }
+    .vr-tab.active {
+      background: #7fffd4;
+      color: #16161b;
+      border-color: #7fffd4;
+    }
+    .vr-card {
+      background: #1e1e24;
+      border: 1px solid #3c4043;
+      border-radius: 12px;
+      padding: 20px;
+      display: flex;
+      gap: 22px;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: flex-start;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    }
+    .vr-board {
+      width: 440px;
+      height: 440px;
+      display: grid;
+      grid-template-columns: repeat(8, 55px);
+      grid-template-rows: repeat(8, 55px);
+      border: 2px solid #3c4043;
+      border-radius: 8px;
+      overflow: hidden;
+      user-select: none;
+    }
+    .vr-sq {
+      width: 55px;
+      height: 55px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 38px;
+      line-height: 1;
+      cursor: pointer;
+      box-sizing: border-box;
+    }
+    .vr-l { background: var(--board-light); }
+    .vr-d { background: var(--board-dark); }
+    .vr-sel { background: #f5f682 !important; }
+    .vr-last { background: #d6d96a !important; }
+    .vr-boom { background: #ff5252 !important; }
+    .vr-hill {
+      box-shadow: inset 0 0 0 3px rgba(255, 213, 79, 0.9);
+    }
+    .vr-dot::after {
+      content: "";
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.25);
+      position: absolute;
+    }
+    .vr-coord-rank {
+      position: absolute;
+      top: 2px;
+      left: 4px;
+      font-size: 10px;
+      font-weight: 800;
+      opacity: 0.75;
+      pointer-events: none;
+    }
+    .vr-coord-file {
+      position: absolute;
+      bottom: 2px;
+      right: 4px;
+      font-size: 10px;
+      font-weight: 800;
+      opacity: 0.75;
+      pointer-events: none;
+    }
+    .vr-pw { color: #ffffff; text-shadow: 0 1px 2px #000, 0 0 2px #000; pointer-events: none; }
+    .vr-pb { color: #151515; pointer-events: none; }
+    .vr-side {
+      flex: 1;
+      min-width: 300px;
+      max-width: 410px;
+      background: #25252e;
+      border: 1px solid #3c4043;
+      border-radius: 10px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+    .vr-banner {
+      background: #16161b;
+      border: 1px solid #3c4043;
+      border-left: 4px solid #7fffd4;
+      border-radius: 6px;
+      padding: 10px 12px;
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.4;
+    }
+    .vr-btn-row { display: flex; gap: 8px; }
+    .vr-btn {
+      flex: 1;
+      padding: 9px 10px;
+      border-radius: 6px;
+      border: 1px solid #3c4043;
+      background: #2b2b36;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .vr-btn:hover { border-color: #7fffd4; color: #7fffd4; }
+    .vr-btn-mint {
+      background: #7fffd4;
+      color: #16161b;
+      border-color: #7fffd4;
+    }
+    .vr-btn-mint:hover { background: #64e6bc; color: #16161b; }
+    .vr-input {
+      flex: 1;
+      padding: 9px 10px;
+      border-radius: 6px;
+      border: 1px solid #3c4043;
+      background: #16161b;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 800;
+      text-transform: uppercase;
+      outline: none;
+    }
+    .vr-input:focus { border-color: #7fffd4; }
+    .vr-meter {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      text-align: center;
+    }
+    .vr-meter-box {
+      background: #16161b;
+      border: 1px solid #2b2b36;
+      border-radius: 8px;
+      padding: 8px;
+    }
+    .vr-meter-box small { display: block; font-size: 10px; color: #aaa; text-transform: uppercase; }
+    .vr-meter-box strong { font-size: 18px; color: #ffd54f; }
+    .vr-moves {
+      background: #16161b;
+      border: 1px solid #2b2b36;
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-family: monospace;
+      font-size: 12px;
+      color: #bbb;
+      max-height: 95px;
+      overflow-y: auto;
+      line-height: 1.5;
+    }
+    .vr-guide-card {
+      margin-top: 18px;
+      background: #1e1e24;
+      border: 1px solid #3c4043;
+      border-radius: 12px;
+      padding: 18px 20px;
+    }
+    .vr-guide-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .vr-guide-box {
+      background: #16161b;
+      border: 1px solid #2b2b36;
+      border-radius: 8px;
+      padding: 12px;
+    }
+    .vr-guide-box h4 {
+      margin: 0 0 6px 0;
+      color: #ffd54f;
+      font-size: 13px;
+      text-transform: uppercase;
+    }
+    .vr-guide-box p {
+      margin: 0;
+      font-size: 12px;
+      color: #ccc;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <script src="auth.js"></script>
+  <script src="sidebar.js"></script>
+
+  <div class="vr-wrap">
+    <div class="vr-header">
+      <div>
+        <h1 class="vr-title">🎲 Chess Variants</h1>
+        <div style="font-size:12px; color:#888; margin-top:3px;">Challenge the Variant Master Bot or play live online against a friend</div>
+      </div>
+      <div class="vr-tabs">
+        <button type="button" class="vr-tab active" data-var="chess960" onclick="selectVariant('chess960')">🎲 Chess960</button>
+        <button type="button" class="vr-tab" data-var="koth" onclick="selectVariant('koth')">👑 King of the Hill</button>
+        <button type="button" class="vr-tab" data-var="threecheck" onclick="selectVariant('threecheck')">⚡ Three-Check</button>
+        <button type="button" class="vr-tab" data-var="atomic" onclick="selectVariant('atomic')">💥 Atomic Chess</button>
+      </div>
+    </div>
+
+    <div class="vr-card">
+      <div class="vr-board" id="vr-board"></div>
+
+      <div class="vr-side">
+        <!-- Opponent Mode Toggle -->
+        <div class="vr-btn-row">
+          <button type="button" class="vr-btn vr-btn-mint" id="vr-mode-bot" onclick="setOpponentMode('bot')">🤖 vs. Variant Bot</button>
+          <button type="button" class="vr-btn" id="vr-mode-online" onclick="setOpponentMode('online')">🌐 Play Online</button>
+        </div>
+
+        <div class="vr-banner" id="vr-status">Your turn (White) — Chess960!</div>
+
+        <!-- Live Variant Meter (960 Position # or Three-Check Counter) -->
+        <div class="vr-meter" id="vr-meter" style="display:none;">
+          <div class="vr-meter-box"><small id="vr-m1-lbl">White</small><strong id="vr-m1-val">0</strong></div>
+          <div class="vr-meter-box"><small id="vr-m2-lbl">Black</small><strong id="vr-m2-val">0</strong></div>
+        </div>
+
+        <!-- BOT CONTROLS -->
+        <div id="vr-bot-controls" style="display:flex; flex-direction:column; gap:10px;">
+          <div style="font-size:11px; font-weight:800; color:#aaa; text-transform:uppercase;">Play Side</div>
+          <div class="vr-btn-row">
+            <button type="button" class="vr-btn vr-btn-mint" id="vr-side-w" onclick="setVariantSide('w')">♔ White</button>
+            <button type="button" class="vr-btn" id="vr-side-b" onclick="setVariantSide('b')">♚ Black</button>
+          </div>
+
+          <div style="font-size:11px; font-weight:800; color:#aaa; text-transform:uppercase;">Bot Strength</div>
+          <div class="vr-btn-row">
+            <button type="button" class="vr-btn" id="vr-diff-1" onclick="setVariantDiff(1)">Casual (1000)</button>
+            <button type="button" class="vr-btn vr-btn-mint" id="vr-diff-2" onclick="setVariantDiff(2)">Club (1500)</button>
+            <button type="button" class="vr-btn" id="vr-diff-3" onclick="setVariantDiff(3)">Master (2000)</button>
+          </div>
+
+          <div class="vr-btn-row">
+            <button type="button" class="vr-btn vr-btn-mint" onclick="startVariantGame()">↻ New Game</button>
+            <button type="button" class="vr-btn" id="vr-960-btn" onclick="startVariantGame(true)" style="display:none;">🎲 Reroll 960</button>
+          </div>
+        </div>
+
+        <!-- ONLINE MULTIPLAYER CONTROLS -->
+        <div id="vr-online-controls" style="display:none; flex-direction:column; gap:10px;">
+          <div style="font-size:11px; font-weight:800; color:#aaa; text-transform:uppercase;">Online Variant Room</div>
+          <div class="vr-btn-row">
+            <button type="button" class="vr-btn vr-btn-mint" onclick="createOnlineVariantRoom()">➕ Create Room</button>
+            <button type="button" class="vr-btn" id="vr-copy-room" onclick="copyOnlineVariantLink()" style="display:none;">🔗 Copy Invite</button>
+          </div>
+          <div class="vr-btn-row">
+            <input type="text" id="vr-room-input" class="vr-input" placeholder="ROOM CODE" maxlength="10" />
+            <button type="button" class="vr-btn" onclick="joinOnlineVariantRoom()">Join</button>
+          </div>
+          <div id="vr-room-info" style="font-size:12px; color:#7fffd4; font-weight:700;">Create a room or enter a friend's code to play live!</div>
+        </div>
+
+        <div class="vr-moves" id="vr-moves">Moves will appear here...</div>
+      </div>
+    </div>
+
+    <!-- HOW TO PLAY GUIDE SECTION -->
+    <div class="vr-guide-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <h3 style="margin:0; font-size:18px; color:#7fffd4;" id="vr-guide-title">📖 How to Play: Chess960</h3>
+        <span style="font-size:11px; color:#888; font-weight:700; text-transform:uppercase;">Official Rules &amp; Winning Strategy</span>
+      </div>
+      <div class="vr-guide-grid">
+        <div class="vr-guide-box">
+          <h4>🏆 Goal</h4>
+          <p id="vr-g-goal"></p>
+        </div>
+        <div class="vr-guide-box">
+          <h4>📜 Special Rules</h4>
+          <p id="vr-g-rules"></p>
+        </div>
+        <div class="vr-guide-box">
+          <h4>💡 Winning Strategy</h4>
+          <p id="vr-g-strat"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    var UNI = { K:'♔', Q:'♕', R:'♖', B:'♗', N:'♘', P:'♙', k:'♚', q:'♛', r:'♜', b:'♝', n:'♞', p:'♟' };
+    var HILL_SQUARES = new Set([27, 28, 35, 36]); // d5, e5, d4, e4
+    var BOARD_THEMES = {
+      classic: ['#f0d9b5', '#b58863'], green: ['#eeeed2', '#769656'], blue: ['#dee3e6', '#8ca2ad'],
+      purple: ['#e8e0f5', '#7b61a8'], midnight: ['#9aa0a6', '#3c4043'], walnut: ['#d7ba89', '#6f4e37'],
+      emerald: ['#e3f5ee', '#2e8b6e'], crimson: ['#f5dede', '#a63a3a'], ocean: ['#d6eaf8', '#2874a6'],
+      coral: ['#fdebd0', '#d35400'], cyber: ['#2b2b36', '#14141a'], sand: ['#faf0ca', '#c29b61']
+    };
+    (function syncBoardTheme() {
+      var id = localStorage.getItem('chessSiteBoardTheme') || 'green';
+      var cols = BOARD_THEMES[id] || BOARD_THEMES.green;
+      document.documentElement.style.setProperty('--board-light', cols[0]);
+      document.documentElement.style.setProperty('--board-dark', cols[1]);
+    })();
+
+    var VARIANT_GUIDES = {
+      chess960: {
+        title: "📖 How to Play: Chess960 (Fischer Random)",
+        goal: "Checkmate the opponent's King just like standard chess—but from one of 960 randomized starting back-rank positions.",
+        rules: "Pawns start on the 2nd/7th ranks. Back-rank pieces are mirrored for White and Black, with Bishops on opposite-colored squares and the King placed somewhere between the two Rooks.",
+        strat: "Look for undefended pawns on move 1! Because starting setups vary wildly, develop knights and bishops toward the center early and activate trapped corner rooks or bishops quickly."
+      },
+      koth: {
+        title: "📖 How to Play: King of the Hill (KOTH)",
+        goal: "Either checkmate your opponent OR be the first player to march your King safely onto one of the 4 center hill squares (d4, e4, d5, e5).",
+        rules: "All normal chess rules (including check, checkmate, and legality) apply. Stepping your King onto any highlighted gold center square wins immediately.",
+        strat: "Control the center early with pawns (e4/d4) and knights so your King has a protected escort up the board. Never ignore an opponent's King marching toward the 3rd or 4th rank!"
+      },
+      threecheck: {
+        title: "📖 How to Play: Three-Check Chess",
+        goal: "Be the first player to put the opponent's King in check 3 times—or deliver a standard checkmate.",
+        rules: "Every legal move that leaves the opponent's King in check adds +1 to your check counter. Double checks still count as 1 check per move.",
+        strat: "Open lines toward the enemy King aggressively! Sacrificing a pawn or even a minor piece to tear open the e-file or f7/f2 diagonal is often worth it if it guarantees your 2nd and 3rd checks."
+      },
+      atomic: {
+        title: "📖 How to Play: Atomic Chess",
+        goal: "Blow up the opponent's King in a 3×3 capture explosion—or deliver checkmate.",
+        rules: "Every capture destroys the capturing piece, the captured piece, and all surrounding non-pawn pieces in a 3×3 radius (pawns survive adjacent blasts unless captured directly). Kings cannot make captures, and you cannot make a move that blows up your own King.",
+        strat: "Protect the squares next to your King with pawns, since pawns aren't destroyed by collateral blasts! Watch for knight or queen sacrifices next to the enemy King—if an attacker lands adjacent to their King, any capture there wins on the spot."
+      }
+    };
+
+    var START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+    var activeVariant = 'chess960';
+    var opponentMode = 'bot'; // 'bot' | 'online'
+    var userSide = 'w';
+    var botDiff = 2; // 1 = Casual, 2 = Club, 3 = Master
+    var state = null;
+    var selSq = null;
+    var lastMove = { from: -1, to: -1 };
+    var moveLog = [];
+    var gameOver = false;
+    var pos960Id = 518;
+    var last960Rank = 'RNBQKBNR';
+
+    var onlineRoomCode = '';
+    var onlinePollTimer = null;
+    var lastSyncedPly = 0;
+
+    function isW(p) { return p && p === p.toUpperCase(); }
+    function sqN(i) { return 'abcdefgh'[i % 8] + (8 - Math.floor(i / 8)); }
+    function nSq(s) { return (!s || s === '-') ? -1 : (8 - parseInt(s[1], 10)) * 8 + (s.charCodeAt(0) - 97); }
+    function onBoard(r, c) { return r >= 0 && r <= 7 && c >= 0 && c <= 7; }
+
+    function generateChess960BackRank(id) {
+      var rank = Array(8).fill(null);
+      var n = id;
+      var b1 = n % 4; n = Math.floor(n / 4);
+      rank[b1 * 2 + 1] = 'B';
+      var b2 = n % 4; n = Math.floor(n / 4);
+      rank[b2 * 2] = 'B';
+      var q = n % 6; n = Math.floor(n / 6);
+      var empty = [];
+      for (var i = 0; i < 8; i++) if (!rank[i]) empty.push(i);
+      rank[empty[q]] = 'Q';
+
+      var knightTable = [
+        [0,1],[0,2],[0,3],[0,4],[1,2],[1,3],[1,4],[2,3],[2,4],[3,4]
+      ];
+      empty = [];
+      for (var j = 0; j < 8; j++) if (!rank[j]) empty.push(j);
+      var pair = knightTable[n];
+      rank[empty[pair[0]]] = 'N';
+      rank[empty[pair[1]]] = 'N';
+
+      empty = [];
+      for (var k = 0; k < 8; k++) if (!rank[k]) empty.push(k);
+      rank[empty[0]] = 'R';
+      rank[empty[1]] = 'K';
+      rank[empty[2]] = 'R';
+      return rank.join('');
+    }
+    function parseF(fen) {
+      var p = fen.trim().split(/\s+/), rows = p[0].split('/'), b = Array(64).fill(null);
+      for (var r = 0; r < 8; r++) {
+        var c = 0;
+        rows[r].split('').forEach(function(ch) {
+          if (isNaN(ch)) { b[r * 8 + c] = ch; c++; }
+          else { c += parseInt(ch, 10); }
+        });
+      }
+      return {
+        b: b,
+        turn: p[1] || 'w',
+        cas: p[2] || '-',
+        ep: p[3] || '-',
+        checks: { w: 0, b: 0 }
+      };
+    }
+
+    function pseudo(st) {
+      var m = [], wt = st.turn === 'w', b = st.b;
+      var isAtomic = (activeVariant === 'atomic');
+      for (var i = 0; i < 64; i++) {
+        var p = b[i];
+        if (!p || isW(p) !== wt) continue;
+        var r = Math.floor(i / 8), c = i % 8, t = p.toLowerCase();
+        if (t === 'p') {
+          var d = wt ? -1 : 1, sr = wt ? 6 : 1, pr = wt ? 0 : 7, f1 = (r + d) * 8 + c;
+          if (onBoard(r + d, c) && !b[f1]) {
+            if (r + d === pr) ['q','r','b','n'].forEach(function(q) { m.push({ from:i, to:f1, promo: wt ? q.toUpperCase() : q }); });
+            else m.push({ from:i, to:f1 });
+            if (r === sr && !b[(r + d * 2) * 8 + c]) m.push({ from:i, to:(r + d * 2) * 8 + c });
+          }
+          [-1, 1].forEach(function(dc) {
+            if (!onBoard(r + d, c + dc)) return;
+            var tg = (r + d) * 8 + c + dc, ep = nSq(st.ep);
+            if ((b[tg] && isW(b[tg]) !== wt) || tg === ep) {
+              if (r + d === pr) ['q','r','b','n'].forEach(function(q) { m.push({ from:i, to:tg, promo: wt ? q.toUpperCase() : q }); });
+              else m.push({ from:i, to:tg, ep: tg === ep });
+            }
+          });
+        } else if (t === 'n') {
+          [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]].forEach(function(dd) {
+            var nr = r + dd[0], nc = c + dd[1];
+            if (onBoard(nr, nc) && (!b[nr * 8 + nc] || isW(b[nr * 8 + nc]) !== wt)) m.push({ from:i, to:nr * 8 + nc });
+          });
+        } else if (t === 'k') {
+          [-1, 0, 1].forEach(function(dr) {
+            [-1, 0, 1].forEach(function(dc) {
+              if (!dr && !dc) return;
+              var nr = r + dr, nc = c + dc;
+              if (!onBoard(nr, nc)) return;
+              var tg = nr * 8 + nc;
+              if (!b[tg]) m.push({ from:i, to:tg });
+              else if (!isAtomic && isW(b[tg]) !== wt) m.push({ from:i, to:tg });
+            });
+          });
+          if (wt && i === 60 && activeVariant !== 'chess960') {
+            if (st.cas.indexOf('K') !== -1 && !b[61] && !b[62]) m.push({ from:60, to:62, cas:'K' });
+            if (st.cas.indexOf('Q') !== -1 && !b[59] && !b[58] && !b[57]) m.push({ from:60, to:58, cas:'Q' });
+          } else if (!wt && i === 4 && activeVariant !== 'chess960') {
+            if (st.cas.indexOf('k') !== -1 && !b[5] && !b[6]) m.push({ from:4, to:6, cas:'k' });
+            if (st.cas.indexOf('q') !== -1 && !b[3] && !b[2] && !b[1]) m.push({ from:4, to:2, cas:'q' });
+          }
+        } else {
+          var dirs = [];
+          if (t === 'r' || t === 'q') dirs.push([-1,0],[1,0],[0,-1],[0,1]);
+          if (t === 'b' || t === 'q') dirs.push([-1,-1],[-1,1],[1,-1],[1,1]);
+          dirs.forEach(function(dd) {
+            var nr = r + dd[0], nc = c + dd[1];
+            while (onBoard(nr, nc)) {
+              var tg = nr * 8 + nc;
+              if (!b[tg]) m.push({ from:i, to:tg });
+              else { if (isW(b[tg]) !== wt) m.push({ from:i, to:tg }); break; }
+              nr += dd[0]; nc += dd[1];
+            }
+          });
+        }
+      }
+      return m;
+    }
+
+    function stepMove(st, m) {
+      var nx = {
+        b: st.b.slice(),
+        turn: st.turn === 'w' ? 'b' : 'w',
+        cas: st.cas,
+        ep: '-',
+        checks: { w: st.checks ? st.checks.w : 0, b: st.checks ? st.checks.b : 0 }
+      };
+      var p = nx.b[m.from];
+      var isCap = !!nx.b[m.to] || !!m.ep;
+      nx.b[m.from] = null;
+      nx.b[m.to] = m.promo || p;
+      if (m.ep) nx.b[m.to + (st.turn === 'w' ? 8 : -8)] = null;
+
+      if (activeVariant === 'atomic' && isCap) {
+        var tr = Math.floor(m.to / 8), tc = m.to % 8;
+        nx.b[m.to] = null;
+        for (var dr = -1; dr <= 1; dr++) {
+          for (var dc = -1; dc <= 1; dc++) {
+            if (!dr && !dc) continue;
+            var nr = tr + dr, nc = tc + dc;
+            if (!onBoard(nr, nc)) continue;
+            var sq = nr * 8 + nc;
+            var victim = nx.b[sq];
+            if (victim && victim.toLowerCase() !== 'p') {
+              nx.b[sq] = null;
+            }
+          }
+        }
+      }
+
+      if (p && p.toLowerCase() === 'p' && Math.abs(m.to - m.from) === 16) nx.ep = sqN((m.from + m.to) / 2);
+      if (m.cas === 'K') { nx.b[61] = 'R'; nx.b[63] = null; }
+      if (m.cas === 'Q') { nx.b[59] = 'R'; nx.b[56] = null; }
+      if (m.cas === 'k') { nx.b[5] = 'r'; nx.b[7] = null; }
+      if (m.cas === 'q') { nx.b[3] = 'r'; nx.b[0] = null; }
+      if (p === 'K') nx.cas = nx.cas.replace(/[KQ]/g, '');
+      if (p === 'k') nx.cas = nx.cas.replace(/[kq]/g, '');
+      if (m.from === 63 || m.to === 63) nx.cas = nx.cas.replace('K','');
+      if (m.from === 56 || m.to === 56) nx.cas = nx.cas.replace('Q','');
+      if (m.from === 7 || m.to === 7) nx.cas = nx.cas.replace('k','');
+      if (m.from === 0 || m.to === 0) nx.cas = nx.cas.replace('q','');
+      if (!nx.cas) nx.cas = '-';
+      return nx;
+    }
+
+    function inCheck(st, wk) {
+      var k = st.b.indexOf(wk ? 'K' : 'k');
+      if (k === -1) return true;
+      if (activeVariant === 'atomic') {
+        var oppK = st.b.indexOf(wk ? 'k' : 'K');
+        if (oppK !== -1) {
+          var kr = Math.floor(k / 8), kc = k % 8;
+          var or = Math.floor(oppK / 8), oc = oppK % 8;
+          if (Math.abs(kr - or) <= 1 && Math.abs(kc - oc) <= 1) return false;
+        }
+      }
+      return pseudo({ b: st.b, turn: wk ? 'b' : 'w', cas: st.cas, ep: st.ep }).some(function(m) { return m.to === k; });
+    }
+
+    function legalMoves(st) {
+      var wt = st.turn === 'w';
+      var myKing = wt ? 'K' : 'k';
+      var oppKing = wt ? 'k' : 'K';
+
+      return pseudo(st).filter(function(m) {
+        if (m.cas && (inCheck(st, wt) || inCheck(stepMove(st, { from:m.from, to:(m.from + m.to) / 2 }), wt))) return false;
+        var nx = stepMove(st, m);
+        if (nx.b.indexOf(myKing) === -1) return false;
+        if (activeVariant === 'atomic' && nx.b.indexOf(oppKing) === -1) return true;
+        return !inCheck(nx, wt);
+      });
+    }
+
+    function checkVariantWin(st, moverSide) {
+      var wk = st.b.indexOf('K');
+      var bk = st.b.indexOf('k');
+
+      if (activeVariant === 'atomic') {
+        if (bk === -1) return { winner: 'w', reason: '💥 Black King Exploded! White Wins!' };
+        if (wk === -1) return { winner: 'b', reason: '💥 White King Exploded! Black Wins!' };
+      }
+
+      if (activeVariant === 'koth') {
+        if (wk !== -1 && HILL_SQUARES.has(wk)) return { winner: 'w', reason: '👑 White King Reached the Hill! White Wins!' };
+        if (bk !== -1 && HILL_SQUARES.has(bk)) return { winner: 'b', reason: '👑 Black King Reached the Hill! Black Wins!' };
+      }
+
+      if (activeVariant === 'threecheck' && st.checks) {
+        if (st.checks.w >= 3) return { winner: 'w', reason: '⚡ 3 Checks Delivered! White Wins!' };
+        if (st.checks.b >= 3) return { winner: 'b', reason: '⚡ 3 Checks Delivered! Black Wins!' };
+      }
+
+      var oppIsWhite = (moverSide === 'b');
+      if (legalMoves(st).length === 0) {
+        if (inCheck(st, oppIsWhite)) {
+          return {
+            winner: moverSide,
+            reason: (moverSide === 'w' ? '🏆 Checkmate! White Wins!' : '🏆 Checkmate! Black Wins!')
+          };
+        }
+        return { winner: 'draw', reason: '🤝 Stalemate! Game Drawn.' };
+      }
+
+      return null;
+    }
+    function toSan(st, m, all) {
+      if (m.cas === 'K' || m.cas === 'k') return 'O-O';
+      if (m.cas === 'Q' || m.cas === 'q') return 'O-O-O';
+      var p = st.b[m.from], t = p.toUpperCase(), cap = !!st.b[m.to] || m.ep, s = '';
+      if (t === 'P') {
+        if (cap) s += 'abcdefgh'[m.from % 8] + 'x';
+        s += sqN(m.to) + (m.promo ? '=' + m.promo.toUpperCase() : '');
+      } else {
+        s += t;
+        var dup = all.filter(function(o) { return o.from !== m.from && o.to === m.to && st.b[o.from] === p; });
+        if (dup.length) {
+          if (!dup.some(function(o) { return o.from % 8 === m.from % 8; })) s += 'abcdefgh'[m.from % 8];
+          else if (!dup.some(function(o) { return Math.floor(o.from / 8) === Math.floor(m.from / 8); })) s += (8 - Math.floor(m.from / 8));
+          else s += sqN(m.from);
+        }
+        if (cap) s += 'x';
+        s += sqN(m.to);
+      }
+      var nx = stepMove(st, m);
+      if (nx.b.indexOf('K') !== -1 && nx.b.indexOf('k') !== -1 && inCheck(nx, nx.turn === 'w')) {
+        s += legalMoves(nx).length === 0 ? '#' : '+';
+      }
+      return s;
+    }
+
+    function evalVariantBoard(st) {
+      var vals = { p: 100, n: 325, b: 335, r: 510, q: 920, k: 0 };
+      var wk = st.b.indexOf('K');
+      var bk = st.b.indexOf('k');
+      if (bk === -1) return 99999;
+      if (wk === -1) return -99999;
+
+      var sc = 0;
+      var wkr = Math.floor(wk / 8), wkc = wk % 8;
+      var bkr = Math.floor(bk / 8), bkc = bk % 8;
+
+      for (var i = 0; i < 64; i++) {
+        var p = st.b[i];
+        if (!p) continue;
+        var low = p.toLowerCase();
+        var v = vals[low] || 0;
+        var r = Math.floor(i / 8), c = i % 8;
+
+        // Center control & development bonus
+        var centerBonus = (3.5 - Math.abs(3.5 - r)) + (3.5 - Math.abs(3.5 - c));
+        if (low === 'n' || low === 'b') v += centerBonus * 7;
+        if (p === 'P') v += (6 - r) * 12 + (c >= 2 && c <= 5 ? 8 : 0);
+        if (p === 'p') v += (r - 1) * 12 + (c >= 2 && c <= 5 ? 8 : 0);
+
+        // In Atomic Chess, penalize opponent pieces hovering near our King
+        if (activeVariant === 'atomic') {
+          if (isW(p) && low !== 'k') {
+            var distToBk = Math.max(Math.abs(r - bkr), Math.abs(c - bkc));
+            if (distToBk === 1) v += 140;
+            else if (distToBk === 2) v += 55;
+          } else if (!isW(p) && low !== 'k') {
+            var distToWk = Math.max(Math.abs(r - wkr), Math.abs(c - wkc));
+            if (distToWk === 1) v += 140;
+            else if (distToWk === 2) v += 55;
+          }
+        }
+
+        sc += isW(p) ? v : -v;
+      }
+
+      if (activeVariant === 'koth') {
+        if (HILL_SQUARES.has(wk)) return 99999;
+        if (HILL_SQUARES.has(bk)) return -99999;
+        var wDist = Math.abs(3.5 - wkr) + Math.abs(3.5 - wkc);
+        var bDist = Math.abs(3.5 - bkr) + Math.abs(3.5 - bkc);
+        sc += (bDist - wDist) * 65;
+      }
+
+      if (activeVariant === 'threecheck' && st.checks) {
+        if (st.checks.w >= 3) return 99999;
+        if (st.checks.b >= 3) return -99999;
+        sc += (st.checks.w - st.checks.b) * 340;
+      }
+
+      return sc;
+    }
+
+    function orderVariantMoves(st, ms) {
+      return ms.slice().sort(function(a, b) {
+        var sa = (st.b[a.to] ? 10 : 0) + (a.promo ? 8 : 0) + (HILL_SQUARES.has(a.to) ? 4 : 0);
+        var sb = (st.b[b.to] ? 10 : 0) + (b.promo ? 8 : 0) + (HILL_SQUARES.has(b.to) ? 4 : 0);
+        return sb - sa;
+      });
+    }
+
+    function minimaxVariant(st, depth, alpha, beta, maximizing) {
+      var wk = st.b.indexOf('K');
+      var bk = st.b.indexOf('k');
+      if (bk === -1) return 90000 + depth * 100;
+      if (wk === -1) return -90000 - depth * 100;
+      if (activeVariant === 'koth') {
+        if (HILL_SQUARES.has(wk)) return 90000 + depth * 100;
+        if (HILL_SQUARES.has(bk)) return -90000 - depth * 100;
+      }
+      if (activeVariant === 'threecheck' && st.checks) {
+        if (st.checks.w >= 3) return 90000 + depth * 100;
+        if (st.checks.b >= 3) return -90000 - depth * 100;
+      }
+
+      if (depth <= 0) return evalVariantBoard(st);
+
+      var ms = orderVariantMoves(st, legalMoves(st));
+      if (!ms.length) {
+        if (inCheck(st, maximizing)) return maximizing ? (-85000 - depth * 100) : (85000 + depth * 100);
+        return 0;
+      }
+
+      if (maximizing) {
+        var maxEval = -Infinity;
+        for (var i = 0; i < ms.length; i++) {
+          var nx = stepMove(st, ms[i]);
+          if (nx.b.indexOf('K') !== -1 && nx.b.indexOf('k') !== -1 && inCheck(nx, false)) nx.checks.w++;
+          var ev = minimaxVariant(nx, depth - 1, alpha, beta, false);
+          if (ev > maxEval) maxEval = ev;
+          if (ev > alpha) alpha = ev;
+          if (beta <= alpha) break;
+        }
+        return maxEval;
+      } else {
+        var minEval = Infinity;
+        for (var j = 0; j < ms.length; j++) {
+          var nx2 = stepMove(st, ms[j]);
+          if (nx2.b.indexOf('K') !== -1 && nx2.b.indexOf('k') !== -1 && inCheck(nx2, true)) nx2.checks.b++;
+          var ev2 = minimaxVariant(nx2, depth - 1, alpha, beta, true);
+          if (ev2 < minEval) minEval = ev2;
+          if (ev2 < beta) beta = ev2;
+          if (beta <= alpha) break;
+        }
+        return minEval;
+      }
+    }
+
+    function playVariantBot() {
+      if (gameOver || opponentMode !== 'bot' || state.turn === userSide) return;
+      var ms = orderVariantMoves(state, legalMoves(state));
+      if (!ms.length) return;
+
+      var botIsWhite = (userSide === 'b');
+      var depth = botDiff === 1 ? 1 : (botDiff === 2 ? 2 : 3);
+      var noise = botDiff === 1 ? 130 : (botDiff === 2 ? 25 : 4);
+      var bestMove = ms[0];
+      var bestScore = botIsWhite ? -Infinity : Infinity;
+
+      for (var i = 0; i < ms.length; i++) {
+        var m = ms[i];
+        var nx = stepMove(state, m);
+        if (nx.b.indexOf('K') !== -1 && nx.b.indexOf('k') !== -1 && inCheck(nx, nx.turn === 'w')) {
+          if (botIsWhite) nx.checks.w++;
+          else nx.checks.b++;
+        }
+
+        var score = minimaxVariant(nx, depth - 1, -Infinity, Infinity, !botIsWhite);
+        score += (Math.random() * noise * 2) - noise;
+
+        if (botIsWhite ? (score > bestScore) : (score < bestScore)) {
+          bestScore = score;
+          bestMove = m;
+        }
+      }
+
+      executeVariantMove(bestMove, ms);
+    }
+        function getGistSyncConfig() {
+      var token = localStorage.getItem('chessSiteCloudToken') || localStorage.getItem('chessSiteGistToken') || '';
+      var gistId = localStorage.getItem('chessSiteCloudGistId') || localStorage.getItem('chessSiteGistId') || '';
+      if ((!token || !gistId) && window.ChessAuth && typeof window.ChessAuth.getCloudConfig === 'function') {
+        var cfg = window.ChessAuth.getCloudConfig() || {};
+        token = token || cfg.token || '';
+        gistId = gistId || cfg.gistId || '';
+      }
+      return { token: token, gistId: gistId };
+    }
+
+
+        async function pushVariantRoomState(roomObj) {
+      localStorage.setItem('clubVariantRoom_' + roomObj.code, JSON.stringify(roomObj));
+      var cfg = getGistSyncConfig();
+      if (!cfg.token || !cfg.gistId) return;
+
+      try {
+        var res = await fetch('https://github.com' + cfg.gistId + '?t=' + Date.now(), {
+          cache: 'no-store',
+          headers: {
+            'Authorization': 'Bearer ' + cfg.token,
+            'Accept': 'application/vnd.github+json'
+          }
+        });
+        if (!res.ok) return;
+        var data = await res.json();
+        var raw = (data.files && data.files['club_variant_rooms.json']) ? data.files['club_variant_rooms.json'].content : '{}';
+        var rooms = {};
+        try { rooms = JSON.parse(raw || '{}'); } catch (e) {}
+
+        // Prune rooms older than 6 hours to keep the Gist file lightweight
+        var cutoff = Date.now() - (6 * 60 * 60 * 1000);
+        Object.keys(rooms).forEach(function(k) {
+          if (rooms[k] && rooms[k].updatedAt && rooms[k].updatedAt < cutoff) {
+            delete rooms[k];
+          }
+        });
+
+        rooms[roomObj.code] = roomObj;
+
+        await fetch('https://github.com' + cfg.gistId, {
+          method: 'PATCH',
+          headers: {
+            'Authorization': 'Bearer ' + cfg.token,
+            'Accept': 'application/vnd.github+json',
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            files: {
+              'club_variant_rooms.json': { content: JSON.stringify(rooms) }
+            }
+          })
+        });
+      } catch (e) {}
+    }
+
+    async function fetchVariantRoomState(code) {
+      var cfg = getGistSyncConfig();
+      if (cfg.token && cfg.gistId) {
+        try {
+          var res = await fetch('https://github.com' + cfg.gistId + '?t=' + Date.now(), {
+            cache: 'no-store',
+            headers: {
+              'Authorization': 'Bearer ' + cfg.token,
+              'Accept': 'application/vnd.github+json'
+            }
+          });
+          if (res.ok) {
+            var data = await res.json();
+            if (data.files && data.files['club_variant_rooms.json']) {
+              var rooms = JSON.parse(data.files['club_variant_rooms.json'].content || '{}');
+              if (rooms[code]) {
+                localStorage.setItem('clubVariantRoom_' + code, JSON.stringify(rooms[code]));
+                return rooms[code];
+              }
+            }
+          }
+        } catch (e) {}
+      }
+      try {
+        return JSON.parse(localStorage.getItem('clubVariantRoom_' + code) || 'null');
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function applyOnlineRoomSnapshot(room) {
+      if (!room) return;
+      if (room.variant && room.variant !== activeVariant) {
+        activeVariant = room.variant;
+        var tabs = document.querySelectorAll('.vr-tab');
+        for (var i = 0; i < tabs.length; i++) {
+          tabs[i].classList.toggle('active', tabs[i].getAttribute('data-var') === activeVariant);
+        }
+        updateGuideUI();
+      }
+
+      if (room.ply > lastSyncedPly) {
+        lastSyncedPly = room.ply;
+        state = {
+          b: room.b,
+          turn: room.turn,
+          cas: room.cas || '-',
+          ep: room.ep || '-',
+          checks: room.checks || { w: 0, b: 0 }
+        };
+        lastMove = room.lastMove || { from: -1, to: -1 };
+        moveLog = room.moveLog || [];
+        pos960Id = room.pos960Id || 518;
+        last960Rank = room.last960Rank || 'RNBQKBNR';
+        selSq = null;
+
+        updateMoveLogUI();
+        updateVariantMeter();
+        renderBoard();
+
+        var lastMover = (state.turn === 'w') ? 'b' : 'w';
+        var outcome = checkVariantWin(state, lastMover);
+        if (outcome) {
+          gameOver = true;
+          document.getElementById('vr-status').textContent = outcome.reason;
+          return;
+        }
+      }
+
+      var oppName = (userSide === 'w') ? (room.blackName || 'Waiting for opponent...') : (room.whiteName || 'Host');
+      document.getElementById('vr-room-info').textContent = 'Room ' + room.code + ' • You: ' + (userSide === 'w' ? 'White' : 'Black') + ' vs ' + oppName;
+
+      if (!gameOver) {
+        if (userSide === 'w' && !room.blackName) {
+          document.getElementById('vr-status').textContent = 'Share room code ' + room.code + ' — waiting for Black to join...';
+        } else if (state.turn === userSide) {
+          document.getElementById('vr-status').textContent = 'Your turn (' + (userSide === 'w' ? 'White' : 'Black') + ')!';
+        } else {
+          document.getElementById('vr-status').textContent = 'Waiting for ' + oppName + ' to move...';
+        }
+      }
+    }
+
+    function startOnlineRoomPolling() {
+      if (onlinePollTimer) clearInterval(onlinePollTimer);
+      onlinePollTimer = setInterval(async function() {
+        if (opponentMode !== 'online' || !onlineRoomCode) return;
+        var room = await fetchVariantRoomState(onlineRoomCode);
+        if (room) applyOnlineRoomSnapshot(room);
+      }, 2200);
+    }
+
+    async function createOnlineVariantRoom() {
+      var code = Math.random().toString(36).substring(2, 7).toUpperCase();
+      onlineRoomCode = code;
+      userSide = 'w';
+      lastSyncedPly = 0;
+      startVariantGame(activeVariant === 'chess960');
+
+      var me = localStorage.getItem('chessSiteCurrentUser') || 'Club Player';
+      var roomObj = {
+        code: code,
+        variant: activeVariant,
+        whiteName: me,
+        blackName: '',
+        ply: 0,
+        b: state.b,
+        turn: state.turn,
+        cas: state.cas,
+        ep: state.ep,
+        checks: state.checks,
+        lastMove: lastMove,
+        moveLog: [],
+        pos960Id: pos960Id,
+        last960Rank: last960Rank,
+        updatedAt: Date.now()
+      };
+
+      document.getElementById('vr-room-input').value = code;
+      document.getElementById('vr-copy-room').style.display = 'block';
+      document.getElementById('vr-room-info').textContent = 'Room ' + code + ' created! Waiting for friend to join...';
+      document.getElementById('vr-status').textContent = 'Share code ' + code + ' or click Copy Invite!';
+
+      await pushVariantRoomState(roomObj);
+      startOnlineRoomPolling();
+    }
+
+    async function joinOnlineVariantRoom(prefillCode) {
+      var code = (prefillCode || document.getElementById('vr-room-input').value || '').trim().toUpperCase();
+      if (!code) return;
+      document.getElementById('vr-room-info').textContent = 'Joining room ' + code + '...';
+
+      var room = await fetchVariantRoomState(code);
+      if (!room) {
+        document.getElementById('vr-room-info').textContent = '❌ Room ' + code + ' not found.';
+        return;
+      }
+
+      onlineRoomCode = code;
+      var me = localStorage.getItem('chessSiteCurrentUser') || 'Guest';
+      if (room.whiteName && room.whiteName.toLowerCase() === me.toLowerCase()) {
+        userSide = 'w';
+      } else {
+        userSide = 'b';
+        if (!room.blackName) {
+          room.blackName = me;
+          room.updatedAt = Date.now();
+          await pushVariantRoomState(room);
+        }
+      }
+
+      lastSyncedPly = -1;
+      applyOnlineRoomSnapshot(room);
+      startOnlineRoomPolling();
+    }
+
+    function copyOnlineVariantLink() {
+      if (!onlineRoomCode) return;
+      var url = window.location.origin + window.location.pathname + '?room=' + onlineRoomCode;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url);
+      }
+      var btn = document.getElementById('vr-copy-room');
+      btn.textContent = '✓ Link Copied!';
+      setTimeout(function() { btn.textContent = '🔗 Copy Invite'; }, 1600);
+    }
+
+    function renderBoard(boomSq) {
+      var el = document.getElementById('vr-board');
+      el.innerHTML = '';
+      var flip = (userSide === 'b');
+      var legalTargets = new Set(
+        (!gameOver && selSq !== null && state.turn === userSide)
+          ? legalMoves(state).filter(function(m) { return m.from === selSq; }).map(function(m) { return m.to; })
+          : []
+      );
+
+      for (var i = 0; i < 64; i++) {
+        var idx = flip ? 63 - i : i;
+        var r = Math.floor(idx / 8), c = idx % 8;
+        var isLight = (r + c) % 2 === 0;
+        var sq = document.createElement('div');
+        sq.className = 'vr-sq ' + (isLight ? 'vr-l' : 'vr-d');
+        if (selSq === idx) sq.classList.add('vr-sel');
+        if (lastMove.from === idx || lastMove.to === idx) sq.classList.add('vr-last');
+        if (activeVariant === 'koth' && HILL_SQUARES.has(idx)) sq.classList.add('vr-hill');
+        if (boomSq !== undefined && boomSq !== null) {
+          var br = Math.floor(boomSq / 8), bc = boomSq % 8;
+          if (Math.abs(r - br) <= 1 && Math.abs(c - bc) <= 1) sq.classList.add('vr-boom');
+        }
+        if (legalTargets.has(idx)) sq.classList.add('vr-dot');
+
+        var dispRow = Math.floor(i / 8), dispCol = i % 8;
+        if (dispCol === 0) {
+          var rk = document.createElement('span');
+          rk.className = 'vr-coord-rank';
+          rk.style.color = isLight ? 'var(--board-dark)' : 'var(--board-light)';
+          rk.textContent = (8 - r);
+          sq.appendChild(rk);
+        }
+        if (dispRow === 7) {
+          var fl = document.createElement('span');
+          fl.className = 'vr-coord-file';
+          fl.style.color = isLight ? 'var(--board-dark)' : 'var(--board-light)';
+          fl.textContent = 'abcdefgh'[c];
+          sq.appendChild(fl);
+        }
+
+        var p = state.b[idx];
+        if (p) {
+          var sp = document.createElement('span');
+          sp.className = isW(p) ? 'vr-pw' : 'vr-pb';
+          sp.textContent = UNI[p];
+          sq.appendChild(sp);
+        }
+
+        (function(realIdx) {
+          sq.onclick = function() { handleVariantClick(realIdx); };
+        })(idx);
+
+        el.appendChild(sq);
+      }
+    }
+    function updateGuideUI() {
+      var g = VARIANT_GUIDES[activeVariant];
+      if (!g) return;
+      document.getElementById('vr-guide-title').textContent = g.title;
+      document.getElementById('vr-g-goal').textContent = g.goal;
+      document.getElementById('vr-g-rules').textContent = g.rules;
+      document.getElementById('vr-g-strat').textContent = g.strat;
+    }
+
+    function updateVariantMeter() {
+      var meter = document.getElementById('vr-meter');
+      var m1Lbl = document.getElementById('vr-m1-lbl');
+      var m1Val = document.getElementById('vr-m1-val');
+      var m2Lbl = document.getElementById('vr-m2-lbl');
+      var m2Val = document.getElementById('vr-m2-val');
+
+      if (activeVariant === 'chess960') {
+        meter.style.display = 'grid';
+        m1Lbl.textContent = '960 Position #';
+        m1Val.textContent = '#' + pos960Id;
+        m2Lbl.textContent = 'Back Rank';
+        m2Val.textContent = last960Rank;
+        m2Val.style.fontSize = '14px';
+      } else if (activeVariant === 'threecheck') {
+        meter.style.display = 'grid';
+        m1Lbl.textContent = 'White Checks';
+        m1Val.textContent = (state.checks ? state.checks.w : 0) + ' / 3';
+        m2Lbl.textContent = 'Black Checks';
+        m2Val.textContent = (state.checks ? state.checks.b : 0) + ' / 3';
+        m2Val.style.fontSize = '18px';
+      } else {
+        meter.style.display = 'none';
+      }
+    }
+
+    function updateMoveLogUI() {
+      var box = document.getElementById('vr-moves');
+      if (!moveLog.length) {
+        box.textContent = 'Moves will appear here...';
+        return;
+      }
+      var out = [];
+      for (var i = 0; i < moveLog.length; i += 2) {
+        var num = (i / 2) + 1;
+        out.push(num + '. ' + moveLog[i] + (moveLog[i + 1] ? ' ' + moveLog[i + 1] : ''));
+      }
+      box.textContent = out.join('   ');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function executeVariantMove(m, allLegal) {
+      var moverSide = state.turn;
+      var wasCapture = !!state.b[m.to] || !!m.ep;
+      var san = toSan(state, m, allLegal);
+
+      state = stepMove(state, m);
+      lastMove = { from: m.from, to: m.to };
+      selSq = null;
+
+      if (state.b.indexOf('K') !== -1 && state.b.indexOf('k') !== -1 && inCheck(state, state.turn === 'w')) {
+        if (moverSide === 'w') state.checks.w++;
+        else state.checks.b++;
+      }
+
+      moveLog.push(san);
+      updateMoveLogUI();
+      updateVariantMeter();
+
+      if (activeVariant === 'atomic' && wasCapture) {
+        renderBoard(m.to);
+        setTimeout(function() { renderBoard(); }, 280);
+      } else {
+        renderBoard();
+      }
+
+      var outcome = checkVariantWin(state, moverSide);
+      if (outcome) {
+        gameOver = true;
+        document.getElementById('vr-status').textContent = outcome.reason;
+      }
+
+      if (opponentMode === 'online' && onlineRoomCode) {
+        lastSyncedPly = moveLog.length;
+        var existing = await fetchVariantRoomState(onlineRoomCode) || {};
+        existing.code = onlineRoomCode;
+        existing.variant = activeVariant;
+        existing.ply = moveLog.length;
+        existing.b = state.b;
+        existing.turn = state.turn;
+        existing.cas = state.cas;
+        existing.ep = state.ep;
+        existing.checks = state.checks;
+        existing.lastMove = lastMove;
+        existing.moveLog = moveLog;
+        existing.pos960Id = pos960Id;
+        existing.last960Rank = last960Rank;
+        existing.updatedAt = Date.now();
+        await pushVariantRoomState(existing);
+
+        if (!gameOver) {
+          document.getElementById('vr-status').textContent = 'Move sent! Waiting for opponent...';
+        }
+        return;
+      }
+
+      if (outcome) return;
+
+      if (state.turn === userSide) {
+        document.getElementById('vr-status').textContent = 'Your turn (' + (userSide === 'w' ? 'White' : 'Black') + ')!';
+      } else {
+        document.getElementById('vr-status').textContent = 'Variant Bot thinking...';
+        setTimeout(playVariantBot, 260);
+      }
+    }
+
+    function handleVariantClick(idx) {
+      if (gameOver || state.turn !== userSide) return;
+
+      if (selSq !== null) {
+        var allLegal = legalMoves(state);
+        var moveObj = allLegal.find(function(m) {
+          return m.from === selSq && m.to === idx && (!m.promo || m.promo.toLowerCase() === 'q');
+        });
+        if (moveObj) {
+          executeVariantMove(moveObj, allLegal);
+          return;
+        }
+      }
+
+      var p = state.b[idx];
+      selSq = (p && isW(p) === (userSide === 'w')) ? idx : null;
+      renderBoard();
+    }
+
+    function setOpponentMode(mode) {
+      opponentMode = mode;
+      document.getElementById('vr-mode-bot').classList.toggle('vr-btn-mint', mode === 'bot');
+      document.getElementById('vr-mode-online').classList.toggle('vr-btn-mint', mode === 'online');
+      document.getElementById('vr-bot-controls').style.display = (mode === 'bot') ? 'flex' : 'none';
+      document.getElementById('vr-online-controls').style.display = (mode === 'online') ? 'flex' : 'none';
+
+      if (mode === 'bot') {
+        if (onlinePollTimer) { clearInterval(onlinePollTimer); onlinePollTimer = null; }
+        onlineRoomCode = '';
+        startVariantGame(false);
+      } else {
+        document.getElementById('vr-status').textContent = 'Create an Online Variant Room or enter a Room Code!';
+      }
+    }
+
+    function setVariantSide(side) {
+      userSide = side;
+      document.getElementById('vr-side-w').classList.toggle('vr-btn-mint', side === 'w');
+      document.getElementById('vr-side-b').classList.toggle('vr-btn-mint', side === 'b');
+      startVariantGame(false);
+    }
+
+    function setVariantDiff(d) {
+      botDiff = d;
+      document.getElementById('vr-diff-1').classList.toggle('vr-btn-mint', d === 1);
+      document.getElementById('vr-diff-2').classList.toggle('vr-btn-mint', d === 2);
+      document.getElementById('vr-diff-3').classList.toggle('vr-btn-mint', d === 3);
+    }
+
+    function selectVariant(v) {
+      activeVariant = v;
+      var tabs = document.querySelectorAll('.vr-tab');
+      for (var i = 0; i < tabs.length; i++) {
+        tabs[i].classList.toggle('active', tabs[i].getAttribute('data-var') === v);
+      }
+      document.getElementById('vr-960-btn').style.display = (v === 'chess960') ? 'block' : 'none';
+      updateGuideUI();
+      if (opponentMode === 'bot') {
+        startVariantGame(v === 'chess960');
+      } else if (onlineRoomCode) {
+        createOnlineVariantRoom();
+      } else {
+        startVariantGame(v === 'chess960');
+      }
+    }
+
+    function startVariantGame(reroll960) {
+      gameOver = false;
+      selSq = null;
+      lastMove = { from: -1, to: -1 };
+      moveLog = [];
+
+      if (activeVariant === 'chess960') {
+        if (reroll960 || pos960Id === 518) {
+          pos960Id = Math.floor(Math.random() * 960);
+        }
+        last960Rank = generateChess960BackRank(pos960Id);
+        var fen960 = last960Rank.toLowerCase() + '/pppppppp/8/8/8/8/PPPPPPPP/' + last960Rank + ' w - - 0 1';
+        state = parseF(fen960);
+      } else {
+        state = parseF(START_FEN);
+      }
+
+      updateGuideUI();
+      updateMoveLogUI();
+      updateVariantMeter();
+      renderBoard();
+
+      if (opponentMode === 'bot') {
+        if (state.turn !== userSide) {
+          document.getElementById('vr-status').textContent = 'Variant Bot plays first...';
+          setTimeout(playVariantBot, 320);
+        } else {
+          document.getElementById('vr-status').textContent = 'Your turn (' + (userSide === 'w' ? 'White' : 'Black') + ')!';
+        }
+      }
+    }
+
+    (function initVariantsPage() {
+      var params = new URLSearchParams(window.location.search);
+      var roomParam = params.get('room');
+      selectVariant('chess960');
+      if (roomParam) {
+        setOpponentMode('online');
+        document.getElementById('vr-room-input').value = roomParam.toUpperCase();
+        joinOnlineVariantRoom(roomParam.toUpperCase());
+      }
+    })();
+  </script>
+</body>
+</html>
