@@ -821,14 +821,13 @@
       }).join('');
     }
 
-    async function applyVoteToPuzzleId(id, dir) {
+      async function applyVoteToPuzzleId(id, dir) {
       var me = getCurrentUserKey();
       if (!me) {
         alert('Log in to vote on club puzzles!');
         return;
       }
-      var fresh = await fetchClubPuzzlesList();
-      var target = fresh.find(function(x) { return String(x.id) === String(id); });
+      var target = communityPuzzles.find(function(x) { return String(x.id) === String(id); });
       if (!target) return;
 
       if (!Array.isArray(target.upvotes)) target.upvotes = [];
@@ -851,13 +850,11 @@
         }
       }
 
-      communityPuzzles = fresh;
-      await saveClubPuzzlesList(communityPuzzles);
       renderCommunityFeed();
       if (activePuzzle && String(activePuzzle.id) === String(id)) {
-        activePuzzle = target;
         updateSolveVoteButtons();
       }
+      await saveClubPuzzlesList(communityPuzzles);
     }
 
     function toggleFeedVote(id, dir) {
