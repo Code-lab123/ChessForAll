@@ -634,6 +634,11 @@
     }
 
     function getGistSyncConfig() {
+            if (typeof window.getClubGistCreds === 'function') {
+        var direct = window.getClubGistCreds() || {};
+        if (direct.token && direct.gistId) return { token: direct.token, gistId: direct.gistId };
+      }
+
       var token = localStorage.getItem('chessSiteCloudToken') || localStorage.getItem('chessSiteGistToken') || '';
       var gistId = localStorage.getItem('chessSiteCloudGistId') || localStorage.getItem('chessSiteGistId') || '';
 
