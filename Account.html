@@ -1671,9 +1671,27 @@ if (typeof renderAvatarPicker === 'function') renderAvatarPicker();
           bHtml += '</div></div>';
         }
 
-        var bGrid = document.getElementById('badgesGrid');
+                var bGrid = document.getElementById('badgesGrid');
+        var savedScrolls = {};
+        var oldSections = bGrid.querySelectorAll('.badge-section');
+        for (var os = 0; os < oldSections.length; os++) {
+          var tEl = oldSections[os].querySelector('.badge-section-title');
+          var rEl = oldSections[os].querySelector('.badge-row-scroll');
+          if (tEl && rEl) savedScrolls[tEl.textContent] = rEl.scrollLeft;
+        }
+
         bGrid.innerHTML = bHtml;
+
+        var newSections = bGrid.querySelectorAll('.badge-section');
+        for (var ns = 0; ns < newSections.length; ns++) {
+          var ntEl = newSections[ns].querySelector('.badge-section-title');
+          var nrEl = newSections[ns].querySelector('.badge-row-scroll');
+          if (ntEl && nrEl && savedScrolls[ntEl.textContent]) {
+            nrEl.scrollLeft = savedScrolls[ntEl.textContent];
+          }
+        }
         document.getElementById('badgeCountLabel').textContent = unlocked + ' / ' + ACHIEVEMENTS.length + ' Unlocked';
+
 
         var fBox = document.getElementById('friendsListBox');
         var fKeys = user.friends || Array.of();
