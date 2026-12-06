@@ -107,6 +107,16 @@ var GIST_API_URL = atob('aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9naXN0cy8=') + GITHUB_GIS
     if (localU.trainProgress || cloudU.trainProgress) {
       var lTp = localU.trainProgress || {};
       var cTp = cloudU.trainProgress || {};
+          if (localU.visionStats || cloudU.visionStats) {
+      var lVs = localU.visionStats || {};
+      var cVs = cloudU.visionStats || {};
+      base.visionStats = {
+        best: Math.max(Number(lVs.best) || 0, Number(cVs.best) || 0),
+        hits: Math.max(Number(lVs.hits) || 0, Number(cVs.hits) || 0),
+        clicks: Math.max(Number(lVs.clicks) || 0, Number(cVs.clicks) || 0)
+      };
+    }
+
       base.trainProgress = {
         openings: Object.assign({}, cTp.openings || {}, lTp.openings || {}),
         endgames: Object.assign({}, cTp.endgames || {}, lTp.endgames || {})
