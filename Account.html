@@ -326,6 +326,56 @@
       line-height: 1;
       box-sizing: border-box;
     }
+        #badgesGrid {
+      display: block !important;
+    }
+    .badge-section {
+      margin-bottom: 18px;
+    }
+    .badge-section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid #2b2b36;
+    }
+    .badge-section-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: #ffd54f;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .badge-section-count {
+      font-size: 11px;
+      font-weight: 800;
+      color: #7fffd4;
+    }
+    .badge-row-scroll {
+      display: flex;
+      gap: 12px;
+      overflow-x: auto;
+      padding: 4px 2px 10px 2px;
+    }
+    .badge-row-scroll::-webkit-scrollbar {
+      height: 7px;
+    }
+    .badge-row-scroll::-webkit-scrollbar-track {
+      background: #16161b;
+      border-radius: 4px;
+    }
+    .badge-row-scroll::-webkit-scrollbar-thumb {
+      background: #3c4043;
+      border-radius: 4px;
+    }
+    .badge-row-scroll::-webkit-scrollbar-thumb:hover {
+      background: #7fffd4;
+    }
+    .badge-row-scroll .badge-item {
+      flex: 0 0 180px;
+      min-width: 180px;
+    }
 
   </style>
 </head>
@@ -678,96 +728,103 @@
         if (document.getElementById('peakBotStat')) document.getElementById('peakBotStat').textContent = peakBot;
         if (document.getElementById('bestBotDefeated')) document.getElementById('bestBotDefeated').textContent = topBotWin ? topBotWin.opponent : '—';
 if (window.ChessAuth && window.ChessAuth.saveWidgetStatsToUser) window.ChessAuth.saveWidgetStatsToUser();
-           var ACHIEVEMENTS = Array.of(
-        // --- Puzzle Volume ---
-        { id: 'first_blood', icon: '🗡️', name: 'First Blood', desc: 'Solve your first puzzle', check: function(s) { return s.solved >= 1; } },
-        { id: 'warming_up', icon: '🧩', name: 'Puzzle Apprentice', desc: 'Solve 10 puzzles', check: function(s) { return s.solved >= 10; } },
-        { id: 'tactic_fiend', icon: '⚡', name: 'Tactics Fiend', desc: 'Solve 25 puzzles', check: function(s) { return s.solved >= 25; } },
-        { id: 'puzzle_grinder', icon: '⚙️', name: 'Pattern Grinder', desc: 'Solve 50 puzzles', check: function(s) { return s.solved >= 50; } },
-        { id: 'century_club', icon: '💯', name: 'Century Solver', desc: 'Solve 100 puzzles', check: function(s) { return s.solved >= 100; } },
-        { id: 'puzzle_maniac', icon: '🧠', name: 'Tactical Maniac', desc: 'Solve 250 puzzles', check: function(s) { return s.solved >= 250; } },
-        { id: 'puzzle_legend', icon: '🌌', name: '500 Club', desc: 'Solve 500 puzzles', check: function(s) { return s.solved >= 500; } },
+                var ACHIEVEMENTS = Array.of(
+        // --- Puzzle Volume & Streaks ---
+        { id: 'first_blood', cat: 'Puzzles & Rush', icon: '🗡️', name: 'First Blood', desc: 'Solve your first puzzle', check: function(s) { return s.solved >= 1; } },
+        { id: 'warming_up', cat: 'Puzzles & Rush', icon: '🧩', name: 'Puzzle Apprentice', desc: 'Solve 10 puzzles', check: function(s) { return s.solved >= 10; } },
+        { id: 'tactic_fiend', cat: 'Puzzles & Rush', icon: '⚡', name: 'Tactics Fiend', desc: 'Solve 25 puzzles', check: function(s) { return s.solved >= 25; } },
+        { id: 'puzzle_grinder', cat: 'Puzzles & Rush', icon: '⚙️', name: 'Pattern Grinder', desc: 'Solve 50 puzzles', check: function(s) { return s.solved >= 50; } },
+        { id: 'century_club', cat: 'Puzzles & Rush', icon: '💯', name: 'Century Solver', desc: 'Solve 100 puzzles', check: function(s) { return s.solved >= 100; } },
+        { id: 'puzzle_maniac', cat: 'Puzzles & Rush', icon: '🧠', name: 'Tactical Maniac', desc: 'Solve 250 puzzles', check: function(s) { return s.solved >= 250; } },
+        { id: 'puzzle_legend', cat: 'Puzzles & Rush', icon: '🌌', name: '500 Club', desc: 'Solve 500 puzzles', check: function(s) { return s.solved >= 500; } },
+        { id: 'hot_hand', cat: 'Puzzles & Rush', icon: '🔥', name: 'Hot Hand', desc: 'Hit a 3-puzzle streak', check: function(s) { return s.bestStreak >= 3; } },
+        { id: 'on_fire', cat: 'Puzzles & Rush', icon: '☄️', name: 'Unstoppable', desc: 'Hit a 7-puzzle streak', check: function(s) { return s.bestStreak >= 7; } },
+        { id: 'blazing', cat: 'Puzzles & Rush', icon: '🌋', name: 'Volcanic Run', desc: 'Hit a 10-puzzle streak', check: function(s) { return s.bestStreak >= 10; } },
+        { id: 'godlike', cat: 'Puzzles & Rush', icon: '👑', name: 'Tactical Perfection', desc: 'Hit a 15-puzzle streak', check: function(s) { return s.bestStreak >= 15; } },
+        { id: 'untouchable', cat: 'Puzzles & Rush', icon: '💫', name: 'Flawless Mind', desc: 'Hit a 25-puzzle streak', check: function(s) { return s.bestStreak >= 25; } },
+        { id: 'sniper', cat: 'Puzzles & Rush', icon: '🎖️', name: 'Eagle Eye', desc: '85%+ accuracy (min 15 tries)', check: function(s) { return s.attempts >= 15 && s.acc >= 85; } },
+        { id: 'surgeon', cat: 'Puzzles & Rush', icon: '🔬', name: 'Surgical Precision', desc: '92%+ accuracy (min 30 tries)', check: function(s) { return s.attempts >= 30 && s.acc >= 92; } },
+        { id: 'elo_1200', cat: 'Puzzles & Rush', icon: '📈', name: 'Club Contender', desc: 'Reach 1200 Puzzle Elo', check: function(s) { return s.elo >= 1200; } },
+        { id: 'elo_1500', cat: 'Puzzles & Rush', icon: '🎯', name: 'Sharp Tactician', desc: 'Reach 1500 Puzzle Elo', check: function(s) { return s.elo >= 1500; } },
+        { id: 'elo_1800', cat: 'Puzzles & Rush', icon: '🏅', name: 'Tournament Threat', desc: 'Reach 1800 Puzzle Elo', check: function(s) { return s.elo >= 1800; } },
+        { id: 'elo_2100', cat: 'Puzzles & Rush', icon: '💎', name: 'Club Grandmaster', desc: 'Reach 2100 Puzzle Elo', check: function(s) { return s.elo >= 2100; } },
+        { id: 'elo_2400', cat: 'Puzzles & Rush', icon: '👑', name: 'Puzzle Titan', desc: 'Reach 2400 Puzzle Elo', check: function(s) { return s.elo >= 2400; } },
+        { id: 'rush_5', cat: 'Puzzles & Rush', icon: '⚡', name: 'Speed Spark', desc: 'Score 5+ in 3-Min Puzzle Rush', check: function() { return parseInt(localStorage.getItem('clubRushBest_3min') || '0', 10) >= 5; } },
+        { id: 'rush_15', cat: 'Puzzles & Rush', icon: '🏎️', name: 'Blitz Rusher', desc: 'Score 15+ in 3-Min Puzzle Rush', check: function() { return parseInt(localStorage.getItem('clubRushBest_3min') || '0', 10) >= 15; } },
+        { id: 'rush_25', cat: 'Puzzles & Rush', icon: '🚀', name: 'Rush Grandmaster', desc: 'Score 25+ in 3-Min Puzzle Rush', check: function() { return parseInt(localStorage.getItem('clubRushBest_3min') || '0', 10) >= 25; } },
+        { id: 'rush5m_20', cat: 'Puzzles & Rush', icon: '⏱️', name: 'Rapid Tactician', desc: 'Score 20+ in 5-Min Puzzle Rush', check: function() { return parseInt(localStorage.getItem('clubRushBest_5min') || '0', 10) >= 20; } },
+        { id: 'rush_surv_15', cat: 'Puzzles & Rush', icon: '♾️', name: 'Survivor', desc: 'Score 15+ in Survival Rush', check: function() { return parseInt(localStorage.getItem('clubRushBest_survival') || '0', 10) >= 15; } },
+        { id: 'rush_surv_35', cat: 'Puzzles & Rush', icon: '🛡️', name: 'Immortal Mind', desc: 'Score 35+ in Survival Rush', check: function() { return parseInt(localStorage.getItem('clubRushBest_survival') || '0', 10) >= 35; } },
+        { id: 'peak_streak_10', cat: 'Puzzles & Rush', icon: '🔥', name: 'Unstoppable Streak', desc: 'Reach a 10+ puzzle streak', check: function() { return Math.max(parseInt(localStorage.getItem('clubPuzStreakPersistent') || '0', 10), parseInt(localStorage.getItem('clubBestStreakPersistent') || '0', 10)) >= 10; } },
+        { id: 'peak_puz_1500', cat: 'Puzzles & Rush', icon: '📈', name: 'Peak Performer', desc: 'Reach 1500+ Peak Puzzle Elo', check: function() { return Math.max(parseInt(localStorage.getItem('clubPuzEloPersistent') || '1100', 10), parseInt(localStorage.getItem('clubPeakPuzElo') || '1100', 10)) >= 1500; } },
+        { id: 'rush_triple', cat: 'Puzzles & Rush', icon: '🏅', name: 'Triple Threat', desc: 'Set a record in 3-Min, 5-Min & Survival', check: function() { return parseInt(localStorage.getItem('clubRushBest_3min') || '0', 10) >= 1 && parseInt(localStorage.getItem('clubRushBest_5min') || '0', 10) >= 1 && parseInt(localStorage.getItem('clubRushBest_survival') || '0', 10) >= 1; } },
 
-        // --- Puzzle Streaks & Accuracy ---
-        { id: 'hot_hand', icon: '🔥', name: 'Hot Hand', desc: 'Hit a 3-puzzle streak', check: function(s) { return s.bestStreak >= 3; } },
-        { id: 'on_fire', icon: '☄️', name: 'Unstoppable', desc: 'Hit a 7-puzzle streak', check: function(s) { return s.bestStreak >= 7; } },
-        { id: 'blazing', icon: '🌋', name: 'Volcanic Run', desc: 'Hit a 10-puzzle streak', check: function(s) { return s.bestStreak >= 10; } },
-        { id: 'godlike', icon: '👑', name: 'Tactical Perfection', desc: 'Hit a 15-puzzle streak', check: function(s) { return s.bestStreak >= 15; } },
-        { id: 'untouchable', icon: '💫', name: 'Flawless Mind', desc: 'Hit a 25-puzzle streak', check: function(s) { return s.bestStreak >= 25; } },
-        { id: 'sniper', icon: '🎖️', name: 'Eagle Eye', desc: '85%+ accuracy (min 15 tries)', check: function(s) { return s.attempts >= 15 && s.acc >= 85; } },
-        { id: 'surgeon', icon: '🔬', name: 'Surgical Precision', desc: '92%+ accuracy (min 30 tries)', check: function(s) { return s.attempts >= 30 && s.acc >= 92; } },
-
-        // --- Puzzle Elo ---
-        { id: 'elo_1200', icon: '📈', name: 'Club Contender', desc: 'Reach 1200 Puzzle Elo', check: function(s) { return s.elo >= 1200; } },
-        { id: 'elo_1500', icon: '🎯', name: 'Sharp Tactician', desc: 'Reach 1500 Puzzle Elo', check: function(s) { return s.elo >= 1500; } },
-        { id: 'elo_1800', icon: '🏅', name: 'Tournament Threat', desc: 'Reach 1800 Puzzle Elo', check: function(s) { return s.elo >= 1800; } },
-        { id: 'elo_2100', icon: '💎', name: 'Club Grandmaster', desc: 'Reach 2100 Puzzle Elo', check: function(s) { return s.elo >= 2100; } },
-        { id: 'elo_2400', icon: '👑', name: 'Puzzle Titan', desc: 'Reach 2400 Puzzle Elo', check: function(s) { return s.elo >= 2400; } },
-
-        // --- Bot Elo & Bot Slayers ---
-        { id: 'bot_debut', icon: '🤖', name: 'Man vs Machine', desc: 'Finish your first game', check: function(s) { return s.botGames.length >= 1; } },
-        { id: 'bot_slayer', icon: '⚔️', name: 'First Victory', desc: 'Win your first game', check: function(s) { return s.botWins >= 1; } },
-        { id: 'five_wins', icon: '🥉', name: 'Bronze Fighter', desc: 'Win 5 games', check: function(s) { return s.botWins >= 5; } },
-        { id: 'fifteen_wins', icon: '🥈', name: 'Silver Veteran', desc: 'Win 15 games', check: function(s) { return s.botWins >= 15; } },
-        { id: 'thirty_wins', icon: '🥇', name: 'Gold Champion', desc: 'Win 30 games', check: function(s) { return s.botWins >= 30; } },
-        { id: 'beat_800', icon: '🐣', name: 'Warm-Up Complete', desc: 'Beat Easy Bot (800)', check: function(s) { return s.botGames.some(function(g) { return g.result === 'win' && String(g.botName || '').indexOf('800') !== -1; }); } },
-        { id: 'beat_1200', icon: '🛡️', name: 'Club Regular', desc: 'Beat Medium Bot (1200)', check: function(s) { return s.botGames.some(function(g) { return g.result === 'win' && String(g.botName || '').indexOf('1200') !== -1; }); } },
-        { id: 'beat_1600', icon: '🔥', name: 'Circuit Breaker', desc: 'Beat Hard Bot (1600)', check: function(s) { return s.botGames.some(function(g) { return g.result === 'win' && String(g.botName || '').indexOf('1600') !== -1; }); } },
-        { id: 'beat_3200', icon: '👾', name: 'God Slayer', desc: 'Defeat Unbeatable Bot (3200)', check: function(s) { return s.botGames.some(function(g) { return g.result === 'win' && String(g.botName || '').indexOf('3200') !== -1; }); } },
-        { id: 'bot_elo_1150', icon: '🔋', name: 'Silicon Challenger', desc: 'Reach 1150 Bot Elo', check: function(s) { return s.botElo >= 1150; } },
-        { id: 'bot_elo_1350', icon: '🦾', name: 'Machine Hunter', desc: 'Reach 1350 Bot Elo', check: function(s) { return s.botElo >= 1350; } },
-        { id: 'bot_elo_1600', icon: '🏆', name: 'AI Overlord', desc: 'Reach 1600 Bot Elo', check: function(s) { return s.botElo >= 1600; } },
-
-        // --- Online Elo & Match Milestones ---
-        { id: 'online_1150', icon: '🌐', name: 'Online Climber', desc: 'Reach 1150 Online Elo', check: function(s) { return s.onlineElo >= 1150; } },
-        { id: 'online_1350', icon: '🚀', name: 'Arena Contender', desc: 'Reach 1350 Online Elo', check: function(s) { return s.onlineElo >= 1350; } },
-        { id: 'online_1600', icon: '🌠', name: 'Club Legend', desc: 'Reach 1600 Online Elo', check: function(s) { return s.onlineElo >= 1600; } },
-        { id: 'peacemaker', icon: '⚖️', name: 'Fortress Builder', desc: 'Hold a game to a draw', check: function(s) { return s.botDraws >= 1; } },
-        { id: 'marathon', icon: '⏳', name: 'Endgame Grinder', desc: 'Play a game lasting 80+ plies', check: function(s) { return s.botGames.some(function(g) { return (g.moves ? g.moves.length : 0) >= 80; }); } },
-        { id: 'quick_mate', icon: '⚡', name: 'Miniatures Master', desc: 'Win a game in under 30 plies', check: function(s) { return s.botGames.some(function(g) { return g.result === 'win' && (g.moves ? g.moves.length : 99) > 0 && g.moves.length < 30; }); } },
-                        { id: 'rush_5', icon: '⚡', name: 'Speed Spark', desc: 'Score 5+ in 3-Min Puzzle Rush', check: function() { return parseInt(localStorage.getItem('clubRushBest_3min') || '0', 10) >= 5; } },
-        { id: 'rush_15', icon: '🏎️', name: 'Blitz Rusher', desc: 'Score 15+ in 3-Min Puzzle Rush', check: function() { return parseInt(localStorage.getItem('clubRushBest_3min') || '0', 10) >= 15; } },
-        { id: 'rush_25', icon: '🚀', name: 'Rush Grandmaster', desc: 'Score 25+ in 3-Min Puzzle Rush', check: function() { return parseInt(localStorage.getItem('clubRushBest_3min') || '0', 10) >= 25; } },
-        { id: 'rush5m_20', icon: '⏱️', name: 'Rapid Tactician', desc: 'Score 20+ in 5-Min Puzzle Rush', check: function() { return parseInt(localStorage.getItem('clubRushBest_5min') || '0', 10) >= 20; } },
-        { id: 'rush_surv_15', icon: '♾️', name: 'Survivor', desc: 'Score 15+ in Survival Rush', check: function() { return parseInt(localStorage.getItem('clubRushBest_survival') || '0', 10) >= 15; } },
-        { id: 'rush_surv_35', icon: '🛡️', name: 'Immortal Mind', desc: 'Score 35+ in Survival Rush', check: function() { return parseInt(localStorage.getItem('clubRushBest_survival') || '0', 10) >= 35; } },
-        { id: 'peak_streak_10', icon: '🔥', name: 'Unstoppable Streak', desc: 'Reach a 10+ puzzle streak', check: function() { return Math.max(parseInt(localStorage.getItem('clubPuzStreakPersistent') || '0', 10), parseInt(localStorage.getItem('clubBestStreakPersistent') || '0', 10)) >= 10; } },
-        { id: 'peak_puz_1500', icon: '📈', name: 'Peak Performer', desc: 'Reach 1500+ Peak Puzzle Elo', check: function() { return Math.max(parseInt(localStorage.getItem('clubPuzEloPersistent') || '1100', 10), parseInt(localStorage.getItem('clubPeakPuzElo') || '1100', 10)) >= 1500; } },
-        { id: 'peak_on_1300', icon: '🌐', name: 'Peak Arena Player', desc: 'Reach 1300+ Peak Online Elo', check: function() { return Math.max(parseInt(localStorage.getItem('clubOnlineEloPersistent') || '1000', 10), parseInt(localStorage.getItem('clubPeakOnlineElo') || '1000', 10)) >= 1300; } },
-        { id: 'rush_triple', icon: '🏅', name: 'Triple Threat', desc: 'Set a record in 3-Min, 5-Min & Survival', check: function() { return parseInt(localStorage.getItem('clubRushBest_3min') || '0', 10) >= 1 && parseInt(localStorage.getItem('clubRushBest_5min') || '0', 10) >= 1 && parseInt(localStorage.getItem('clubRushBest_survival') || '0', 10) >= 1; } },
         // --- Daily Puzzles & Daily Streaks ---
-        { id: 'daily_first', icon: '📅', name: 'Daily Challenger', desc: 'Solve your first Daily Puzzle', check: function(s) { return s.dailySolvedCount >= 1; } },
-        { id: 'daily_7', icon: '🗓️', name: 'Weekly Tactician', desc: 'Solve 7 Daily Puzzles', check: function(s) { return s.dailySolvedCount >= 7; } },
-        { id: 'daily_30', icon: '📆', name: 'Monthly Grinder', desc: 'Solve 30 Daily Puzzles', check: function(s) { return s.dailySolvedCount >= 30; } },
-        { id: 'daily_100', icon: '🏛️', name: 'Daily Centurion', desc: 'Solve 100 Daily Puzzles', check: function(s) { return s.dailySolvedCount >= 100; } },
-        { id: 'daily_streak_3', icon: '🔥', name: '3-Day Habit', desc: 'Reach a 3-day Daily Puzzle streak', check: function(s) { return s.dailyBestStreak >= 3; } },
-        { id: 'daily_streak_7', icon: '⚡', name: 'Unbroken Week', desc: 'Reach a 7-day Daily Puzzle streak', check: function(s) { return s.dailyBestStreak >= 7; } },
-        { id: 'daily_streak_14', icon: '🌟', name: 'Two-Week Titan', desc: 'Reach a 14-day Daily Puzzle streak', check: function(s) { return s.dailyBestStreak >= 14; } },
-        { id: 'daily_streak_30', icon: '👑', name: 'Monthly Immortal', desc: 'Reach a 30-day Daily Puzzle streak', check: function(s) { return s.dailyBestStreak >= 30; } },
+        { id: 'daily_first', cat: 'Daily Puzzles & Streaks', icon: '📅', name: 'Daily Challenger', desc: 'Solve your first Daily Puzzle', check: function(s) { return s.dailySolvedCount >= 1; } },
+        { id: 'daily_7', cat: 'Daily Puzzles & Streaks', icon: '🗓️', name: 'Weekly Tactician', desc: 'Solve 7 Daily Puzzles', check: function(s) { return s.dailySolvedCount >= 7; } },
+        { id: 'daily_30', cat: 'Daily Puzzles & Streaks', icon: '📆', name: 'Monthly Grinder', desc: 'Solve 30 Daily Puzzles', check: function(s) { return s.dailySolvedCount >= 30; } },
+        { id: 'daily_100', cat: 'Daily Puzzles & Streaks', icon: '🏛️', name: 'Daily Centurion', desc: 'Solve 100 Daily Puzzles', check: function(s) { return s.dailySolvedCount >= 100; } },
+        { id: 'daily_streak_3', cat: 'Daily Puzzles & Streaks', icon: '🔥', name: '3-Day Habit', desc: 'Reach a 3-day Daily Puzzle streak', check: function(s) { return s.dailyBestStreak >= 3; } },
+        { id: 'daily_streak_7', cat: 'Daily Puzzles & Streaks', icon: '⚡', name: 'Unbroken Week', desc: 'Reach a 7-day Daily Puzzle streak', check: function(s) { return s.dailyBestStreak >= 7; } },
+        { id: 'daily_streak_14', cat: 'Daily Puzzles & Streaks', icon: '🌟', name: 'Two-Week Titan', desc: 'Reach a 14-day Daily Puzzle streak', check: function(s) { return s.dailyBestStreak >= 14; } },
+        { id: 'daily_streak_30', cat: 'Daily Puzzles & Streaks', icon: '👑', name: 'Monthly Immortal', desc: 'Reach a 30-day Daily Puzzle streak', check: function(s) { return s.dailyBestStreak >= 30; } },
+        // --- Bot & Online Games ---
+        { id: 'bot_debut', cat: 'Bot & Online Games', icon: '🤖', name: 'Man vs Machine', desc: 'Finish your first game', check: function(s) { return s.botGames.length >= 1; } },
+        { id: 'bot_slayer', cat: 'Bot & Online Games', icon: '⚔️', name: 'First Victory', desc: 'Win your first game', check: function(s) { return s.botWins >= 1; } },
+        { id: 'five_wins', cat: 'Bot & Online Games', icon: '🥉', name: 'Bronze Fighter', desc: 'Win 5 games', check: function(s) { return s.botWins >= 5; } },
+        { id: 'fifteen_wins', cat: 'Bot & Online Games', icon: '🥈', name: 'Silver Veteran', desc: 'Win 15 games', check: function(s) { return s.botWins >= 15; } },
+        { id: 'thirty_wins', cat: 'Bot & Online Games', icon: '🥇', name: 'Gold Champion', desc: 'Win 30 games', check: function(s) { return s.botWins >= 30; } },
+        { id: 'beat_800', cat: 'Bot & Online Games', icon: '🐣', name: 'Warm-Up Complete', desc: 'Beat Easy Bot (800)', check: function(s) { return s.botGames.some(function(g) { return g.result === 'win' && String(g.botName || '').indexOf('800') !== -1; }); } },
+        { id: 'beat_1200', cat: 'Bot & Online Games', icon: '🛡️', name: 'Club Regular', desc: 'Beat Medium Bot (1200)', check: function(s) { return s.botGames.some(function(g) { return g.result === 'win' && String(g.botName || '').indexOf('1200') !== -1; }); } },
+        { id: 'beat_1600', cat: 'Bot & Online Games', icon: '🔥', name: 'Circuit Breaker', desc: 'Beat Hard Bot (1600)', check: function(s) { return s.botGames.some(function(g) { return g.result === 'win' && String(g.botName || '').indexOf('1600') !== -1; }); } },
+        { id: 'beat_3200', cat: 'Bot & Online Games', icon: '👾', name: 'God Slayer', desc: 'Defeat Unbeatable Bot (3200)', check: function(s) { return s.botGames.some(function(g) { return g.result === 'win' && String(g.botName || '').indexOf('3200') !== -1; }); } },
+        { id: 'bot_elo_1150', cat: 'Bot & Online Games', icon: '🔋', name: 'Silicon Challenger', desc: 'Reach 1150 Bot Elo', check: function(s) { return s.botElo >= 1150; } },
+        { id: 'bot_elo_1350', cat: 'Bot & Online Games', icon: '🦾', name: 'Machine Hunter', desc: 'Reach 1350 Bot Elo', check: function(s) { return s.botElo >= 1350; } },
+        { id: 'bot_elo_1600', cat: 'Bot & Online Games', icon: '🏆', name: 'AI Overlord', desc: 'Reach 1600 Bot Elo', check: function(s) { return s.botElo >= 1600; } },
+        { id: 'online_1150', cat: 'Bot & Online Games', icon: '🌐', name: 'Online Climber', desc: 'Reach 1150 Online Elo', check: function(s) { return s.onlineElo >= 1150; } },
+        { id: 'online_1350', cat: 'Bot & Online Games', icon: '🚀', name: 'Arena Contender', desc: 'Reach 1350 Online Elo', check: function(s) { return s.onlineElo >= 1350; } },
+        { id: 'online_1600', cat: 'Bot & Online Games', icon: '🌠', name: 'Club Legend', desc: 'Reach 1600 Online Elo', check: function(s) { return s.onlineElo >= 1600; } },
+        { id: 'peak_on_1300', cat: 'Bot & Online Games', icon: '🌐', name: 'Peak Arena Player', desc: 'Reach 1300+ Peak Online Elo', check: function() { return Math.max(parseInt(localStorage.getItem('clubOnlineEloPersistent') || '1000', 10), parseInt(localStorage.getItem('clubPeakOnlineElo') || '1000', 10)) >= 1300; } },
+        { id: 'peacemaker', cat: 'Bot & Online Games', icon: '⚖️', name: 'Fortress Builder', desc: 'Hold a game to a draw', check: function(s) { return s.botDraws >= 1; } },
+        { id: 'marathon', cat: 'Bot & Online Games', icon: '⏳', name: 'Endgame Grinder', desc: 'Play a game lasting 80+ plies', check: function(s) { return s.botGames.some(function(g) { return (g.moves ? g.moves.length : 0) >= 80; }); } },
+        { id: 'quick_mate', cat: 'Bot & Online Games', icon: '⚡', name: 'Miniatures Master', desc: 'Win a game in under 30 plies', check: function(s) { return s.botGames.some(function(g) { return g.result === 'win' && (g.moves ? g.moves.length : 99) > 0 && g.moves.length < 30; }); } },
 
-        // --- Training Hub (Openings & Endgames) ---
-        { id: 'train_op_1', icon: '📖', name: 'Theory Apprentice', desc: 'Master your first opening line in Train', check: function(s) { return s.trainOpeningsDone >= 1; } },
-        { id: 'train_op_10', icon: '🧭', name: 'Repertoire Builder', desc: 'Master 10 different opening lines in Train', check: function(s) { return s.trainOpeningsDone >= 10; } },
-        { id: 'train_op_25', icon: '🎓', name: 'Opening Scholar', desc: 'Master 25 different opening lines in Train', check: function(s) { return s.trainOpeningsDone >= 25; } },
-        { id: 'train_op_41', icon: '🏛️', name: 'Encyclopedia of Openings', desc: 'Master all 41 opening lines in Train', check: function(s) { return s.trainOpeningsDone >= 41; } },
-        { id: 'train_eg_1', icon: '♔', name: 'Endgame Student', desc: 'Complete your first Endgame Drill in Train', check: function(s) { return s.trainEndgamesDone >= 1; } },
-        { id: 'train_eg_10', icon: '⚖️', name: 'Technician', desc: 'Complete 10 Endgame Drills in Train', check: function(s) { return s.trainEndgamesDone >= 10; } },
-        { id: 'train_eg_23', icon: '👑', name: 'Endgame Virtuoso', desc: 'Complete all 23 Endgame Drills in Train', check: function(s) { return s.trainEndgamesDone >= 23; } },
-        // --- Coordinate Vision Sprint ---
-        { id: 'vision_10', icon: '👁️', name: 'Board Spotter', desc: 'Score 10+ in a 30-second Coordinate Sprint', check: function(s) { return s.visionBest >= 10; } },
-        { id: 'vision_20', icon: '🎯', name: 'Coordinate Sharpshooter', desc: 'Score 20+ in a 30-second Coordinate Sprint', check: function(s) { return s.visionBest >= 20; } },
-        { id: 'vision_30', icon: '⚡', name: 'Radar Vision', desc: 'Score 30+ in a 30-second Coordinate Sprint', check: function(s) { return s.visionBest >= 30; } },
-        { id: 'vision_40', icon: '🦅', name: 'Grandmaster Sight', desc: 'Score 40+ in a 30-second Coordinate Sprint', check: function(s) { return s.visionBest >= 40; } },
-        { id: 'vision_sniper', icon: '💎', name: '95% Square Sniper', desc: 'Maintain 95%+ all-time Coordinate Vision accuracy (min 50 clicks)', check: function(s) { return s.visionClicks >= 50 && (s.visionHits / s.visionClicks) >= 0.95; } },
+        // --- Training & Vision ---
+        { id: 'train_op_1', cat: 'Training & Vision', icon: '📖', name: 'Theory Apprentice', desc: 'Master your first opening line in Train', check: function(s) { return s.trainOpeningsDone >= 1; } },
+        { id: 'train_op_10', cat: 'Training & Vision', icon: '🧭', name: 'Repertoire Builder', desc: 'Master 10 different opening lines in Train', check: function(s) { return s.trainOpeningsDone >= 10; } },
+        { id: 'train_op_25', cat: 'Training & Vision', icon: '🎓', name: 'Opening Scholar', desc: 'Master 25 different opening lines in Train', check: function(s) { return s.trainOpeningsDone >= 25; } },
+        { id: 'train_op_41', cat: 'Training & Vision', icon: '🏛️', name: 'Encyclopedia of Openings', desc: 'Master all 41 opening lines in Train', check: function(s) { return s.trainOpeningsDone >= 41; } },
+        { id: 'train_eg_1', cat: 'Training & Vision', icon: '♔', name: 'Endgame Student', desc: 'Complete your first Endgame Drill in Train', check: function(s) { return s.trainEndgamesDone >= 1; } },
+        { id: 'train_eg_10', cat: 'Training & Vision', icon: '⚖️', name: 'Technician', desc: 'Complete 10 Endgame Drills in Train', check: function(s) { return s.trainEndgamesDone >= 10; } },
+        { id: 'train_eg_23', cat: 'Training & Vision', icon: '👑', name: 'Endgame Virtuoso', desc: 'Complete all 23 Endgame Drills in Train', check: function(s) { return s.trainEndgamesDone >= 23; } },
+        { id: 'vision_10', cat: 'Training & Vision', icon: '👁️', name: 'Board Spotter', desc: 'Score 10+ in a 30-second Coordinate Sprint', check: function(s) { return s.visionBest >= 10; } },
+        { id: 'vision_20', cat: 'Training & Vision', icon: '🎯', name: 'Coordinate Sharpshooter', desc: 'Score 20+ in a 30-second Coordinate Sprint', check: function(s) { return s.visionBest >= 20; } },
+        { id: 'vision_30', cat: 'Training & Vision', icon: '⚡', name: 'Radar Vision', desc: 'Score 30+ in a 30-second Coordinate Sprint', check: function(s) { return s.visionBest >= 30; } },
+        { id: 'vision_40', cat: 'Training & Vision', icon: '🦅', name: 'Grandmaster Sight', desc: 'Score 40+ in a 30-second Coordinate Sprint', check: function(s) { return s.visionBest >= 40; } },
+        { id: 'vision_sniper', cat: 'Training & Vision', icon: '💎', name: '95% Square Sniper', desc: 'Maintain 95%+ all-time Coordinate Vision accuracy (min 50 clicks)', check: function(s) { return s.visionClicks >= 50 && (s.visionHits / s.visionClicks) >= 0.95; } },
+
+        // --- Chess Variants ---
+        { id: 'var_win_1', cat: 'Chess Variants', icon: '🎲', name: 'Variant Explorer', desc: 'Win your first Chess Variant game', check: function(s) { return s.varTotalWins >= 1; } },
+        { id: 'var_win_10', cat: 'Chess Variants', icon: '🃏', name: 'Wildcard Tactician', desc: 'Win 10 Chess Variant games', check: function(s) { return s.varTotalWins >= 10; } },
+        { id: 'var_win_25', cat: 'Chess Variants', icon: '🌀', name: 'Chaos Grandmaster', desc: 'Win 25 Chess Variant games', check: function(s) { return s.varTotalWins >= 25; } },
+        { id: 'var_960_1', cat: 'Chess Variants', icon: '🔀', name: 'Fischer Freestyle', desc: 'Win a game of Chess960', check: function(s) { return s.var960Wins >= 1; } },
+        { id: 'var_960_5', cat: 'Chess Variants', icon: '🧠', name: 'Anti-Theory', desc: 'Win 5 games of Chess960', check: function(s) { return s.var960Wins >= 5; } },
+        { id: 'var_koth_1', cat: 'Chess Variants', icon: '⛰️', name: 'Hill Climber', desc: 'Win a game of King of the Hill', check: function(s) { return s.varKothWins >= 1; } },
+        { id: 'var_koth_5', cat: 'Chess Variants', icon: '👑', name: 'Monarch of the Center', desc: 'Win 5 games of King of the Hill', check: function(s) { return s.varKothWins >= 5; } },
+        { id: 'var_3c_1', cat: 'Chess Variants', icon: '⚡', name: 'Triple Threat', desc: 'Win a game of Three-Check', check: function(s) { return s.var3cWins >= 1; } },
+        { id: 'var_3c_5', cat: 'Chess Variants', icon: '🌩️', name: 'Check Machine', desc: 'Win 5 games of Three-Check', check: function(s) { return s.var3cWins >= 5; } },
+        { id: 'var_atom_1', cat: 'Chess Variants', icon: '💥', name: 'Chain Reaction', desc: 'Win a game of Atomic Chess', check: function(s) { return s.varAtomWins >= 1; } },
+        { id: 'var_atom_5', cat: 'Chess Variants', icon: '☢️', name: 'Nuclear Strategist', desc: 'Win 5 games of Atomic Chess', check: function(s) { return s.varAtomWins >= 5; } },
+        { id: 'var_master', cat: 'Chess Variants', icon: '🤖', name: 'Variant Bot Slayer', desc: 'Defeat the Master (2000) Variant Bot', check: function(s) { return s.varMasterWins >= 1; } },
 
         // --- Social & Club ---
-        { id: 'loyal_member', icon: '🛡️', name: 'Verified Member', desc: 'Create a club account', check: function() { return true; } },
-        { id: 'social_butterfly', icon: '🤝', name: 'Club Social', desc: 'Add at least 1 friend', check: function(s) { return s.friendCount >= 1; } },
-        { id: 'squad_leader', icon: '🎉', name: 'Squad Leader', desc: 'Have 5 or more friends', check: function(s) { return s.friendCount >= 5; } },
-        { id: 'group_founder', icon: '💬', name: 'Club Organizer', desc: 'Join or create a group chat', check: function(s) { return s.groupCount >= 1; } },
-        { id: 'stylist', icon: '🎨', name: 'Board Stylist', desc: 'Customize your board theme', check: function(s) { return s.customTheme; } }
-             
+        { id: 'loyal_member', cat: 'Social & Club', icon: '🛡️', name: 'Verified Member', desc: 'Create a club account', check: function() { return true; } },
+        { id: 'social_butterfly', cat: 'Social & Club', icon: '🤝', name: 'Club Social', desc: 'Add at least 1 friend', check: function(s) { return s.friendCount >= 1; } },
+        { id: 'squad_leader', cat: 'Social & Club', icon: '🎉', name: 'Squad Leader', desc: 'Have 5 or more friends', check: function(s) { return s.friendCount >= 5; } },
+        { id: 'group_founder', cat: 'Social & Club', icon: '💬', name: 'Club Organizer', desc: 'Join or create a group chat', check: function(s) { return s.groupCount >= 1; } },
+        { id: 'stylist', cat: 'Social & Club', icon: '🎨', name: 'Board Stylist', desc: 'Customize your board theme', check: function(s) { return s.customTheme; } }
       );
+
         var achArr = (typeof ACHIEVEMENTS !== 'undefined') ? ACHIEVEMENTS : (typeof badges !== 'undefined' ? badges : []);
         var savedAch = JSON.parse(localStorage.getItem('clubUnlockedAchievements') || '{}');
         var newlyUnlocked = false;
@@ -1502,8 +1559,9 @@ if (typeof renderAvatarPicker === 'function') renderAvatarPicker();
         var visionBest = Math.max(Number(vs.best) || 0, Number(localVs.best) || 0, parseInt(localStorage.getItem('clubVisionBest') || '0', 10));
         var visionHits = Math.max(Number(vs.hits) || 0, Number(localVs.hits) || 0);
         var visionClicks = Math.max(Number(vs.clicks) || 0, Number(localVs.clicks) || 0);
+        var vr = (user && user.variantStats) || {};
 
-        var statsObj = {
+               var statsObj = {
           elo: elo,
           onlineElo: onlineElo,
           botElo: botEloVal,
@@ -1516,37 +1574,70 @@ if (typeof renderAvatarPicker === 'function') renderAvatarPicker();
           botDraws: draws,
           dailySolvedCount: dailyInfo.count,
           dailyBestStreak: dailyInfo.bestStreak,
-          friendCount: (user.friends || Array.of()).length,
-          groupCount: (user.groupChats || Array.of()).length,
-          customTheme: curThemeId !== 'classic',
-                    dailySolvedCount: dailyInfo.count,
-          dailyBestStreak: dailyInfo.bestStreak,
           trainOpeningsDone: trainOpeningsDone,
-          trainEndgamesDone: trainEndgamesDone,
-          friendCount: (user.friends || Array.of()).length,
-                    trainOpeningsDone: trainOpeningsDone,
           trainEndgamesDone: trainEndgamesDone,
           visionBest: visionBest,
           visionHits: visionHits,
-          visionClicks: visionClicks
-
-
+          visionClicks: visionClicks,
+          varTotalWins: Number(vr.totalWins) || 0,
+          var960Wins: Number(vr.chess960Wins) || 0,
+          varKothWins: Number(vr.kothWins) || 0,
+          var3cWins: Number(vr.threecheckWins) || 0,
+          varAtomWins: Number(vr.atomicWins) || 0,
+          varMasterWins: Number(vr.masterBotWins) || 0,
+          friendCount: (user.friends || Array.of()).length,
+          groupCount: (user.groupChats || Array.of()).length,
+          customTheme: curThemeId !== 'classic'
         };
 
-
-        var bGrid = document.getElementById('badgesGrid');
+        var sectionOrder = [
+          'Puzzles & Rush',
+          'Daily Puzzles & Streaks',
+          'Bot & Online Games',
+          'Training & Vision',
+          'Chess Variants',
+          'Social & Club'
+        ];
+        var grouped = {};
         var unlocked = 0;
-        var bHtml = '';
+
         for (var i = 0; i < ACHIEVEMENTS.length; i++) {
           var b = ACHIEVEMENTS.at(i);
-          var ok = b.check(statsObj);
+          var ok = !!b.check(statsObj);
           if (ok) unlocked++;
-          bHtml += '<div class="badge-item' + (ok ? ' unlocked' : '') + '">' +
-                   '<div class="badge-icon">' + b.icon + '</div>' +
-                   '<div class="badge-name">' + b.name + '</div>' +
-                   '<div class="badge-desc">' + b.desc + '</div>' +
-                   '</div>';
+          var sec = b.cat || 'Social & Club';
+          if (!grouped[sec]) grouped[sec] = [];
+          grouped[sec].push({ badge: b, ok: ok });
         }
+
+        var bHtml = '';
+        for (var sIdx = 0; sIdx < sectionOrder.length; sIdx++) {
+          var secName = sectionOrder[sIdx];
+          var items = grouped[secName];
+          if (!items || !items.length) continue;
+
+          var secUnlocked = items.filter(function(x) { return x.ok; }).length;
+          bHtml += '<div class="badge-section">' +
+            '<div class="badge-section-head">' +
+              '<span class="badge-section-title">' + secName + '</span>' +
+              '<span class="badge-section-count">' + secUnlocked + ' / ' + items.length + ' Unlocked</span>' +
+            '</div>' +
+            '<div class="badge-row-scroll">';
+
+          for (var j = 0; j < items.length; j++) {
+            var item = items[j].badge;
+            var isOk = items[j].ok;
+            bHtml += '<div class="badge-item' + (isOk ? ' unlocked' : '') + '">' +
+                     '<div class="badge-icon">' + item.icon + '</div>' +
+                     '<div class="badge-name">' + item.name + '</div>' +
+                     '<div class="badge-desc">' + item.desc + '</div>' +
+                     '</div>';
+          }
+
+          bHtml += '</div></div>';
+        }
+
+        var bGrid = document.getElementById('badgesGrid');
         bGrid.innerHTML = bHtml;
         document.getElementById('badgeCountLabel').textContent = unlocked + ' / ' + ACHIEVEMENTS.length + ' Unlocked';
 
