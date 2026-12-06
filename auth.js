@@ -1,10 +1,20 @@
 (function() {
-  const fixChess = (str) => typeof str === 'string' ? str.replace(/([\u2654-\u265F])(?!\uFE0E)/g, '$1\uFE0E') : str;
+  const MAP = {
+    '\u265A': '\u2654', // ♚ -> ♔
+    '\u265B': '\u2655', // ♛ -> ♕
+    '\u265C': '\u2656', // ♜ -> ♖
+    '\u265D': '\u2657', // ♝ -> ♗
+    '\u265E': '\u2658', // ♞ -> ♘
+    '\u265F': '\u2659'  // ♟ -> ♙
+  };
+
+  const swapPieces = (str) => typeof str === 'string'
+    ? str.replace(/[\u265A-\u265F]\uFE0E?/g, (ch) => MAP[ch[0]] || ch)
+    : str;
 
   const cleanNode = (node) => {
-    if (node.nodeType === Node.TEXT_NODE && /[\u2654-\u265F]/.test(node.nodeValue)) {
-      const fixed = fixChess(node.nodeValue);
-      if (node.nodeValue !== fixed) node.nodeValue = fixed;
+    if (node.nodeType === Node.TEXT_NODE && /[\u265A-\u265F]/.test(node.nodeValue)) {
+      node.nodeValue = swapPieces(node.nodeValue);
     } else if (node.childNodes) {
       node.childNodes.forEach(cleanNode);
     }
@@ -20,24 +30,22 @@
     }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
   };
 
-  if (document.documentElement) {
-    startObserver();
-  } else {
-    window.addEventListener('DOMContentLoaded', startObserver);
-  }
+  if (document.documentElement) startObserver();
+  else window.addEventListener('DOMContentLoaded', startObserver);
 
   if (typeof CanvasRenderingContext2D !== 'undefined') {
     const origFill = CanvasRenderingContext2D.prototype.fillText;
     CanvasRenderingContext2D.prototype.fillText = function(text, ...args) {
-      return origFill.call(this, fixChess(text), ...args);
+      return origFill.call(this, swapPieces(text), ...args);
     };
 
     const origStroke = CanvasRenderingContext2D.prototype.strokeText;
     CanvasRenderingContext2D.prototype.strokeText = function(text, ...args) {
-      return origStroke.call(this, fixChess(text), ...args);
+      return origStroke.call(this, swapPieces(text), ...args);
     };
   }
 })();
+
 
 (function() {
   var USERS_KEY = 'chessSiteUsersDB';
