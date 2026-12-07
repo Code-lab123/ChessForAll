@@ -814,7 +814,9 @@
           }
         }
 
-        if (bestCand && (bestCand.fr !== fr || bestCand.fc !== fc || bestCand.tr !== tr || bestCand.tc !== tc)) {
+                var playedGain = (target ? (valsMap[target] || 0) : 0) + (3.5 - Math.abs(3.5 - tr)) * 4 + (3.5 - Math.abs(3.5 - tc)) * 4;
+        if (bestCand && (bestGain - playedGain) >= 180 && (bestCand.fr !== fr || bestCand.fc !== fc || bestCand.tr !== tr || bestCand.tc !== tc)) {
+
           var fArr = 'abcdefgh';
           var pUp = bestCand.piece.toUpperCase();
           var bestSanGuess = (pUp === 'P' ? (bestCand.cap ? fArr[bestCand.fc] + 'x' : '') : (pUp + (bestCand.cap ? 'x' : ''))) + fArr[bestCand.tc] + (8 - bestCand.tr);
