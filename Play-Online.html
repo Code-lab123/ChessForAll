@@ -858,13 +858,25 @@
       document.getElementById('timeControlSelect').disabled = false;
 
       if (isLiveHumanMatch && notifyRemote && activeRoomCode) {
-
         updateRoomInCloud(activeRoomCode, { status: 'ended', reason: reasonText, endedBy: getMyIdentity().key });
       }
 
       var me = getMyIdentity();
-      var delta = resultStr === 'win' ? 14 : (resultStr === 'loss' ? -12 : 2);
-      var newElo = Math.max(400, me.elo + delta);
+      var myElo = Number(me.elo) || 1000;
+      var oppElo = (oppProfile && Number(oppProfile.elo)) ? Number(oppProfile.elo) : 1000;
+      var actualScore = (resultStr === 'win') ? 1 : ((resultStr === 'loss') ? 0 : 0.5);
+
+      var delta = 0;
+      if (typeof window.calculateEloDelta === 'function') {
+        delta = window.calculateEloDelta(myElo, oppElo, actualScore, 28);
+      } else {
+        var expected = 1 / (1 + Math.pow(10, (oppElo - myElo) / 400));
+        delta = Math.round(28 * (actualScore - expected));
+        if (resultStr === 'win' && delta < 1) delta = 1;
+        if (resultStr === 'loss' && delta > -1) delta = -1;
+      }
+
+      var newElo = Math.max(400, myElo + delta);
       localStorage.setItem('clubOnlineEloPersistent', String(newElo));
       var peak = Math.max(parseInt(localStorage.getItem('clubPeakOnlineElo') || '1000', 10), newElo);
       localStorage.setItem('clubPeakOnlineElo', String(peak));
@@ -872,12 +884,15 @@
         me.user.onlineElo = newElo;
         me.user.peakOnlineElo = peak;
         if (resultStr === 'win') me.user.onlineWins = (me.user.onlineWins || 0) + 1;
+        else if (resultStr === 'loss') me.user.onlineLosses = (me.user.onlineLosses || 0) + 1;
+        else me.user.onlineDraws = (me.user.onlineDraws || 0) + 1;
         if (window.ChessAuth && window.ChessAuth.saveWidgetStatsToUser) window.ChessAuth.saveWidgetStatsToUser();
       }
       refreshMyHeaderCard();
       playTone(resultStr === 'win' ? 587 : 220, 0.25, 'triangle');
-      document.getElementById('onlineStatusBox').innerHTML = '<strong>' + escapeHtml(reasonText) + '</strong> (' + (delta >= 0 ? '+' : '') + delta + ' Elo → ' + newElo + ')';
+      document.getElementById('onlineStatusBox').innerHTML = '<strong>' + escapeHtml(reasonText) + '</strong> (' + (delta >= 0 ? '+' : '') + delta + ' Elo vs ' + oppElo + ' → ' + newElo + ')';
     }
+
 
     window.resignOnlineGame = function() { if (gameActive) finishOnlineGame('loss', 'You resigned.', true); };
            window.offerOnlineDraw = function() {
