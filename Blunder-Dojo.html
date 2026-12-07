@@ -312,7 +312,7 @@
           </div>
 
           <div class="bd-btn-row">
-            <button type="button" class="bd-btn bd-btn-danger" id="bd-remove-btn" onclick="removeMasteredBlunder()" disabled title="Master this blunder (2/2) to unlock removal">🔒 Master 2/2 to Remove</button>
+            <button type="button" class="bd-btn bd-btn-danger" id="bd-remove-btn" onclick="removeMasteredBlunder()" disabled title="Solve this blunder to unlock removal">🔒 Solve to Remove</button>
             <button type="button" class="bd-btn bd-btn-mint" onclick="nextBlunderDrill()">Next Blunder →</button>
           </div>
         </div>
@@ -612,7 +612,7 @@
       document.getElementById('bd-mastered-count').textContent = mastered;
     }
 
-    function updateRemoveButtonState(drill) {
+      function updateRemoveButtonState(drill) {
       var btn = document.getElementById('bd-remove-btn');
       if (!btn) return;
       btn.removeAttribute('data-armed');
@@ -622,8 +622,8 @@
         btn.title = 'Remove this mastered blunder from your vault';
       } else {
         btn.disabled = true;
-        btn.textContent = '🔒 Master 2/2 to Remove';
-        btn.title = 'Master this blunder (2/2) to unlock removal';
+        btn.textContent = '🔒 Solve to Remove';
+        btn.title = 'Solve this blunder to unlock removal';
       }
     }
 
@@ -647,7 +647,7 @@
         var isAct = (entry.idx === activeDrillIdx);
         var badge = d.mastered
           ? '<span style="color:#7fffd4; font-weight:900;">✅ Mastered</span>'
-          : '<span style="color:#ffd54f; font-weight:800;">' + (d.streak || 0) + '/2 Streak</span>';
+          : '<span style="color:#ffd54f; font-weight:800;">Needs Practice</span>';
         return '<div class="bd-vault-item' + (isAct ? ' active' : '') + '" onclick="loadBlunderDrill(' + entry.idx + ')">' +
           '<div style="display:flex; justify-content:space-between; font-size:11px; margin-bottom:4px;">' +
             '<span style="color:#aaa; font-weight:700;">' + escHtml(d.source || 'Club Game') + '</span>' +
@@ -668,7 +668,7 @@
       flashSquareInfo = { sq: -1, cls: '' };
 
       document.getElementById('bd-source-badge').textContent = d.source || 'Club Game';
-      document.getElementById('bd-streak-badge').textContent = d.mastered ? '✅ Mastered (2/2)' : ('Mastery: ' + (d.streak || 0) + ' / 2');
+      document.getElementById('bd-streak-badge').textContent = d.mastered ? '✅ Mastered' : 'Mastery: 0 / 1';
       document.getElementById('bd-played-move').textContent = d.playedSan || '??';
       document.getElementById('bd-status').textContent = (dojoSt.turn === 'w' ? '♔ White' : '♚ Black') + ' to move — find the winning move you missed!';
       document.getElementById('bd-why-box').style.display = 'none';
