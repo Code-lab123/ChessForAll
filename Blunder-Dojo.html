@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blunder Dojo — Club Chess</title>
+  <style>
+    :root {
+      --board-light: #eeeed2;
+      --board-dark: #769656;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #16161b;
+      color: #ffffff;
+      font-family: system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+    }
+    body {
+      padding: 24px 20px 56px 84px;
+      box-sizing: border-box;
+    }
+    .bd-wrap {
+      max-width: 1060px;
+      margin: 0 auto;
+      padding-top: 64px !important;
+    }
+    .bd-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 12px;
+      border-bottom: 1px solid #3c4043;
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+    }
+    .bd-title {
+      font-size: 24px;
+      font-weight: 900;
+      color: #7fffd4;
+      margin: 0;
+    }
+    .bd-stats-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .bd-stat-pill {
+      background: #1e1e24;
+      border: 1px solid #3c4043;
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 800;
+      color: #ccc;
+    }
+    .bd-stat-pill strong {
+      color: #7fffd4;
+    }
+    .bd-main-grid {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+      align-items: flex-start;
+    }
+    .bd-card {
+      flex: 1.4;
+      min-width: 310px;
+      background: #1e1e24;
+      border: 1px solid #3c4043;
+      border-radius: 12px;
+      padding: 18px;
+      display: flex;
+      gap: 18px;
+      flex-wrap: wrap;
+      justify-content: center;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    }
+    .bd-board {
+      width: min(92vw, 424px);
+      height: min(92vw, 424px);
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      grid-template-rows: repeat(8, 1fr);
+      border: 2px solid #3c4043;
+      border-radius: 8px;
+      overflow: hidden;
+      user-select: none;
+    }
+    .bd-sq {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(24px, 7.5vw, 36px);
+      line-height: 1;
+      cursor: pointer;
+      box-sizing: border-box;
+      font-family: "Segoe UI Symbol", "Noto Sans Symbols", "DejaVu Sans", "Apple Symbols", sans-serif;
+      font-variant-emoji: text;
+    }
+    .bd-l { background: var(--board-light); }
+    .bd-d { background: var(--board-dark); }
+    .bd-sel { background: #f5f682 !important; }
+    .bd-last { background: #d6d96a !important; }
+    .bd-blunder-sq { background: rgba(255, 82, 82, 0.78) !important; }
+    .bd-good-sq { background: rgba(100, 221, 23, 0.78) !important; }
+    .bd-xray-danger { box-shadow: inset 0 0 0 4px #ff5252 !important; }
+    .bd-xray-target { box-shadow: inset 0 0 0 4px #7fffd4 !important; }
+    .bd-dot::after {
+      content: "";
+      position: absolute;
+      width: 28%;
+      height: 28%;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.25);
+      pointer-events: none;
+    }
+    .bd-cap::after {
+      content: "";
+      position: absolute;
+      inset: 7%;
+      border-radius: 50%;
+      border: 4px solid rgba(0, 0, 0, 0.25);
+      pointer-events: none;
+    }
+    .bd-coord-rank {
+      position: absolute;
+      top: 2px;
+      left: 4px;
+      font-size: 10px;
+      font-weight: 800;
+      opacity: 0.75;
+      pointer-events: none;
+    }
+    .bd-coord-file {
+      position: absolute;
+      bottom: 2px;
+      right: 4px;
+      font-size: 10px;
+      font-weight: 800;
+      opacity: 0.75;
+      pointer-events: none;
+    }
+    .bd-pw { color: #ffffff; text-shadow: 0 1px 2px #000, 0 0 2px #000; pointer-events: none; }
+    .bd-pb { color: #151515; pointer-events: none; }
+    .bd-coach-panel {
+      flex: 1;
+      min-width: 265px;
+      background: #25252e;
+      border: 1px solid #3c4043;
+      border-radius: 10px;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .bd-banner {
+      background: #16161b;
+      border: 1px solid #3c4043;
+      border-left: 4px solid #7fffd4;
+      border-radius: 6px;
+      padding: 10px 12px;
+      font-size: 13.5px;
+      font-weight: 700;
+      line-height: 1.45;
+    }
+    .bd-mistake-tag {
+      background: rgba(255, 82, 82, 0.14);
+      border: 1px solid #ff5252;
+      color: #ff8a80;
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .bd-why-box {
+      background: #16161b;
+      border: 1px solid #ffd54f;
+      border-radius: 6px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      color: #ffe082;
+      line-height: 1.45;
+    }
+    .bd-btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .bd-btn {
+      flex: 1;
+      min-width: 78px;
+      padding: 9px 10px;
+      border-radius: 6px;
+      border: 1px solid #3c4043;
+      background: #2b2b36;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .bd-btn:hover { border-color: #7fffd4; color: #7fffd4; }
+    .bd-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+      border-color: #3c4043;
+      color: #777;
+    }
+    .bd-btn-mint {
+      background: #7fffd4;
+      color: #16161b;
+      border-color: #7fffd4;
+    }
+    .bd-btn-mint:hover { background: #64e6bc; color: #16161b; }
+    .bd-btn-danger {
+      background: rgba(255, 82, 82, 0.15);
+      border-color: #ff5252;
+      color: #ff8a80;
+    }
+    .bd-btn-danger:hover:not(:disabled) {
+      background: #ff5252;
+      color: #fff;
+    }
+    .bd-vault {
+      width: 290px;
+      max-width: 100%;
+      background: #1e1e24;
+      border: 1px solid #3c4043;
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 540px;
+      overflow-y: auto;
+    }
+    .bd-vault-item {
+      background: #25252e;
+      border: 1px solid #3c4043;
+      border-radius: 8px;
+      padding: 10px;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .bd-vault-item:hover { border-color: #7fffd4; }
+    .bd-vault-item.active {
+      border-color: #7fffd4;
+      background: rgba(127, 255, 212, 0.1);
+    }
+    @media (max-width: 767px) {
+      body { padding: 14px 12px 84px 12px; }
+    }
+  </style>
+</head>
+<body>
+  <script src="auth.js"></script>
+  <script src="sidebar.js"></script>
+
+  <div class="bd-wrap">
+    <div class="bd-header">
+      <div>
+        <h1 class="bd-title">🎓 Personal Blunder Dojo</h1>
+        <div style="font-size:12px; color:#888; margin-top:3px;">
+          Turn your real game mistakes into playable second-chance lessons • Synced across all your devices
+        </div>
+      </div>
+      <div class="bd-stats-row">
+        <div class="bd-stat-pill">Vault: <strong id="bd-total-count">0</strong> Blunders</div>
+        <div class="bd-stat-pill">Mastered: <strong id="bd-mastered-count">0</strong> ✅</div>
+        <div class="bd-stat-pill" id="bd-cloud-pill" style="color:#7fffd4;">☁️ Account Synced</div>
+      </div>
+    </div>
+
+    <div class="bd-main-grid">
+      <!-- LEFT/CENTER: INTERACTIVE COACH BOARD -->
+      <div class="bd-card">
+        <div class="bd-board" id="bd-board"></div>
+
+        <div class="bd-coach-panel">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <span id="bd-source-badge" style="font-size:11px; font-weight:800; color:#7fffd4; background:#16161b; border:1px solid #3c4043; padding:4px 8px; border-radius:5px;">Club Sparring</span>
+            <span id="bd-streak-badge" style="font-size:11px; font-weight:800; color:#ffd54f;">Mastery: 0 / 2</span>
+          </div>
+
+          <div class="bd-mistake-tag" id="bd-mistake-tag">
+            ❌ In the game, you played: <strong id="bd-played-move">O-O?</strong>
+          </div>
+
+          <div class="bd-banner" id="bd-status">
+            Find the winning move you missed!
+          </div>
+
+          <div class="bd-why-box" id="bd-why-box" style="display:none;"></div>
+
+          <div class="bd-btn-row">
+            <button type="button" class="bd-btn" id="bd-xray-btn" onclick="toggleTacticalXray()">🎯 X-Ray Vision: OFF</button>
+            <button type="button" class="bd-btn" id="bd-show-blunder-btn" onclick="previewPlayedBlunder()">👁️ See My Blunder</button>
+          </div>
+
+          <div class="bd-btn-row">
+            <button type="button" class="bd-btn" onclick="revealCoachExplanation()">🧠 Why It Failed</button>
+            <button type="button" class="bd-btn" onclick="resetCurrentBlunder()">↻ Retry</button>
+          </div>
+
+          <div class="bd-btn-row">
+            <button type="button" class="bd-btn bd-btn-danger" id="bd-remove-btn" onclick="removeMasteredBlunder()" disabled title="Master this blunder (2/2) to unlock removal">🔒 Master 2/2 to Remove</button>
+            <button type="button" class="bd-btn bd-btn-mint" onclick="nextBlunderDrill()">Next Blunder →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: PERSONAL BLUNDER VAULT SIDEBAR -->
+      <div class="bd-vault">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong style="font-size:13px; color:#7fffd4; text-transform:uppercase;">Your Blunder Vault</strong>
+          <select id="bd-filter" onchange="renderVaultList()" style="background:#16161b; color:#ccc; border:1px solid #3c4043; border-radius:5px; padding:4px 6px; font-size:11px; font-weight:700;">
+            <option value="all">All Drills</option>
+            <option value="unmastered">Needs Practice</option>
+            <option value="mastered">Mastered ✅</option>
+          </select>
+        </div>
+        <div id="bd-vault-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+      </div>
+    </div>
+  </div>
+  <script>
+    var UNI = { K:'♔', Q:'♕', R:'♖', B:'♗', N:'♘', P:'♙', k:'♚', q:'♛', r:'♜', b:'♝', n:'♞', p:'♟\uFE0E' };
+    var BOARD_THEMES = {
+      classic: ['#f0d9b5', '#b58863'], green: ['#eeeed2', '#769656'], blue: ['#dee3e6', '#8ca2ad'],
+      purple: ['#e8e0f5', '#7b61a8'], midnight: ['#9aa0a6', '#3c4043'], walnut: ['#d7ba89', '#6f4e37'],
+      emerald: ['#e3f5ee', '#2e8b6e'], crimson: ['#f5dede', '#a63a3a'], ocean: ['#d6eaf8', '#2874a6'],
+      coral: ['#fdebd0', '#d35400'], cyber: ['#2b2b36', '#14141a'], sand: ['#faf0ca', '#c29b61']
+    };
+    (function syncTheme() {
+      var id = localStorage.getItem('chessSiteBoardTheme') || 'green';
+      var cols = BOARD_THEMES[id] || BOARD_THEMES.green;
+      document.documentElement.style.setProperty('--board-light', cols[0]);
+      document.documentElement.style.setProperty('--board-dark', cols[1]);
+    })();
+
+    var STARTER_CLUB_DRILLS = [
+      {
+        id: 'drill_fork_01',
+        source: 'Club Sparring • Move 11',
+        fen: 'r1bqk2r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 1',
+        side: 'w',
+        playedSan: 'O-O?',
+        bestSan: 'Ng5',
+        whyFailed: 'Castling passively lets Black solidify with ...Be7 and ...O-O. Meanwhile, f7 is only defended by Black’s King!',
+        whyBest: 'Ng5! double-attacks f7 with your Knight and Bishop, forcing Black into awkward defense or winning the Rook on h8!',
+        streak: 0,
+        mastered: false
+      },
+      {
+        id: 'drill_backrank_02',
+        source: 'Club Sparring • Move 24',
+        fen: '3r2k1/5ppp/8/8/8/8/5PPP/2R3K1 w - - 0 1',
+        side: 'w',
+        playedSan: 'Kf1??',
+        bestSan: 'Rc8',
+        whyFailed: 'Moving Kf1?? wastes a tempo and lets Black play ...Rd1+ with a devastating back-rank counterattack!',
+        whyBest: 'Rc8! pins and skewers Black’s Rook on d8 against the trapped King—if ...Rxc8, White’s back rank is completely safe and the endgame is won!',
+        streak: 0,
+        mastered: false
+      },
+      {
+        id: 'drill_pin_03',
+        source: 'Club Sparring • Move 15',
+        fen: 'r2qk2r/ppp2ppp/2np1n2/2b1p1B1/2B1P1b1/2NP1N2/PPP2PPP/R2Q1RK1 w kq - 0 1',
+        side: 'w',
+        playedSan: 'h3??',
+        bestSan: 'Nd5',
+        whyFailed: 'Playing h3?? lets Black’s Bishop retreat to h5 while keeping the annoying pin on your f3 Knight!',
+        whyBest: 'Nd5! piles a second attacker onto the pinned Knight on f6—threatening Nxf6+ to shatter Black’s Kingside pawns!',
+        streak: 0,
+        mastered: false
+      },
+      {
+        id: 'drill_queen_trap_04',
+        source: 'Club Sparring • Move 18',
+        fen: 'r1b1k2r/pppp1ppp/2n5/4p3/1bB1n1q1/2NP1N2/PPP2PPP/R1BQ1RK1 w kq - 0 1',
+        side: 'w',
+        playedSan: 'Nxe4??',
+        bestSan: 'Bxf7+',
+        whyFailed: 'Capturing Nxe4?? walks straight into ...Qxg2# checkmate because Black’s Queen and Bishop team up on g2!',
+        whyBest: 'Bxf7+! wins a pawn with check, strips Black’s castling rights, and buys time to defend g2 safely!',
+        streak: 0,
+        mastered: false
+      }
+    ];
+
+    var vaultDrills = [];
+    var activeDrillIdx = 0;
+    var dojoSt = null;
+    var dojoSelSq = null;
+    var dojoLastMove = { from: -1, to: -1 };
+    var dojoSolved = false;
+    var xrayEnabled = false;
+    var flashSquareInfo = { sq: -1, cls: '' };
+
+    function isW(p) { return p && p === p.toUpperCase(); }
+    function sqN(i) { return 'abcdefgh'[i % 8] + (8 - Math.floor(i / 8)); }
+    function nSq(s) { return (!s || s === '-') ? -1 : (8 - parseInt(s[1], 10)) * 8 + (s.charCodeAt(0) - 97); }
+    function onBoard(r, c) { return r >= 0 && r <= 7 && c >= 0 && c <= 7; }
+
+    function escHtml(s) {
+      return String(s || '').replace(/[&<>"']/g, function(c) {
+        return ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c];
+      });
+    }
+
+    function parseF(fen) {
+      var p = fen.trim().split(/\s+/), rows = p[0].split('/'), b = Array(64).fill(null);
+      for (var r = 0; r < 8; r++) {
+        var c = 0;
+        (rows[r] || '').split('').forEach(function(ch) {
+          if (isNaN(ch)) { if (c < 8) { b[r * 8 + c] = ch; c++; } }
+          else { c += parseInt(ch, 10); }
+        });
+      }
+      return { b: b, turn: p[1] || 'w', cas: p[2] || '-', ep: p[3] || '-' };
+    }
+
+    function pseudo(st) {
+      var m = [], wt = st.turn === 'w', b = st.b;
+      for (var i = 0; i < 64; i++) {
+        var p = b[i];
+        if (!p || isW(p) !== wt) continue;
+        var r = Math.floor(i / 8), c = i % 8, t = p.toLowerCase();
+        if (t === 'p') {
+          var d = wt ? -1 : 1, sr = wt ? 6 : 1, pr = wt ? 0 : 7, f1 = (r + d) * 8 + c;
+          if (onBoard(r + d, c) && !b[f1]) {
+            if (r + d === pr) ['q','r','b','n'].forEach(function(q) { m.push({ from:i, to:f1, promo: wt ? q.toUpperCase() : q }); });
+            else m.push({ from:i, to:f1 });
+            if (r === sr && !b[(r + d * 2) * 8 + c]) m.push({ from:i, to:(r + d * 2) * 8 + c });
+          }
+          [-1, 1].forEach(function(dc) {
+            if (!onBoard(r + d, c + dc)) return;
+            var tg = (r + d) * 8 + c + dc, ep = nSq(st.ep);
+            if ((b[tg] && isW(b[tg]) !== wt) || tg === ep) {
+              if (r + d === pr) ['q','r','b','n'].forEach(function(q) { m.push({ from:i, to:tg, promo: wt ? q.toUpperCase() : q }); });
+              else m.push({ from:i, to:tg, ep: tg === ep });
+            }
+          });
+        } else if (t === 'n') {
+          [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]].forEach(function(dd) {
+            var nr = r + dd[0], nc = c + dd[1];
+            if (onBoard(nr, nc) && (!b[nr * 8 + nc] || isW(b[nr * 8 + nc]) !== wt)) m.push({ from:i, to:nr * 8 + nc });
+          });
+        } else if (t === 'k') {
+          [-1, 0, 1].forEach(function(dr) {
+            [-1, 0, 1].forEach(function(dc) {
+              if (!dr && !dc) return;
+              var nr = r + dr, nc = c + dc;
+              if (onBoard(nr, nc) && (!b[nr * 8 + nc] || isW(b[nr * 8 + nc]) !== wt)) m.push({ from:i, to:nr * 8 + nc });
+            });
+          });
+          if (wt && i === 60) {
+            if (st.cas.indexOf('K') !== -1 && !b[61] && !b[62]) m.push({ from:60, to:62, castle:'K' });
+            if (st.cas.indexOf('Q') !== -1 && !b[59] && !b[58] && !b[57]) m.push({ from:60, to:58, castle:'Q' });
+          } else if (!wt && i === 4) {
+            if (st.cas.indexOf('k') !== -1 && !b[5] && !b[6]) m.push({ from:4, to:6, castle:'k' });
+            if (st.cas.indexOf('q') !== -1 && !b[3] && !b[2] && !b[1]) m.push({ from:4, to:2, castle:'q' });
+          }
+        } else {
+          var dirs = [];
+          if (t === 'r' || t === 'q') dirs.push([-1,0],[1,0],[0,-1],[0,1]);
+          if (t === 'b' || t === 'q') dirs.push([-1,-1],[-1,1],[1,-1],[1,1]);
+          dirs.forEach(function(dd) {
+            var nr = r + dd[0], nc = c + dd[1];
+            while (onBoard(nr, nc)) {
+              var tg = nr * 8 + nc;
+              if (!b[tg]) m.push({ from:i, to:tg });
+              else { if (isW(b[tg]) !== wt) m.push({ from:i, to:tg }); break; }
+              nr += dd[0]; nc += dd[1];
+            }
+          });
+        }
+      }
+      return m;
+    }
+
+    function stepMove(st, m) {
+      var nx = { b: st.b.slice(), turn: st.turn === 'w' ? 'b' : 'w', cas: st.cas, ep: '-' };
+      var p = nx.b[m.from];
+      nx.b[m.from] = null;
+      nx.b[m.to] = m.promo || p;
+      if (m.ep) nx.b[m.to + (st.turn === 'w' ? 8 : -8)] = null;
+      if (m.castle === 'K') { nx.b[61] = 'R'; nx.b[63] = null; }
+      if (m.castle === 'Q') { nx.b[59] = 'R'; nx.b[56] = null; }
+      if (m.castle === 'k') { nx.b[5] = 'r'; nx.b[7] = null; }
+      if (m.castle === 'q') { nx.b[3] = 'r'; nx.b[0] = null; }
+      if (p && p.toLowerCase() === 'p' && Math.abs(m.to - m.from) === 16) nx.ep = sqN((m.from + m.to) / 2);
+      return nx;
+    }
+
+    function inCheck(st, wk) {
+      var k = st.b.indexOf(wk ? 'K' : 'k');
+      if (k === -1) return true;
+      return pseudo({ b: st.b, turn: wk ? 'b' : 'w', cas: st.cas, ep: st.ep }).some(function(m) { return m.to === k; });
+    }
+
+    function legalMoves(st) {
+      var wt = st.turn === 'w';
+      return pseudo(st).filter(function(m) { return !inCheck(stepMove(st, m), wt); });
+    }
+
+    function toSan(st, m, all) {
+      if (m.castle === 'K' || m.castle === 'k') return 'O-O';
+      if (m.castle === 'Q' || m.castle === 'q') return 'O-O-O';
+      var p = st.b[m.from], t = p.toUpperCase(), cap = !!st.b[m.to] || m.ep, s = '';
+      if (t === 'P') {
+        if (cap) s += 'abcdefgh'[m.from % 8] + 'x';
+        s += sqN(m.to) + (m.promo ? '=' + m.promo.toUpperCase() : '');
+      } else {
+        s += t;
+        var dup = all.filter(function(o) { return o.from !== m.from && o.to === m.to && st.b[o.from] === p; });
+        if (dup.length) {
+          if (!dup.some(function(o) { return o.from % 8 === m.from % 8; })) s += 'abcdefgh'[m.from % 8];
+          else if (!dup.some(function(o) { return Math.floor(o.from / 8) === Math.floor(m.from / 8); })) s += (8 - Math.floor(m.from / 8));
+          else s += sqN(m.from);
+        }
+        if (cap) s += 'x';
+        s += sqN(m.to);
+      }
+      var nx = stepMove(st, m);
+      if (inCheck(nx, nx.turn === 'w')) s += legalMoves(nx).length === 0 ? '#' : '+';
+      return s;
+    }
+
+    function findMoveBySan(st, targetSan) {
+      var cleanTarget = String(targetSan || '').replace(/[+#?!]/g, '').trim();
+      var ms = legalMoves(st);
+      return ms.find(function(m) {
+        var s = toSan(st, m, ms).replace(/[+#?!]/g, '').trim();
+        return s === cleanTarget;
+      }) || null;
+    }
+
+    function loadVaultFromAccount() {
+      var localVault = [];
+      try { localVault = JSON.parse(localStorage.getItem('clubBlunderVault') || '[]'); } catch (e) {}
+      if (!Array.isArray(localVault)) localVault = [];
+
+      var removedIds = [];
+      try { removedIds = JSON.parse(localStorage.getItem('clubRemovedBlunders') || '[]'); } catch (e) {}
+
+            var acctVault = [];
+      if (window.ChessAuth && typeof window.ChessAuth.getCurrentAccount === 'function') {
+        var me = window.ChessAuth.getCurrentAccount();
+        if (me && Array.isArray(me.blunderVault)) acctVault = me.blunderVault;
+        if (me && Array.isArray(me.removedBlunders)) {
+          me.removedBlunders.forEach(function(id) {
+            if (removedIds.indexOf(id) === -1) removedIds.push(id);
+          });
+        }
+      }
+
+      var byId = {};
+      STARTER_CLUB_DRILLS.forEach(function(d) {
+        if (removedIds.indexOf(d.id) === -1) byId[d.id] = Object.assign({}, d);
+      });
+      localVault.forEach(function(d) {
+        if (d && d.id && removedIds.indexOf(d.id) === -1) byId[d.id] = Object.assign({}, byId[d.id] || {}, d);
+      });
+      acctVault.forEach(function(d) {
+        if (d && d.id && removedIds.indexOf(d.id) === -1) {
+          var prev = byId[d.id] || {};
+          byId[d.id] = Object.assign({}, prev, d, {
+            streak: Math.max(Number(prev.streak) || 0, Number(d.streak) || 0),
+            mastered: Boolean(prev.mastered || d.mastered)
+          });
+        }
+      });
+
+      vaultDrills = Object.keys(byId).map(function(k) { return byId[k]; });
+      saveVaultToAccount(false);
+    }
+
+    function saveVaultToAccount(pushCloud) {
+      var trimmed = vaultDrills.slice(0, 30);
+      localStorage.setItem('clubBlunderVault', JSON.stringify(trimmed));
+      var removedIds = [];
+      try { removedIds = JSON.parse(localStorage.getItem('clubRemovedBlunders') || '[]'); } catch (e) {}
+
+      var pill = document.getElementById('bd-cloud-pill');
+      if (window.ChessAuth && typeof window.ChessAuth.getCurrentAccount === 'function') {
+        var me = window.ChessAuth.getCurrentAccount();
+        var db = window.ChessAuth.getUsers ? (window.ChessAuth.getUsers() || {}) : {};
+        var myKey = me && me.username ? me.username.toLowerCase() : (me && me.displayName ? me.displayName.toLowerCase() : '');
+        if (myKey && db[myKey]) {
+          db[myKey].blunderVault = trimmed;
+          db[myKey].removedBlunders = removedIds.slice(-60);
+          if (pushCloud && typeof window.ChessAuth.saveUsers === 'function') {
+            window.ChessAuth.saveUsers(db);
+          } else {
+            localStorage.setItem('chessSiteUsersDB', JSON.stringify(db));
+          }
+          if (pill) pill.textContent = '☁️ Synced to Account';
+          return;
+        }
+      }
+      if (pill) pill.textContent = '💾 Saved on Device';
+    }
+
+    /* Tactical X-Ray Threat Analyzer (highlights hanging/attacked squares in red & mint) */
+    function computeXraySquares(st, playerSide) {
+      var danger = new Set();
+      var targets = new Set();
+      if (!st) return { danger: danger, targets: targets };
+
+      var myTurnSt = { b: st.b, turn: playerSide, cas: st.cas, ep: st.ep };
+      var oppTurnSt = { b: st.b, turn: playerSide === 'w' ? 'b' : 'w', cas: st.cas, ep: st.ep };
+
+      var oppAttacks = pseudo(oppTurnSt);
+      var myDefends = pseudo(myTurnSt);
+
+      oppAttacks.forEach(function(m) {
+        var victim = st.b[m.to];
+        if (victim && isW(victim) === (playerSide === 'w') && victim.toLowerCase() !== 'k') {
+          var isDefended = myDefends.some(function(dm) { return dm.to === m.to; });
+          if (!isDefended) danger.add(m.to);
+        }
+      });
+
+      myDefends.forEach(function(m) {
+        var target = st.b[m.to];
+        if (target && isW(target) !== (playerSide === 'w') && target.toLowerCase() !== 'k') {
+          var oppDefended = oppAttacks.some(function(om) { return om.to === m.to; });
+          if (!oppDefended) targets.add(m.to);
+        }
+      });
+
+      return { danger: danger, targets: targets };
+    }
+
+    function toggleTacticalXray() {
+      xrayEnabled = !xrayEnabled;
+      var btn = document.getElementById('bd-xray-btn');
+      if (btn) {
+        btn.textContent = xrayEnabled ? '🎯 X-Ray Vision: ON' : '🎯 X-Ray Vision: OFF';
+        btn.classList.toggle('bd-btn-mint', xrayEnabled);
+      }
+      renderDojoBoard();
+    }
+
+    function updateHeaderStats() {
+      var total = vaultDrills.length;
+      var mastered = vaultDrills.filter(function(d) { return d.mastered; }).length;
+      document.getElementById('bd-total-count').textContent = total;
+      document.getElementById('bd-mastered-count').textContent = mastered;
+    }
+
+    function updateRemoveButtonState(drill) {
+      var btn = document.getElementById('bd-remove-btn');
+      if (!btn) return;
+      btn.removeAttribute('data-armed');
+      if (drill && drill.mastered) {
+        btn.disabled = false;
+        btn.textContent = '🗑️ Remove Mastered';
+        btn.title = 'Remove this mastered blunder from your vault';
+      } else {
+        btn.disabled = true;
+        btn.textContent = '🔒 Master 2/2 to Remove';
+        btn.title = 'Master this blunder (2/2) to unlock removal';
+      }
+    }
+
+    function renderVaultList() {
+      var box = document.getElementById('bd-vault-list');
+      if (!box) return;
+      var filter = (document.getElementById('bd-filter') && document.getElementById('bd-filter').value) || 'all';
+      var filtered = vaultDrills.map(function(d, idx) { return { drill: d, idx: idx }; }).filter(function(entry) {
+        if (filter === 'mastered') return entry.drill.mastered;
+        if (filter === 'unmastered') return !entry.drill.mastered;
+        return true;
+      });
+
+      if (!filtered.length) {
+        box.innerHTML = '<div style="font-size:12px; color:#888; padding:12px; background:#16161b; border-radius:6px; text-align:center;">No drills in this filter!</div>';
+        return;
+      }
+
+      box.innerHTML = filtered.map(function(entry) {
+        var d = entry.drill;
+        var isAct = (entry.idx === activeDrillIdx);
+        var badge = d.mastered
+          ? '<span style="color:#7fffd4; font-weight:900;">✅ Mastered</span>'
+          : '<span style="color:#ffd54f; font-weight:800;">' + (d.streak || 0) + '/2 Streak</span>';
+        return '<div class="bd-vault-item' + (isAct ? ' active' : '') + '" onclick="loadBlunderDrill(' + entry.idx + ')">' +
+          '<div style="display:flex; justify-content:space-between; font-size:11px; margin-bottom:4px;">' +
+            '<span style="color:#aaa; font-weight:700;">' + escHtml(d.source || 'Club Game') + '</span>' +
+            badge +
+          '</div>' +
+          '<div style="font-size:12.5px; font-weight:800; color:#ff8a80;">Played ' + escHtml(d.playedSan || '??') + '</div>' +
+        '</div>';
+      }).join('');
+    }
+
+    function loadBlunderDrill(idx) {
+      if (!vaultDrills.length) return;
+      activeDrillIdx = Math.max(0, Math.min(vaultDrills.length - 1, idx));
+      var d = vaultDrills[activeDrillIdx];
+      dojoSt = parseF(d.fen);
+      dojoSelSq = null;
+      dojoLastMove = { from: -1, to: -1 };
+      dojoSolved = false;
+      flashSquareInfo = { sq: -1, cls: '' };
+
+      document.getElementById('bd-source-badge').textContent = d.source || 'Club Game';
+      document.getElementById('bd-streak-badge').textContent = d.mastered ? '✅ Mastered (2/2)' : ('Mastery: ' + (d.streak || 0) + ' / 2');
+      document.getElementById('bd-played-move').textContent = d.playedSan || '??';
+      document.getElementById('bd-status').textContent = (dojoSt.turn === 'w' ? '♔ White' : '♚ Black') + ' to move — find the winning move you missed!';
+      document.getElementById('bd-why-box').style.display = 'none';
+      document.getElementById('bd-why-box').innerHTML = '';
+
+      updateHeaderStats();
+      updateRemoveButtonState(d);
+      renderVaultList();
+      renderDojoBoard();
+    }
+
+    function resetCurrentBlunder() {
+      loadBlunderDrill(activeDrillIdx);
+    }
+
+    function nextBlunderDrill() {
+      if (!vaultDrills.length) return;
+      var nextIdx = (activeDrillIdx + 1) % vaultDrills.length;
+      loadBlunderDrill(nextIdx);
+    }
+
+    function previewPlayedBlunder() {
+      var d = vaultDrills[activeDrillIdx];
+      if (!d) return;
+      var baseSt = parseF(d.fen);
+      var badMove = findMoveBySan(baseSt, d.playedSan);
+      revealCoachExplanation();
+
+      if (!badMove) {
+        document.getElementById('bd-status').textContent = '⚠️ Showing why ' + d.playedSan + ' failed below — now find the winning move!';
+        return;
+      }
+
+      dojoSt = stepMove(baseSt, badMove);
+      dojoLastMove = { from: badMove.from, to: badMove.to };
+      flashSquareInfo = { sq: badMove.to, cls: 'bd-blunder-sq' };
+      document.getElementById('bd-status').textContent = '❌ Replay: You played ' + d.playedSan + ' — rewinding in 1.6s...';
+      renderDojoBoard();
+
+      setTimeout(function() {
+        dojoSt = parseF(d.fen);
+        dojoLastMove = { from: -1, to: -1 };
+        flashSquareInfo = { sq: -1, cls: '' };
+        if (!dojoSolved) {
+          document.getElementById('bd-status').textContent = 'Your second chance — play the winning move now!';
+        }
+        renderDojoBoard();
+      }, 1600);
+    }
+
+    function revealCoachExplanation() {
+      var d = vaultDrills[activeDrillIdx];
+      if (!d) return;
+      var box = document.getElementById('bd-why-box');
+      box.style.display = 'block';
+      box.innerHTML = '<strong>Why ' + escHtml(d.playedSan) + ' failed:</strong> ' + escHtml(d.whyFailed || 'This move lost tactical control of the position.') +
+        (dojoSolved ? ('<div style="margin-top:6px; color:#7fffd4;"><strong>Why ' + escHtml(d.bestSan) + ' wins:</strong> ' + escHtml(d.whyBest || 'Creates an unstoppable tactical threat!') + '</div>') : '');
+    }
+
+    function removeMasteredBlunder() {
+      var d = vaultDrills[activeDrillIdx];
+      if (!d || !d.mastered) return;
+      var btn = document.getElementById('bd-remove-btn');
+      if (!btn.getAttribute('data-armed')) {
+        btn.setAttribute('data-armed', '1');
+        btn.textContent = '⚠️ Click Again to Remove';
+        setTimeout(function() {
+          if (btn && btn.getAttribute('data-armed')) {
+            btn.removeAttribute('data-armed');
+      btn.removeAttribute('data-armed');
+      if (drill && drill.mastered) {
+        btn.disabled = false;
+        btn.textContent = '🗑️ Remove Mastered';
+        btn.title = 'Remove this mastered blunder from your vault';
+      } else {
+        btn.disabled = true;
+        btn.textContent = '🔒 Master 2/2 to Remove';
+        btn.title = 'Master this blunder (2/2) to unlock removal';
+      }
+    }
+
+    function renderVaultList() {
+      var box = document.getElementById('bd-vault-list');
+      if (!box) return;
+      var filter = (document.getElementById('bd-filter') && document.getElementById('bd-filter').value) || 'all';
+      var filtered = vaultDrills.map(function(d, idx) { return { drill: d, idx: idx }; }).filter(function(entry) {
+        if (filter === 'mastered') return entry.drill.mastered;
+        if (filter === 'unmastered') return !entry.drill.mastered;
+        return true;
+      });
+
+      if (!filtered.length) {
+        box.innerHTML = '<div style="font-size:12px; color:#888; padding:12px; background:#16161b; border-radius:6px; text-align:center;">No drills in this filter!</div>';
+        return;
+      }
+
+      box.innerHTML = filtered.map(function(entry) {
+        var d = entry.drill;
+        var isAct = (entry.idx === activeDrillIdx);
+        var badge = d.mastered
+          ? '<span style="color:#7fffd4; font-weight:900;">✅ Mastered</span>'
+          : '<span style="color:#ffd54f; font-weight:800;">' + (d.streak || 0) + '/2 Streak</span>';
+        return '<div class="bd-vault-item' + (isAct ? ' active' : '') + '" onclick="loadBlunderDrill(' + entry.idx + ')">' +
+          '<div style="display:flex; justify-content:space-between; font-size:11px; margin-bottom:4px;">' +
+            '<span style="color:#aaa; font-weight:700;">' + escHtml(d.source || 'Club Game') + '</span>' +
+            badge +
+          '</div>' +
+          '<div style="font-size:12.5px; font-weight:800; color:#ff8a80;">Played ' + escHtml(d.playedSan || '??') + '</div>' +
+        '</div>';
+      }).join('');
+    }
+
+    function loadBlunderDrill(idx) {
+      if (!vaultDrills.length) return;
+      activeDrillIdx = Math.max(0, Math.min(vaultDrills.length - 1, idx));
+      var d = vaultDrills[activeDrillIdx];
+      dojoSt = parseF(d.fen);
+      dojoSelSq = null;
+      dojoLastMove = { from: -1, to: -1 };
+      dojoSolved = false;
+      flashSquareInfo = { sq: -1, cls: '' };
+
+      document.getElementById('bd-source-badge').textContent = d.source || 'Club Game';
+      document.getElementById('bd-streak-badge').textContent = d.mastered ? '✅ Mastered (2/2)' : ('Mastery: ' + (d.streak || 0) + ' / 2');
+      document.getElementById('bd-played-move').textContent = d.playedSan || '??';
+      document.getElementById('bd-status').textContent = (dojoSt.turn === 'w' ? '♔ White' : '♚ Black') + ' to move — find the winning move you missed!';
+      document.getElementById('bd-why-box').style.display = 'none';
+      document.getElementById('bd-why-box').innerHTML = '';
+
+      updateHeaderStats();
+      updateRemoveButtonState(d);
+      renderVaultList();
+      renderDojoBoard();
+    }
+
+    function resetCurrentBlunder() {
+      loadBlunderDrill(activeDrillIdx);
+    }
+
+    function nextBlunderDrill() {
+      if (!vaultDrills.length) return;
+      var nextIdx = (activeDrillIdx + 1) % vaultDrills.length;
+      loadBlunderDrill(nextIdx);
+    }
+
+    function previewPlayedBlunder() {
+      var d = vaultDrills[activeDrillIdx];
+      if (!d) return;
+      var baseSt = parseF(d.fen);
+      var badMove = findMoveBySan(baseSt, d.playedSan);
+      revealCoachExplanation();
+
+      if (!badMove) {
+        document.getElementById('bd-status').textContent = '⚠️ Showing why ' + d.playedSan + ' failed below — now find the winning move!';
+        return;
+      }
+
+      dojoSt = stepMove(baseSt, badMove);
+      dojoLastMove = { from: badMove.from, to: badMove.to };
+      flashSquareInfo = { sq: badMove.to, cls: 'bd-blunder-sq' };
+      document.getElementById('bd-status').textContent = '❌ Replay: You played ' + d.playedSan + ' — rewinding in 1.6s...';
+      renderDojoBoard();
+
+      setTimeout(function() {
+        dojoSt = parseF(d.fen);
+        dojoLastMove = { from: -1, to: -1 };
+        flashSquareInfo = { sq: -1, cls: '' };
+        if (!dojoSolved) {
+          document.getElementById('bd-status').textContent = 'Your second chance — play the winning move now!';
+        }
+        renderDojoBoard();
+      }, 1600);
+    }
+
+    function revealCoachExplanation() {
+      var d = vaultDrills[activeDrillIdx];
+      if (!d) return;
+      var box = document.getElementById('bd-why-box');
+      box.style.display = 'block';
+      box.innerHTML = '<strong>Why ' + escHtml(d.playedSan) + ' failed:</strong> ' + escHtml(d.whyFailed || 'This move lost tactical control of the position.') +
+        (dojoSolved ? ('<div style="margin-top:6px; color:#7fffd4;"><strong>Why ' + escHtml(d.bestSan) + ' wins:</strong> ' + escHtml(d.whyBest || 'Creates an unstoppable tactical threat!') + '</div>') : '');
+    }
+
+    function removeMasteredBlunder() {
+      var d = vaultDrills[activeDrillIdx];
+      if (!d || !d.mastered) return;
+      var btn = document.getElementById('bd-remove-btn');
+      if (!btn.getAttribute('data-armed')) {
+        btn.setAttribute('data-armed', '1');
+        btn.textContent = '⚠️ Click Again to Remove';
+        setTimeout(function() {
+          if (btn && btn.getAttribute('data-armed')) {
+            btn.removeAttribute('data-armed');
+            btn.textContent = '🗑️ Remove Mastered';
+          }
+        }, 3000);
+        return;
+      }
+
+      var removedIds = [];
+      try { removedIds = JSON.parse(localStorage.getItem('clubRemovedBlunders') || '[]'); } catch (e) {}
+      if (removedIds.indexOf(d.id) === -1) removedIds.push(d.id);
+      localStorage.setItem('clubRemovedBlunders', JSON.stringify(removedIds));
+
+      vaultDrills.splice(activeDrillIdx, 1);
+      saveVaultToAccount(true);
+      updateHeaderStats();
+
+      if (!vaultDrills.length) {
+        document.getElementById('bd-board').innerHTML = '';
+        document.getElementById('bd-status').textContent = '🎉 You mastered and cleared every blunder in your vault! Play a game in Play Bot to harvest new ones.';
+        renderVaultList();
+        return;
+      }
+      loadBlunderDrill(activeDrillIdx % vaultDrills.length);
+    }
+
+    function renderDojoBoard() {
+      var el = document.getElementById('bd-board');
+      var d = vaultDrills[activeDrillIdx];
+      if (!el || !dojoSt || !d) return;
+      el.innerHTML = '';
+
+      var flip = (d.side === 'b');
+      var allLegal = (!dojoSolved && dojoSelSq !== null) ? legalMoves(dojoSt).filter(function(m) { return m.from === dojoSelSq; }) : [];
+      var targetMap = {};
+      allLegal.forEach(function(m) { targetMap[m.to] = true; });
+
+      var xray = xrayEnabled ? computeXraySquares(dojoSt, d.side || 'w') : { danger: new Set(), targets: new Set() };
+
+      for (var i = 0; i < 64; i++) {
+        var idx = flip ? 63 - i : i;
+        var r = Math.floor(idx / 8), c = idx % 8;
+        var isLight = (r + c) % 2 === 0;
+        var sq = document.createElement('div');
+        sq.className = 'bd-sq ' + (isLight ? 'bd-l' : 'bd-d');
+
+        if (dojoSelSq === idx) sq.classList.add('bd-sel');
+        if (dojoLastMove.from === idx || dojoLastMove.to === idx) sq.classList.add('bd-last');
+        if (flashSquareInfo.sq === idx && flashSquareInfo.cls) sq.classList.add(flashSquareInfo.cls);
+        if (xray.danger.has(idx)) sq.classList.add('bd-xray-danger');
+        if (xray.targets.has(idx)) sq.classList.add('bd-xray-target');
+
+        var p = dojoSt.b[idx];
+        if (targetMap[idx]) {
+          sq.classList.add(p ? 'bd-cap' : 'bd-dot');
+        }
+
+        var dispRow = Math.floor(i / 8), dispCol = i % 8;
+        if (dispCol === 0) {
+          var rk = document.createElement('span');
+          rk.className = 'bd-coord-rank';
+          rk.style.color = isLight ? 'var(--board-dark)' : 'var(--board-light)';
+          rk.textContent = (8 - r);
+          sq.appendChild(rk);
+        }
+        if (dispRow === 7) {
+          var fl = document.createElement('span');
+          fl.className = 'bd-coord-file';
+          fl.style.color = isLight ? 'var(--board-dark)' : 'var(--board-light)';
+          fl.textContent = 'abcdefgh'[c];
+          sq.appendChild(fl);
+        }
+
+        if (p) {
+          var sp = document.createElement('span');
+          sp.className = isW(p) ? 'bd-pw' : 'bd-pb';
+          sp.textContent = UNI[p];
+          sq.appendChild(sp);
+        }
+
+        (function(realIdx) {
+          sq.onclick = function() { handleDojoSquareClick(realIdx); };
+        })(idx);
+
+        el.appendChild(sq);
+      }
+    }
+
+    function handleDojoSquareClick(idx) {
+      var d = vaultDrills[activeDrillIdx];
+      if (!d || dojoSolved) return;
+      var playerSide = d.side || 'w';
+      if (dojoSt.turn !== playerSide) return;
+
+      if (dojoSelSq !== null) {
+        var allLegal = legalMoves(dojoSt);
+        var moveObj = allLegal.find(function(m) {
+          return m.from === dojoSelSq && m.to === idx && (!m.promo || m.promo.toLowerCase() === 'q');
+        });
+
+        if (moveObj) {
+          var playedSan = toSan(dojoSt, moveObj, allLegal);
+          var cleanPlayed = playedSan.replace(/[+#?!]/g, '').trim();
+          var cleanExpected = String(d.bestSan || '').replace(/[+#?!]/g, '').trim();
+
+          if (cleanPlayed === cleanExpected) {
+            dojoSt = stepMove(dojoSt, moveObj);
+            dojoLastMove = { from: moveObj.from, to: moveObj.to };
+            dojoSelSq = null;
+            dojoSolved = true;
+            flashSquareInfo = { sq: idx, cls: 'bd-good-sq' };
+
+            d.streak = (d.streak || 0) + 1;
+            if (d.streak >= 2) d.mastered = true;
+            saveVaultToAccount(true);
+
+            document.getElementById('bd-streak-badge').textContent = d.mastered ? '✅ Mastered (2/2)' : ('Mastery: ' + d.streak + ' / 2');
+            document.getElementById('bd-status').textContent = d.mastered
+              ? ('🏆 Mastered! ' + playedSan + ' solved it 2/2 times — Removal Unlocked!')
+              : ('✅ Brilliant! ' + playedSan + ' was the winning move! (1/2 toward Mastery)');
+            revealCoachExplanation();
+            updateHeaderStats();
+            updateRemoveButtonState(d);
+            renderVaultList();
+            renderDojoBoard();
+          } else {
+            dojoSelSq = null;
+            d.streak = 0;
+            saveVaultToAccount(false);
+            flashSquareInfo = { sq: idx, cls: 'bd-blunder-sq' };
+            document.getElementById('bd-streak-badge').textContent = 'Mastery: 0 / 2';
+            document.getElementById('bd-status').textContent = '❌ Not quite (' + playedSan + ') — try again or click 🎯 X-Ray Vision!';
+            renderDojoBoard();
+            setTimeout(function() {
+              flashSquareInfo = { sq: -1, cls: '' };
+              renderDojoBoard();
+            }, 450);
+          }
+          return;
+        }
+      }
+
+      var p = dojoSt.b[idx];
+      dojoSelSq = (p && isW(p) === (playerSide === 'w')) ? idx : null;
+      renderDojoBoard();
+    }
+
+        (function initBlunderDojo() {
+      loadVaultFromAccount();
+      if (vaultDrills.length > 0) loadBlunderDrill(0);
+
+      if (window.ChessAuth && typeof window.ChessAuth.syncFromCloud === 'function') {
+        window.ChessAuth.syncFromCloud().then(function() {
+          loadVaultFromAccount();
+          if (vaultDrills.length > 0) loadBlunderDrill(activeDrillIdx);
+        });
+      }
+    })();
+
+
+  </script>
+</body>
+</html>
+
