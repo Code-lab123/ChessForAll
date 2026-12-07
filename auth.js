@@ -1,37 +1,4 @@
-(function() {
-  var CHESS_GLYPH_RE = /([\u2654-\u265F])[\uFE0E\uFE0F]?/g;
 
-  function forceChessTextGlyphs(node) {
-    if (!node || !node.parentElement) return;
-    var tag = node.parentElement.tagName;
-    if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'TEXTAREA' || tag === 'INPUT') return;
-
-    if (node.nodeType === Node.TEXT_NODE && /[\u2654-\u265F]/.test(node.nodeValue)) {
-      var nextVal = node.nodeValue.replace(CHESS_GLYPH_RE, '$1\uFE0E');
-      if (nextVal !== node.nodeValue) node.nodeValue = nextVal;
-    } else if (node.childNodes) {
-      for (var i = 0; i < node.childNodes.length; i++) {
-        forceChessTextGlyphs(node.childNodes[i]);
-      }
-    }
-  }
-
-  function startChessGlyphObserver() {
-    forceChessTextGlyphs(document.documentElement);
-    new MutationObserver(function(mutations) {
-      for (var i = 0; i < mutations.length; i++) {
-        var m = mutations[i];
-        if (m.type === 'characterData') forceChessTextGlyphs(m.target);
-        for (var j = 0; j < m.addedNodes.length; j++) {
-          forceChessTextGlyphs(m.addedNodes[j]);
-        }
-      }
-    }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
-  }
-
-  if (document.documentElement) startChessGlyphObserver();
-  else window.addEventListener('DOMContentLoaded', startChessGlyphObserver);
-})();
 
 
 (function() {
