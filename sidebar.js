@@ -184,6 +184,8 @@
       ]
     },
     { href: 'Puzzle-Maker.html', icon: '🛠️', label: 'Puzzle Studio' },
+        { href: 'Blunder-Dojo.html', icon: '🎓', label: 'Blunder Dojo' },
+
     { href: 'Train.html', icon: '🎯', label: 'Train' },
     { href: 'Leaderboard.html', icon: '🏆', label: 'Leaderboard' },
     { href: 'Friends.html', icon: '👥', label: 'Friends & Chat' },
