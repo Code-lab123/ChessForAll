@@ -1,44 +1,33 @@
 (function() {
-  const injectChessGlyphFix = () => {
-    if (document.getElementById('chess-glyph-text-fix')) return;
+  const injectPawnTextRule = () => {
+    if (document.getElementById('chess-pawn-text-only')) return;
     const style = document.createElement('style');
-    style.id = 'chess-glyph-text-fix';
-    style.textContent = `
-      .chess-glyph-clean,
-      [class*="sq"] span,
-      [class*="board"] span,
-      .pm-pw, .pm-pb, .vr-pw, .vr-pb {
-        font-family: "DejaVu Sans", "Noto Sans Symbols", "Segoe UI Symbol", "Apple Symbols", sans-serif !important;
-        font-variant-emoji: text !important;
-      }
-    `;
+    style.id = 'chess-pawn-text-only';
+    style.textContent = `.chess-text-pawn { font-variant-emoji: text !important; }`;
     (document.head || document.documentElement).appendChild(style);
   };
 
-  const CHESS_PIECE_RE = /[\u2654-\u265F]/;
-
-  const stripVariationSelector = (node) => {
+  const fixBlackPawnOnly = (node) => {
     if (!node || !node.parentElement) return;
     const tag = node.parentElement.tagName;
     if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'TEXTAREA' || tag === 'INPUT') return;
 
-    if (node.nodeType === Node.TEXT_NODE && CHESS_PIECE_RE.test(node.nodeValue)) {
-      if (node.nodeValue.indexOf('\uFE0F') !== -1) {
-        node.nodeValue = node.nodeValue.replace(/([\u2654-\u265F])\uFE0F/g, '$1\uFE0E');
-      }
-      node.parentElement.classList.add('chess-glyph-clean');
+    if (node.nodeType === Node.TEXT_NODE && node.nodeValue.indexOf('\u265F') !== -1) {
+      const updated = node.nodeValue.replace(/\u265F[\uFE0E\uFE0F]?/g, '\u265F\uFE0E');
+      if (updated !== node.nodeValue) node.nodeValue = updated;
+      node.parentElement.classList.add('chess-text-pawn');
     } else if (node.childNodes) {
-      node.childNodes.forEach(stripVariationSelector);
+      node.childNodes.forEach(fixBlackPawnOnly);
     }
   };
 
   const boot = () => {
-    injectChessGlyphFix();
-    stripVariationSelector(document.documentElement);
+    injectPawnTextRule();
+    fixBlackPawnOnly(document.documentElement);
     new MutationObserver((mutations) => {
       for (const m of mutations) {
-        if (m.type === 'characterData') stripVariationSelector(m.target);
-        m.addedNodes.forEach(stripVariationSelector);
+        if (m.type === 'characterData') fixBlackPawnOnly(m.target);
+        m.addedNodes.forEach(fixBlackPawnOnly);
       }
     }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
   };
