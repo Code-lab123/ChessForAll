@@ -2750,6 +2750,47 @@ document.getElementById('msg').innerText = "Your Turn (White)";
         finalizeGameReport(titleText, deepEvals, ov);
     }
 
+        if (typeof window.recordClubBlunder === 'function' && Array.isArray(fensForHistory) && Array.isArray(moveHistory) && Array.isArray(deepEvals)) {
+            var pIsW = (document.getElementById('pColor').value === 'W');
+            var worstDrop = 1.8;
+            var worstEntry = null;
+
+            for (var hi = 0; hi < moveHistory.length && hi + 1 < deepEvals.length; hi++) {
+                var isPlayerTurn = (hi % 2 === 0) ? pIsW : !pIsW;
+                if (!isPlayerTurn) continue;
+
+                var eBefore = deepEvals[hi];
+                var eAfter = deepEvals[hi + 1];
+                if (!eBefore || !eAfter) continue;
+
+                var sBefore = (typeof eBefore === 'number') ? eBefore : (Number(eBefore.score ?? eBefore.eval ?? 0));
+                var sAfter  = (typeof eAfter  === 'number') ? eAfter  : (Number(eAfter.score  ?? eAfter.eval  ?? 0));
+                var myBefore = pIsW ? sBefore : -sBefore;
+                var myAfter  = pIsW ? sAfter  : -sAfter;
+                var drop = myBefore - myAfter;
+
+                var suggestedBest = (eBefore && (eBefore.bestSan || eBefore.bestMoveSan || eBefore.best)) || '';
+                var rawFen = fensForHistory[hi] || '';
+                var fullFen = (rawFen.split(/\s+/).length >= 2) ? rawFen : (rawFen + (pIsW ? ' w KQkq - 0 1' : ' b KQkq - 0 1'));
+
+                if (drop >= worstDrop && suggestedBest && suggestedBest !== moveHistory[hi]) {
+                    worstDrop = drop;
+                    worstEntry = {
+                        source: 'vs ' + diffLabel + ' • Move ' + (Math.floor(hi / 2) + 1),
+                        fen: fullFen,
+                        side: pIsW ? 'w' : 'b',
+                        playedSan: moveHistory[hi],
+                        bestSan: suggestedBest,
+                        whyFailed: 'Playing ' + moveHistory[hi] + ' dropped ~' + drop.toFixed(1) + ' pawns of advantage.',
+                        whyBest: suggestedBest + ' kept full tactical control of the position.'
+                    };
+                }
+            }
+
+            if (worstEntry) {
+                window.recordClubBlunder(worstEntry);
+            }
+        }
 
   function finalizeGameReport(titleText, deepEvals, ov) {
     var pColorEl = document.getElementById('pColor');
@@ -2877,6 +2918,23 @@ document.getElementById('msg').innerText = "Your Turn (White)";
     var bElo = isTooShort ? '—' : calcChessComGameRating(bAcc, bOutcome, botProfile.elo, botProfile.anchor, stats.b.blunder, stats.b.mistake, bCount);
 
     document.getElementById('repTitle').innerText = titleText;
+    if (Array.isArray(deepEvals) && typeof window.recordClubBlunder === 'function') {
+      for (var bi = 0; bi < deepEvals.length; bi++) {
+        var ev = deepEvals[bi];
+        if (ev && ev.isPlayer && (ev.tag === 'Blunder' || ev.classification === 'blunder') && ev.fenBefore && ev.bestSan) {
+          window.recordClubBlunder({
+            source: 'vs ' + ((botProfile && botProfile.name) || 'Bot') + ' • Move ' + (Math.floor(bi / 2) + 1),
+            fen: ev.fenBefore,
+            side: pIsWhite ? 'w' : 'b',
+            playedSan: ev.san || '??',
+            bestSan: ev.bestSan,
+            whyFailed: 'Playing ' + (ev.san || 'that move') + ' dropped major material or allowed a tactical counterattack.',
+            whyBest: ev.bestSan + ' kept your pieces coordinated and protected key squares.'
+          });
+          break;
+        }
+      }
+    }
 
     function buildCardHTML(label, elo, acc, accent) {
         return '<div style="flex:1; background:#2b2b36; padding:8px 6px; border-radius:6px; border-top:3px solid ' + accent + '; text-align:center;">' +
