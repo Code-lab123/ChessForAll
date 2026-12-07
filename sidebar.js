@@ -1,4 +1,85 @@
 (function() {
+    if (!document.getElementById('club-responsive-viewport')) {
+    var vp = document.querySelector('meta[name="viewport"]');
+    if (!vp) {
+      vp = document.createElement('meta');
+      vp.name = 'viewport';
+      vp.content = 'width=device-width, initial-scale=1.0, maximum-scale=5.0';
+      (document.head || document.documentElement).appendChild(vp);
+    }
+
+    var respStyle = document.createElement('style');
+    respStyle.id = 'club-responsive-viewport';
+    respStyle.textContent =
+      /* Prevent horizontal overflow on any screen */
+      'html, body { max-width: 100vw; overflow-x: hidden; }\n' +
+
+      /* Tablet / iPad (768px - 1024px): keep sidebar open & scale boards smoothly */
+      '@media (max-width: 1024px) {\n' +
+      '  body { padding-left: 76px !important; padding-right: 14px !important; }\n' +
+      '  .pm-card, .vr-card { padding: 14px !important; gap: 14px !important; }\n' +
+      '}\n' +
+
+      /* Mobile Phones (<= 767px): dock open navigation bar cleanly at bottom, full-width scaled boards */
+      '@media (max-width: 767px) {\n' +
+      '  body {\n' +
+      '    padding-left: 12px !important;\n' +
+      '    padding-right: 12px !important;\n' +
+      '    padding-bottom: 86px !important;\n' +
+      '  }\n' +
+      '  .pm-wrap, .vr-wrap { padding-top: 56px !important; }\n' +
+
+      /* Keep the navigation bar open and horizontally scrollable at the bottom on phones */
+      '  #clubSidebar, .club-sidebar, nav.sidebar, aside.sidebar {\n' +
+      '    position: fixed !important;\n' +
+      '    top: auto !important;\n' +
+      '    bottom: 0 !important;\n' +
+      '    left: 0 !important;\n' +
+      '    right: 0 !important;\n' +
+      '    width: 100vw !important;\n' +
+      '    height: 62px !important;\n' +
+      '    flex-direction: row !important;\n' +
+      '    align-items: center !important;\n' +
+      '    justify-content: flex-start !important;\n' +
+      '    overflow-x: auto !important;\n' +
+      '    overflow-y: hidden !important;\n' +
+      '    padding: 0 8px !important;\n' +
+      '    border-right: none !important;\n' +
+      '    border-top: 1px solid #3c4043 !important;\n' +
+      '    z-index: 9998 !important;\n' +
+      '  }\n' +
+      '  #clubSidebar a, .club-sidebar a, nav.sidebar a, aside.sidebar a {\n' +
+      '    flex: 0 0 auto !important;\n' +
+      '    min-width: 64px !important;\n' +
+      '    height: 52px !important;\n' +
+      '    flex-direction: column !important;\n' +
+      '    justify-content: center !important;\n' +
+      '    align-items: center !important;\n' +
+      '    font-size: 10px !important;\n' +
+      '    padding: 4px 6px !important;\n' +
+      '  }\n' +
+
+      /* Auto-scale all chess boards to fit 100% of phone screen width with 8 equal squares */
+      '  .pm-board, .vr-board, #board, .chess-board {\n' +
+      '    width: min(92vw, 400px) !important;\n' +
+      '    height: min(92vw, 400px) !important;\n' +
+      '    grid-template-columns: repeat(8, 1fr) !important;\n' +
+      '    grid-template-rows: repeat(8, 1fr) !important;\n' +
+      '  }\n' +
+      '  .pm-sq, .vr-sq, .square, .sq {\n' +
+      '    width: 100% !important;\n' +
+      '    height: 100% !important;\n' +
+      '    font-size: clamp(24px, 7.5vw, 36px) !important;\n' +
+      '  }\n' +
+      '  .pm-side, .vr-side {\n' +
+      '    min-width: 100% !important;\n' +
+      '    max-width: 100% !important;\n' +
+      '  }\n' +
+      '  .pm-header h1, .vr-header h1 { font-size: 20px !important; }\n' +
+      '}\n';
+    (document.head || document.documentElement).appendChild(respStyle);
+  }
+
   var THEMES = {
     classic: { light: '#f0d9b5', dark: '#b58863' },
     green:   { light: '#eeeed2', dark: '#769656' },
