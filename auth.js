@@ -1,57 +1,52 @@
 (function() {
-  // 1. Inject CSS so any swapped pawn matches the solid weight of ♚♛♜♝♞ and obeys theme CSS variables
-  const injectThemeFix = () => {
-    if (document.getElementById('chess-theme-piece-fix')) return;
+  const injectChessGlyphFix = () => {
+    if (document.getElementById('chess-glyph-text-fix')) return;
     const style = document.createElement('style');
-    style.id = 'chess-theme-piece-fix';
+    style.id = 'chess-glyph-text-fix';
     style.textContent = `
-      .chess-solid-pawn {
-        font-weight: 900 !important;
-        -webkit-text-stroke: 1.5px currentColor;
-        paint-order: stroke fill;
+      .chess-glyph-clean,
+      [class*="sq"] span,
+      [class*="board"] span,
+      .pm-pw, .pm-pb, .vr-pw, .vr-pb {
+        font-family: "DejaVu Sans", "Noto Sans Symbols", "Segoe UI Symbol", "Apple Symbols", sans-serif !important;
+        font-variant-emoji: text !important;
       }
     `;
     (document.head || document.documentElement).appendChild(style);
   };
 
-  // 2. Replace ONLY the emoji-triggering black pawn (♟) with ♙ and tag its element so CSS fills it in
-  const fixNode = (node) => {
-    if (node.nodeType === Node.TEXT_NODE && node.nodeValue.includes('\u265F')) {
-      node.nodeValue = node.nodeValue.replace(/\u265F\uFE0E?/g, '\u2659');
-      if (node.parentElement) {
-        node.parentElement.classList.add('chess-solid-pawn');
+  const CHESS_PIECE_RE = /[\u2654-\u265F]/;
+
+  const stripVariationSelector = (node) => {
+    if (!node || !node.parentElement) return;
+    const tag = node.parentElement.tagName;
+    if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'TEXTAREA' || tag === 'INPUT') return;
+
+    if (node.nodeType === Node.TEXT_NODE && CHESS_PIECE_RE.test(node.nodeValue)) {
+      if (node.nodeValue.indexOf('\uFE0F') !== -1) {
+        node.nodeValue = node.nodeValue.replace(/([\u2654-\u265F])\uFE0F/g, '$1\uFE0E');
       }
+      node.parentElement.classList.add('chess-glyph-clean');
     } else if (node.childNodes) {
-      node.childNodes.forEach(fixNode);
+      node.childNodes.forEach(stripVariationSelector);
     }
   };
 
-  const start = () => {
-    injectThemeFix();
-    fixNode(document.documentElement);
+  const boot = () => {
+    injectChessGlyphFix();
+    stripVariationSelector(document.documentElement);
     new MutationObserver((mutations) => {
       for (const m of mutations) {
-        if (m.type === 'characterData') fixNode(m.target);
-        m.addedNodes.forEach(fixNode);
+        if (m.type === 'characterData') stripVariationSelector(m.target);
+        m.addedNodes.forEach(stripVariationSelector);
       }
     }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
   };
 
-  if (document.documentElement) start();
-  else window.addEventListener('DOMContentLoaded', start);
-
-  // 3. Also protect HTML5 <canvas> if any board renders on canvas
-  if (typeof CanvasRenderingContext2D !== 'undefined') {
-    const origFill = CanvasRenderingContext2D.prototype.fillText;
-    CanvasRenderingContext2D.prototype.fillText = function(text, ...args) {
-      return origFill.call(this, typeof text === 'string' ? text.replace(/\u265F\uFE0E?/g, '\u2659') : text, ...args);
-    };
-    const origStroke = CanvasRenderingContext2D.prototype.strokeText;
-    CanvasRenderingContext2D.prototype.strokeText = function(text, ...args) {
-      return origStroke.call(this, typeof text === 'string' ? text.replace(/\u265F\uFE0E?/g, '\u2659') : text, ...args);
-    };
-  }
+  if (document.documentElement) boot();
+  else window.addEventListener('DOMContentLoaded', boot);
 })();
+
 
 
 (function() {
