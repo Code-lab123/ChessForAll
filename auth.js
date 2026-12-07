@@ -9,6 +9,48 @@
   var expected = 1 / (1 + Math.pow(10, (oppR - myR) / 400));
   return Math.round(k * (actualScore - expected));
 };
+  window.recordClubBlunder = function(entry) {
+  if (!entry || !entry.fen || !entry.bestSan) return;
+  var drill = {
+    id: 'b_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+    source: String(entry.source || 'Club Match'),
+    fen: String(entry.fen).trim(),
+    side: entry.side === 'b' ? 'b' : 'w',
+    playedSan: String(entry.playedSan || '??'),
+    bestSan: String(entry.bestSan).trim(),
+    whyFailed: String(entry.whyFailed || 'This move allowed your opponent to seize a decisive tactical advantage.'),
+    whyBest: String(entry.whyBest || 'Maintains control and creates a winning tactical threat.'),
+    streak: 0,
+    mastered: false,
+    savedAt: Date.now()
+  };
+
+  var localVault = [];
+  try { localVault = JSON.parse(localStorage.getItem('clubBlunderVault') || '[]'); } catch (e) {}
+  if (!Array.isArray(localVault)) localVault = [];
+
+  if (!localVault.some(function(x) { return x && x.fen === drill.fen && x.playedSan === drill.playedSan; })) {
+    localVault.unshift(drill);
+    localVault = localVault.slice(0, 30);
+    localStorage.setItem('clubBlunderVault', JSON.stringify(localVault));
+  }
+
+  if (window.ChessAuth && typeof window.ChessAuth.getCurrentAccount === 'function') {
+    var me = window.ChessAuth.getCurrentAccount();
+    var db = window.ChessAuth.getUsers ? (window.ChessAuth.getUsers() || {}) : {};
+    var myKey = me && me.username ? me.username.toLowerCase() : (me && me.displayName ? me.displayName.toLowerCase() : '');
+    if (myKey && db[myKey]) {
+      if (!Array.isArray(db[myKey].blunderVault)) db[myKey].blunderVault = [];
+      if (!db[myKey].blunderVault.some(function(x) { return x && x.fen === drill.fen && x.playedSan === drill.playedSan; })) {
+        db[myKey].blunderVault.unshift(drill);
+        db[myKey].blunderVault = db[myKey].blunderVault.slice(0, 30);
+        if (typeof window.ChessAuth.saveUsers === 'function') window.ChessAuth.saveUsers(db);
+        else localStorage.setItem('chessSiteUsersDB', JSON.stringify(db));
+      }
+    }
+  }
+};
+
 
   var USERS_KEY = 'chessSiteUsersDB';
   var SESSION_KEY = 'chessSiteCurrentUser';
