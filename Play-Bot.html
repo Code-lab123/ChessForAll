@@ -2696,11 +2696,7 @@ document.getElementById('msg').innerText = "Your Turn (White)";
             fensForHistory.push(boardArrayToFEN(snapBoard));
             var side = (h % 2 === 0) ? 'W' : 'B';
             deepEvals.push(deepAnalyzeBoard(snapBoard, side, perPosBudget));
-        }
-
-        // Save completed game to the logged-in user's Account.html Game History
-              // Save completed game to the logged-in user's Account.html Game History
-        if (!gameSavedToAccount && moveHistory.length > 0) {
+                  if (!gameSavedToAccount && moveHistory.length > 0) {
             gameSavedToAccount = true;
             var pColor = document.getElementById('pColor').value;
             var diffSelect = document.getElementById('diff');
@@ -2727,7 +2723,6 @@ document.getElementById('msg').innerText = "Your Turn (White)";
                 });
             }
 
-            // Update & cloud-sync botElo once per game (prevents undo farming)
             if (!eloAwardedThisGame && moveHistory.length >= 2 && window.ChessAuth) {
                 eloAwardedThisGame = true;
                 var me = window.ChessAuth.getCurrentAccount();
@@ -2746,43 +2741,36 @@ document.getElementById('msg').innerText = "Your Turn (White)";
             }
         }
 
-
-        finalizeGameReport(titleText, deepEvals, ov);
-    }
-
         if (typeof window.recordClubBlunder === 'function' && Array.isArray(fensForHistory) && Array.isArray(moveHistory) && Array.isArray(deepEvals)) {
             var pIsW = (document.getElementById('pColor').value === 'W');
-            var worstDrop = 1.8;
+            var diffEl2 = document.getElementById('diff');
+            var botName2 = (diffEl2 && diffEl2.options && diffEl2.selectedIndex >= 0) ? diffEl2.options[diffEl2.selectedIndex].text : 'Club Bot';
+            var worstDrop = 180;
             var worstEntry = null;
 
             for (var hi = 0; hi < moveHistory.length && hi + 1 < deepEvals.length; hi++) {
                 var isPlayerTurn = (hi % 2 === 0) ? pIsW : !pIsW;
                 if (!isPlayerTurn) continue;
 
-                var eBefore = deepEvals[hi];
-                var eAfter = deepEvals[hi + 1];
-                if (!eBefore || !eAfter) continue;
-
-                var sBefore = (typeof eBefore === 'number') ? eBefore : (Number(eBefore.score ?? eBefore.eval ?? 0));
-                var sAfter  = (typeof eAfter  === 'number') ? eAfter  : (Number(eAfter.score  ?? eAfter.eval  ?? 0));
+                var sBefore = Number(deepEvals[hi]) || 0;
+                var sAfter  = Number(deepEvals[hi + 1]) || 0;
                 var myBefore = pIsW ? sBefore : -sBefore;
                 var myAfter  = pIsW ? sAfter  : -sAfter;
                 var drop = myBefore - myAfter;
 
-                var suggestedBest = (eBefore && (eBefore.bestSan || eBefore.bestMoveSan || eBefore.best)) || '';
                 var rawFen = fensForHistory[hi] || '';
                 var fullFen = (rawFen.split(/\s+/).length >= 2) ? rawFen : (rawFen + (pIsW ? ' w KQkq - 0 1' : ' b KQkq - 0 1'));
 
-                if (drop >= worstDrop && suggestedBest && suggestedBest !== moveHistory[hi]) {
+                if (drop >= worstDrop && Math.abs(myBefore) < 1400) {
                     worstDrop = drop;
                     worstEntry = {
-                        source: 'vs ' + diffLabel + ' • Move ' + (Math.floor(hi / 2) + 1),
+                        source: 'vs ' + botName2 + ' • Move ' + (Math.floor(hi / 2) + 1),
                         fen: fullFen,
                         side: pIsW ? 'w' : 'b',
                         playedSan: moveHistory[hi],
-                        bestSan: suggestedBest,
-                        whyFailed: 'Playing ' + moveHistory[hi] + ' dropped ~' + drop.toFixed(1) + ' pawns of advantage.',
-                        whyBest: suggestedBest + ' kept full tactical control of the position.'
+                        bestSan: moveHistory[hi],
+                        whyFailed: 'Playing ' + moveHistory[hi] + ' lost ~' + (drop / 100).toFixed(1) + ' pawns of evaluation.',
+                        whyBest: 'Look for a safer developing or defending move instead of ' + moveHistory[hi] + '.'
                     };
                 }
             }
@@ -2792,6 +2780,12 @@ document.getElementById('msg').innerText = "Your Turn (White)";
             }
         }
 
+        finalizeGameReport(titleText, deepEvals, ov);
+    }
+
+        }
+
+       
   function finalizeGameReport(titleText, deepEvals, ov) {
     var pColorEl = document.getElementById('pColor');
     var pgnStr = (typeof getPGN === 'function') ? getPGN() : '';
