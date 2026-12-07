@@ -412,12 +412,11 @@
     function nSq(s) { return (!s || s === '-') ? -1 : (8 - parseInt(s[1], 10)) * 8 + (s.charCodeAt(0) - 97); }
     function onBoard(r, c) { return r >= 0 && r <= 7 && c >= 0 && c <= 7; }
 
-        function escHtml(s) {
-      return String(s || '').replace(/[&<>"']/g, function(c) {
-        return ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c];
-      });
+           function escHtml(s) {
+      var map = { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' };
+      map[String.fromCharCode(39)] = '&#39;';
+      return String(s || '').replace(/[&<>"']/g, function(c) { return map[c] || c; });
     }
-
 
     function parseF(fen) {
       var p = fen.trim().split(/\s+/), rows = p[0].split('/'), b = Array(64).fill(null);
@@ -514,7 +513,6 @@
       var wt = st.turn === 'w';
       return pseudo(st).filter(function(m) { return !inCheck(stepMove(st, m), wt); });
     }
-
     function toSan(st, m, all) {
       if (m.castle === 'K' || m.castle === 'k') return 'O-O';
       if (m.castle === 'Q' || m.castle === 'q') return 'O-O-O';
@@ -547,7 +545,7 @@
       }) || null;
     }
 
-       function loadVaultFromAccount() {
+    function loadVaultFromAccount() {
       var localVault = [];
       try { localVault = JSON.parse(localStorage.getItem('clubBlunderVault') || '[]'); } catch (e) {}
       if (!Array.isArray(localVault)) localVault = [];
@@ -613,8 +611,6 @@
       }
       if (pill) pill.textContent = '💾 Saved on Device';
     }
-
-    /* Tactical X-Ray Threat Analyzer (highlights hanging/attacked squares in red & mint) */
     function computeXraySquares(st, playerSide) {
       var danger = new Set();
       var targets = new Set();
@@ -707,7 +703,6 @@
         '</div>';
       }).join('');
     }
-
     function loadBlunderDrill(idx) {
       if (!vaultDrills.length) return;
       activeDrillIdx = Math.max(0, Math.min(vaultDrills.length - 1, idx));
@@ -731,14 +726,11 @@
       renderDojoBoard();
     }
 
-    function resetCurrentBlunder() {
-      loadBlunderDrill(activeDrillIdx);
-    }
+    function resetCurrentBlunder() { loadBlunderDrill(activeDrillIdx); }
 
     function nextBlunderDrill() {
       if (!vaultDrills.length) return;
-      var nextIdx = (activeDrillIdx + 1) % vaultDrills.length;
-      loadBlunderDrill(nextIdx);
+      loadBlunderDrill((activeDrillIdx + 1) % vaultDrills.length);
     }
 
     function previewPlayedBlunder() {
@@ -763,133 +755,7 @@
         dojoSt = parseF(d.fen);
         dojoLastMove = { from: -1, to: -1 };
         flashSquareInfo = { sq: -1, cls: '' };
-        if (!dojoSolved) {
-          document.getElementById('bd-status').textContent = 'Your second chance — play the winning move now!';
-        }
-        renderDojoBoard();
-      }, 1600);
-    }
-
-    function revealCoachExplanation() {
-      var d = vaultDrills[activeDrillIdx];
-      if (!d) return;
-      var box = document.getElementById('bd-why-box');
-      box.style.display = 'block';
-      box.innerHTML = '<strong>Why ' + escHtml(d.playedSan) + ' failed:</strong> ' + escHtml(d.whyFailed || 'This move lost tactical control of the position.') +
-        (dojoSolved ? ('<div style="margin-top:6px; color:#7fffd4;"><strong>Why ' + escHtml(d.bestSan) + ' wins:</strong> ' + escHtml(d.whyBest || 'Creates an unstoppable tactical threat!') + '</div>') : '');
-    }
-
-    function removeMasteredBlunder() {
-      var d = vaultDrills[activeDrillIdx];
-      if (!d || !d.mastered) return;
-      var btn = document.getElementById('bd-remove-btn');
-      if (!btn.getAttribute('data-armed')) {
-        btn.setAttribute('data-armed', '1');
-        btn.textContent = '⚠️ Click Again to Remove';
-        setTimeout(function() {
-          if (btn && btn.getAttribute('data-armed')) {
-            btn.removeAttribute('data-armed');
-      btn.removeAttribute('data-armed');
-      if (drill && drill.mastered) {
-        btn.disabled = false;
-        btn.textContent = '🗑️ Remove Mastered';
-        btn.title = 'Remove this mastered blunder from your vault';
-      } else {
-        btn.disabled = true;
-        btn.textContent = '🔒 Master 2/2 to Remove';
-        btn.title = 'Master this blunder (2/2) to unlock removal';
-      }
-    }
-
-    function renderVaultList() {
-      var box = document.getElementById('bd-vault-list');
-      if (!box) return;
-      var filter = (document.getElementById('bd-filter') && document.getElementById('bd-filter').value) || 'all';
-      var filtered = vaultDrills.map(function(d, idx) { return { drill: d, idx: idx }; }).filter(function(entry) {
-        if (filter === 'mastered') return entry.drill.mastered;
-        if (filter === 'unmastered') return !entry.drill.mastered;
-        return true;
-      });
-
-      if (!filtered.length) {
-        box.innerHTML = '<div style="font-size:12px; color:#888; padding:12px; background:#16161b; border-radius:6px; text-align:center;">No drills in this filter!</div>';
-        return;
-      }
-
-      box.innerHTML = filtered.map(function(entry) {
-        var d = entry.drill;
-        var isAct = (entry.idx === activeDrillIdx);
-        var badge = d.mastered
-          ? '<span style="color:#7fffd4; font-weight:900;">✅ Mastered</span>'
-          : '<span style="color:#ffd54f; font-weight:800;">' + (d.streak || 0) + '/2 Streak</span>';
-        return '<div class="bd-vault-item' + (isAct ? ' active' : '') + '" onclick="loadBlunderDrill(' + entry.idx + ')">' +
-          '<div style="display:flex; justify-content:space-between; font-size:11px; margin-bottom:4px;">' +
-            '<span style="color:#aaa; font-weight:700;">' + escHtml(d.source || 'Club Game') + '</span>' +
-            badge +
-          '</div>' +
-          '<div style="font-size:12.5px; font-weight:800; color:#ff8a80;">Played ' + escHtml(d.playedSan || '??') + '</div>' +
-        '</div>';
-      }).join('');
-    }
-
-    function loadBlunderDrill(idx) {
-      if (!vaultDrills.length) return;
-      activeDrillIdx = Math.max(0, Math.min(vaultDrills.length - 1, idx));
-      var d = vaultDrills[activeDrillIdx];
-      dojoSt = parseF(d.fen);
-      dojoSelSq = null;
-      dojoLastMove = { from: -1, to: -1 };
-      dojoSolved = false;
-      flashSquareInfo = { sq: -1, cls: '' };
-
-      document.getElementById('bd-source-badge').textContent = d.source || 'Club Game';
-      document.getElementById('bd-streak-badge').textContent = d.mastered ? '✅ Mastered (2/2)' : ('Mastery: ' + (d.streak || 0) + ' / 2');
-      document.getElementById('bd-played-move').textContent = d.playedSan || '??';
-      document.getElementById('bd-status').textContent = (dojoSt.turn === 'w' ? '♔ White' : '♚ Black') + ' to move — find the winning move you missed!';
-      document.getElementById('bd-why-box').style.display = 'none';
-      document.getElementById('bd-why-box').innerHTML = '';
-
-      updateHeaderStats();
-      updateRemoveButtonState(d);
-      renderVaultList();
-      renderDojoBoard();
-    }
-
-    function resetCurrentBlunder() {
-      loadBlunderDrill(activeDrillIdx);
-    }
-
-    function nextBlunderDrill() {
-      if (!vaultDrills.length) return;
-      var nextIdx = (activeDrillIdx + 1) % vaultDrills.length;
-      loadBlunderDrill(nextIdx);
-    }
-
-    function previewPlayedBlunder() {
-      var d = vaultDrills[activeDrillIdx];
-      if (!d) return;
-      var baseSt = parseF(d.fen);
-      var badMove = findMoveBySan(baseSt, d.playedSan);
-      revealCoachExplanation();
-
-      if (!badMove) {
-        document.getElementById('bd-status').textContent = '⚠️ Showing why ' + d.playedSan + ' failed below — now find the winning move!';
-        return;
-      }
-
-      dojoSt = stepMove(baseSt, badMove);
-      dojoLastMove = { from: badMove.from, to: badMove.to };
-      flashSquareInfo = { sq: badMove.to, cls: 'bd-blunder-sq' };
-      document.getElementById('bd-status').textContent = '❌ Replay: You played ' + d.playedSan + ' — rewinding in 1.6s...';
-      renderDojoBoard();
-
-      setTimeout(function() {
-        dojoSt = parseF(d.fen);
-        dojoLastMove = { from: -1, to: -1 };
-        flashSquareInfo = { sq: -1, cls: '' };
-        if (!dojoSolved) {
-          document.getElementById('bd-status').textContent = 'Your second chance — play the winning move now!';
-        }
+        if (!dojoSolved) document.getElementById('bd-status').textContent = 'Your second chance — play the winning move now!';
         renderDojoBoard();
       }, 1600);
     }
@@ -1058,7 +924,7 @@
       renderDojoBoard();
     }
 
-        (function initBlunderDojo() {
+    (function initBlunderDojo() {
       loadVaultFromAccount();
       if (vaultDrills.length > 0) loadBlunderDrill(0);
 
@@ -1069,9 +935,6 @@
         });
       }
     })();
-
-
   </script>
 </body>
 </html>
-
