@@ -533,8 +533,11 @@
         }
       });
 
-      vaultDrills = Object.keys(byId).map(function(k) { return byId[k]; });
-      saveVaultToAccount(false);
+            vaultDrills = Object.keys(byId)
+        .filter(function(k) { return k.indexOf('drill_') !== 0; })
+        .map(function(k) { return byId[k]; });
+      saveVaultToAccount(true);
+
     }
 
     function saveVaultToAccount(pushCloud) {
