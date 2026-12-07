@@ -2,6 +2,14 @@
 
 
 (function() {
+  window.calculateEloDelta = function(myElo, oppElo, actualScore, kFactor) {
+  var myR = Number(myElo) || 1000;
+  var oppR = Number(oppElo) || 1000;
+  var k = Number(kFactor) || 24;
+  var expected = 1 / (1 + Math.pow(10, (oppR - myR) / 400));
+  return Math.round(k * (actualScore - expected));
+};
+
   var USERS_KEY = 'chessSiteUsersDB';
   var SESSION_KEY = 'chessSiteCurrentUser';
   var LAST_ACTIVE_KEY = 'chessSiteLastActive';
