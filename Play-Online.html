@@ -814,9 +814,23 @@
           }
         }
 
-                var playedGain = (target ? (valsMap[target] || 0) : 0) + (3.5 - Math.abs(3.5 - tr)) * 4 + (3.5 - Math.abs(3.5 - tc)) * 4;
-        if (bestCand && (bestGain - playedGain) >= 180 && (bestCand.fr !== fr || bestCand.fc !== fc || bestCand.tr !== tr || bestCand.tc !== tc)) {
+                 var movingVal = valsMap[p] || 0;
+        var vicVal = target ? (valsMap[target] || 0) : 0;
+        var destAttackedByOpp = false;
+        for (var or = 0; or < 8 && !destAttackedByOpp; or++) {
+          for (var oc = 0; oc < 8 && !destAttackedByOpp; oc++) {
+            var op = bd[or][oc];
+            if (!op || isWhitePiece(op) === playerIsWhite) continue;
+            var oppMoves = getSafeMoves(or, oc, bd, false) || [];
+            if (oppMoves.some(function(om) { return om.r === tr && om.c === tc; })) {
+              destAttackedByOpp = true;
+            }
+          }
+        }
+        var netTradePenalty = (destAttackedByOpp && movingVal > vicVal) ? (movingVal - vicVal) : 0;
+        var playedGain = vicVal - netTradePenalty + (3.5 - Math.abs(3.5 - tr)) * 4 + (3.5 - Math.abs(3.5 - tc)) * 4;
 
+        if (bestCand && (bestGain - playedGain) >= 100 && (bestCand.fr !== fr || bestCand.fc !== fc || bestCand.tr !== tr || bestCand.tc !== tc)) {
           var fArr = 'abcdefgh';
           var pUp = bestCand.piece.toUpperCase();
           var bestSanGuess = (pUp === 'P' ? (bestCand.cap ? fArr[bestCand.fc] + 'x' : '') : (pUp + (bestCand.cap ? 'x' : ''))) + fArr[bestCand.tc] + (8 - bestCand.tr);
