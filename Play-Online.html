@@ -780,6 +780,59 @@
       if (p === 'R' && fr === 7 && fc === 7) movedFlags.WR8 = true;
       if (p === 'r' && fr === 0 && fc === 0) movedFlags.BR1 = true;
       if (p === 'r' && fr === 0 && fc === 7) movedFlags.BR8 = true;
+            var movingWhite = isWhitePiece(p);
+      if (movingWhite === playerIsWhite && typeof getSafeMoves === 'function') {
+        var valsMap = { P:100, N:320, B:330, R:500, Q:900, K:20000, p:100, n:320, b:330, r:500, q:900, k:20000 };
+        var fenRows = [];
+        for (var sr = 0; sr < 8; sr++) {
+          var emptyCnt = 0, rowStr = '';
+          for (var sc = 0; sc < 8; sc++) {
+            var ch = bd[sr][sc];
+            if (!ch) { emptyCnt++; }
+            else { if (emptyCnt) { rowStr += emptyCnt; emptyCnt = 0; } rowStr += ch; }
+          }
+          if (emptyCnt) rowStr += emptyCnt;
+          fenRows.push(rowStr);
+        }
+        var snapFen = fenRows.join('/') + (playerIsWhite ? ' w KQkq - 0 1' : ' b KQkq - 0 1');
+
+        var bestGain = -99999, bestCand = null;
+        for (var br = 0; br < 8; br++) {
+          for (var bc = 0; bc < 8; bc++) {
+            var bp = bd[br][bc];
+            if (!bp || isWhitePiece(bp) !== playerIsWhite) continue;
+            var candMoves = getSafeMoves(br, bc, bd, true) || [];
+            for (var cm = 0; cm < candMoves.length; cm++) {
+              var mv = candMoves[cm];
+              var vic = bd[mv.r][mv.c];
+              var gain = (vic ? (valsMap[vic] || 0) : 0) + (3.5 - Math.abs(3.5 - mv.r)) * 4 + (3.5 - Math.abs(3.5 - mv.c)) * 4;
+              if (gain > bestGain) {
+                bestGain = gain;
+                bestCand = { fr: br, fc: bc, tr: mv.r, tc: mv.c, piece: bp, cap: vic };
+              }
+            }
+          }
+        }
+
+        if (bestCand && (bestCand.fr !== fr || bestCand.fc !== fc || bestCand.tr !== tr || bestCand.tc !== tc)) {
+          var fArr = 'abcdefgh';
+          var pUp = bestCand.piece.toUpperCase();
+          var bestSanGuess = (pUp === 'P' ? (bestCand.cap ? fArr[bestCand.fc] + 'x' : '') : (pUp + (bestCand.cap ? 'x' : ''))) + fArr[bestCand.tc] + (8 - bestCand.tr);
+          var playedPUp = p.toUpperCase();
+          var playedSanGuess = (playedPUp === 'P' ? (target ? fArr[fc] + 'x' : '') : (playedPUp + (target ? 'x' : ''))) + fArr[tc] + (8 - tr);
+
+          window._lastOnlineTurningPoint = {
+            source: 'Online vs ' + ((oppProfile && oppProfile.name) || 'Opponent') + ' • Move ' + (Math.floor(moveList.length / 2) + 1),
+            fen: snapFen,
+            side: playerIsWhite ? 'w' : 'b',
+            playedSan: playedSanGuess,
+            bestSan: bestSanGuess,
+            whyFailed: 'Playing ' + playedSanGuess + ' missed a stronger tactical continuation in your online match.',
+            whyBest: bestSanGuess + ' maximized material and board control.'
+          };
+        }
+      }
+
       var isCastle = (p === 'K' || p === 'k') && Math.abs(tc - fc) === 2;
       if (p === 'P' && tr === 0) p = promoChar || 'Q';
       if (p === 'p' && tr === 7) p = promoChar || 'q';
@@ -834,6 +887,8 @@
             span.style.color = isW ? ps.wCol : ps.bCol;
             span.style.textShadow = isW ? ps.wSh : ps.bSh;
             span.style.fontFamily = ps.font;
+                        span.style.fontVariantEmoji = 'text';
+
             sq.appendChild(span);
           }
           (function(rr, cc) { sq.onclick = function() { handleSqClick(rr, cc); }; })(r, c);
@@ -910,6 +965,11 @@
         else me.user.onlineDraws = (me.user.onlineDraws || 0) + 1;
         if (window.ChessAuth && window.ChessAuth.saveWidgetStatsToUser) window.ChessAuth.saveWidgetStatsToUser();
       }
+            if (resultStr === 'loss' && window._lastOnlineTurningPoint && typeof window.recordClubBlunder === 'function') {
+        window.recordClubBlunder(window._lastOnlineTurningPoint);
+        window._lastOnlineTurningPoint = null;
+      }
+
       refreshMyHeaderCard();
       playTone(resultStr === 'win' ? 587 : 220, 0.25, 'triangle');
       document.getElementById('onlineStatusBox').innerHTML = '<strong>' + escapeHtml(reasonText) + '</strong> (' + (delta >= 0 ? '+' : '') + delta + ' Elo vs ' + oppElo + ' → ' + newElo + ')';
