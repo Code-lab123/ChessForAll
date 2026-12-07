@@ -463,7 +463,7 @@ return { elo: item.elo, theme: item.theme, goal: 'Checkmate', startBd: parseFEN(
         byId('revMoveTitle').innerText = snap.title; byId('revExplanationText').innerText = snap.why; renderBoard();
     }
 
-    function renderBoard() {
+        function renderBoard() {
         var box = byId('puzBoard'); if (!box || !currentBd || !currentPuz) return;
         box.innerHTML = '';
         var th = PUZ_THEMES[localStorage.getItem('chessSiteBoardTheme') || 'classic'] || PUZ_THEMES.classic;
@@ -480,7 +480,13 @@ return { elo: item.elo, theme: item.theme, goal: 'Checkmate', startBd: parseFEN(
                 if (hintDestSq && hintDestSq.r === r && hintDestSq.c === c) bg = '#ffab40';
                 if (selSq && selSq.r === r && selSq.c === c) bg = '#7fffd4';
                 var p = currentBd[r][c], isW = !!whiteMap[p];
-                sq.style.cssText = 'display:flex; align-items:center; justify-content:center; width:41px; height:41px; font-size:27px; line-height:41px; font-family:' + pc.font + '; background:' + bg + '; color:' + (isW ? pc.wCol : pc.bCol) + '; text-shadow:' + (isW ? pc.wSh : pc.bSh) + '; cursor:' + (puzzleSolved ? 'default' : 'pointer') + ';';
+                sq.style.cssText = 'position:relative; display:flex; align-items:center; justify-content:center; width:41px; height:41px; font-size:27px; line-height:41px; font-family:' + pc.font + '; background:' + bg + '; color:' + (isW ? pc.wCol : pc.bCol) + '; text-shadow:' + (isW ? pc.wSh : pc.bSh) + '; cursor:' + (puzzleSolved ? 'default' : 'pointer') + ';';
+
+                if (!puzzleSolved && !waitingReply && selSq && (selSq.r !== r || selSq.c !== c) && isFullyLegal(currentBd, selSq.r, selSq.c, r, c, 'Q')) {
+                    if (p && p !== '.') sq.classList.add('legal-capture-ring');
+                    else sq.classList.add('legal-move-dot');
+                }
+
                 if (p && p !== '.') sq.innerText = (isW ? pc.wMap[p] : pc.bMap[p]) || syms[p];
                 (function(row, col) { sq.onclick = function() { handleSqClick(row, col); }; })(r, c);
                 box.appendChild(sq);
