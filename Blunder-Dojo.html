@@ -347,56 +347,7 @@
       document.documentElement.style.setProperty('--board-dark', cols[1]);
     })();
 
-    var STARTER_CLUB_DRILLS = [
-      {
-        id: 'drill_fork_01',
-        source: 'Club Sparring • Move 11',
-        fen: 'r1bqk2r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 1',
-        side: 'w',
-        playedSan: 'O-O?',
-        bestSan: 'Ng5',
-        whyFailed: 'Castling passively lets Black solidify with ...Be7 and ...O-O. Meanwhile, f7 is only defended by Black’s King!',
-        whyBest: 'Ng5! double-attacks f7 with your Knight and Bishop, forcing Black into awkward defense or winning the Rook on h8!',
-        streak: 0,
-        mastered: false
-      },
-      {
-        id: 'drill_backrank_02',
-        source: 'Club Sparring • Move 24',
-        fen: '3r2k1/5ppp/8/8/8/8/5PPP/2R3K1 w - - 0 1',
-        side: 'w',
-        playedSan: 'Kf1??',
-        bestSan: 'Rc8',
-        whyFailed: 'Moving Kf1?? wastes a tempo and lets Black play ...Rd1+ with a devastating back-rank counterattack!',
-        whyBest: 'Rc8! pins and skewers Black’s Rook on d8 against the trapped King—if ...Rxc8, White’s back rank is completely safe and the endgame is won!',
-        streak: 0,
-        mastered: false
-      },
-      {
-        id: 'drill_pin_03',
-        source: 'Club Sparring • Move 15',
-        fen: 'r2qk2r/ppp2ppp/2np1n2/2b1p1B1/2B1P1b1/2NP1N2/PPP2PPP/R2Q1RK1 w kq - 0 1',
-        side: 'w',
-        playedSan: 'h3??',
-        bestSan: 'Nd5',
-        whyFailed: 'Playing h3?? lets Black’s Bishop retreat to h5 while keeping the annoying pin on your f3 Knight!',
-        whyBest: 'Nd5! piles a second attacker onto the pinned Knight on f6—threatening Nxf6+ to shatter Black’s Kingside pawns!',
-        streak: 0,
-        mastered: false
-      },
-      {
-        id: 'drill_queen_trap_04',
-        source: 'Club Sparring • Move 18',
-        fen: 'r1b1k2r/pppp1ppp/2n5/4p3/1bB1n1q1/2NP1N2/PPP2PPP/R1BQ1RK1 w kq - 0 1',
-        side: 'w',
-        playedSan: 'Nxe4??',
-        bestSan: 'Bxf7+',
-        whyFailed: 'Capturing Nxe4?? walks straight into ...Qxg2# checkmate because Black’s Queen and Bishop team up on g2!',
-        whyBest: 'Bxf7+! wins a pawn with check, strips Black’s castling rights, and buys time to defend g2 safely!',
-        streak: 0,
-        mastered: false
-      }
-    ];
+       var STARTER_CLUB_DRILLS = [];
 
     var vaultDrills = [];
     var activeDrillIdx = 0;
@@ -923,18 +874,57 @@
       dojoSelSq = (p && isW(p) === (playerSide === 'w')) ? idx : null;
       renderDojoBoard();
     }
+    function renderEmptyDojoState() {
+      dojoSt = parseF('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1');
+      dojoSelSq = null;
+      dojoLastMove = { from: -1, to: -1 };
+      dojoSolved = true;
 
-    (function initBlunderDojo() {
+      document.getElementById('bd-source-badge').textContent = 'Your Personal Vault';
+      document.getElementById('bd-streak-badge').textContent = '0 Blunders Saved';
+      document.getElementById('bd-played-move').textContent = 'None yet!';
+      document.getElementById('bd-status').innerHTML =
+        '🎉 <strong>Your Blunder Vault is empty!</strong><br>' +
+        '<span style="font-size:12px; color:#ccc;">Play a match in <strong>Play Bot</strong> or <strong>Play Online</strong>—any big mistake you make is automatically saved here for you to replay and master.</span>' +
+        '<div style="margin-top:10px;"><a href="Play-Bot.html" style="display:inline-block; background:#7fffd4; color:#16161b; font-weight:900; padding:8px 12px; border-radius:6px; text-decoration:none; font-size:12px;">🤖 Play a Bot Game →</a></div>';
+      document.getElementById('bd-why-box').style.display = 'none';
+      updateHeaderStats();
+      updateRemoveButtonState(null);
+      renderVaultList();
+
+      var el = document.getElementById('bd-board');
+      if (!el) return;
+      el.innerHTML = '';
+      for (var idx = 0; idx < 64; idx++) {
+        var r = Math.floor(idx / 8), c = idx % 8;
+        var isLight = (r + c) % 2 === 0;
+        var sq = document.createElement('div');
+        sq.className = 'bd-sq ' + (isLight ? 'bd-l' : 'bd-d');
+        var p = dojoSt.b[idx];
+        if (p) {
+          var sp = document.createElement('span');
+          sp.className = isW(p) ? 'bd-pw' : 'bd-pb';
+          sp.textContent = UNI[p];
+          sq.appendChild(sp);
+        }
+        el.appendChild(sq);
+      }
+    }
+
+       (function initBlunderDojo() {
       loadVaultFromAccount();
       if (vaultDrills.length > 0) loadBlunderDrill(0);
+      else renderEmptyDojoState();
 
       if (window.ChessAuth && typeof window.ChessAuth.syncFromCloud === 'function') {
         window.ChessAuth.syncFromCloud().then(function() {
           loadVaultFromAccount();
           if (vaultDrills.length > 0) loadBlunderDrill(activeDrillIdx);
+          else renderEmptyDojoState();
         });
       }
     })();
+
   </script>
 </body>
 </html>
