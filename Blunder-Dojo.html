@@ -818,8 +818,43 @@
         el.appendChild(sq);
       }
     }
+ var DOJO_VALS = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 20000 };
 
-    function handleDojoSquareClick(idx) {
+    function evalDojoPosition(st, side) {
+      var ms = legalMoves(st);
+      if (ms.length === 0) {
+        if (inCheck(st, st.turn === 'w')) {
+          return (st.turn === side) ? -99999 : 99999;
+        }
+        return 0;
+      }
+      var score = 0;
+      for (var i = 0; i < 64; i++) {
+        var p = st.b[i];
+        if (!p) continue;
+        var v = DOJO_VALS[p.toLowerCase()] || 0;
+        var r = Math.floor(i / 8), c = i % 8;
+        var centerBonus = (3.5 - Math.abs(3.5 - r)) * 4 + (3.5 - Math.abs(3.5 - c)) * 4;
+        score += (isW(p) === (side === 'w')) ? (v + centerBonus) : -(v + centerBonus);
+      }
+      return score;
+    }
+
+    function scoreDojoCandidateMove(st, m, side) {
+      var after1 = stepMove(st, m);
+      var replies = legalMoves(after1);
+      if (replies.length === 0) {
+        return inCheck(after1, after1.turn === 'w') ? 99999 : 0;
+      }
+      var worstReplyScore = 999999;
+      for (var r = 0; r < replies.length; r++) {
+        var after2 = stepMove(after1, replies[r]);
+        var s2 = evalDojoPosition(after2, side);
+        if (s2 < worstReplyScore) worstReplyScore = s2;
+      }
+      return worstReplyScore;
+    }
+     function handleDojoSquareClick(idx) {
       var d = vaultDrills[activeDrillIdx];
       if (!d || dojoSolved) return;
       var playerSide = d.side || 'w';
@@ -834,9 +869,34 @@
         if (moveObj) {
           var playedSan = toSan(dojoSt, moveObj, allLegal);
           var cleanPlayed = playedSan.replace(/[+#?!]/g, '').trim();
+          var cleanBlunder = String(d.playedSan || '').replace(/[+#?!]/g, '').trim();
           var cleanExpected = String(d.bestSan || '').replace(/[+#?!]/g, '').trim();
 
-          if (cleanPlayed === cleanExpected) {
+          var isMate = playedSan.indexOf('#') !== -1;
+          var isExactBest = (cleanExpected && cleanExpected !== cleanBlunder && cleanPlayed === cleanExpected);
+
+          var bestEngineScore = -999999;
+          var bestEngineSan = playedSan;
+          for (var k = 0; k < allLegal.length; k++) {
+            var cand = allLegal[k];
+            var candSan = toSan(dojoSt, cand, allLegal);
+            if (candSan.replace(/[+#?!]/g, '').trim() === cleanBlunder) continue;
+            var sc = scoreDojoCandidateMove(dojoSt, cand, playerSide);
+            if (sc > bestEngineScore) {
+              bestEngineScore = sc;
+              bestEngineSan = candSan;
+            }
+          }
+
+          var userMoveScore = scoreDojoCandidateMove(dojoSt, moveObj, playerSide);
+          var isBetterOrEqualMove = (cleanPlayed !== cleanBlunder) && (userMoveScore >= bestEngineScore - 35);
+
+          if (isMate || isExactBest || isBetterOrEqualMove) {
+            if (!d.bestSan || d.bestSan.replace(/[+#?!]/g, '').trim() === cleanBlunder) {
+              d.bestSan = playedSan;
+              d.whyBest = playedSan + ' keeps full material and tactical control instead of ' + d.playedSan + '!';
+            }
+
             dojoSt = stepMove(dojoSt, moveObj);
             dojoLastMove = { from: moveObj.from, to: moveObj.to };
             dojoSelSq = null;
@@ -850,7 +910,7 @@
             document.getElementById('bd-streak-badge').textContent = d.mastered ? '✅ Mastered (2/2)' : ('Mastery: ' + d.streak + ' / 2');
             document.getElementById('bd-status').textContent = d.mastered
               ? ('🏆 Mastered! ' + playedSan + ' solved it 2/2 times — Removal Unlocked!')
-              : ('✅ Brilliant! ' + playedSan + ' was the winning move! (1/2 toward Mastery)');
+              : ('✅ Brilliant! ' + playedSan + ' was a winning move! (1/2 toward Mastery)');
             revealCoachExplanation();
             updateHeaderStats();
             updateRemoveButtonState(d);
@@ -862,7 +922,9 @@
             saveVaultToAccount(false);
             flashSquareInfo = { sq: idx, cls: 'bd-blunder-sq' };
             document.getElementById('bd-streak-badge').textContent = 'Mastery: 0 / 2';
-            document.getElementById('bd-status').textContent = '❌ Not quite (' + playedSan + ') — try again or click 🎯 X-Ray Vision!';
+            document.getElementById('bd-status').textContent = (cleanPlayed === cleanBlunder)
+              ? ('❌ That was your original blunder (' + playedSan + ')! Find a stronger move.')
+              : ('❌ Not quite (' + playedSan + ') — try again or click 🎯 X-Ray Vision!');
             renderDojoBoard();
             setTimeout(function() {
               flashSquareInfo = { sq: -1, cls: '' };
