@@ -1,6 +1,43 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script>
+  (function applySavedBoardAndPieceTheme() {
+    var BOARD_THEMES = {
+      classic:  ['#f0d9b5', '#b58863'],
+      green:    ['#eeeed2', '#769656'],
+      blue:     ['#dee3e6', '#8ca2ad'],
+      purple:   ['#e8e0f5', '#7b61a8'],
+      midnight: ['#9aa0a6', '#3c4043'],
+      walnut:   ['#d7ba89', '#6f4e37'],
+      emerald:  ['#e3f5ee', '#2e8b6e'],
+      crimson:  ['#f5dede', '#a63a3a'],
+      ocean:    ['#d6eaf8', '#2874a6'],
+      coral:    ['#fdebd0', '#d35400'],
+      cyber:    ['#2b2b36', '#14141a'],
+      sand:     ['#faf0ca', '#c29b61']
+    };
+
+    var id = localStorage.getItem('chessSiteBoardTheme') || 'green';
+    var cols = BOARD_THEMES[id] || BOARD_THEMES.green;
+    document.documentElement.style.setProperty('--board-light', cols[0]);
+    document.documentElement.style.setProperty('--board-dark', cols[1]);
+
+    if (!document.getElementById('account-board-piece-sync')) {
+      var st = document.createElement('style');
+      st.id = 'account-board-piece-sync';
+      st.textContent =
+        ':root { --board-light: ' + cols[0] + '; --board-dark: ' + cols[1] + '; }\n' +
+        '.light, .sq-light, .vr-l, .pm-l, [data-color="light"] { background-color: var(--board-light) !important; }\n' +
+        '.dark, .sq-dark, .vr-d, .pm-d, [data-color="dark"] { background-color: var(--board-dark) !important; }\n' +
+        '.piece-w, .white-piece, .vr-pw, .pm-pw { color: #ffffff !important; text-shadow: 0 1px 2px #000, 0 0 2px #000 !important; font-variant-emoji: text !important; }\n' +
+        '.piece-b, .black-piece, .vr-pb, .pm-pb { color: #151515 !important; font-variant-emoji: text !important; }\n' +
+        '.square, .sq, .vr-sq, .pm-sq, [data-square] { font-family: "Segoe UI Symbol", "Noto Sans Symbols", "DejaVu Sans", "Apple Symbols", sans-serif !important; font-variant-emoji: text !important; }';
+      (document.head || document.documentElement).appendChild(st);
+    }
+  })();
+</script>
+
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Chess Variants — Club Chess</title>
