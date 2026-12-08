@@ -398,25 +398,34 @@ window.getClubGistCreds = function() {
           });
           localStorage.setItem(USERS_KEY, JSON.stringify(merged));
           if (Object.keys(localUsers).length > Object.keys(supaUsers).length) {
-            await window.ClubDB.upsertUsers(merged);
+            await pushAllToCloud(merged);
           }
           return merged;
         }
       } catch (e) {
-        console.warn('Supabase user sync fallback:', e);
+        console.error('Supabase syncFromCloud error:', e);
       }
+    } else {
+      console.warn('ClubDB not ready:', window.ClubDB);
     }
     return getUsers() || {};
   }
 
-  async function pushAllToCloud() {
-    var localUsers = getUsers() || {};
+  async function pushAllToCloud(dbOverride) {
+    var localUsers = dbOverride || getUsers() || {};
+    var cleanUsers = {};
+    Object.keys(localUsers).forEach(function(k) {
+      if (k !== 'onlineGames' && k !== 'onlineLobby' && isValidUserRecord(k, localUsers[k])) {
+        cleanUsers[k] = localUsers[k];
+      }
+    });
     if (window.ClubDB && window.ClubDB.ready) {
       try {
-        await window.ClubDB.upsertUsers(localUsers);
-        return true;
+        var ok = await window.ClubDB.upsertUsers(cleanUsers);
+        console.log('Supabase pushAllToCloud status:', ok, 'count:', Object.keys(cleanUsers).length);
+        return ok;
       } catch (e) {
-        console.warn('Supabase push failed:', e);
+        console.error('Supabase pushAllToCloud error:', e);
       }
     }
     return false;
