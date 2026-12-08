@@ -739,40 +739,49 @@
       };
     }
 
-             async function fetchClubPuzzlesList() {
-      var creds = (typeof window.getClubGistCreds === 'function') ? (window.getClubGistCreds() || {}) : {};
-      var puzGistId = creds.puzzlesGistId || creds.gistId || '';
-      var cached = [];
-      try { cached = JSON.parse(localStorage.getItem('clubCustomPuzzlesCache') || '[]'); } catch (e) {}
-      if (!Array.isArray(cached)) cached = [];
+              async function fetchClubPuzzlesList() {
+      var pill = document.getElementById('pm-cloud-status');
+      var localList = [];
+      try { localList = JSON.parse(localStorage.getItem('clubCustomPuzzles') || '[]'); } catch (e) {}
+      if (!Array.isArray(localList)) localList = [];
 
-      if (puzGistId && typeof window.safeGistReadFile === 'function') {
-        var cloudList = await window.safeGistReadFile(puzGistId, 'club_custom_puzzles.json', null);
-        if (Array.isArray(cloudList)) {
-          if (cloudList.length === 0 && cached.length > 0) {
-            saveClubPuzzlesList(cached);
-            setSyncPill('☁️ Restored ' + cached.length + ' Puzzles', true);
-            return cached;
+      if (window.ClubDB && window.ClubDB.ready) {
+        try {
+          var supaList = await window.ClubDB.getAllPuzzles();
+          if (Array.isArray(supaList)) {
+            var byId = {};
+            supaList.forEach(function(p) { if (p && p.id) byId[p.id] = p; });
+            localList.forEach(function(p) {
+              if (p && p.id && !byId[p.id]) byId[p.id] = p;
+            });
+            var merged = Object.keys(byId).map(function(k) { return byId[k]; });
+            merged.sort(function(a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
+            localStorage.setItem('clubCustomPuzzles', JSON.stringify(merged));
+            if (supaList.length < merged.length) {
+              await window.ClubDB.upsertPuzzles(merged);
+            }
+            if (pill) pill.textContent = '☁️ Supabase Synced';
+            return merged;
           }
-          localStorage.setItem('clubCustomPuzzlesCache', JSON.stringify(cloudList));
-          setSyncPill('☁️ Cloud Synced (' + cloudList.length + ')', true);
-          return cloudList;
+        } catch (e) {
+          console.warn('Supabase puzzle fetch fallback:', e);
         }
       }
-
-      setSyncPill('💾 Local Backup (' + cached.length + ')', false);
-      return cached;
+      if (pill) pill.textContent = '💾 Local Backup';
+      return localList;
     }
 
-    function saveClubPuzzlesList(list) {
-      localStorage.setItem('clubCustomPuzzlesCache', JSON.stringify(list));
-      var creds = (typeof window.getClubGistCreds === 'function') ? (window.getClubGistCreds() || {}) : {};
-      var puzGistId = creds.puzzlesGistId || creds.gistId || '';
-      if (puzGistId && typeof window.safeGistWriteFile === 'function') {
-        return window.safeGistWriteFile(puzGistId, 'club_custom_puzzles.json', list, setSyncPill);
+    async function saveClubPuzzlesList(list) {
+      localStorage.setItem('clubCustomPuzzles', JSON.stringify(list));
+      var pill = document.getElementById('pm-cloud-status');
+      if (window.ClubDB && window.ClubDB.ready) {
+        try {
+          var ok = await window.ClubDB.upsertPuzzles(list);
+          if (ok && pill) pill.textContent = '☁️ Supabase Synced';
+          return ok;
+        } catch (e) {}
       }
-      setSyncPill('💾 Saved Locally', false);
-      return Promise.resolve(false);
+      return false;
     }
 
     async function loadCommunityPuzzles(forceRefresh) {
