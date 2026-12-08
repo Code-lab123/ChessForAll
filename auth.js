@@ -151,112 +151,47 @@ window.getClubGistCreds = function() {
 };
 
 
-  var globalPatchTimers = {};
-  var globalPatchInFlight = {};
-  var globalLastPatchAt = {};
-  var globalRateLimitPausedUntil = 0;
+  var cloudStatus = (window.ClubDB && window.ClubDB.ready) ? 'online' : 'local';
 
   window.safeGistReadFile = async function(gistId, filename, fallbackVal) {
-    if (!gistId) return fallbackVal;
-        try {
-      var rawUrl = 'https://githubusercontent.com' + gistId + '/raw/' + encodeURIComponent(filename) + '?t=' + Math.floor(Date.now() / 15000);
-      var res = await fetch(rawUrl);
-      if (res.ok) {
-        var txt = await res.text();
-        return JSON.parse(txt);
-      }
-    } catch (e) {}
-
-
-    if (Date.now() < globalRateLimitPausedUntil) return fallbackVal;
-    try {
-      var apiUrl = atob('aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9naXN0cy8=') + gistId + '?t=' + Date.now();
-      var res2 = await fetch(apiUrl, {
-        headers: {
-          'Accept': 'application/vnd.github+json',
-          'Authorization': 'Bearer ' + GITHUB_TOKEN
+    if (window.ClubDB && window.ClubDB.ready) {
+      try {
+        if (filename === 'users.json') {
+          var uMap = await window.ClubDB.getAllUsers();
+          cloudStatus = 'online';
+          return (uMap && Object.keys(uMap).length) ? uMap : (fallbackVal || {});
         }
-      });
-      if (res2.status === 403 || res2.status === 429) {
-        globalRateLimitPausedUntil = Date.now() + (10 * 60 * 1000);
-        return fallbackVal;
+        var row = await window.ClubDB.getRoom('file_' + filename);
+        cloudStatus = 'online';
+        return (row !== null && row !== undefined) ? row : fallbackVal;
+      } catch (e) {
+        cloudStatus = 'blocked';
       }
-      if (res2.ok) {
-        var data = await res2.json();
-        if (data.files && data.files[filename]) {
-          return JSON.parse(data.files[filename].content || 'null') || fallbackVal;
-        }
-      }
-    } catch (e) {}
+    }
     return fallbackVal;
   };
 
-  window.safeGistWriteFile = function(gistId, filename, payloadObj, onStatus) {
-    var key = gistId + ':' + filename;
-    if (!gistId || !GITHUB_TOKEN) {
-      if (onStatus) onStatus('⚠️ Local Only', false);
-      return Promise.resolve(false);
-    }
-    if (Date.now() < globalRateLimitPausedUntil) {
-      if (onStatus) onStatus('⏳ Cloud Cooldown (Saved Locally)', false);
-      return Promise.resolve(false);
-    }
-
-    if (globalPatchTimers[key]) clearTimeout(globalPatchTimers[key]);
-    var elapsed = Date.now() - (globalLastPatchAt[key] || 0);
-    var waitMs = Math.max(2000, 10000 - elapsed);
-    if (onStatus) onStatus('⏳ Syncing in ' + Math.ceil(waitMs / 1000) + 's...', true);
-
-    return new Promise(function(resolve) {
-      globalPatchTimers[key] = setTimeout(async function() {
-        if (globalPatchInFlight[key]) {
-          resolve(false);
-          return;
+  window.safeGistWriteFile = async function(gistId, filename, payloadObj, onStatus) {
+    if (window.ClubDB && window.ClubDB.ready) {
+      try {
+        var ok = false;
+        if (filename === 'users.json' && payloadObj && typeof payloadObj === 'object') {
+          ok = await window.ClubDB.upsertUsers(payloadObj);
+        } else {
+          ok = await window.ClubDB.saveRoom('file_' + filename, payloadObj);
         }
-        globalPatchInFlight[key] = true;
-        globalLastPatchAt[key] = Date.now();
-        if (onStatus) onStatus('☁️ Saving to Gist...', true);
-
-        try {
-          var apiUrl = atob('aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9naXN0cy8=') + gistId;
-          var filesBody = {};
-          filesBody[filename] = { content: JSON.stringify(payloadObj) };
-
-          var res = await fetch(apiUrl, {
-            method: 'PATCH',
-            headers: {
-              'Accept': 'application/vnd.github+json',
-              'Authorization': 'Bearer ' + GITHUB_TOKEN,
-              'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({ files: filesBody })
-          });
-
-          if (res.ok) {
-            if (onStatus) onStatus('☁️ Saved to Cloud', true);
-            resolve(true);
-          } else if (res.status === 403 || res.status === 429) {
-            globalRateLimitPausedUntil = Date.now() + (10 * 60 * 1000);
-            if (onStatus) onStatus('⚠️ Cloud Cooldown 10m (Saved Locally)', false);
-            resolve(false);
-          } else {
-            if (onStatus) onStatus('⚠️ Cloud Error ' + res.status, false);
-            resolve(false);
-          }
-        } catch (e) {
-          if (onStatus) onStatus('⚠️ Offline (Saved Locally)', false);
-          resolve(false);
-        } finally {
-          globalPatchInFlight[key] = false;
+        if (ok) {
+          cloudStatus = 'online';
+          if (onStatus) onStatus('☁️ Supabase Live', true);
+          return true;
         }
-      }, waitMs);
-    });
+      } catch (e) {
+        cloudStatus = 'blocked';
+      }
+    }
+    if (onStatus) onStatus('⚠️ Local Only', false);
+    return false;
   };
-
-
-  var cloudStatus = 'local'; // 'local', 'online', or 'blocked'
-
-
 
 
       function getUsers() {
