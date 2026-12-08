@@ -3,168 +3,139 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Chess for All</title>
+  <title>Chess for All — Play, Train & Compete</title>
   <link href="Style.css" rel="Stylesheet">
   <style>
-    .theater-wrap {
-      max-width: 820px;
-      margin: 14px auto 18px auto;
-      background: #1e1e24;
-      border: 1px solid #3c4043;
-      border-radius: 14px;
-      padding: 15px 18px;
-      box-shadow: 0 14px 36px rgba(0,0,0,0.55);
-      color: #fff;
+    .home-wrap {
+      max-width: 960px;
+      margin: 18px auto 28px auto;
+      padding: 0 14px;
       font-family: system-ui, -apple-system, sans-serif;
+      color: #fff;
     }
-    .theater-top {
-      display: flex;
-      flex-wrap: wrap;
+    .home-hero {
+      background: linear-gradient(135deg, #1e1e24 0%, #161821 100%);
+      border: 1px solid #3c4043;
+      border-radius: 18px;
+      padding: 28px 26px;
+      box-shadow: 0 16px 40px rgba(0,0,0,0.55);
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 22px;
       align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 12px;
-      padding-bottom: 10px;
-      padding-right: 175px;
-      border-bottom: 1px solid #2e3039;
+      margin-bottom: 20px;
     }
-    @media (max-width: 860px) { .theater-top { padding-right: 0; } }
-    .theater-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
+    @media (max-width: 820px) { .home-hero { grid-template-columns: 1fr; } }
+    .home-pill {
+      display: inline-block;
       background: rgba(127, 255, 212, 0.12);
       color: #7fffd4;
       border: 1px solid rgba(127, 255, 212, 0.35);
-      padding: 3px 9px;
       border-radius: 999px;
-      font-size: 11px;
+      padding: 4px 12px;
+      font-size: 12px;
       font-weight: 800;
       letter-spacing: 0.4px;
-      text-transform: uppercase;
+      margin-bottom: 10px;
     }
-    .theater-title { font-size: 17px; font-weight: 900; margin: 4px 0 2px 0; color: #fff; }
-    .theater-sub { font-size: 12px; color: #b0b5c0; }
-    .theater-grid {
+    .home-hero h2 {
+      font-size: clamp(24px, 3.6vw, 34px);
+      font-weight: 900;
+      margin: 0 0 10px 0;
+      line-height: 1.15;
+      color: #fff;
+    }
+    .home-hero p {
+      font-size: 14px;
+      color: #c4c9d4;
+      line-height: 1.5;
+      margin: 0 0 18px 0;
+    }
+    .home-hero-btns { display: flex; flex-wrap: wrap; gap: 10px; }
+    .home-btn-primary {
+      text-decoration: none;
+      background: #7fffd4;
+      color: #121216;
+      font-weight: 900;
+      font-size: 14px;
+      padding: 12px 18px;
+      border-radius: 10px;
+      box-shadow: 0 6px 18px rgba(127,255,212,0.22);
+    }
+    .home-btn-primary:hover { background: #64e8bc; }
+    .home-btn-secondary {
+      text-decoration: none;
+      background: #262832;
+      color: #fff;
+      border: 1px solid #3c4043;
+      font-weight: 800;
+      font-size: 14px;
+      padding: 12px 18px;
+      border-radius: 10px;
+    }
+    .home-btn-secondary:hover { border-color: #7fffd4; background: #2e313d; }
+    .home-player-card {
+      background: #16161b;
+      border: 1px solid #2e3039;
+      border-radius: 14px;
+      padding: 16px;
+    }
+    .home-stat-grid {
       display: grid;
-      grid-template-columns: 352px 1fr;
-      gap: 16px;
-      align-items: start;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 10px;
     }
-    @media (max-width: 780px) { .theater-grid { grid-template-columns: 1fr; } }
-    .theater-board-box { display: flex; flex-direction: column; align-items: center; width: 352px; max-width: 100%; margin: 0 auto; }
-    .theater-player-bar {
-      width: 100%;
+    .home-stat-box {
+      background: #1e1e24;
+      border: 1px solid #2e3039;
+      border-radius: 9px;
+      padding: 8px 10px;
+      text-align: center;
+    }
+    .home-stat-val { font-size: 17px; font-weight: 900; color: #7fffd4; }
+    .home-stat-lbl { font-size: 11px; color: #9aa0ad; font-weight: 700; margin-top: 2px; }
+    .home-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .home-card {
+      text-decoration: none;
+      background: #1e1e24;
+      border: 1px solid #3c4043;
+      border-radius: 14px;
+      padding: 16px 18px;
+      color: #fff;
+      transition: transform 0.12s, border-color 0.15s;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .home-card:hover { transform: translateY(-2px); border-color: #7fffd4; }
+    .home-card-title { font-size: 16px; font-weight: 900; color: #7fffd4; }
+    .home-card-desc { font-size: 13px; color: #b8becb; line-height: 1.4; }
+    .home-lb-box {
+      background: #1e1e24;
+      border: 1px solid #3c4043;
+      border-radius: 14px;
+      padding: 16px 18px;
+    }
+    .home-lb-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      background: #16161b;
-      border: 1px solid #2e3039;
-      border-radius: 8px;
-      padding: 5px 10px;
-      font-size: 12px;
-      font-weight: 700;
-      box-sizing: border-box;
-    }
-    #theaterBoard {
-      display: grid;
-      grid-template-columns: repeat(8, 44px);
-      grid-template-rows: repeat(8, 44px);
-      width: 352px;
-      height: 352px;
-      border: 2px solid #3c4043;
-      border-radius: 7px;
-      overflow: hidden;
-      margin: 6px 0;
-      user-select: none;
-      box-sizing: content-box;
-    }
-    .th-sq {
-      position: relative;
-      width: 44px;
-      height: 44px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 30px;
-      line-height: 1;
-      font-family: "Segoe UI Symbol", "Noto Sans Symbols", "DejaVu Sans", "Apple Symbols", sans-serif !important;
-      font-variant-emoji: text !important;
-      transition: background-color 0.15s ease;
-    }
-    .th-coord { position: absolute; font-size: 9px; font-weight: 800; opacity: 0.78; pointer-events: none; background: transparent !important; border: none !important; padding: 0 !important; }
-    .th-rank { top: 2px; left: 3px; }
-    .th-file { bottom: 1px; right: 3px; }
-    .theater-side { display: flex; flex-direction: column; gap: 9px; }
-    .theater-callout { background: #16161b; border-left: 3px solid #7fffd4; border-radius: 8px; padding: 9px 11px; min-height: 46px; }
-    .theater-callout-move { font-size: 14px; font-weight: 900; color: #7fffd4; margin-bottom: 2px; }
-    .theater-callout-text { font-size: 12px; color: #d4d8e2; line-height: 1.35; }
-    .theater-moves {
-      background: #16161b;
-      border: 1px solid #2e3039;
-      border-radius: 8px;
-      padding: 5px 7px;
-      height: 155px;
-      overflow-y: auto;
-      font-size: 12px;
-      color: #c8cdd8;
-    }
-    .th-mv-row {
-      display: grid;
-      grid-template-columns: 34px 1fr 1fr;
-      align-items: center;
-      padding: 2px 5px;
-      border-radius: 5px;
-      background: transparent !important;
-      border: none !important;
-    }
-    .th-mv-row:nth-child(even) { background: rgba(255,255,255,0.03) !important; }
-    .th-mv-num { color: #7b8190; font-weight: 700; font-size: 11px; background: transparent !important; border: none !important; }
-    .th-mv-chip {
-      display: inline-block;
-      padding: 2px 6px;
-      border-radius: 5px;
-      cursor: pointer;
-      font-weight: 700;
-      color: #e2e6f0;
-      background: transparent !important;
-      border: none !important;
-    }
-    .th-mv-chip:hover { background: #2c2f3a !important; color: #fff; }
-    .th-mv-chip.active { background: #7fffd4 !important; color: #121216 !important; font-weight: 900; }
-    .theater-controls { display: flex; flex-wrap: wrap; gap: 6px; }
-    .th-btn {
-      background: #262830;
-      color: #fff;
-      border: 1px solid #3c4043;
-      border-radius: 8px;
-      padding: 6px 10px;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .th-btn:hover { background: #323540; }
-    .th-btn-accent { background: #7fffd4; color: #121216; border-color: #7fffd4; font-weight: 800; }
-    .th-btn-accent:hover { background: #64e8bc; }
-    .theater-cta-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 2px; }
-    .th-link-btn {
-      text-align: center;
-      text-decoration: none;
-      background: #16161b;
-      border: 1px solid #3c4043;
-      color: #7fffd4;
       padding: 8px 10px;
       border-radius: 8px;
-      font-size: 12px;
-      font-weight: 800;
+      font-size: 13px;
+      font-weight: 700;
     }
-    .th-link-btn:hover { border-color: #7fffd4; background: #22252e; }
-     .home-quote {
+    .home-lb-row:nth-child(even) { background: rgba(255,255,255,0.03); }
+    .home-quote {
       max-width: 720px;
-      margin: 28px auto 14px auto;
-      padding: 12px 18px;
+      margin: 24px auto 12px auto;
       font-size: 14px;
-      line-height: 1.5;
       color: #b8becb;
       text-align: center;
       font-style: italic;
@@ -172,417 +143,122 @@
   </style>
 </head>
 <body>
-  <script src="immortal-games.js"></script>
   <script src="auth.js"></script>
   <script src="sidebar.js"></script>
 
   <h1 id="Title">♔ Chess for All ♚</h1>
 
-  <section class="theater-wrap" aria-label="Immortal Game Theater">
-    <div class="theater-top">
+  <main class="home-wrap">
+    <section class="home-hero">
       <div>
-        <span class="theater-badge" id="thSourceBadge">🎬 Immortal Game Theater</span>
-        <div class="theater-title" id="thGameTitle">Loading Masterpiece...</div>
-        <div class="theater-sub" id="thGameMeta">Watch legendary grandmaster sacrifices & checkmates live</div>
-      </div>
-      <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <button type="button" class="th-btn th-btn-accent" onclick="loadRandomMasterGame()">🎲 Next Master Game</button>
-        <button type="button" class="th-btn" onclick="flipTheaterBoard()">⇅ Flip</button>
-      </div>
-    </div>
-
-    <div class="theater-grid">
-      <div class="theater-board-box">
-        <div class="theater-player-bar">
-          <span id="thTopPlayer">♚ Black Master</span>
-          <span id="thResultPill" style="color:#7fffd4;"></span>
-        </div>
-        <div id="theaterBoard"></div>
-        <div class="theater-player-bar">
-          <span id="thBottomPlayer">♔ White Master</span>
-          <span id="thMoveCounter" style="color:#aaa;">Move 0</span>
+        <span class="home-pill">♚ 100% Free • Zero Paywalls • Built for Students</span>
+        <h2>Play, Train &amp; Master Chess Together.</h2>
+        <p>Challenge friends across schools in real time, battle custom personalities, turn your own game mistakes into custom drills, and watch legendary Grandmaster masterpieces.</p>
+        <div class="home-hero-btns">
+          <a class="home-btn-primary" href="Play-Online.html">⚡ Play Live Online</a>
+          <a class="home-btn-secondary" href="Play-Bot.html">🤖 Battle Club Bots</a>
+          <a class="home-btn-secondary" href="Watch.html">🎬 Watch Master Games</a>
         </div>
       </div>
 
-      <div class="theater-side">
-        <div class="theater-callout">
-          <div class="theater-callout-move" id="thCalloutMove">Ready to Watch</div>
-          <div class="theater-callout-text" id="thCalloutText">Watch history's greatest games unfold move by move—or click any move to jump right to it!</div>
-        </div>
-
-        <div class="theater-controls">
-          <button type="button" class="th-btn" onclick="theaterStep(-1)">⏮ Prev</button>
-          <button type="button" class="th-btn th-btn-accent" id="thPlayPauseBtn" onclick="toggleTheaterPlay()">⏸ Pause</button>
-          <button type="button" class="th-btn" onclick="theaterStep(1)">⏭ Next</button>
-          <button type="button" class="th-btn" id="thSpeedBtn" onclick="cycleTheaterSpeed()">⚡ 1x Speed</button>
-          <button type="button" class="th-btn" onclick="playFromTheaterPosition()">⚔️ Play From Here</button>
-        </div>
-
-        <div class="theater-moves" id="thMovesList"></div>
-
-        <div class="theater-cta-row">
-          <a class="th-link-btn" href="Play-Online.html">⚡ Play Live Online</a>
-          <a class="th-link-btn" href="Play-Bot.html">🤖 Battle Club Bots</a>
-          <a class="th-link-btn" href="Blunder-Dojo.html">🥋 Blunder Dojo</a>
-          <a class="th-link-btn" href="Puzzle-Maker.html">🧩 Puzzle Studio</a>
+      <div class="home-player-card">
+        <div style="font-size:12px; font-weight:800; color:#9aa0ad; text-transform:uppercase;">Your Club Command Center</div>
+        <div id="homeWelcomeName" style="font-size:18px; font-weight:900; color:#fff; margin-top:3px;">Welcome, Club Player!</div>
+        <div class="home-stat-grid">
+          <div class="home-stat-box"><div class="home-stat-val" id="homeOnlineElo">1000</div><div class="home-stat-lbl">Online Elo</div></div>
+          <div class="home-stat-box"><div class="home-stat-val" id="homeBotElo">1100</div><div class="home-stat-lbl">Puzzle / Bot Elo</div></div>
+          <div class="home-stat-box"><div class="home-stat-val" id="homeStreakVal">0 🔥</div><div class="home-stat-lbl">Daily Streak</div></div>
+          <div class="home-stat-box"><div class="home-stat-val" id="homeBlunderVal">0</div><div class="home-stat-lbl">Blunder Drills</div></div>
         </div>
       </div>
-    </div>
-  </section>
+    </section>
+     <section class="home-grid">
+      <a class="home-card" href="Blunder-Dojo.html">
+        <div class="home-card-title">🥋 Blunder Dojo (X-Ray Trainer)</div>
+        <div class="home-card-desc">Automatically captures blunders from your real games and turns them into interactive drills with X-Ray Threat Vision.</div>
+      </a>
+      <a class="home-card" href="Puzzle-Maker.html">
+        <div class="home-card-title">🧩 Club Puzzle Studio</div>
+        <div class="home-card-desc">Build and publish up to Mate-in-6 tactical puzzles for your clubmates, upvote favorites, and climb the solve count.</div>
+      </a>
+      <a class="home-card" href="Watch.html">
+        <div class="home-card-title">🎬 Immortal Game Theater</div>
+        <div class="home-card-desc">Watch full-length World Championship and Grandmaster games unfold move by move—or click "Play From Here" anytime.</div>
+      </a>
+      <a class="home-card" href="Variants.html">
+        <div class="home-card-title">🎲 Chess Variants Arena</div>
+        <div class="home-card-desc">Switch things up with Chess960, King of the Hill, Three-Check, and Atomic Chess against bots or friends.</div>
+      </a>
+      <a class="home-card" href="Train.html">
+        <div class="home-card-title">🎓 Openings, Endgames &amp; Vision</div>
+        <div class="home-card-desc">Master essential checkmate patterns, opening traps, and 30-second Coordinate Vision sprints.</div>
+      </a>
+      <a class="home-card" href="Account.html">
+        <div class="home-card-title">🏆 Club Leaderboard &amp; Badges</div>
+        <div class="home-card-desc">Track your Elo progression, unlock rare achievement badges, and chat with club members across schools.</div>
+      </a>
+    </section>
 
-    <blockquote class="home-quote">
+    <section class="home-lb-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <div style="font-size:16px; font-weight:900; color:#7fffd4;">🏆 Top Club Players (Live Cloud)</div>
+        <a href="Account.html" style="font-size:12px; font-weight:800; color:#7fffd4; text-decoration:none;">View Full Leaderboard →</a>
+      </div>
+      <div id="homeTopLbList"><div style="color:#888; font-size:13px;">Loading club standings...</div></div>
+    </section>
+  </main>
+
+  <blockquote class="home-quote">
     "Every chess master was once a beginner." — Irving Chernev
   </blockquote>
 
-  <br>
   <p id="contact">If there is any errors or fixes that you would like to add, contact psmith@sageridge.org</p>
 
   <script>
-  (function() {
-    var THEMES = {
-      classic: { light: '#eeeed2', dark: '#769656' },
-      wood:    { light: '#f0d9b5', dark: '#b58863' },
-      ocean:   { light: '#dee3e6', dark: '#5d8aa8' },
-      midnight:{ light: '#9aa5b1', dark: '#3e4c59' },
-      emerald: { light: '#e8f5e9', dark: '#2e7d32' }
-    };
-
-    var GLYPHS = {
-      K: '♔\uFE0E', Q: '♕\uFE0E', R: '♖\uFE0E', B: '♗\uFE0E', N: '♘\uFE0E', P: '♙\uFE0E',
-      k: '♚\uFE0E', q: '♛\uFE0E', r: '♜\uFE0E', b: '♝\uFE0E', n: '♞\uFE0E', p: '♟\uFE0E'
-    };
-
-   var BUILTIN_IMMORTALS = (window.IMMORTAL_GAMES_LIBRARY || []).concat(BUILTIN_IMMORTALS || []);
-    function makeStartBoard() {
-      return [
-        ['r','n','b','q','k','b','n','r'],
-        ['p','p','p','p','p','p','p','p'],
-        ['','','','','','','',''],
-        ['','','','','','','',''],
-        ['','','','','','','',''],
-        ['','','','','','','',''],
-        ['P','P','P','P','P','P','P','P'],
-        ['R','N','B','Q','K','B','N','R']
-      ];
-    }
-
-    function cloneBd(b) { return b.map(function(r) { return r.slice(); }); }
-    function isWhite(p) { return p && p === p.toUpperCase(); }
-
-    function canPieceReach(b, fr, fc, tr, tc) {
-      var p = b[fr][fc];
-      if (!p) return false;
-      var t = p.toUpperCase();
-      var dr = tr - fr, dc = tc - fc;
-      var adr = Math.abs(dr), adc = Math.abs(dc);
-      if (t === 'P') {
-        var dir = isWhite(p) ? -1 : 1;
-        if (dc === 0 && !b[tr][tc]) {
-          if (dr === dir) return true;
-          if (dr === 2 * dir && ((isWhite(p) && fr === 6) || (!isWhite(p) && fr === 1)) && !b[fr + dir][fc]) return true;
-        }
-        if (adc === 1 && dr === dir && b[tr][tc]) return true;
-        return false;
-      }
-      if (t === 'N') return (adr === 2 && adc === 1) || (adr === 1 && adc === 2);
-      if (t === 'K') return adr <= 1 && adc <= 1;
-      if (t === 'B' || t === 'R' || t === 'Q') {
-        if (t === 'B' && adr !== adc) return false;
-        if (t === 'R' && dr !== 0 && dc !== 0) return false;
-        if (t === 'Q' && adr !== adc && dr !== 0 && dc !== 0) return false;
-        var sr = dr === 0 ? 0 : (dr > 0 ? 1 : -1);
-        var sc = dc === 0 ? 0 : (dc > 0 ? 1 : -1);
-        var r = fr + sr, c = fc + sc;
-        while (r !== tr || c !== tc) {
-          if (b[r][c]) return false;
-          r += sr; c += sc;
-        }
-        return true;
-      }
-      return false;
-    }
-
-    function isKingAttacked(b, whiteKing) {
-      var kr = -1, kc = -1, kChar = whiteKing ? 'K' : 'k';
-      for (var r = 0; r < 8; r++) {
-        for (var c = 0; c < 8; c++) {
-          if (b[r][c] === kChar) { kr = r; kc = c; break; }
-        }
-      }
-      if (kr === -1) return false;
-      for (var r2 = 0; r2 < 8; r2++) {
-        for (var c2 = 0; c2 < 8; c2++) {
-          var p = b[r2][c2];
-          if (p && isWhite(p) !== whiteKing && canPieceReach(b, r2, c2, kr, kc)) return true;
-        }
-      }
-      return false;
-    }
-
-     function applySanMove(b, san, whiteTurn) {
-      var clean = san.replace(/[+#?!]/g, '').trim();
-      var nb = cloneBd(b);
-      if (clean === 'O-O' || clean === '0-0') {
-        var row = whiteTurn ? 7 : 0;
-        nb[row][6] = whiteTurn ? 'K' : 'k';
-        nb[row][5] = whiteTurn ? 'R' : 'r';
-        nb[row][4] = ''; nb[row][7] = '';
-        return { bd: nb, from: { r: row, c: 4 }, to: { r: row, c: 6 } };
-      }
-      if (clean === 'O-O-O' || clean === '0-0-0') {
-        var row2 = whiteTurn ? 7 : 0;
-        nb[row2][2] = whiteTurn ? 'K' : 'k';
-        nb[row2][3] = whiteTurn ? 'R' : 'r';
-        nb[row2][4] = ''; nb[row2][0] = '';
-        return { bd: nb, from: { r: row2, c: 4 }, to: { r: row2, c: 2 } };
-      }
-      var promo = '';
-      if (clean.indexOf('=') !== -1) {
-        var parts = clean.split('=');
-        promo = parts[1].charAt(0);
-        clean = parts[0];
-      }
-      var isCapture = clean.indexOf('x') !== -1;
-      var targetSq = clean.slice(-2);
-      var tc = 'abcdefgh'.indexOf(targetSq.charAt(0));
-      var tr = 8 - parseInt(targetSq.charAt(1), 10);
-      if (tc < 0 || isNaN(tr) || tr < 0 || tr > 7) return null;
-
-      var prefix = clean.slice(0, -2).replace('x', '');
-      var pieceType = 'P';
-      var hint = prefix;
-      if (prefix.length > 0 && 'KQRBN'.indexOf(prefix.charAt(0)) !== -1) {
-        pieceType = prefix.charAt(0);
-        hint = prefix.slice(1);
+  (async function() {
+    function renderHomeStats(db) {
+      var cur = (localStorage.getItem('chessSiteCurrentUser') || '').trim();
+      var key = cur.toLowerCase();
+      var me = key && db[key] ? db[key] : null;
+      if (me) {
+        document.getElementById('homeWelcomeName').textContent = '♚ ' + (me.displayName || cur);
+        document.getElementById('homeOnlineElo').textContent = me.onlineElo || 1000;
+        document.getElementById('homeBotElo').textContent = me.elo || 1100;
+        document.getElementById('homeStreakVal').textContent = (me.dailyActivityStreak || 0) + ' 🔥';
+        var vault = Array.isArray(me.blunderVault) ? me.blunderVault : [];
+        document.getElementById('homeBlunderVal').textContent = vault.filter(function(d) { return d && !d.mastered; }).length;
       }
 
-      var cands = [];
-      for (var r = 0; r < 8; r++) {
-        for (var c = 0; c < 8; c++) {
-          var p = b[r][c];
-          if (!p || isWhite(p) !== whiteTurn || p.toUpperCase() !== pieceType) continue;
-          if (pieceType === 'P' && !isCapture && c !== tc) continue;
-          if (pieceType === 'P' && isCapture && c === tc) continue;
-          if (hint.length === 1) {
-            if ('abcdefgh'.indexOf(hint) !== -1 && c !== 'abcdefgh'.indexOf(hint)) continue;
-            if ('12345678'.indexOf(hint) !== -1 && r !== (8 - parseInt(hint, 10))) continue;
-          } else if (hint.length === 2) {
-            if (c !== 'abcdefgh'.indexOf(hint.charAt(0)) || r !== (8 - parseInt(hint.charAt(1), 10))) continue;
-          }
-          var isEp = (pieceType === 'P' && isCapture && Math.abs(tc - c) === 1 && ((whiteTurn && tr - r === -1) || (!whiteTurn && tr - r === 1)) && !b[tr][tc]);
-          if (canPieceReach(b, r, c, tr, tc) || isEp) {
-            var testB = cloneBd(b);
-            if (isEp) testB[r][tc] = '';
-            testB[tr][tc] = promo ? (whiteTurn ? promo.toUpperCase() : promo.toLowerCase()) : p;
-            testB[r][c] = '';
-            if (!isKingAttacked(testB, whiteTurn)) cands.push({ fr: r, fc: c, isEp: isEp });
-          }
-        }
+      var list = Object.keys(db).map(function(k) { return db[k]; }).filter(function(u) {
+        return u && typeof u === 'object' && u.displayName && !u.isBot;
+      });
+      list.sort(function(a, b) {
+        return Math.max(Number(b.onlineElo) || 1000, Number(b.elo) || 1100) - Math.max(Number(a.onlineElo) || 1000, Number(a.elo) || 1100);
+      });
+      var top5 = list.slice(0, 5);
+      var box = document.getElementById('homeTopLbList');
+      if (!top5.length) {
+        box.innerHTML = '<div style="color:#888; font-size:13px;">Sign in to appear on the club leaderboard!</div>';
+        return;
       }
-      if (!cands.length) return null;
-      var pick = cands[0];
-      if (pick.isEp) nb[pick.fr][tc] = '';
-      var movedP = b[pick.fr][pick.fc];
-      nb[tr][tc] = promo ? (whiteTurn ? promo.toUpperCase() : promo.toLowerCase()) : movedP;
-      nb[pick.fr][pick.fc] = '';
-      return { bd: nb, from: { r: pick.fr, c: pick.fc }, to: { r: tr, c: tc } };
-    }
-    function buildFramesFromMoves(movesArr) {
-      var frames = [{ bd: makeStartBoard(), san: 'Start', from: null, to: null }];
-      var cur = makeStartBoard();
-      for (var i = 0; i < movesArr.length; i++) {
-        var step = applySanMove(cur, movesArr[i], i % 2 === 0);
-        if (!step) break;
-        cur = step.bd;
-        frames.push({ bd: cur, san: movesArr[i], from: step.from, to: step.to });
-      }
-      return frames;
-    }
-    var currentGame = null;
-    var frames = [];
-    var stepIdx = 0;
-    var playing = true;
-    var flipped = false;
-    var speeds = [1400, 750, 350, 2600];
-    var speedLabels = ['⚡ 1x Speed', '🚀 2x Speed', '🔥 4x Speed', '🐢 0.5x Speed'];
-    var speedIdx = 0;
-    var timer = null;
-    var builtinCursor = Math.floor(Math.random() * BUILTIN_IMMORTALS.length);
-
-    function loadGameObject(gObj, sourceLabel) {
-      currentGame = gObj;
-      frames = buildFramesFromMoves(gObj.moves || []);
-      stepIdx = 0;
-      document.getElementById('thSourceBadge').textContent = sourceLabel || '🎬 Immortal Game Theater';
-      document.getElementById('thGameTitle').textContent = gObj.title;
-      document.getElementById('thGameMeta').textContent = gObj.event + ' • Result: ' + gObj.result;
-      document.getElementById('thTopPlayer').textContent = (flipped ? '♔ ' + gObj.white : '♚ ' + gObj.black);
-      document.getElementById('thBottomPlayer').textContent = (flipped ? '♚ ' + gObj.black : '♔ ' + gObj.white);
-      document.getElementById('thResultPill').textContent = gObj.result;
-      renderMoveChips();
-      renderFrame();
-      restartTimer();
-    }
-
-   function renderMoveChips() {
-      var box = document.getElementById('thMovesList');
-      var html = '';
-      for (var i = 1; i < frames.length; i += 2) {
-        var moveNum = Math.ceil(i / 2);
-        var wSan = frames[i] ? frames[i].san : '';
-        var bSan = frames[i + 1] ? frames[i + 1].san : '';
-        html += '<div class="th-mv-row">' +
-          '<span class="th-mv-num">' + moveNum + '.</span>' +
-          '<span class="th-mv-chip" id="thChip_' + i + '" onclick="jumpTheaterStep(' + i + ')">' + wSan + '</span>' +
-          (bSan ? '<span class="th-mv-chip" id="thChip_' + (i + 1) + '" onclick="jumpTheaterStep(' + (i + 1) + ')">' + bSan + '</span>' : '<span></span>') +
+      var medals = ['🥇', '🥈', '🥉', '4.', '5.'];
+      box.innerHTML = top5.map(function(u, i) {
+        var topElo = Math.max(Number(u.onlineElo) || 1000, Number(u.elo) || 1100);
+        return '<div class="home-lb-row">' +
+          '<span>' + medals[i] + ' ' + String(u.displayName).replace(/[<>&]/g, '') + '</span>' +
+          '<span style="color:#7fffd4;">' + topElo + ' Elo • ' + (u.solved || 0) + ' Puzzles</span>' +
         '</div>';
-      }
-      box.innerHTML = html;
+      }).join('');
     }
 
-    function renderFrame() {
-      var boardEl = document.getElementById('theaterBoard');
-      if (!boardEl || !frames[stepIdx]) return;
-      var themeName = localStorage.getItem('chessSiteBoardTheme') || 'classic';
-      var theme = THEMES[themeName] || THEMES.classic;
-      var f = frames[stepIdx];
-      var files = 'abcdefgh';
-      var html = '';
+    var localDb = {};
+    try { localDb = JSON.parse(localStorage.getItem('chessSiteUsersDB') || '{}'); } catch (e) {}
+    renderHomeStats(localDb);
 
-      for (var rView = 0; rView < 8; rView++) {
-        var r = flipped ? 7 - rView : rView;
-        for (var cView = 0; cView < 8; cView++) {
-          var c = flipped ? 7 - cView : cView;
-          var isLight = (r + c) % 2 === 0;
-          var bg = isLight ? theme.light : theme.dark;
-          if (f.from && ((f.from.r === r && f.from.c === c) || (f.to.r === r && f.to.c === c))) {
-            bg = isLight ? '#f6f669' : '#baca2b';
-          }
-          var pc = f.bd[r][c];
-          var pColor = pc ? (isWhite(pc) ? '#ffffff' : '#16161b') : '';
-          var pShadow = pc ? (isWhite(pc) ? '0 1px 3px rgba(0,0,0,0.85)' : '0 1px 1px rgba(255,255,255,0.35)') : '';
-          var rankHtml = (cView === 0) ? '<span class="th-coord th-rank" style="color:' + (isLight ? theme.dark : theme.light) + '">' + (8 - r) + '</span>' : '';
-          var fileHtml = (rView === 7) ? '<span class="th-coord th-file" style="color:' + (isLight ? theme.dark : theme.light) + '">' + files[c] + '</span>' : '';
-          html += '<div class="th-sq" style="background:' + bg + '; color:' + pColor + '; text-shadow:' + pShadow + ';">' + rankHtml + fileHtml + (pc ? GLYPHS[pc] : '') + '</div>';
-        }
-      }
-      boardEl.innerHTML = html;
-
-      document.getElementById('thMoveCounter').textContent = 'Ply ' + stepIdx + ' / ' + (frames.length - 1);
-      var note = (currentGame && currentGame.notes && currentGame.notes[stepIdx]) || '';
-      if (stepIdx === 0) {
-        document.getElementById('thCalloutMove').textContent = 'Opening Position';
-        document.getElementById('thCalloutText').textContent = currentGame.white + ' vs. ' + currentGame.black + ' (' + currentGame.event + ')';
-      } else {
-        var moveNum = Math.ceil(stepIdx / 2) + (stepIdx % 2 === 1 ? '. ' : '... ');
-        document.getElementById('thCalloutMove').textContent = moveNum + f.san + (f.san.indexOf('#') !== -1 ? ' — CHECKMATE!' : (note ? ' !!' : ''));
-        document.getElementById('thCalloutText').textContent = note || (stepIdx === frames.length - 1 ? ('Game Over (' + currentGame.result + ') — loading next master game shortly...') : ('Watch how ' + (stepIdx % 2 === 1 ? currentGame.white : currentGame.black) + ' builds the attack.'));
-      }
-
-      document.querySelectorAll('.th-mv-chip.active').forEach(function(el) { el.classList.remove('active'); });
-      var activeChip = document.getElementById('thChip_' + stepIdx);
-      if (activeChip) {
-        activeChip.classList.add('active');
-        activeChip.scrollIntoView({ block: 'nearest' });
-      }
+    if (window.ChessAuth && typeof window.ChessAuth.syncFromCloud === 'function') {
+      var cloudDb = await window.ChessAuth.syncFromCloud();
+      if (cloudDb) renderHomeStats(cloudDb);
     }
-
-    function restartTimer() {
-      clearInterval(timer);
-      if (!playing) return;
-      timer = setInterval(function() {
-        if (stepIdx < frames.length - 1) {
-          stepIdx++;
-          renderFrame();
-        } else {
-          clearInterval(timer);
-          setTimeout(function() {
-            if (playing) window.loadRandomMasterGame();
-          }, 3500);
-        }
-      }, speeds[speedIdx]);
-    }
-
-    window.toggleTheaterPlay = function() {
-      playing = !playing;
-      document.getElementById('thPlayPauseBtn').textContent = playing ? '⏸ Pause' : '▶ Play';
-      if (playing) restartTimer();
-      else clearInterval(timer);
-    };
-
-    window.theaterStep = function(dir) {
-      playing = false;
-      document.getElementById('thPlayPauseBtn').textContent = '▶ Play';
-      clearInterval(timer);
-      stepIdx = Math.max(0, Math.min(frames.length - 1, stepIdx + dir));
-      renderFrame();
-    };
-
-    window.jumpTheaterStep = function(idx) {
-      playing = false;
-      document.getElementById('thPlayPauseBtn').textContent = '▶ Play';
-      clearInterval(timer);
-      stepIdx = idx;
-      renderFrame();
-    };
-
-    window.cycleTheaterSpeed = function() {
-      speedIdx = (speedIdx + 1) % speeds.length;
-      document.getElementById('thSpeedBtn').textContent = speedLabels[speedIdx];
-      if (playing) restartTimer();
-    };
-
-    window.flipTheaterBoard = function() {
-      flipped = !flipped;
-      if (currentGame) {
-        document.getElementById('thTopPlayer').textContent = flipped ? ('♔ ' + currentGame.white) : ('♚ ' + currentGame.black);
-        document.getElementById('thBottomPlayer').textContent = flipped ? ('♚ ' + currentGame.black) : ('♔ ' + currentGame.white);
-      }
-      renderFrame();
-    };
-
-    window.playFromTheaterPosition = function() {
-      if (!frames[stepIdx]) return;
-      var b = frames[stepIdx].bd;
-      var rows = [];
-      for (var r = 0; r < 8; r++) {
-        var s = '', emp = 0;
-        for (var c = 0; c < 8; c++) {
-          if (!b[r][c]) emp++;
-          else { if (emp) { s += emp; emp = 0; } s += b[r][c]; }
-        }
-        if (emp) s += emp;
-        rows.push(s);
-      }
-      var fen = rows.join('/') + (stepIdx % 2 === 0 ? ' w KQkq - 0 1' : ' b KQkq - 0 1');
-      localStorage.setItem('clubTheaterLaunchFen', fen);
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(fen).catch(function() {});
-      }
-      window.location.href = 'Play-Bot.html';
-    };
-
-   var shuffleBag = [];
-
-    function refillShuffleBag() {
-      shuffleBag = [];
-      for (var i = 0; i < BUILTIN_IMMORTALS.length; i++) shuffleBag.push(i);
-      for (var j = shuffleBag.length - 1; j > 0; j--) {
-        var r = Math.floor(Math.random() * (j + 1));
-        var tmp = shuffleBag[j];
-        shuffleBag[j] = shuffleBag[r];
-        shuffleBag[r] = tmp;
-      }
-    }
-
-    window.loadRandomMasterGame = function() {
-      if (!BUILTIN_IMMORTALS.length) return;
-      if (!shuffleBag.length) refillShuffleBag();
-      var idx = shuffleBag.pop();
-      loadGameObject(BUILTIN_IMMORTALS[idx], '🎬 World Championship & GM Archive (' + BUILTIN_IMMORTALS.length + ' Full Games)');
-    };
-
-    loadGameObject(BUILTIN_IMMORTALS[builtinCursor], '🎬 Immortal Masterpiece');
   })();
   </script>
 </body>
