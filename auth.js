@@ -6,10 +6,12 @@ var SUPABASE_URL = 'https://kpvvgyivxznpgkaymyea.supabase.co';
 
   var HEADERS = {
     'apikey': SUPABASE_ANON_KEY,
-    'Authorization': 'Bearer ' + SUPABASE_ANON_KEY,
     'Content-Type': 'application/json',
     'Prefer': 'resolution=merge-duplicates,return=representation'
   };
+  if (SUPABASE_ANON_KEY.indexOf('eyJ') === 0) {
+    HEADERS['Authorization'] = 'Bearer ' + SUPABASE_ANON_KEY;
+  }
 
   window.ClubDB = {
     url: SUPABASE_URL,
