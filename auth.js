@@ -1,5 +1,80 @@
 
 
+(function() {
+  var SUPABASE_URL = 'YOUR_SUPABASE_URL';
+  var SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
+
+  var HEADERS = {
+    'apikey': SUPABASE_ANON_KEY,
+    'Authorization': 'Bearer ' + SUPABASE_ANON_KEY,
+    'Content-Type': 'application/json',
+    'Prefer': 'resolution=merge-duplicates,return=representation'
+  };
+
+  window.ClubDB = {
+    url: SUPABASE_URL,
+    key: SUPABASE_ANON_KEY,
+    ready: (SUPABASE_URL.indexOf('supabase.co') !== -1 && SUPABASE_ANON_KEY.length > 20),
+
+    getAllUsers: async function() {
+      if (!this.ready) return null;
+      var res = await fetch(SUPABASE_URL + '/rest/v1/club_users?select=username,data', { headers: HEADERS });
+      if (!res.ok) throw new Error('Supabase users fetch failed: ' + res.status);
+      var rows = await res.json();
+      var map = {};
+      rows.forEach(function(r) { if (r && r.username) map[r.username.toLowerCase()] = r.data || {}; });
+      return map;
+    },
+
+    upsertUsers: async function(usersMap) {
+      if (!this.ready || !usersMap) return false;
+      var payload = Object.keys(usersMap).map(function(k) {
+        return { username: k.toLowerCase(), data: usersMap[k], updated_at: new Date().toISOString() };
+      });
+      if (!payload.length) return true;
+      var res = await fetch(SUPABASE_URL + '/rest/v1/club_users', {
+        method: 'POST', headers: HEADERS, body: JSON.stringify(payload)
+      });
+      return res.ok;
+    },
+
+    getAllPuzzles: async function() {
+      if (!this.ready) return null;
+      var res = await fetch(SUPABASE_URL + '/rest/v1/club_puzzles?select=id,data&order=created_at.desc', { headers: HEADERS });
+      if (!res.ok) throw new Error('Supabase puzzles fetch failed: ' + res.status);
+      var rows = await res.json();
+      return rows.map(function(r) { return r.data; }).filter(Boolean);
+    },
+
+    upsertPuzzles: async function(puzzleList) {
+      if (!this.ready || !Array.isArray(puzzleList)) return false;
+      var payload = puzzleList.map(function(p) { return { id: String(p.id), data: p }; });
+      if (!payload.length) return true;
+      var res = await fetch(SUPABASE_URL + '/rest/v1/club_puzzles', {
+        method: 'POST', headers: HEADERS, body: JSON.stringify(payload)
+      });
+      return res.ok;
+    },
+
+    getRoom: async function(code) {
+      if (!this.ready || !code) return null;
+      var res = await fetch(SUPABASE_URL + '/rest/v1/live_rooms?room_code=eq.' + encodeURIComponent(code), { headers: HEADERS });
+      if (!res.ok) return null;
+      var rows = await res.json();
+      return (rows && rows[0]) ? rows[0].state : null;
+    },
+
+    saveRoom: async function(code, stateObj) {
+      if (!this.ready || !code) return false;
+      var res = await fetch(SUPABASE_URL + '/rest/v1/live_rooms', {
+        method: 'POST', headers: HEADERS,
+        body: JSON.stringify([{ room_code: String(code), state: stateObj, updated_at: new Date().toISOString() }])
+      });
+      return res.ok;
+    }
+  };
+})();
+
 
 (function() {
   window.calculateEloDelta = function(myElo, oppElo, actualScore, kFactor) {
@@ -311,154 +386,41 @@ window.getClubGistCreds = function() {
 
      var activeSyncPromise = null;
 
-  function syncFromCloud() {
-    if (!GITHUB_GIST_ID) {
-      cloudStatus = 'local';
-      if (window.ChessAuth) window.ChessAuth.cloudStatus = cloudStatus;
-      return Promise.resolve();
-    }
-    if (activeSyncPromise) return activeSyncPromise;
-    var freshUrl = GIST_API_URL + (GIST_API_URL.indexOf('?') === -1 ? '?t=' : '&t=') + Date.now();
-    activeSyncPromise = fetch(freshUrl, {
-      headers: {
-        'Accept': 'application/vnd.github+json',
-        'Authorization': 'Bearer ' + GITHUB_TOKEN
-      },
-      cache: 'no-store'
-    })
-      .then(function(res) {
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        return res.json();
-      })
-      .then(function(gistData) {
-        cloudStatus = 'online';
-        if (window.ChessAuth) window.ChessAuth.cloudStatus = 'online';
-        var fileObj = gistData && gistData.files && (gistData.files['users.json'] || gistData.files['gistfile1.txt']);
-        var rawContent = fileObj && fileObj.content ? fileObj.content.trim() : '{}';
-        if (!rawContent || rawContent.charAt(0) !== '{') rawContent = '{}';
-
-        var cloudUsers = JSON.parse(rawContent);
-        if (cloudUsers && typeof cloudUsers === 'object') {
-          var localUsers = getUsers();
-          var merged = Object.assign({}, cloudUsers, localUsers);
-          var currentKey = (localStorage.getItem(SESSION_KEY) || '').trim().toLowerCase();
-          var needsUpload = false;
-
-          Object.keys(cloudUsers).forEach(function(k) {
-            if (k === 'onlineGames' && cloudUsers.onlineGames && typeof cloudUsers.onlineGames === 'object') {
-              merged.onlineGames = Object.assign({}, localUsers.onlineGames || {});
-              Object.keys(cloudUsers.onlineGames).forEach(function(rCode) {
-                if (rCode === 'lastUpdated') return;
-                var cRm = cloudUsers.onlineGames[rCode];
-                var lRm = merged.onlineGames[rCode];
-                if (!lRm || (cRm && (cRm.updatedAt || 0) > (lRm.updatedAt || 0))) {
-                  merged.onlineGames[rCode] = cRm;
-                }
-              });
-              return;
-            }
-            if (k === 'onlineLobby' && cloudUsers.onlineLobby && typeof cloudUsers.onlineLobby === 'object') {
-              merged.onlineLobby = Object.assign({}, localUsers.onlineLobby || {});
-              Object.keys(cloudUsers.onlineLobby).forEach(function(pKey) {
-                var cP = cloudUsers.onlineLobby[pKey];
-                var lP = merged.onlineLobby[pKey];
-                if (!lP || (cP && (cP.ts || 0) > (lP.ts || 0))) {
-                  merged.onlineLobby[pKey] = cP;
-                }
-              });
-              return;
-            }
-            var isMe = currentKey && (k.toLowerCase() === currentKey || ((cloudUsers[k].displayName || '').toLowerCase() === currentKey));
-            merged[k] = mergePlayerStatsSafely(localUsers[k], cloudUsers[k], isMe);
+    async function syncFromCloud() {
+    if (window.ClubDB && window.ClubDB.ready) {
+      try {
+        var supaUsers = await window.ClubDB.getAllUsers();
+        if (supaUsers && typeof supaUsers === 'object') {
+          var localUsers = getUsers() || {};
+          var merged = Object.assign({}, localUsers);
+          Object.keys(supaUsers).forEach(function(k) {
+            merged[k] = Object.assign({}, merged[k] || {}, supaUsers[k]);
           });
-
-          if (purgeFakeAccounts(merged)) {
-            needsUpload = true;
-          }
-          if (typeof removeOldTestAccounts === 'function' && removeOldTestAccounts(merged)) {
-            needsUpload = true;
-          }
-
-          Object.keys(localUsers).forEach(function(k) {
-            if (!cloudUsers[k] && (k === 'onlineGames' || k === 'onlineLobby' || isValidUserRecord(k, localUsers[k]))) {
-              needsUpload = true;
-            }
-          });
-
           localStorage.setItem(USERS_KEY, JSON.stringify(merged));
-              var syncedDays = recordDailySiteActivity();
-    if (syncedDays) updateStreakBadgeUI(syncedDays);
-
-          if (needsUpload && !isPushingCloud) {
-            pushAllToCloud(merged);
+          if (Object.keys(localUsers).length > Object.keys(supaUsers).length) {
+            await window.ClubDB.upsertUsers(merged);
           }
+          return merged;
         }
-      })
-      .catch(function() {
-        cloudStatus = 'blocked';
-        if (window.ChessAuth) window.ChessAuth.cloudStatus = 'blocked';
-      })
-      .finally(function() {
-        activeSyncPromise = null;
-      });
-    return activeSyncPromise;
+      } catch (e) {
+        console.warn('Supabase user sync fallback:', e);
+      }
+    }
+    return getUsers() || {};
   }
 
-
-    function pushAllToCloud(usersObj) {
-    if (!GITHUB_GIST_ID || !GITHUB_TOKEN || !usersObj || typeof usersObj !== 'object') {
-      return Promise.resolve();
+  async function pushAllToCloud() {
+    var localUsers = getUsers() || {};
+    if (window.ClubDB && window.ClubDB.ready) {
+      try {
+        await window.ClubDB.upsertUsers(localUsers);
+        return true;
+      } catch (e) {
+        console.warn('Supabase push failed:', e);
+      }
     }
-    if (Date.now() < globalRateLimitPausedUntil) {
-      cloudStatus = 'blocked';
-      if (window.ChessAuth) window.ChessAuth.cloudStatus = 'blocked';
-      return Promise.resolve();
-    }
-    if (isPushingCloud) {
-      return Promise.resolve();
-    }
-
-    isPushingCloud = true;
-    lastLocalPushAt = Date.now();
-
-    return fetch(GIST_API_URL, {
-      method: 'PATCH',
-      headers: {
-        'Accept': 'application/vnd.github+json',
-        'Authorization': 'Bearer ' + GITHUB_TOKEN,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        files: {
-          'users.json': {
-            content: JSON.stringify(usersObj)
-          }
-        }
-      })
-    })
-      .then(function(res) {
-        if (res.status === 403 || res.status === 429) {
-          globalRateLimitPausedUntil = Date.now() + (10 * 60 * 1000);
-          cloudStatus = 'blocked';
-          if (window.ChessAuth) window.ChessAuth.cloudStatus = 'blocked';
-          return;
-        }
-        if (!res.ok) {
-          throw new Error('HTTP ' + res.status);
-        }
-        cloudStatus = 'online';
-        if (window.ChessAuth) window.ChessAuth.cloudStatus = 'online';
-      })
-      .catch(function() {
-        cloudStatus = 'blocked';
-        if (window.ChessAuth) window.ChessAuth.cloudStatus = 'blocked';
-      })
-      .finally(function() {
-        isPushingCloud = false;
-      });
+    return false;
   }
-
-
   function safeSetLocalDB(db) {
     var current = (localStorage.getItem(SESSION_KEY) || '').toLowerCase();
     if (current && db[current]) {
