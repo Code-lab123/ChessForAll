@@ -389,7 +389,7 @@
 
     function escapeHtml(s) {
       return String(s || '').replace(/[&<>"']/g, function(c) {
-        return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c];
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
       });
     }
 
@@ -401,10 +401,12 @@
       return '<span style="font-size:' + Math.round(sz * 0.85) + 'px; line-height:1; vertical-align:middle;">' + escapeHtml(val) + '</span>';
     }
 
-        function getMyIdentity() {
+    var guestFallbackId = 'Guest_' + Math.floor(100 + Math.random() * 899);
+
+    function getMyIdentity() {
       var auth = window.ChessAuth || {};
       var u = (auth.getUser && auth.getUser()) || (auth.getCurrentAccount && auth.getCurrentAccount()) || null;
-      var name = (u && (u.displayName || u.username)) || localStorage.getItem('chessSiteCurrentUser') || 'Guest_' + Math.floor(100 + Math.random() * 899);
+      var name = (u && (u.displayName || u.username)) || localStorage.getItem('chessSiteCurrentUser') || guestFallbackId;
       var key = ((u && u.username) || name).trim().toLowerCase();
       var elo = (u && u.onlineElo) || parseInt(localStorage.getItem('clubOnlineEloPersistent') || '1000', 10);
       var avatar = (u && u.avatar) || localStorage.getItem('clubUserAvatar') || '♚';
@@ -421,84 +423,6 @@
       if (avEl) avEl.innerHTML = renderAvatarBadge(me.avatar, 28);
     }
     refreshMyHeaderCard();
-
-    // Cross-Device Live Presence Heartbeat
-        async function syncLivePresence(pushCloud) {
-      var now = Date.now();
-      var me = getMyIdentity();
-      var auth = window.ChessAuth || {};
-      var presence = {};
-
-      if (auth.getUsers) {
-        var db = auth.getUsers() || {};
-        db.onlineLobby = db.onlineLobby || {};
-
-        if (!document.hidden) {
-          db.onlineLobby[me.key] = {
-            name: me.name,
-            key: me.key,
-            elo: me.elo,
-            avatar: me.avatar,
-            ts: now
-          };
-        }
-
-        Object.keys(db.onlineLobby).forEach(function(k) {
-          var entry = db.onlineLobby[k];
-          if (entry && typeof entry === 'object' && Math.abs(now - (entry.ts || 0)) < 600000) {
-            presence[k] = entry;
-          } else {
-            delete db.onlineLobby[k];
-          }
-        });
-
-        if (pushCloud && auth.saveUsers) {
-          try { await auth.saveUsers(db); } catch (e) {}
-        }
-      } else {
-        presence[me.key] = { name: me.name, key: me.key, elo: me.elo, avatar: me.avatar, ts: now };
-      }
-
-      var activeList = Object.keys(presence).map(function(k) { return presence[k]; });
-      var countEl = document.getElementById('onlineCountNum');
-      if (countEl) countEl.textContent = Math.max(1, activeList.length);
-
-      var chipsEl = document.getElementById('liveLobbyChips');
-      if (chipsEl) {
-        chipsEl.innerHTML = activeList.map(function(p) {
-          var isMe = p.key === me.key;
-          var btn = isMe ? '<span style="font-size:10px; color:#7fffd4; font-weight:800;">(You)</span>'
-                         : '<button type="button" onclick="challengeLobbyPlayer(\'' + p.key.replace(/'/g, "\\'") + '\',\'' + p.name.replace(/'/g, "\\'") + '\')" style="padding:2px 7px; background:#7fffd4; color:#16161b; border:none; border-radius:4px; font-size:10px; font-weight:900; cursor:pointer;">⚔️ Play</button>';
-          return '<div style="display:inline-flex; align-items:center; gap:5px; background:#22222a; border:1px solid #3c4043; border-radius:16px; padding:3px 9px; white-space:nowrap; font-size:11px;">' +
-            renderAvatarBadge(p.avatar, 18) +
-            '<strong style="color:#fff;">' + escapeHtml(p.name) + '</strong>' +
-            '<span style="color:#aaa;">(' + p.elo + ')</span>' +
-            btn +
-          '</div>';
-        }).join('');
-      }
-    }
-
-
-           // Pull cloud FIRST so we never overwrite another player's presence, then push ours
-        // Single clean pull-then-push loop every 4s (prevents GitHub API rate-limit blocks)
-        (async function initPresenceLoop() {
-      async function tickPresence() {
-        if (window.ChessAuth && window.ChessAuth.syncFromCloud) {
-          try { await window.ChessAuth.syncFromCloud(); } catch (e) {}
-        }
-        await syncLivePresence(true);
-        var countEl = document.getElementById('onlineCountNum');
-        var st = (window.ChessAuth && window.ChessAuth.cloudStatus) || 'local';
-        if (countEl && st !== 'online') {
-          countEl.textContent = countEl.textContent + ' (' + st + ')';
-        }
-      }
-      await tickPresence();
-      setInterval(tickPresence, 4000);
-    })();
-
-
 
     var ONLINE_THEMES = {
       classic:  { light: '#f0d9b5', dark: '#b58863' },
@@ -527,7 +451,6 @@
       amber:   { wCol: '#ffedd8', wSh: '1px 1px 0 #432818, -1px -1px 0 #432818, 1px -1px 0 #432818, -1px 1px 0 #432818', bCol: '#99582a', bSh: '1px 1px 0 #23120b, -1px -1px 0 #23120b', font: 'serif', wMap: {K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙'}, bMap: {k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'} },
       shadow:  { wCol: '#ffffff', wSh: '1px 1px 0 #7fffd4, -1px -1px 0 #7fffd4, 1px -1px 0 #7fffd4, -1px 1px 0 #7fffd4', bCol: '#16161b', bSh: '1px 1px 0 #ff7f7f, -1px -1px 0 #ff7f7f', font: 'monospace', wMap: {K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙'}, bMap: {k:'♔',q:'♕',r:'♖',b:'♗',n:'♘',p:'♙'} }
     };
-
     function isWhitePiece(p) { return p !== '' && 'PNBRQK'.indexOf(p) !== -1; }
     function isBlackPiece(p) { return p !== '' && 'pnbrqk'.indexOf(p) !== -1; }
     function inBounds(r, c) { return r >= 0 && r < 8 && c >= 0 && c < 8; }
@@ -550,6 +473,7 @@
     var gameActive = false;
     var isLiveHumanMatch = false;
     var activeRoomCode = null;
+    var activeQueueCode = null;
     var lastSyncedMoveCount = 0;
     var pollRoomTimer = null;
     var searchTimer = null;
@@ -563,19 +487,7 @@
     var incSec = 0;
     var clockTimer = null;
     var moveList = [];
-    var pendingPromoMove = null;
     var oppProfile = { name: 'TacticalTiger99', elo: 1120, avatar: '🇺🇸', depth: 2, noise: 35 };
-
-    var OPPONENT_POOL = [
-      { name: 'CheckmateCharlie', elo: 940, avatar: '🇦🇺' },
-      { name: 'RookLiftPro', elo: 1010, avatar: '🇩🇪' },
-      { name: 'TacticalTiger99', elo: 1110, avatar: '🇺🇸' },
-      { name: 'KnightRider_UK', elo: 1180, avatar: '🇬🇧' },
-      { name: 'SicilianDragonX', elo: 1230, avatar: '🇮🇳' },
-      { name: 'EndgameWizard', elo: 1290, avatar: '🇨🇦' },
-      { name: 'QueenGambit_Ana', elo: 1340, avatar: '🇪🇸' },
-      { name: 'PawnStorm2026', elo: 1410, avatar: '🇳🇴' }
-    ];
 
     function fmtTime(sec) {
       var s = Math.max(0, Math.floor(sec));
@@ -649,6 +561,7 @@
         };
       }
     }
+
     function isSquareAttackedBy(board, tr, tc, byWhite) {
       var pChar = byWhite ? 'P' : 'p', nChar = byWhite ? 'N' : 'n', bChar = byWhite ? 'B' : 'b';
       var rChar = byWhite ? 'R' : 'r', qChar = byWhite ? 'Q' : 'q', kChar = byWhite ? 'K' : 'k';
@@ -729,8 +642,7 @@
       }
       return out;
     }
-
-    function isKingInCheck(board, whiteKing) {
+     function isKingInCheck(board, whiteKing) {
       var kChar = whiteKing ? 'K' : 'k';
       for (var r = 0; r < 8; r++) {
         for (var c = 0; c < 8; c++) {
@@ -774,13 +686,15 @@
 
     function executeMove(fr, fc, tr, tc, promoChar) {
       var orig = bd[fr][fc], target = bd[tr][tc], p = orig;
+      if (!p) return;
       if (p === 'K') movedFlags.WK = true;
       if (p === 'k') movedFlags.BK = true;
       if (p === 'R' && fr === 7 && fc === 0) movedFlags.WR1 = true;
       if (p === 'R' && fr === 7 && fc === 7) movedFlags.WR8 = true;
       if (p === 'r' && fr === 0 && fc === 0) movedFlags.BR1 = true;
       if (p === 'r' && fr === 0 && fc === 7) movedFlags.BR8 = true;
-            var movingWhite = isWhitePiece(p);
+
+      var movingWhite = isWhitePiece(p);
       if (movingWhite === playerIsWhite && typeof getSafeMoves === 'function') {
         var valsMap = { P:100, N:320, B:330, R:500, Q:900, K:20000, p:100, n:320, b:330, r:500, q:900, k:20000 };
         var fenRows = [];
@@ -814,7 +728,7 @@
           }
         }
 
-                 var movingVal = valsMap[p] || 0;
+        var movingVal = valsMap[p] || 0;
         var vicVal = target ? (valsMap[target] || 0) : 0;
         var destAttackedByOpp = false;
         for (var or = 0; or < 8 && !destAttackedByOpp; or++) {
@@ -891,8 +805,9 @@
           var isLegalTarget = legalMoves.some(function(m) { return m.r === r && m.c === c; });
           if (isLegalTarget) {
             var dot = document.createElement('div');
-            dot.style.cssText = bd[r][c] ? 'position:absolute;inset:3px;border:3px solid rgba(127,255,212,0.85);border-radius:50%;pointer-events:none;'
-                                         : 'width:15px;height:15px;border-radius:50%;background:rgba(0,0,0,0.28);pointer-events:none;';
+            dot.style.cssText = bd[r][c]
+              ? 'position:absolute;inset:3px;border:3px solid rgba(127,255,212,0.85);border-radius:50%;pointer-events:none;'
+              : 'width:15px;height:15px;border-radius:50%;background:rgba(0,0,0,0.28);pointer-events:none;';
             sq.appendChild(dot);
           }
           var piece = bd[r][c];
@@ -903,8 +818,7 @@
             span.style.color = isW ? ps.wCol : ps.bCol;
             span.style.textShadow = isW ? ps.wSh : ps.bSh;
             span.style.fontFamily = ps.font;
-                        span.style.fontVariantEmoji = 'text';
-
+            span.style.fontVariantEmoji = 'text';
             sq.appendChild(span);
           }
           (function(rr, cc) { sq.onclick = function() { handleSqClick(rr, cc); }; })(r, c);
@@ -923,7 +837,7 @@
       oppEl.className = 'clock-box' + (gameActive && !myTurn ? ' active' : '') + (oppTimeSec <= 15 ? ' low' : '');
     }
 
-       function startClockLoop() {
+    function startClockLoop() {
       clearInterval(clockTimer);
       clockTimer = setInterval(function() {
         if (!gameActive) return;
@@ -938,7 +852,6 @@
         updateClocksUI();
       }, 1000);
     }
-
     function showOnlineGameOverModal(resultStr, reasonText, delta, oldElo, newElo, lastSan) {
       var existing = document.getElementById('onlineGameOverCard');
       if (existing) existing.remove();
@@ -951,7 +864,7 @@
 
       var card = document.createElement('div');
       card.id = 'onlineGameOverCard';
-      card.style.cssText = 'position:fixed; bottom:24px; right:24px; width:340px; max-width:92vw; background:#1e1e24; border:2px solid ' + accent + '; border-radius:16px; padding:20px; box-shadow:0 20px 50px rgba(0,0,0,0.85); z-index:9999; font-family:system-ui,-apple-system,sans-serif; color:#fff; animation:popIn 0.2s ease;';
+      card.style.cssText = 'position:fixed; bottom:24px; right:24px; width:340px; max-width:92vw; background:#1e1e24; border:2px solid ' + accent + '; border-radius:16px; padding:20px; box-shadow:0 20px 50px rgba(0,0,0,0.85); z-index:9999; font-family:system-ui,-apple-system,sans-serif; color:#fff;';
 
       card.innerHTML =
         '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; background:transparent !important; border:none !important; padding:0 !important;">' +
@@ -978,16 +891,25 @@
       gameActive = false;
       clearInterval(clockTimer);
       clearInterval(pollRoomTimer);
+      clearTimeout(searchTimer);
+
+      var finishedRoom = activeRoomCode;
+      activeRoomCode = null;
+      activeQueueCode = null;
       renderBoard();
 
-      document.getElementById('startOnlineBtn').disabled = false;
-      document.getElementById('startOnlineBtn').textContent = 'Play Again';
+      var startBtn = document.getElementById('startOnlineBtn');
+      if (startBtn) {
+        startBtn.disabled = false;
+        startBtn.textContent = 'Play Again';
+        startBtn.onclick = window.startMatchmaking;
+      }
       document.getElementById('resignOnlineBtn').style.display = 'none';
       document.getElementById('drawOnlineBtn').style.display = 'none';
       document.getElementById('timeControlSelect').disabled = false;
 
-      if (isLiveHumanMatch && notifyRemote && activeRoomCode) {
-        updateRoomInCloud(activeRoomCode, { status: 'ended', reason: reasonText, endedBy: getMyIdentity().key });
+      if (notifyRemote && finishedRoom) {
+        updateRoomInCloud(finishedRoom, { status: 'ended', reason: reasonText, endedBy: getMyIdentity().key });
       }
 
       var me = getMyIdentity();
@@ -1031,51 +953,17 @@
       showOnlineGameOverModal(resultStr, reasonText, delta, myElo, newElo, lastSan);
     }
 
-
-    window.resignOnlineGame = function() { if (gameActive) finishOnlineGame('loss', 'You resigned.', true); };
-           window.offerOnlineDraw = function() {
-      if (!gameActive) return;
-      if (!isLiveHumanMatch) {
-        if (moveList.length >= 20 && 0.45 > Math.random()) finishOnlineGame('draw', oppProfile.name + ' accepted your draw offer!', false);
-        else document.getElementById('onlineStatusBox').textContent = oppProfile.name + ' declined the draw offer.';
-      } else if (activeRoomCode) {
-        updateRoomInCloud(activeRoomCode, { drawOfferBy: getMyIdentity().key });
-        document.getElementById('onlineStatusBox').textContent = '½ Draw offer sent to ' + oppProfile.name + '...';
-      }
+    window.resignOnlineGame = function() {
+      if (gameActive) finishOnlineGame('loss', 'You resigned.', true);
     };
 
-    function makeAiFallbackMove() {
-      if (!gameActive || isLiveHumanMatch) return;
-      var aiWhite = !playerIsWhite;
-      var isOwn = aiWhite ? isWhitePiece : isBlackPiece;
-      var all = [];
-      var vals = { P:100, N:320, B:330, R:500, Q:900, K:20000, p:100, n:320, b:330, r:500, q:900, k:20000 };
-      for (var r = 0; 8 > r; r++) {
-        for (var c = 0; 8 > c; c++) {
-          if (isOwn(bd[r][c])) {
-            getSafeMoves(r, c, bd, true).forEach(function(mv) {
-              var cap = bd[mv.r][mv.c];
-              var score = (cap ? vals[cap] : 0) + (3.5 - Math.abs(3.5 - mv.r)) * 6 + (3.5 - Math.abs(3.5 - mv.c)) * 6 + (Math.random() * (oppProfile.noise || 35));
-              all.push({ fr: r, fc: c, tr: mv.r, tc: mv.c, score: score });
-            });
-          }
-        }
-      }
-      if (!all.length) return;
-      all.sort(function(a, b) { return b.score - a.score; });
-      var pick = all[0];
-      executeMove(pick.fr, pick.fc, pick.tr, pick.tc);
-      oppTimeSec += incSec;
-      turn = playerIsWhite ? 'W' : 'B';
-      updateClocksUI();
-      renderBoard();
-      if (!hasAnyLegalMoves(bd, playerIsWhite)) {
-        if (isKingInCheck(bd, playerIsWhite)) finishOnlineGame('loss', 'Checkmate! ' + oppProfile.name + ' wins.', false);
-        else finishOnlineGame('draw', 'Draw by stalemate.', false);
-      }
-    }
+    window.offerOnlineDraw = function() {
+      if (!gameActive || !activeRoomCode) return;
+      updateRoomInCloud(activeRoomCode, { drawOfferBy: getMyIdentity().key });
+      document.getElementById('onlineStatusBox').textContent = '½ Draw offer sent to ' + oppProfile.name + '...';
+    };
 
-     function commitPlayerMove(fr, fc, tr, tc, promoChar) {
+    function commitPlayerMove(fr, fc, tr, tc, promoChar) {
       executeMove(fr, fc, tr, tc, promoChar);
       myTimeSec += incSec;
       sel = null; legalMoves = [];
@@ -1083,7 +971,7 @@
       updateClocksUI();
       renderBoard();
 
-      if (isLiveHumanMatch && activeRoomCode) {
+      if (activeRoomCode) {
         lastSyncedMoveCount = moveList.length;
         updateRoomInCloud(activeRoomCode, {
           moves: moveList.slice(),
@@ -1098,9 +986,7 @@
       if (!hasAnyLegalMoves(bd, oppWhite)) {
         if (isKingInCheck(bd, oppWhite)) finishOnlineGame('win', 'Checkmate! You win.', true);
         else finishOnlineGame('draw', 'Draw by stalemate.', true);
-        return;
       }
-      if (!isLiveHumanMatch) setTimeout(makeAiFallbackMove, 480 + Math.floor(Math.random() * 550));
     }
 
     function handleSqClick(r, c) {
@@ -1125,17 +1011,7 @@
       else { sel = null; legalMoves = []; }
       renderBoard();
     }
-
-     var liveRoomCache = {};
-
-    function getRoomsStore() {
-      return { db: null, rooms: liveRoomCache };
-    }
-
-    function saveRoomsStore(store) {
-      try { localStorage.setItem('chessClubOnlineRooms', JSON.stringify(liveRoomCache)); } catch (e) {}
-      return Promise.resolve();
-    }
+    var liveRoomCache = {};
 
     async function fetchLiveRoomDirect(code) {
       if (!code) return null;
@@ -1169,33 +1045,59 @@
       return false;
     }
 
-       function beginMatchUI(isWhite, opponentObj, isHuman, roomCode, baseSec) {
+    async function createFreshRoomInCloud(code, roomObj) {
+      var payload = Object.assign({}, roomObj, { updatedAt: Date.now() });
+      liveRoomCache[code] = payload;
+      if (window.ClubDB && window.ClubDB.ready) {
+        try { return await window.ClubDB.saveRoom(code, payload); } catch (e) {}
+      }
+      return false;
+    }
+
+    async function clearQueueSlotIfOwned(code) {
+      var qSlot = await fetchLiveRoomDirect('GLOBAL_MATCH_QUEUE');
+      if (qSlot && qSlot.code === code) {
+        await createFreshRoomInCloud('GLOBAL_MATCH_QUEUE', { code: null, hostKey: null, updatedAt: 0 });
+      }
+    }
+
+    function beginMatchUI(isWhite, opponentObj, isHuman, roomCode, baseSec) {
       clearTimeout(searchTimer);
+      clearInterval(pollRoomTimer);
       activeQueueCode = null;
-      isLiveHumanMatch = isHuman;
+      isLiveHumanMatch = true;
       activeRoomCode = roomCode || null;
       lastSyncedMoveCount = 0;
+
       bd = makeStartBoard();
       movedFlags = { WK: false, WR1: false, WR8: false, BK: false, BR1: false, BR8: false };
-      moveList = []; lastMove = null; sel = null; legalMoves = [];
-      playerIsWhite = isWhite; turn = 'W';
-      myTimeSec = baseSec; oppTimeSec = baseSec;
+      moveList = [];
+      lastMove = null;
+      sel = null;
+      legalMoves = [];
+      playerIsWhite = isWhite;
+      turn = 'W';
+      myTimeSec = baseSec;
+      oppTimeSec = baseSec;
       gameActive = true;
       oppProfile = opponentObj;
+
+      var oldCard = document.getElementById('onlineGameOverCard');
+      if (oldCard) oldCard.remove();
 
       var startBtn = document.getElementById('startOnlineBtn');
       if (startBtn) {
         startBtn.disabled = true;
-        startBtn.textContent = 'Find Match';
+        startBtn.textContent = 'In Match';
         startBtn.onclick = window.startMatchmaking;
       }
 
-      document.getElementById("oppAvatarSlot").innerHTML = renderAvatarBadge(oppProfile.avatar, 28);
-      document.getElementById("oppName").textContent = oppProfile.name + (isHuman ? " 🟢" : "");
-      document.getElementById("oppRating").textContent = "Rating: " + oppProfile.elo;
-      document.getElementById("resignOnlineBtn").style.display = "block";
-      document.getElementById("drawOnlineBtn").style.display = "block";
-      document.getElementById("onlineStatusBox").textContent = (isHuman ? "🟢 Live Match! " : "Match found! ") + "You are " + (isWhite ? "White" : "Black") + (roomCode ? " · Room: " + roomCode : "");
+      document.getElementById('oppAvatarSlot').innerHTML = renderAvatarBadge(oppProfile.avatar, 28);
+      document.getElementById('oppName').textContent = oppProfile.name + ' 🟢';
+      document.getElementById('oppRating').textContent = 'Rating: ' + oppProfile.elo;
+      document.getElementById('resignOnlineBtn').style.display = 'block';
+      document.getElementById('drawOnlineBtn').style.display = 'block';
+      document.getElementById('onlineStatusBox').textContent = '🟢 Live Match! You are ' + (isWhite ? 'White' : 'Black') + (roomCode ? ' · Room: ' + roomCode : '');
       updateCapturedMaterialUI();
       updateMoveLogUI();
       updateClocksUI();
@@ -1203,11 +1105,10 @@
       startClockLoop();
       playTone(520, 0.12, 'sine');
 
-      if (!isHuman && !playerIsWhite) setTimeout(makeAiFallbackMove, 600);
-      if (isHuman && roomCode) startRoomPolling(roomCode, baseSec);
+      if (roomCode) startRoomPolling(roomCode, baseSec);
     }
 
-       function startRoomPolling(code, baseSec) {
+    function startRoomPolling(code, baseSec) {
       clearInterval(pollRoomTimer);
       var inFlight = false;
       pollRoomTimer = setInterval(async function() {
@@ -1218,7 +1119,8 @@
           if (!rm) return;
           var me = getMyIdentity();
 
-          if (!gameActive && rm.hostKey === me.key && rm.guestKey) {
+          if (!gameActive && rm.status === 'active' && rm.hostKey === me.key && rm.guestKey && rm.guestKey !== me.key) {
+            await clearQueueSlotIfOwned(code);
             beginMatchUI(true, { name: rm.guestName, elo: rm.guestElo || 1000, avatar: rm.guestAvatar || '♚' }, true, code, rm.baseSec || baseSec);
             return;
           }
@@ -1228,14 +1130,17 @@
             var now = Date.now();
             if (qSlot && qSlot.code && qSlot.code !== code && qSlot.hostKey && qSlot.hostKey !== me.key && (now - (qSlot.updatedAt || 0) < 20000)) {
               if (me.key > qSlot.hostKey) {
-                clearInterval(pollRoomTimer);
-                clearTimeout(searchTimer);
-                await updateRoomInCloud(code, { status: 'expired' });
-                window.joinOrHostRoom(qSlot.code);
-                return;
+                var targetRm = await fetchLiveRoomDirect(qSlot.code);
+                if (targetRm && targetRm.status === 'waiting' && targetRm.hostKey !== me.key) {
+                  clearInterval(pollRoomTimer);
+                  clearTimeout(searchTimer);
+                  await updateRoomInCloud(code, { status: 'expired' });
+                  await window.joinOrHostRoom(qSlot.code);
+                  return;
+                }
               }
             }
-            await updateRoomInCloud('GLOBAL_MATCH_QUEUE', { code: code, hostKey: me.key, updatedAt: now });
+            await createFreshRoomInCloud('GLOBAL_MATCH_QUEUE', { code: code, hostKey: me.key, updatedAt: now });
           }
 
           if (!gameActive) return;
@@ -1248,8 +1153,9 @@
             await updateRoomInCloud(code, { drawOfferBy: null });
             if (confirm(oppProfile.name + ' offered a draw. Accept?')) finishOnlineGame('draw', 'Draw agreed!', true);
           }
+
           var lm = rm.lastMoveObj;
-          if (lm && lm.by !== me.key && lm.count > lastSyncedMoveCount) {
+          if (lm && lm.by !== me.key && lm.count === lastSyncedMoveCount + 1) {
             lastSyncedMoveCount = lm.count;
             executeMove(lm.fr, lm.fc, lm.tr, lm.tc, lm.promo);
             if (typeof rm.wTimeSec === 'number' && typeof rm.bTimeSec === 'number') {
@@ -1284,22 +1190,51 @@
       var me = getMyIdentity();
 
       var existing = await fetchLiveRoomDirect(code);
+      var isFreshWaiting = existing && existing.status === 'waiting' && existing.hostKey && existing.hostKey !== me.key && (Date.now() - (existing.updatedAt || 0) < 30000);
 
       document.getElementById('startOnlineBtn').disabled = true;
       document.getElementById('timeControlSelect').disabled = true;
 
-      if (existing && existing.status === 'waiting' && existing.hostKey !== me.key) {
-        await updateRoomInCloud(code, { status: 'active', guestKey: me.key, guestName: me.name, guestElo: me.elo, guestAvatar: me.avatar });
+      if (isFreshWaiting) {
+        await clearQueueSlotIfOwned(code);
+        await updateRoomInCloud(code, {
+          status: 'active',
+          guestKey: me.key,
+          guestName: me.name,
+          guestElo: me.elo,
+          guestAvatar: me.avatar,
+          moves: [],
+          lastMoveObj: null,
+          drawOfferBy: null,
+          endedBy: null,
+          reason: null
+        });
         beginMatchUI(false, { name: existing.hostName, elo: existing.hostElo || 1000, avatar: existing.hostAvatar || '♚' }, true, code, existing.baseSec || baseSec);
       } else {
-        await updateRoomInCloud(code, { status: 'waiting', hostKey: me.key, hostName: me.name, hostElo: me.elo, hostAvatar: me.avatar, baseSec: baseSec, incSec: incSec, moves: [] });
+        await createFreshRoomInCloud(code, {
+          status: 'waiting',
+          hostKey: me.key,
+          hostName: me.name,
+          hostElo: me.elo,
+          hostAvatar: me.avatar,
+          guestKey: null,
+          guestName: null,
+          baseSec: baseSec,
+          incSec: incSec,
+          moves: [],
+          lastMoveObj: null,
+          drawOfferBy: null,
+          endedBy: null,
+          reason: null
+        });
         if (code.indexOf('QUEUE-') === 0) {
-          await updateRoomInCloud('GLOBAL_MATCH_QUEUE', { code: code, hostKey: me.key, updatedAt: Date.now() });
+          await createFreshRoomInCloud('GLOBAL_MATCH_QUEUE', { code: code, hostKey: me.key, updatedAt: Date.now() });
         }
         document.getElementById('onlineStatusBox').innerHTML = '⏳ Waiting in Room <strong>' + escapeHtml(code) + '</strong> for opponent to join...';
         startRoomPolling(code, baseSec);
       }
     };
+
     window.joinCustomRoomCode = function() {
       var val = document.getElementById('roomCodeInp').value;
       if (val) window.joinOrHostRoom(val);
@@ -1316,20 +1251,29 @@
         if (db[targetKey]) {
           db[targetKey].dms = db[targetKey].dms || {};
           db[targetKey].dms[me.key] = db[targetKey].dms[me.key] || [];
-          db[targetKey].dms[me.key].push({ id: 'msg_' + Date.now(), from: me.name, fromKey: me.key, text: '⚔️ Live Lobby Challenge! Room: ' + code, challengeCode: code, ts: Date.now(), reactions: {} });
+          db[targetKey].dms[me.key].push({
+            id: 'msg_' + Date.now(),
+            from: me.name,
+            fromKey: me.key,
+            text: '⚔️ Live Lobby Challenge! Room: ' + code,
+            challengeCode: code,
+            ts: Date.now(),
+            reactions: {}
+          });
           db[targetKey].lastUpdated = Date.now();
           auth.saveUsers(db);
         }
       }
     };
-    var activeQueueCode = null;
 
-    window.cancelMatchmaking = function() {
+    window.cancelMatchmaking = async function(statusMsg) {
       clearTimeout(searchTimer);
       clearInterval(pollRoomTimer);
-      if (activeQueueCode) {
-        updateRoomInCloud(activeQueueCode, { status: 'expired' });
-        activeQueueCode = null;
+      var oldQ = activeQueueCode;
+      activeQueueCode = null;
+      if (oldQ) {
+        await updateRoomInCloud(oldQ, { status: 'expired' });
+        await clearQueueSlotIfOwned(oldQ);
       }
       var btn = document.getElementById('startOnlineBtn');
       if (btn) {
@@ -1340,10 +1284,12 @@
       var tc = document.getElementById('timeControlSelect');
       if (tc) tc.disabled = false;
       var box = document.getElementById('onlineStatusBox');
-      if (box) box.textContent = 'Search cancelled.';
+      if (box) {
+        box.innerHTML = statusMsg || 'Search cancelled.';
+      }
     };
 
-           window.startMatchmaking = async function() {
+    window.startMatchmaking = async function() {
       if (gameActive) return;
       clearTimeout(searchTimer);
       clearInterval(pollRoomTimer);
@@ -1360,26 +1306,20 @@
       if (btn) {
         btn.disabled = false;
         btn.textContent = '✖ Cancel Search';
-        btn.onclick = window.cancelMatchmaking;
+        btn.onclick = function() { window.cancelMatchmaking('Search cancelled.'); };
       }
       document.getElementById('timeControlSelect').disabled = true;
       document.getElementById('onlineStatusBox').textContent = '🔍 Syncing club queue for live players...';
 
-      if (window.ChessAuth && window.ChessAuth.syncFromCloud) {
-        try { await window.ChessAuth.syncFromCloud(); } catch (e) {}
-      }
-
-      var st = getRoomsStore();
       var now = Date.now();
       var openRoomCode = null;
-
-      Object.keys(st.rooms).forEach(function(code) {
-        if (openRoomCode || code.indexOf('QUEUE-') !== 0) return;
-        var rm = st.rooms[code];
-        if (rm && rm.status === 'waiting' && rm.hostKey && rm.hostKey !== me.key && (now - (rm.updatedAt || 0) < 60000)) {
-          openRoomCode = code;
+      var qSlot = await fetchLiveRoomDirect('GLOBAL_MATCH_QUEUE');
+      if (qSlot && qSlot.code && qSlot.hostKey && qSlot.hostKey !== me.key && (now - (qSlot.updatedAt || 0) < 20000)) {
+        var candidate = await fetchLiveRoomDirect(qSlot.code);
+        if (candidate && candidate.status === 'waiting' && candidate.hostKey !== me.key && (now - (candidate.updatedAt || 0) < 25000)) {
+          openRoomCode = qSlot.code;
         }
-      });
+      }
 
       if (openRoomCode) {
         if (btn) { btn.textContent = 'Find Match'; btn.onclick = window.startMatchmaking; }
@@ -1387,55 +1327,125 @@
         return;
       }
 
-      var myQueueCode = 'QUEUE-' + me.key.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+      var uniqueSuffix = Date.now().toString(36).toUpperCase().slice(-5) + Math.floor(10 + Math.random() * 89);
+      var myQueueCode = 'QUEUE-' + me.key.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8) + '-' + uniqueSuffix;
       activeQueueCode = myQueueCode;
-      await updateRoomInCloud(myQueueCode, {
+
+      await createFreshRoomInCloud(myQueueCode, {
         status: 'waiting',
         hostKey: me.key,
         hostName: me.name,
         hostElo: me.elo,
         hostAvatar: me.avatar,
+        guestKey: null,
+        guestName: null,
         baseSec: baseSec,
         incSec: incSec,
-        moves: []
+        moves: [],
+        lastMoveObj: null,
+        drawOfferBy: null,
+        endedBy: null,
+        reason: null
       });
+      await createFreshRoomInCloud('GLOBAL_MATCH_QUEUE', { code: myQueueCode, hostKey: me.key, updatedAt: Date.now() });
 
-      document.getElementById('onlineStatusBox').textContent = '🔍 Searching club queue for live human players... (waiting up to 25s)';
+      document.getElementById('onlineStatusBox').textContent = '🔍 Searching club queue for live human players... (auto-cancels in 25s)';
       startRoomPolling(myQueueCode, baseSec);
 
       searchTimer = setTimeout(function() {
         if (gameActive) return;
-        clearInterval(pollRoomTimer);
-        updateRoomInCloud(myQueueCode, { status: 'expired' });
-        activeQueueCode = null;
-        if (btn) {
-          btn.disabled = false;
-          btn.textContent = 'Find Match';
-          btn.onclick = window.startMatchmaking;
-        }
-        document.getElementById('timeControlSelect').disabled = false;
-        document.getElementById('onlineStatusBox').innerHTML = '😕 No live players found right now. Try again or send a <strong>⚔️ 1-Click Challenge</strong> in Friends!';
+        window.cancelMatchmaking('⏱️ Search cancelled — no live players found right now. Try again or send a <strong>⚔️ 1-Click Challenge</strong> in Friends!');
       }, 25000);
     };
 
+    (function startUnifiedLobbyPresence() {
+      var inFlight = false;
+      async function syncLivePresence() {
+        if (inFlight) return;
+        inFlight = true;
+        try {
+          var now = Date.now();
+          var me = getMyIdentity();
+          var auth = window.ChessAuth || {};
+          var presence = {};
 
+          if (auth.syncFromCloud) {
+            try { await auth.syncFromCloud(); } catch (e) {}
+          }
 
-    renderBoard();
-    previewClock();
+          if (auth.getUsers) {
+            var db = auth.getUsers() || {};
+            db.onlineLobby = db.onlineLobby || {};
+            if (!document.hidden) {
+              db.onlineLobby[me.key] = {
+                name: me.name,
+                key: me.key,
+                elo: me.elo,
+                avatar: me.avatar,
+                status: gameActive ? 'In Game' : 'Ready',
+                ts: now
+              };
+            }
+            Object.keys(db.onlineLobby).forEach(function(k) {
+              var entry = db.onlineLobby[k];
+              if (entry && typeof entry === 'object' && (now - (entry.ts || 0) < 45000)) {
+                presence[k] = entry;
+              } else {
+                delete db.onlineLobby[k];
+              }
+            });
+            if (auth.saveUsers) {
+              try { await auth.saveUsers(db); } catch (e) {}
+            }
+          } else {
+            presence[me.key] = { name: me.name, key: me.key, elo: me.elo, avatar: me.avatar, ts: now };
+          }
 
-    // Auto-join room when arriving from a 1-click challenge link (?room=CLUB-XXXX)
-    (function autoJoinChallengeRoom() {
-      var params = new URLSearchParams(window.location.search);
-      var roomParam = params.get('room');
-      if (roomParam) {
-        var inp = document.getElementById('roomCodeInp');
-        if (inp) inp.value = roomParam.toUpperCase();
-        window.joinOrHostRoom(roomParam);
+          var activeList = Object.keys(presence).map(function(k) { return presence[k]; });
+          var countEl = document.getElementById('onlineCountNum');
+          var st = (auth && auth.cloudStatus) || 'local';
+          if (countEl) {
+            countEl.textContent = Math.max(1, activeList.length) + (st !== 'online' ? ' (' + st + ')' : '');
+          }
+
+          var chipsEl = document.getElementById('liveLobbyChips');
+          if (chipsEl) {
+            chipsEl.innerHTML = activeList.map(function(p) {
+              var isMe = p.key === me.key;
+              var safeKey = escapeHtml(p.key).replace(/'/g, "\\'");
+              var safeName = escapeHtml(p.name).replace(/'/g, "\\'");
+              var btn = isMe
+                ? '<span style="font-size:10px; color:#7fffd4; font-weight:800;">(You)</span>'
+                : '<button type="button" onclick="challengeLobbyPlayer(\'' + safeKey + '\',\'' + safeName + '\')" style="padding:2px 7px; background:#7fffd4; color:#16161b; border:none; border-radius:4px; font-size:10px; font-weight:900; cursor:pointer;">⚔️ Play</button>';
+              return '<div style="display:inline-flex; align-items:center; gap:5px; background:#22222a; border:1px solid #3c4043; border-radius:16px; padding:3px 9px; white-space:nowrap; font-size:11px;">' +
+                renderAvatarBadge(p.avatar, 18) +
+                '<strong style="color:#fff;">' + escapeHtml(p.name) + '</strong>' +
+                '<span style="color:#aaa;">(' + p.elo + ')</span>' +
+                btn +
+              '</div>';
+            }).join('');
+          }
+        } finally {
+          inFlight = false;
+        }
       }
-    })();
 
-  })();
-  </script>
+      syncLivePresence();
+      setInterval(syncLivePresence, 4000);
+})();
+renderBoard();
+previewClock();
+(function autoJoinChallengeRoom() {
+var params = new URLSearchParams(window.location.search);
+var roomParam = params.get('room');
+if (roomParam) {
+var inp = document.getElementById('roomCodeInp');
+if (inp) inp.value = roomParam.toUpperCase();
+window.joinOrHostRoom(roomParam);
+}
+})();
+})();
+      </script>
 </body>
 </html>
 
