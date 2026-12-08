@@ -1,7 +1,7 @@
 
 
 (function() {
-var SUPABASE_URL = 'https://kpvvgyivxznpgkaymyea.supabase.co/rest/v1/';
+var SUPABASE_URL = 'https://kpvvgyivxznpgkaymyea.supabase.co';
   var SUPABASE_ANON_KEY = 'sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6';
 
   var HEADERS = {
