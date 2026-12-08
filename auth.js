@@ -1189,5 +1189,10 @@ saveWidgetStatsToUser: saveWidgetStatsToUser
       showAuthModal();
     }
   });
+   if (window.ClubDB && window.ClubDB.ready) {
+    setTimeout(function() {
+      if (typeof syncFromCloud === 'function') syncFromCloud();
+    }, 150);
+  }
 })();
 
