@@ -1035,7 +1035,7 @@
       }
     }
 
-    function commitPlayerMove(fr, fc, tr, tc, promoChar) {
+     function commitPlayerMove(fr, fc, tr, tc, promoChar) {
       executeMove(fr, fc, tr, tc, promoChar);
       myTimeSec += incSec;
       sel = null; legalMoves = [];
@@ -1047,6 +1047,9 @@
         lastSyncedMoveCount = moveList.length;
         updateRoomInCloud(activeRoomCode, {
           moves: moveList.slice(),
+          wTimeSec: playerIsWhite ? myTimeSec : oppTimeSec,
+          bTimeSec: playerIsWhite ? oppTimeSec : myTimeSec,
+          lastMoveAt: Date.now(),
           lastMoveObj: { fr: fr, fc: fc, tr: tr, tc: tc, promo: promoChar || '', count: moveList.length, by: getMyIdentity().key }
         });
       }
@@ -1083,33 +1086,48 @@
       renderBoard();
     }
 
+     var liveRoomCache = {};
+
     function getRoomsStore() {
-      var auth = window.ChessAuth || {};
-      if (auth.getUsers) {
-        var db = auth.getUsers() || {};
-        db.onlineGames = db.onlineGames || {};
-        return { db: db, rooms: db.onlineGames };
-      }
-      var local = JSON.parse(localStorage.getItem('chessClubOnlineRooms') || '{}');
-      return { db: null, rooms: local };
+      return { db: null, rooms: liveRoomCache };
     }
 
-       function saveRoomsStore(store) {
-      try { localStorage.setItem('chessClubOnlineRooms', JSON.stringify(store.rooms)); } catch (e) {}
-      if (store.db && window.ChessAuth && window.ChessAuth.saveUsers) {
-        try { return window.ChessAuth.saveUsers(store.db); } catch (e) {}
-      }
+    function saveRoomsStore(store) {
+      try { localStorage.setItem('chessClubOnlineRooms', JSON.stringify(liveRoomCache)); } catch (e) {}
       return Promise.resolve();
     }
 
-    function updateRoomInCloud(code, patch) {
-      var st = getRoomsStore();
-      var now = Date.now();
-      st.rooms[code] = Object.assign({}, st.rooms[code] || {}, patch, { updatedAt: now });
-      st.rooms.lastUpdated = now;
-      return saveRoomsStore(st);
+    async function fetchLiveRoomDirect(code) {
+      if (!code) return null;
+      if (window.ClubDB && window.ClubDB.ready) {
+        try {
+          var rm = await window.ClubDB.getRoom(code);
+          if (rm) {
+            liveRoomCache[code] = rm;
+            return rm;
+          }
+        } catch (e) {}
+      }
+      return liveRoomCache[code] || null;
     }
 
+    async function updateRoomInCloud(code, patch) {
+      if (!code) return false;
+      var now = Date.now();
+      var base = liveRoomCache[code] || {};
+      if (window.ClubDB && window.ClubDB.ready) {
+        try {
+          var remote = await window.ClubDB.getRoom(code);
+          if (remote && typeof remote === 'object') base = remote;
+        } catch (e) {}
+      }
+      var nextRoom = Object.assign({}, base, patch, { updatedAt: now });
+      liveRoomCache[code] = nextRoom;
+      if (window.ClubDB && window.ClubDB.ready) {
+        try { return await window.ClubDB.saveRoom(code, nextRoom); } catch (e) {}
+      }
+      return false;
+    }
 
        function beginMatchUI(isWhite, opponentObj, isHuman, roomCode, baseSec) {
       clearTimeout(searchTimer);
@@ -1149,75 +1167,72 @@
       if (isHuman && roomCode) startRoomPolling(roomCode, baseSec);
     }
 
-        function startRoomPolling(code, baseSec) {
+       function startRoomPolling(code, baseSec) {
       clearInterval(pollRoomTimer);
+      var inFlight = false;
       pollRoomTimer = setInterval(async function() {
-        if (window.ChessAuth && window.ChessAuth.syncFromCloud) {
-          try { await window.ChessAuth.syncFromCloud(); } catch (e) {}
-        }
-        var st = getRoomsStore();
-        var rm = st.rooms[code];
-        if (!rm) return;
-        var me = getMyIdentity();
+        if (inFlight) return;
+        inFlight = true;
+        try {
+          var rm = await fetchLiveRoomDirect(code);
+          if (!rm) return;
+          var me = getMyIdentity();
 
-        // 1. If waiting as host and a guest joined our room -> start live match as White!
-        if (!gameActive && rm.hostKey === me.key && rm.guestKey) {
-          beginMatchUI(true, { name: rm.guestName, elo: rm.guestElo || 1000, avatar: rm.guestAvatar || '♚' }, true, code, rm.baseSec || baseSec);
-          return;
-        }
-
-        // 2. Tie-breaker: if BOTH players clicked Find Match at the same time and created 2 QUEUE rooms,
-        // the player with the alphabetically higher key joins the other player's room as Black!
-        if (!gameActive && code.indexOf('QUEUE-') === 0 && rm.status === 'waiting') {
-          var now = Date.now();
-          var otherQueueCode = null;
-          Object.keys(st.rooms).forEach(function(otherCode) {
-            if (otherQueueCode || otherCode === code || otherCode.indexOf('QUEUE-') !== 0) return;
-            var otherRm = st.rooms[otherCode];
-            if (otherRm && otherRm.status === 'waiting' && otherRm.hostKey && otherRm.hostKey !== me.key && (now - (otherRm.updatedAt || 0) < 45000)) {
-              if (me.key > otherRm.hostKey) {
-                otherQueueCode = otherCode;
-              }
-            }
-          });
-          if (otherQueueCode) {
-            clearInterval(pollRoomTimer);
-            clearTimeout(searchTimer);
-            updateRoomInCloud(code, { status: 'expired' });
-            window.joinOrHostRoom(otherQueueCode);
+          if (!gameActive && rm.hostKey === me.key && rm.guestKey) {
+            beginMatchUI(true, { name: rm.guestName, elo: rm.guestElo || 1000, avatar: rm.guestAvatar || '♚' }, true, code, rm.baseSec || baseSec);
             return;
           }
-          // Heartbeat so our QUEUE room stays fresh while waiting
-          updateRoomInCloud(code, { status: 'waiting' });
-        }
 
-        if (!gameActive) return;
-
-        if (rm.status === 'ended' && rm.endedBy !== me.key) {
-          finishOnlineGame(rm.reason && rm.reason.indexOf('resigned') !== -1 ? 'win' : 'loss', rm.reason || 'Opponent ended the game.', false);
-          return;
-        }
-        if (rm.drawOfferBy && rm.drawOfferBy !== me.key) {
-          updateRoomInCloud(code, { drawOfferBy: null });
-          if (confirm(oppProfile.name + ' offered a draw. Accept?')) finishOnlineGame('draw', 'Draw agreed!', true);
-        }
-        var lm = rm.lastMoveObj;
-        if (lm && lm.by !== me.key && lm.count > lastSyncedMoveCount) {
-          lastSyncedMoveCount = lm.count;
-          executeMove(lm.fr, lm.fc, lm.tr, lm.tc, lm.promo);
-          oppTimeSec += incSec;
-          turn = playerIsWhite ? 'W' : 'B';
-          updateClocksUI();
-          renderBoard();
-          if (!hasAnyLegalMoves(bd, playerIsWhite)) {
-            if (isKingInCheck(bd, playerIsWhite)) finishOnlineGame('loss', 'Checkmate! ' + oppProfile.name + ' wins.', false);
-            else finishOnlineGame('draw', 'Draw by stalemate.', false);
+          if (!gameActive && code.indexOf('QUEUE-') === 0 && rm.status === 'waiting') {
+            var qSlot = await fetchLiveRoomDirect('GLOBAL_MATCH_QUEUE');
+            var now = Date.now();
+            if (qSlot && qSlot.code && qSlot.code !== code && qSlot.hostKey && qSlot.hostKey !== me.key && (now - (qSlot.updatedAt || 0) < 20000)) {
+              if (me.key > qSlot.hostKey) {
+                clearInterval(pollRoomTimer);
+                clearTimeout(searchTimer);
+                await updateRoomInCloud(code, { status: 'expired' });
+                window.joinOrHostRoom(qSlot.code);
+                return;
+              }
+            }
+            await updateRoomInCloud('GLOBAL_MATCH_QUEUE', { code: code, hostKey: me.key, updatedAt: now });
           }
-        }
-      }, 1800);
-    }
 
-    window.joinOrHostRoom = async function(rawCode) {
+          if (!gameActive) return;
+
+          if (rm.status === 'ended' && rm.endedBy !== me.key) {
+            finishOnlineGame(rm.reason && rm.reason.indexOf('resigned') !== -1 ? 'win' : 'loss', rm.reason || 'Opponent ended the game.', false);
+            return;
+          }
+          if (rm.drawOfferBy && rm.drawOfferBy !== me.key) {
+            await updateRoomInCloud(code, { drawOfferBy: null });
+            if (confirm(oppProfile.name + ' offered a draw. Accept?')) finishOnlineGame('draw', 'Draw agreed!', true);
+          }
+          var lm = rm.lastMoveObj;
+          if (lm && lm.by !== me.key && lm.count > lastSyncedMoveCount) {
+            lastSyncedMoveCount = lm.count;
+            executeMove(lm.fr, lm.fc, lm.tr, lm.tc, lm.promo);
+            if (typeof rm.wTimeSec === 'number' && typeof rm.bTimeSec === 'number') {
+              myTimeSec = playerIsWhite ? rm.wTimeSec : rm.bTimeSec;
+              oppTimeSec = playerIsWhite ? rm.bTimeSec : rm.wTimeSec;
+            } else {
+              oppTimeSec += incSec;
+            }
+            turn = playerIsWhite ? 'W' : 'B';
+            updateClocksUI();
+            renderBoard();
+            playTone(440, 0.08, 'sine');
+            if (!hasAnyLegalMoves(bd, playerIsWhite)) {
+              if (isKingInCheck(bd, playerIsWhite)) finishOnlineGame('loss', 'Checkmate! ' + oppProfile.name + ' wins.', false);
+              else finishOnlineGame('draw', 'Draw by stalemate.', false);
+            }
+          }
+        } finally {
+          inFlight = false;
+        }
+      }, 450);
+    }
+     window.joinOrHostRoom = async function(rawCode) {
       var code = (rawCode || '').trim().toUpperCase();
       if (!code) return;
       clearTimeout(searchTimer);
@@ -1228,27 +1243,23 @@
       incSec = parseInt(tcParts[1], 10);
       var me = getMyIdentity();
 
-      if (window.ChessAuth && window.ChessAuth.syncFromCloud) {
-        try { await window.ChessAuth.syncFromCloud(); } catch (e) {}
-      }
-      var st = getRoomsStore();
-      var existing = st.rooms[code];
+      var existing = await fetchLiveRoomDirect(code);
 
       document.getElementById('startOnlineBtn').disabled = true;
       document.getElementById('timeControlSelect').disabled = true;
 
       if (existing && existing.status === 'waiting' && existing.hostKey !== me.key) {
-        // Join existing room as Black!
-        updateRoomInCloud(code, { status: 'active', guestKey: me.key, guestName: me.name, guestElo: me.elo, guestAvatar: me.avatar });
+        await updateRoomInCloud(code, { status: 'active', guestKey: me.key, guestName: me.name, guestElo: me.elo, guestAvatar: me.avatar });
         beginMatchUI(false, { name: existing.hostName, elo: existing.hostElo || 1000, avatar: existing.hostAvatar || '♚' }, true, code, existing.baseSec || baseSec);
       } else {
-        // Host room as White and wait for opponent
-        updateRoomInCloud(code, { status: 'waiting', hostKey: me.key, hostName: me.name, hostElo: me.elo, hostAvatar: me.avatar, baseSec: baseSec, incSec: incSec, moves: [] });
+        await updateRoomInCloud(code, { status: 'waiting', hostKey: me.key, hostName: me.name, hostElo: me.elo, hostAvatar: me.avatar, baseSec: baseSec, incSec: incSec, moves: [] });
+        if (code.indexOf('QUEUE-') === 0) {
+          await updateRoomInCloud('GLOBAL_MATCH_QUEUE', { code: code, hostKey: me.key, updatedAt: Date.now() });
+        }
         document.getElementById('onlineStatusBox').innerHTML = '⏳ Waiting in Room <strong>' + escapeHtml(code) + '</strong> for opponent to join...';
         startRoomPolling(code, baseSec);
       }
     };
-
     window.joinCustomRoomCode = function() {
       var val = document.getElementById('roomCodeInp').value;
       if (val) window.joinOrHostRoom(val);
