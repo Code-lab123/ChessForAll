@@ -1,8 +1,8 @@
 
 
 (function() {
-  var SUPABASE_URL = 'YOUR_SUPABASE_URL';
-  var SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
+var SUPABASE_URL = 'https://kpvvgyivxznpgkaymyea.supabase.co/rest/v1/';
+  var SUPABASE_ANON_KEY = 'sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6';
 
   var HEADERS = {
     'apikey': SUPABASE_ANON_KEY,
