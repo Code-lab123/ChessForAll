@@ -905,10 +905,22 @@ saveWidgetStatsToUser: saveWidgetStatsToUser
        var topRow = document.createElement('div');
     topRow.style.cssText = 'display:flex; align-items:center; justify-content:space-between; gap:8px; background:transparent !important; border:none !important; padding:0 !important; margin:0 !important;';
 
+      var db = getUsers() || {};
+    var uRec = db[String(username || '').toLowerCase()] || {};
+    var av = String(uRec.avatar || '').trim();
+    var avatarHtml = '';
+    if (av && (av.indexOf('data:image') === 0 || av.indexOf('http') === 0 || av.indexOf('/') === 0 || av.indexOf('.') !== -1)) {
+      avatarHtml = '<img src="' + av.replace(/"/g, '&quot;') + '" alt="" style="width:22px; height:22px; border-radius:50%; object-fit:cover; border:1px solid #7fffd4; vertical-align:middle;">';
+    } else if (av) {
+      avatarHtml = '<span style="font-size:16px; line-height:1; background:transparent !important; border:none !important; padding:0 !important;">' + av + '</span>';
+    } else {
+      avatarHtml = '<span style="color:#7fffd4; background:transparent !important; border:none !important; padding:0 !important;">♚</span>';
+    }
+
     var link = document.createElement('a');
     link.href = 'Account.html';
-    link.style.cssText = 'text-decoration:none; color:#fff; font-weight:700;';
-    link.innerHTML = '♚ ' + username;
+    link.style.cssText = 'text-decoration:none; color:#fff; font-weight:700; display:inline-flex; align-items:center; gap:7px; background:transparent !important; border:none !important; padding:0 !important;';
+    link.innerHTML = avatarHtml + '<span>' + username + '</span>';
 
     var saveBtn = document.createElement('button');
     saveBtn.type = 'button';
