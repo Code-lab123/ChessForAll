@@ -187,6 +187,7 @@
         { href: 'Blunder-Dojo.html', icon: '🎓', label: 'Blunder Dojo' },
 
     { href: 'Train.html', icon: '🎯', label: 'Train' },
+      { href: 'Watch.html', label: '🎬 Watch Games' },
     { href: 'Leaderboard.html', icon: '🏆', label: 'Leaderboard' },
     { href: 'Friends.html', icon: '👥', label: 'Friends & Chat' },
     { href: 'Openings.html', icon: '📖', label: 'Openings' },
