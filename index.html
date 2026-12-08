@@ -1,25 +1,631 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chess for All</title>
   <link href="Style.css" rel="Stylesheet">
-  <body>
-    <script src="auth.js"></script>
-<script src="sidebar.js"></script>
+  <style>
+    .theater-wrap {
+      max-width: 980px;
+      margin: 18px auto 24px auto;
+      background: #1e1e24;
+      border: 1px solid #3c4043;
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: 0 18px 45px rgba(0,0,0,0.6);
+      color: #fff;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    .theater-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid #2e3039;
+    }
+    .theater-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(127, 255, 212, 0.12);
+      color: #7fffd4;
+      border: 1px solid rgba(127, 255, 212, 0.35);
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+    }
+    .theater-title { font-size: 21px; font-weight: 900; margin: 6px 0 2px 0; color: #fff; }
+    .theater-sub { font-size: 13px; color: #b0b5c0; }
+    .theater-grid {
+      display: grid;
+      grid-template-columns: minmax(290px, 430px) 1fr;
+      gap: 22px;
+      align-items: start;
+    }
+    @media (max-width: 820px) { .theater-grid { grid-template-columns: 1fr; } }
+    .theater-board-box { display: flex; flex-direction: column; align-items: center; }
+    .theater-player-bar {
+      width: 100%;
+      max-width: 424px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #16161b;
+      border: 1px solid #2e3039;
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      box-sizing: border-box;
+    }
+    #theaterBoard {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      width: 100%;
+      max-width: 424px;
+      aspect-ratio: 1 / 1;
+      border: 3px solid #3c4043;
+      border-radius: 8px;
+      overflow: hidden;
+      margin: 8px 0;
+      user-select: none;
+    }
+    .th-sq {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(24px, 4.4vw, 38px);
+      line-height: 1;
+      font-family: "Segoe UI Symbol", "Noto Sans Symbols", "DejaVu Sans", "Apple Symbols", sans-serif !important;
+      font-variant-emoji: text !important;
+      transition: background-color 0.15s ease;
+    }
+    .th-coord { position: absolute; font-size: 10px; font-weight: 800; opacity: 0.75; pointer-events: none; }
+    .th-rank { top: 2px; left: 3px; }
+    .th-file { bottom: 1px; right: 3px; }
+    .theater-side { display: flex; flex-direction: column; gap: 12px; }
+    .theater-callout { background: #16161b; border-left: 4px solid #7fffd4; border-radius: 10px; padding: 12px 14px; min-height: 54px; }
+    .theater-callout-move { font-size: 15px; font-weight: 900; color: #7fffd4; margin-bottom: 3px; }
+    .theater-callout-text { font-size: 13px; color: #d4d8e2; line-height: 1.4; }
+    .theater-moves {
+      background: #16161b;
+      border: 1px solid #2e3039;
+      border-radius: 10px;
+      padding: 10px 12px;
+      height: 170px;
+      overflow-y: auto;
+      font-size: 13px;
+      line-height: 1.8;
+      color: #c8cdd8;
+    }
+    .th-mv-chip { display: inline-block; padding: 1px 6px; border-radius: 5px; cursor: pointer; margin-right: 3px; }
+    .th-mv-chip:hover { background: #2c2f3a; color: #fff; }
+    .th-mv-chip.active { background: #7fffd4; color: #121216; font-weight: 800; }
+    .theater-controls { display: flex; flex-wrap: wrap; gap: 8px; }
+    .th-btn {
+      background: #262830;
+      color: #fff;
+      border: 1px solid #3c4043;
+      border-radius: 9px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .th-btn:hover { background: #323540; }
+    .th-btn-accent { background: #7fffd4; color: #121216; border-color: #7fffd4; font-weight: 800; }
+    .th-btn-accent:hover { background: #64e8bc; }
+    .theater-cta-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin-top: 4px; }
+    .th-link-btn {
+      text-align: center;
+      text-decoration: none;
+      background: #16161b;
+      border: 1px solid #3c4043;
+      color: #7fffd4;
+      padding: 9px 10px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .th-link-btn:hover { border-color: #7fffd4; background: #22252e; }
+  </style>
+</head>
+<body>
+  <script src="auth.js"></script>
+  <script src="sidebar.js"></script>
 
-    <h1 id="Title">♔ Chess for All ♚ </h1>
-   
-    <br>
-    <div class="image1"><img class="images"  src="CHESSFORALL.png" alt="CHESS PHOTO"></div>
-    <br>
-    <blockquote>
-  "Every chess master was once a beginner." — Irving Chernev
-</blockquote>
+  <h1 id="Title">♔ Chess for All ♚</h1>
 
- 
-   
+  <section class="theater-wrap" aria-label="Immortal Game Theater">
+    <div class="theater-top">
+      <div>
+        <span class="theater-badge" id="thSourceBadge">🎬 Immortal Game Theater</span>
+        <div class="theater-title" id="thGameTitle">Loading Masterpiece...</div>
+        <div class="theater-sub" id="thGameMeta">Watch legendary grandmaster sacrifices & checkmates live</div>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="th-btn th-btn-accent" onclick="loadRandomMasterGame()">🎲 Next Master Game</button>
+        <button type="button" class="th-btn" onclick="flipTheaterBoard()">⇅ Flip</button>
+      </div>
+    </div>
 
+    <div class="theater-grid">
+      <div class="theater-board-box">
+        <div class="theater-player-bar">
+          <span id="thTopPlayer">♚ Black Master</span>
+          <span id="thResultPill" style="color:#7fffd4;"></span>
+        </div>
+        <div id="theaterBoard"></div>
+        <div class="theater-player-bar">
+          <span id="thBottomPlayer">♔ White Master</span>
+          <span id="thMoveCounter" style="color:#aaa;">Move 0</span>
+        </div>
+      </div>
 
+      <div class="theater-side">
+        <div class="theater-callout">
+          <div class="theater-callout-move" id="thCalloutMove">Ready to Watch</div>
+          <div class="theater-callout-text" id="thCalloutText">Watch history's greatest games unfold move by move—or click any move to jump right to it!</div>
+        </div>
 
-    <br>
-         <p id="contact">If there is any errors or fixes that you would like to add, contact psmith@sageridge.org</p>
-  </body>
+        <div class="theater-controls">
+          <button type="button" class="th-btn" onclick="theaterStep(-1)">⏮ Prev</button>
+          <button type="button" class="th-btn th-btn-accent" id="thPlayPauseBtn" onclick="toggleTheaterPlay()">⏸ Pause</button>
+          <button type="button" class="th-btn" onclick="theaterStep(1)">⏭ Next</button>
+          <button type="button" class="th-btn" id="thSpeedBtn" onclick="cycleTheaterSpeed()">⚡ 1x Speed</button>
+          <button type="button" class="th-btn" onclick="playFromTheaterPosition()">⚔️ Play From Here</button>
+        </div>
+
+        <div class="theater-moves" id="thMovesList"></div>
+
+        <div class="theater-cta-row">
+          <a class="th-link-btn" href="Play-Online.html">⚡ Play Live Online</a>
+          <a class="th-link-btn" href="Play-Bot.html">🤖 Battle Club Bots</a>
+          <a class="th-link-btn" href="Blunder-Dojo.html">🥋 Blunder Dojo</a>
+          <a class="th-link-btn" href="Puzzle-Maker.html">🧩 Puzzle Studio</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <blockquote>
+    "Every chess master was once a beginner." — Irving Chernev
+  </blockquote>
+
+  <br>
+  <p id="contact">If there is any errors or fixes that you would like to add, contact psmith@sageridge.org</p>
+
+  <script>
+  (function() {
+    var THEMES = {
+      classic: { light: '#eeeed2', dark: '#769656' },
+      wood:    { light: '#f0d9b5', dark: '#b58863' },
+      ocean:   { light: '#dee3e6', dark: '#5d8aa8' },
+      midnight:{ light: '#9aa5b1', dark: '#3e4c59' },
+      emerald: { light: '#e8f5e9', dark: '#2e7d32' }
+    };
+
+    var GLYPHS = {
+      K: '♔\uFE0E', Q: '♕\uFE0E', R: '♖\uFE0E', B: '♗\uFE0E', N: '♘\uFE0E', P: '♙\uFE0E',
+      k: '♚\uFE0E', q: '♛\uFE0E', r: '♜\uFE0E', b: '♝\uFE0E', n: '♞\uFE0E', p: '♟\uFE0E'
+    };
+
+    var BUILTIN_IMMORTALS = [
+      {
+        title: "Paul Morphy's Opera Game (1858)",
+        white: "Paul Morphy",
+        black: "Duke Karl / Count Isouard",
+        event: "Paris Opera House • Queen Sacrifice Mate",
+        result: "1-0",
+        moves: ["e4","e5","Nf3","d6","d4","Bg4","dxe5","Bxf3","Qxf3","dxe5","Bc4","Nf6","Qb3","Qe7","Nc3","c6","Bg5","b5","Nxb5","cxb5","Bxb5+","Nbd7","O-O-O","Rd8","Rxd7","Rxd7","Rd1","Qe6","Bxd7+","Nxd7","Qb8+","Nxb8","Rd8#"],
+        notes: {
+          16: "Nxb5!! Morphy sacrifices a Knight to rip open the center before Black can castle!",
+          24: "Rxd7!! Sacrificing the Rook to keep the Black King pinned in the center.",
+          30: "Qb8+!! The legendary Opera House Queen sacrifice—forcing Nxb8.",
+          32: "Rd8# — Pure checkmate with just a Rook and Bishop!"
+        }
+      },
+      {
+        title: "Game of the Century — Bobby Fischer (1956)",
+        white: "Donald Byrne",
+        black: "Bobby Fischer (Age 13)",
+        event: "Rosenwald Memorial, New York",
+        result: "0-1",
+        moves: ["Nf3","Nf6","c4","g6","Nc3","Bg7","d4","O-O","Bf4","d5","Qb3","dxc4","Qxc4","c6","e4","Nbd7","Rd1","Nb6","Qc5","Bg4","Bg5","Na4","Qa3","Nxc3","bxc3","Nxe4","Bxe7","Qb6","Bc4","Nxc3","Bc5","Rfe8+","Kf1","Be6","Bxb6","Bxc4+","Kg1","Ne2+","Kf1","Nxd4+","Kg1","Ne2+","Kf1","Nc3+","Kg1","axb6","Qb4","Ra4","Qxb6","Nxd1","h3","Rxa2","Kh2","Nxf2","Re1","Rxe1","Qd8+","Bf8","Nxe1","Bd5","Nf3","Ne4","Qb8","b5","h4","h5","Ne5","Kg7","Kg1","Bc5+","Kf1","Ng3+","Ke1","Bb4+","Kd1","Bb3+","Kc1","Ne2+","Kb1","Nc3+","Kc1","Rc2#"],
+        notes: {
+          21: "Na4!! 13-year-old Fischer begins a dazzling tactical combination.",
+          33: "Be6!! Fischer leaves his own Queen hanging on b6 to unleash a windmill attack!",
+          35: "Bxc4+!! White takes the Queen, and Fischer's pieces begin a relentless mating hunt.",
+          81: "Rc2# — Checkmate! Fischer ends the Game of the Century with pieces to spare."
+        }
+      },
+      {
+        title: "Anderssen's Immortal Game (1851)",
+        white: "Adolf Anderssen",
+        black: "Lionel Kieseritzky",
+        event: "London • Double Rook & Queen Sacrifice",
+        result: "1-0",
+        moves: ["e4","e5","f4","exf4","Bc4","Qh4+","Kf1","b5","Bxb5","Nf6","Nf3","Qh6","d3","Nh5","Nh4","Qg5","Nf5","c6","g4","Nf6","Rg1","cxb5","h4","Qg6","h5","Qg5","Qf3","Ng8","Bxf4","Qf6","Nc3","Bc5","Nd5","Qxb2","Bd6","Bxg1","e5","Qxa1+","Ke2","Na6","Nxg7+","Kd8","Qf6+","Nxf6","Be7#"],
+        notes: {
+          34: "Bd6!! Anderssen offers BOTH Rooks for free to trap Black's Queen!",
+          38: "Ke2! Calmly stepping aside after losing both Rooks.",
+          42: "Qf6+!! The final Queen sacrifice—clearing e7 for the Bishop.",
+          44: "Be7# — Immortal checkmate with three minor pieces!"
+        }
+      },
+      {
+        title: "Kasparov's Immortal — Kasparov vs. Topalov (1999)",
+        white: "Garry Kasparov",
+        black: "Veselin Topalov",
+        event: "Wijk aan Zee • 15-Move King Hunt",
+        result: "1-0",
+        moves: ["e4","d6","d4","Nf6","Nc3","g6","Be3","Bg7","Qd2","c6","f3","b5","Nge2","Nbd7","Bh6","Bxh6","Qxh6","Bb7","a3","e5","O-O-O","Qe7","Kb1","a6","Nc1","O-O-O","Nb3","exd4","Rxd4","c5","Rd1","Nb6","g3","Kb8","Na5","Ba8","Bh3","d5","Qf4+","Ka7","Rhe1","d4","Nd5","Nbxd5","exd5","Qd6","Rxd4","cxd4","Re7+","Kb6","Qxd4+","Kxa5","b4+","Ka4","Qc3","Qxd5","Ra7","Bb7","Rxb7","Qc4","Qxf6","Kxa3","Qxa6+","Kxb4","c3+","Kxc3","Qa1+","Kd2","Qb2+","Kd1","Bf1","Rd2","Rd7","Rxd7","Bxc4","bxc4","Qxh8","Rd3","Qa8","c3","Qa4+","Ke1","f4","f5","Kc1","Rd2","Qa7"],
+        notes: {
+          46: "Rxd4!! Kasparov sacrifices a Rook to drag Black's King across the board!",
+          48: "Re7+!! A second Rook sacrifice into a mating net.",
+          52: "b4+! Driving Topalov's King onto a4 in the middle of the board.",
+          86: "Qa7 — Topalov resigns as checkmate is unstoppable."
+        }
+      }
+    ];
+    function makeStartBoard() {
+      return [
+        ['r','n','b','q','k','b','n','r'],
+        ['p','p','p','p','p','p','p','p'],
+        ['','','','','','','',''],
+        ['','','','','','','',''],
+        ['','','','','','','',''],
+        ['','','','','','','',''],
+        ['P','P','P','P','P','P','P','P'],
+        ['R','N','B','Q','K','B','N','R']
+      ];
+    }
+
+    function cloneBd(b) { return b.map(function(r) { return r.slice(); }); }
+    function isWhite(p) { return p && p === p.toUpperCase(); }
+
+    function canPieceReach(b, fr, fc, tr, tc) {
+      var p = b[fr][fc];
+      if (!p) return false;
+      var t = p.toUpperCase();
+      var dr = tr - fr, dc = tc - fc;
+      var adr = Math.abs(dr), adc = Math.abs(dc);
+      if (t === 'P') {
+        var dir = isWhite(p) ? -1 : 1;
+        if (dc === 0 && !b[tr][tc]) {
+          if (dr === dir) return true;
+          if (dr === 2 * dir && ((isWhite(p) && fr === 6) || (!isWhite(p) && fr === 1)) && !b[fr + dir][fc]) return true;
+        }
+        if (adc === 1 && dr === dir && b[tr][tc]) return true;
+        return false;
+      }
+      if (t === 'N') return (adr === 2 && adc === 1) || (adr === 1 && adc === 2);
+      if (t === 'K') return adr <= 1 && adc <= 1;
+      if (t === 'B' || t === 'R' || t === 'Q') {
+        if (t === 'B' && adr !== adc) return false;
+        if (t === 'R' && dr !== 0 && dc !== 0) return false;
+        if (t === 'Q' && adr !== adc && dr !== 0 && dc !== 0) return false;
+        var sr = dr === 0 ? 0 : (dr > 0 ? 1 : -1);
+        var sc = dc === 0 ? 0 : (dc > 0 ? 1 : -1);
+        var r = fr + sr, c = fc + sc;
+        while (r !== tr || c !== tc) {
+          if (b[r][c]) return false;
+          r += sr; c += sc;
+        }
+        return true;
+      }
+      return false;
+    }
+
+    function isKingAttacked(b, whiteKing) {
+      var kr = -1, kc = -1, kChar = whiteKing ? 'K' : 'k';
+      for (var r = 0; r < 8; r++) {
+        for (var c = 0; c < 8; c++) {
+          if (b[r][c] === kChar) { kr = r; kc = c; break; }
+        }
+      }
+      if (kr === -1) return false;
+      for (var r2 = 0; r2 < 8; r2++) {
+        for (var c2 = 0; c2 < 8; c2++) {
+          var p = b[r2][c2];
+          if (p && isWhite(p) !== whiteKing && canPieceReach(b, r2, c2, kr, kc)) return true;
+        }
+      }
+      return false;
+    }
+
+    function applySanMove(b, san, whiteTurn) {
+      var clean = san.replace(/[+#?!]/g, '').trim();
+      var nb = cloneBd(b);
+      if (clean === 'O-O' || clean === '0-0') {
+        var row = whiteTurn ? 7 : 0;
+        nb[row][6] = whiteTurn ? 'K' : 'k';
+        nb[row][5] = whiteTurn ? 'R' : 'r';
+        nb[row][4] = ''; nb[row][7] = '';
+        return { bd: nb, from: { r: row, c: 4 }, to: { r: row, c: 6 } };
+      }
+      if (clean === 'O-O-O' || clean === '0-0-0') {
+        var row2 = whiteTurn ? 7 : 0;
+        nb[row2][2] = whiteTurn ? 'K' : 'k';
+        nb[row2][3] = whiteTurn ? 'R' : 'r';
+        nb[row2][4] = ''; nb[row2][0] = '';
+        return { bd: nb, from: { r: row2, c: 4 }, to: { r: row2, c: 2 } };
+      }
+      var promo = '';
+      if (clean.indexOf('=') !== -1) {
+        promo = clean.split('=')[1].charAt(0);
+        clean = clean.split('=')[0];
+      }
+      var targetSq = clean.slice(-2);
+      var tc = 'abcdefgh'.indexOf(targetSq.charAt(0));
+      var tr = 8 - parseInt(targetSq.charAt(1), 10);
+      if (tc < 0 || isNaN(tr) || tr < 0 || tr > 7) return null;
+
+      var prefix = clean.slice(0, -2).replace('x', '');
+      var pieceType = 'P';
+      var hint = prefix;
+      if (prefix.length > 0 && 'KQRBN'.indexOf(prefix.charAt(0)) !== -1) {
+        pieceType = prefix.charAt(0);
+        hint = prefix.slice(1);
+      }
+
+      var cands = [];
+      for (var r = 0; r < 8; r++) {
+        for (var c = 0; c < 8; c++) {
+          var p = b[r][c];
+          if (!p || isWhite(p) !== whiteTurn || p.toUpperCase() !== pieceType) continue;
+          if (hint.length === 1) {
+            if ('abcdefgh'.indexOf(hint) !== -1 && c !== 'abcdefgh'.indexOf(hint)) continue;
+            if ('12345678'.indexOf(hint) !== -1 && r !== (8 - parseInt(hint, 10))) continue;
+          } else if (hint.length === 2) {
+            if (c !== 'abcdefgh'.indexOf(hint.charAt(0)) || r !== (8 - parseInt(hint.charAt(1), 10))) continue;
+          }
+          var isEp = (pieceType === 'P' && Math.abs(tc - c) === 1 && ((whiteTurn && tr - r === -1) || (!whiteTurn && tr - r === 1)) && !b[tr][tc]);
+          if (canPieceReach(b, r, c, tr, tc) || isEp) {
+            var testB = cloneBd(b);
+            if (isEp) testB[r][tc] = '';
+            testB[tr][tc] = promo ? (whiteTurn ? promo.toUpperCase() : promo.toLowerCase()) : p;
+            testB[r][c] = '';
+            if (!isKingAttacked(testB, whiteTurn)) cands.push({ fr: r, fc: c, isEp: isEp });
+          }
+        }
+      }
+      if (!cands.length) return null;
+      var pick = cands[0];
+      if (pick.isEp) nb[pick.fr][tc] = '';
+      var movedP = b[pick.fr][pick.fc];
+      nb[tr][tc] = promo ? (whiteTurn ? promo.toUpperCase() : promo.toLowerCase()) : movedP;
+      nb[pick.fr][pick.fc] = '';
+      return { bd: nb, from: { r: pick.fr, c: pick.fc }, to: { r: tr, c: tc } };
+    }
+
+    function buildFramesFromMoves(movesArr) {
+      var frames = [{ bd: makeStartBoard(), san: 'Start', from: null, to: null }];
+      var cur = makeStartBoard();
+      for (var i = 0; i < movesArr.length; i++) {
+        var step = applySanMove(cur, movesArr[i], i % 2 === 0);
+        if (!step) break;
+        cur = step.bd;
+        frames.push({ bd: cur, san: movesArr[i], from: step.from, to: step.to });
+      }
+      return frames;
+    }
+    var currentGame = null;
+    var frames = [];
+    var stepIdx = 0;
+    var playing = true;
+    var flipped = false;
+    var speeds = [1400, 750, 350, 2600];
+    var speedLabels = ['⚡ 1x Speed', '🚀 2x Speed', '🔥 4x Speed', '🐢 0.5x Speed'];
+    var speedIdx = 0;
+    var timer = null;
+    var builtinCursor = Math.floor(Math.random() * BUILTIN_IMMORTALS.length);
+
+    function loadGameObject(gObj, sourceLabel) {
+      currentGame = gObj;
+      frames = buildFramesFromMoves(gObj.moves || []);
+      stepIdx = 0;
+      document.getElementById('thSourceBadge').textContent = sourceLabel || '🎬 Immortal Game Theater';
+      document.getElementById('thGameTitle').textContent = gObj.title;
+      document.getElementById('thGameMeta').textContent = gObj.event + ' • Result: ' + gObj.result;
+      document.getElementById('thTopPlayer').textContent = (flipped ? '♔ ' + gObj.white : '♚ ' + gObj.black);
+      document.getElementById('thBottomPlayer').textContent = (flipped ? '♚ ' + gObj.black : '♔ ' + gObj.white);
+      document.getElementById('thResultPill').textContent = gObj.result;
+      renderMoveChips();
+      renderFrame();
+      restartTimer();
+    }
+
+    function renderMoveChips() {
+      var box = document.getElementById('thMovesList');
+      var html = '';
+      for (var i = 1; i < frames.length; i++) {
+        if (i % 2 === 1) html += '<span style="color:#777; font-weight:700;">' + Math.ceil(i / 2) + '. </span>';
+        html += '<span class="th-mv-chip" id="thChip_' + i + '" onclick="jumpTheaterStep(' + i + ')">' + frames[i].san + '</span>';
+      }
+      box.innerHTML = html;
+    }
+
+    function renderFrame() {
+      var boardEl = document.getElementById('theaterBoard');
+      if (!boardEl || !frames[stepIdx]) return;
+      var themeName = localStorage.getItem('chessSiteBoardTheme') || 'classic';
+      var theme = THEMES[themeName] || THEMES.classic;
+      var f = frames[stepIdx];
+      var files = 'abcdefgh';
+      var html = '';
+
+      for (var rView = 0; rView < 8; rView++) {
+        var r = flipped ? 7 - rView : rView;
+        for (var cView = 0; cView < 8; cView++) {
+          var c = flipped ? 7 - cView : cView;
+          var isLight = (r + c) % 2 === 0;
+          var bg = isLight ? theme.light : theme.dark;
+          if (f.from && ((f.from.r === r && f.from.c === c) || (f.to.r === r && f.to.c === c))) {
+            bg = isLight ? '#f6f669' : '#baca2b';
+          }
+          var pc = f.bd[r][c];
+          var pColor = pc ? (isWhite(pc) ? '#ffffff' : '#16161b') : '';
+          var pShadow = pc ? (isWhite(pc) ? '0 1px 3px rgba(0,0,0,0.85)' : '0 1px 1px rgba(255,255,255,0.35)') : '';
+          var rankHtml = (cView === 0) ? '<span class="th-coord th-rank" style="color:' + (isLight ? theme.dark : theme.light) + '">' + (8 - r) + '</span>' : '';
+          var fileHtml = (rView === 7) ? '<span class="th-coord th-file" style="color:' + (isLight ? theme.dark : theme.light) + '">' + files[c] + '</span>' : '';
+          html += '<div class="th-sq" style="background:' + bg + '; color:' + pColor + '; text-shadow:' + pShadow + ';">' + rankHtml + fileHtml + (pc ? GLYPHS[pc] : '') + '</div>';
+        }
+      }
+      boardEl.innerHTML = html;
+
+      document.getElementById('thMoveCounter').textContent = 'Ply ' + stepIdx + ' / ' + (frames.length - 1);
+      var note = (currentGame && currentGame.notes && currentGame.notes[stepIdx]) || '';
+      if (stepIdx === 0) {
+        document.getElementById('thCalloutMove').textContent = 'Opening Position';
+        document.getElementById('thCalloutText').textContent = currentGame.white + ' vs. ' + currentGame.black + ' (' + currentGame.event + ')';
+      } else {
+        var moveNum = Math.ceil(stepIdx / 2) + (stepIdx % 2 === 1 ? '. ' : '... ');
+        document.getElementById('thCalloutMove').textContent = moveNum + f.san + (f.san.indexOf('#') !== -1 ? ' — CHECKMATE!' : (note ? ' !!' : ''));
+        document.getElementById('thCalloutText').textContent = note || (stepIdx === frames.length - 1 ? ('Game Over (' + currentGame.result + ') — loading next master game shortly...') : ('Watch how ' + (stepIdx % 2 === 1 ? currentGame.white : currentGame.black) + ' builds the attack.'));
+      }
+
+      document.querySelectorAll('.th-mv-chip.active').forEach(function(el) { el.classList.remove('active'); });
+      var activeChip = document.getElementById('thChip_' + stepIdx);
+      if (activeChip) {
+        activeChip.classList.add('active');
+        activeChip.scrollIntoView({ block: 'nearest' });
+      }
+    }
+
+    function restartTimer() {
+      clearInterval(timer);
+      if (!playing) return;
+      timer = setInterval(function() {
+        if (stepIdx < frames.length - 1) {
+          stepIdx++;
+          renderFrame();
+        } else {
+          clearInterval(timer);
+          setTimeout(function() {
+            if (playing) window.loadRandomMasterGame();
+          }, 3500);
+        }
+      }, speeds[speedIdx]);
+    }
+
+    window.toggleTheaterPlay = function() {
+      playing = !playing;
+      document.getElementById('thPlayPauseBtn').textContent = playing ? '⏸ Pause' : '▶ Play';
+      if (playing) restartTimer();
+      else clearInterval(timer);
+    };
+
+    window.theaterStep = function(dir) {
+      playing = false;
+      document.getElementById('thPlayPauseBtn').textContent = '▶ Play';
+      clearInterval(timer);
+      stepIdx = Math.max(0, Math.min(frames.length - 1, stepIdx + dir));
+      renderFrame();
+    };
+
+    window.jumpTheaterStep = function(idx) {
+      playing = false;
+      document.getElementById('thPlayPauseBtn').textContent = '▶ Play';
+      clearInterval(timer);
+      stepIdx = idx;
+      renderFrame();
+    };
+
+    window.cycleTheaterSpeed = function() {
+      speedIdx = (speedIdx + 1) % speeds.length;
+      document.getElementById('thSpeedBtn').textContent = speedLabels[speedIdx];
+      if (playing) restartTimer();
+    };
+
+    window.flipTheaterBoard = function() {
+      flipped = !flipped;
+      if (currentGame) {
+        document.getElementById('thTopPlayer').textContent = flipped ? ('♔ ' + currentGame.white) : ('♚ ' + currentGame.black);
+        document.getElementById('thBottomPlayer').textContent = flipped ? ('♚ ' + currentGame.black) : ('♔ ' + currentGame.white);
+      }
+      renderFrame();
+    };
+
+    window.playFromTheaterPosition = function() {
+      if (!frames[stepIdx]) return;
+      var b = frames[stepIdx].bd;
+      var rows = [];
+      for (var r = 0; r < 8; r++) {
+        var s = '', emp = 0;
+        for (var c = 0; c < 8; c++) {
+          if (!b[r][c]) emp++;
+          else { if (emp) { s += emp; emp = 0; } s += b[r][c]; }
+        }
+        if (emp) s += emp;
+        rows.push(s);
+      }
+      var fen = rows.join('/') + (stepIdx % 2 === 0 ? ' w KQkq - 0 1' : ' b KQkq - 0 1');
+      localStorage.setItem('clubTheaterLaunchFen', fen);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(fen).catch(function() {});
+      }
+      window.location.href = 'Play-Bot.html';
+    };
+
+    window.loadRandomMasterGame = async function() {
+      var openings = [
+        'e2e4,e7e5,g1f3,b8c6,f1b5',
+        'e2e4,c7c5,g1f3,d7d6,d2d4,c5d4,f3d4',
+        'd2d4,g8f6,c2c4,g7g6,b1c3,f8g7',
+        'e2e4,e7e6,d2d4,d7d5',
+        'd2d4,d7d5,c2c4,e7e6',
+        'e2e4,c7c6,d2d4,d7d5',
+        'e2e4,e7e5,f2f4,e5f4'
+      ];
+      var pickPlay = openings[Math.floor(Math.random() * openings.length)];
+      try {
+        var ctrl = new AbortController();
+        var to = setTimeout(function() { ctrl.abort(); }, 2500);
+        var res = await fetch('https://lichess.ovh' + pickPlay + '&topGames=12', { signal: ctrl.signal });
+        clearTimeout(to);
+        if (res.ok) {
+          var data = await res.json();
+          var games = (data && data.topGames) || [];
+          if (games.length) {
+            var g = games[Math.floor(Math.random() * games.length)];
+            var pgnRes = await fetch('https://lichess.org' + g.id + '?clocks=false&evals=false&opening=true');
+            if (pgnRes.ok) {
+              var pgnTxt = await pgnRes.text();
+              var openingMatch = pgnTxt.match(/\[Opening "([^"]+)"\]/);
+              var moveBody = pgnTxt.replace(/\[[^\]]*\]/g, ' ').replace(/\{[^}]*\}/g, ' ').replace(/\d+\.(\.\.)?/g, ' ').replace(/(1-0|0-1|1\/2-1\/2|\*)/g, ' ').trim();
+              var sanMoves = moveBody.split(/\s+/).filter(Boolean);
+              if (sanMoves.length >= 16) {
+                loadGameObject({
+                  title: (g.white && g.white.name ? g.white.name : 'Master') + ' vs. ' + (g.black && g.black.name ? g.black.name : 'Master') + ' (' + (g.year || 'GM') + ')',
+                  white: (g.white && g.white.name ? g.white.name : 'White') + (g.white && g.white.rating ? ' (' + g.white.rating + ')' : ''),
+                  black: (g.black && g.black.name ? g.black.name : 'Black') + (g.black && g.black.rating ? ' (' + g.black.rating + ')' : ''),
+                  event: (openingMatch ? openingMatch[1] : 'FIDE Master Archive') + ' • Master Database',
+                  result: g.winner === 'white' ? '1-0' : (g.winner === 'black' ? '0-1' : '1/2-1/2'),
+                  moves: sanMoves,
+                  notes: {}
+                }, '🌐 Master Games Archive (100k+ Games)');
+                return;
+              }
+            }
+          }
+        }
+      } catch (e) {}
+
+      builtinCursor = (builtinCursor + 1) % BUILTIN_IMMORTALS.length;
+      loadGameObject(BUILTIN_IMMORTALS[builtinCursor], '🎬 Immortal Masterpiece');
+    };
+
+    loadGameObject(BUILTIN_IMMORTALS[builtinCursor], '🎬 Immortal Masterpiece');
+  })();
+  </script>
+</body>
 </html>
