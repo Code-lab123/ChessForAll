@@ -411,7 +411,7 @@ window.getClubGistCreds = function() {
     return getUsers() || {};
   }
 
-  async function pushAllToCloud(dbOverride) {
+   async function pushAllToCloud(dbOverride) {
     var localUsers = dbOverride || getUsers() || {};
     var cleanUsers = {};
     Object.keys(localUsers).forEach(function(k) {
@@ -422,11 +422,13 @@ window.getClubGistCreds = function() {
     if (window.ClubDB && window.ClubDB.ready) {
       try {
         var ok = await window.ClubDB.upsertUsers(cleanUsers);
-        console.log('Supabase pushAllToCloud status:', ok, 'count:', Object.keys(cleanUsers).length);
+        window._lastSupaStatus = ok ? ('☁️ Supabase Synced (' + Object.keys(cleanUsers).length + ')') : '⚠️ Supabase Rejected';
         return ok;
       } catch (e) {
-        console.error('Supabase pushAllToCloud error:', e);
+        window._lastSupaStatus = '⚠️ Supabase Error: ' + (e && e.message ? e.message : 'Network');
       }
+    } else {
+      window._lastSupaStatus = '⚠️ ClubDB Key Missing';
     }
     return false;
   }
