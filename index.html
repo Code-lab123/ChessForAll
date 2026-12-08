@@ -159,6 +159,16 @@
       font-weight: 800;
     }
     .th-link-btn:hover { border-color: #7fffd4; background: #22252e; }
+     .home-quote {
+      max-width: 720px;
+      margin: 28px auto 14px auto;
+      padding: 12px 18px;
+      font-size: 14px;
+      line-height: 1.5;
+      color: #b8becb;
+      text-align: center;
+      font-style: italic;
+    }
   </style>
 </head>
 <body>
@@ -219,7 +229,7 @@
     </div>
   </section>
 
-  <blockquote>
+    <blockquote class="home-quote">
     "Every chess master was once a beginner." — Irving Chernev
   </blockquote>
 
@@ -365,7 +375,7 @@
       return false;
     }
 
-    function applySanMove(b, san, whiteTurn) {
+     function applySanMove(b, san, whiteTurn) {
       var clean = san.replace(/[+#?!]/g, '').trim();
       var nb = cloneBd(b);
       if (clean === 'O-O' || clean === '0-0') {
@@ -384,9 +394,11 @@
       }
       var promo = '';
       if (clean.indexOf('=') !== -1) {
-        promo = clean.split('=')[1].charAt(0);
-        clean = clean.split('=')[0];
+        var parts = clean.split('=');
+        promo = parts[1].charAt(0);
+        clean = parts[0];
       }
+      var isCapture = clean.indexOf('x') !== -1;
       var targetSq = clean.slice(-2);
       var tc = 'abcdefgh'.indexOf(targetSq.charAt(0));
       var tr = 8 - parseInt(targetSq.charAt(1), 10);
@@ -405,13 +417,15 @@
         for (var c = 0; c < 8; c++) {
           var p = b[r][c];
           if (!p || isWhite(p) !== whiteTurn || p.toUpperCase() !== pieceType) continue;
+          if (pieceType === 'P' && !isCapture && c !== tc) continue;
+          if (pieceType === 'P' && isCapture && c === tc) continue;
           if (hint.length === 1) {
             if ('abcdefgh'.indexOf(hint) !== -1 && c !== 'abcdefgh'.indexOf(hint)) continue;
             if ('12345678'.indexOf(hint) !== -1 && r !== (8 - parseInt(hint, 10))) continue;
           } else if (hint.length === 2) {
             if (c !== 'abcdefgh'.indexOf(hint.charAt(0)) || r !== (8 - parseInt(hint.charAt(1), 10))) continue;
           }
-          var isEp = (pieceType === 'P' && Math.abs(tc - c) === 1 && ((whiteTurn && tr - r === -1) || (!whiteTurn && tr - r === 1)) && !b[tr][tc]);
+          var isEp = (pieceType === 'P' && isCapture && Math.abs(tc - c) === 1 && ((whiteTurn && tr - r === -1) || (!whiteTurn && tr - r === 1)) && !b[tr][tc]);
           if (canPieceReach(b, r, c, tr, tc) || isEp) {
             var testB = cloneBd(b);
             if (isEp) testB[r][tc] = '';
@@ -429,7 +443,6 @@
       nb[pick.fr][pick.fc] = '';
       return { bd: nb, from: { r: pick.fr, c: pick.fc }, to: { r: tr, c: tc } };
     }
-
     function buildFramesFromMoves(movesArr) {
       var frames = [{ bd: makeStartBoard(), san: 'Start', from: null, to: null }];
       var cur = makeStartBoard();
