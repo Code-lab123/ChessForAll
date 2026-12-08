@@ -268,15 +268,27 @@
       var cur = (localStorage.getItem('chessSiteCurrentUser') || '').trim();
       var key = cur.toLowerCase();
       var me = key && db[key] ? db[key] : null;
-      if (me) {
-        document.getElementById('homeWelcomeName').textContent = '♚ ' + (me.displayName || cur);
+    if (me) {
+        var nameEl = document.getElementById('homeWelcomeName');
+        var disp = String(me.displayName || cur).replace(/[<>&]/g, '');
+        var av = String(me.avatar || '').trim();
+        var avHtml = '';
+        if (av && (av.indexOf('data:image') === 0 || av.indexOf('http') === 0 || av.indexOf('/') === 0 || av.indexOf('.') !== -1)) {
+          avHtml = '<img src="' + av.replace(/"/g, '&quot;') + '" alt="" style="width:30px; height:30px; border-radius:50%; object-fit:cover; border:1.5px solid #7fffd4;">';
+        } else if (av) {
+          avHtml = '<span style="font-size:22px; line-height:1; background:transparent !important; border:none !important; padding:0 !important;">' + av + '</span>';
+        } else {
+          avHtml = '<span style="color:#7fffd4; background:transparent !important; border:none !important; padding:0 !important;">♚</span>';
+        }
+        nameEl.style.cssText = 'display:flex; align-items:center; gap:9px; font-size:19px; font-weight:900; color:#fff; margin:4px 0 12px 0; background:transparent !important; border:none !important; padding:0 !important;';
+        nameEl.innerHTML = avHtml + '<span>' + disp + '</span>';
+
         document.getElementById('homeOnlineElo').textContent = me.onlineElo || 1000;
         document.getElementById('homeBotElo').textContent = me.elo || 1100;
         document.getElementById('homeStreakVal').textContent = (me.dailyActivityStreak || 0) + ' 🔥';
         var vault = Array.isArray(me.blunderVault) ? me.blunderVault : [];
         document.getElementById('homeBlunderVal').textContent = vault.filter(function(d) { return d && !d.mastered; }).length;
       }
-    }
 
     var localDb = {};
     try { localDb = JSON.parse(localStorage.getItem('chessSiteUsersDB') || '{}'); } catch (e) {}
