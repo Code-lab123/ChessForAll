@@ -939,11 +939,47 @@
       }, 1000);
     }
 
+    function showOnlineGameOverModal(resultStr, reasonText, delta, oldElo, newElo, lastSan) {
+      var existing = document.getElementById('onlineGameOverCard');
+      if (existing) existing.remove();
+
+      var isWin = resultStr === 'win';
+      var isLoss = resultStr === 'loss';
+      var headline = isWin ? '🏆 YOU WIN!' : (isLoss ? '💀 YOU LOSE' : '½ DRAW');
+      var accent = isWin ? '#7fffd4' : (isLoss ? '#ff6b6b' : '#ffd54f');
+      var deltaStr = (delta >= 0 ? '+' : '') + delta;
+
+      var card = document.createElement('div');
+      card.id = 'onlineGameOverCard';
+      card.style.cssText = 'position:fixed; bottom:24px; right:24px; width:340px; max-width:92vw; background:#1e1e24; border:2px solid ' + accent + '; border-radius:16px; padding:20px; box-shadow:0 20px 50px rgba(0,0,0,0.85); z-index:9999; font-family:system-ui,-apple-system,sans-serif; color:#fff; animation:popIn 0.2s ease;';
+
+      card.innerHTML =
+        '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; background:transparent !important; border:none !important; padding:0 !important;">' +
+          '<span style="font-size:24px; font-weight:900; color:' + accent + '; letter-spacing:0.5px;">' + headline + '</span>' +
+          '<button type="button" onclick="document.getElementById(\'onlineGameOverCard\').remove()" style="background:#2b2b36; color:#ccc; border:1px solid #3c4043; border-radius:8px; padding:4px 9px; font-size:12px; font-weight:800; cursor:pointer;">✕</button>' +
+        '</div>' +
+        '<div style="font-size:14px; font-weight:700; color:#e2e6f0; margin-bottom:10px; background:transparent !important; border:none !important; padding:0 !important;">' +
+          escapeHtml(reasonText) + (lastSan ? (' <span style="color:' + accent + '; font-weight:900;">(' + escapeHtml(lastSan) + ')</span>') : '') +
+        '</div>' +
+        '<div style="display:flex; justify-content:space-between; align-items:center; background:#16161b; border:1px solid #2e3039; border-radius:10px; padding:10px 14px; margin-bottom:14px;">' +
+          '<span style="font-size:12px; color:#9aa0ad; font-weight:700;">Online Rating</span>' +
+          '<span style="font-size:16px; font-weight:900; color:' + accent + ';">' + oldElo + ' → ' + newElo + ' (' + deltaStr + ')</span>' +
+        '</div>' +
+        '<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; background:transparent !important; border:none !important; padding:0 !important;">' +
+          '<button type="button" onclick="document.getElementById(\'onlineGameOverCard\').remove()" style="background:#262830; color:#fff; border:1px solid #3c4043; border-radius:9px; padding:10px; font-size:13px; font-weight:800; cursor:pointer;">👀 Inspect Board</button>' +
+          '<button type="button" onclick="document.getElementById(\'onlineGameOverCard\').remove(); if(window.startMatchmaking) window.startMatchmaking();" style="background:' + accent + '; color:#121216; border:none; border-radius:9px; padding:10px; font-size:13px; font-weight:900; cursor:pointer;">⚡ Play Again</button>' +
+        '</div>';
+
+      document.body.appendChild(card);
+    }
+
     function finishOnlineGame(resultStr, reasonText, notifyRemote) {
       if (!gameActive) return;
       gameActive = false;
       clearInterval(clockTimer);
       clearInterval(pollRoomTimer);
+      renderBoard();
+
       document.getElementById('startOnlineBtn').disabled = false;
       document.getElementById('startOnlineBtn').textContent = 'Play Again';
       document.getElementById('resignOnlineBtn').style.display = 'none';
@@ -981,14 +1017,18 @@
         else me.user.onlineDraws = (me.user.onlineDraws || 0) + 1;
         if (window.ChessAuth && window.ChessAuth.saveWidgetStatsToUser) window.ChessAuth.saveWidgetStatsToUser();
       }
-            if (resultStr === 'loss' && window._lastOnlineTurningPoint && typeof window.recordClubBlunder === 'function') {
+      if (resultStr === 'loss' && window._lastOnlineTurningPoint && typeof window.recordClubBlunder === 'function') {
         window.recordClubBlunder(window._lastOnlineTurningPoint);
         window._lastOnlineTurningPoint = null;
       }
 
       refreshMyHeaderCard();
       playTone(resultStr === 'win' ? 587 : 220, 0.25, 'triangle');
-      document.getElementById('onlineStatusBox').innerHTML = '<strong>' + escapeHtml(reasonText) + '</strong> (' + (delta >= 0 ? '+' : '') + delta + ' Elo vs ' + oppElo + ' → ' + newElo + ')';
+
+      var lastSan = (Array.isArray(moveList) && moveList.length) ? moveList[moveList.length - 1] : '';
+      var prefixTag = resultStr === 'win' ? '🏆 YOU WIN! ' : (resultStr === 'loss' ? '💀 YOU LOSE — ' : '½ DRAW — ');
+      document.getElementById('onlineStatusBox').innerHTML = '<strong>' + prefixTag + escapeHtml(reasonText) + '</strong> (' + (delta >= 0 ? '+' : '') + delta + ' Elo → ' + newElo + ')';
+      showOnlineGameOverModal(resultStr, reasonText, delta, myElo, newElo, lastSan);
     }
 
 
