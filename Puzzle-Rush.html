@@ -43,8 +43,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Chess Club — Puzzle Rush</title>
 </head>
-<body style="margin: 0; padding: 0; background-color: transparent; color: #ffffff; font-family: system-ui, -apple-system, sans-serif;">
-<h1 id="Title2">Puzzle Rush</h1>
+<body style="margin:0; padding:74px 20px 56px 84px; background:#16161b; color:#ffffff; font-family:system-ui,-apple-system,sans-serif; min-height:100vh; box-sizing:border-box;">
+
+
   <script src="auth.js"></script>
 
 <div id="rushWidget" style="max-width: 740px !important; margin: 65px auto 16px auto !important; background-color: #1e1e24 !important; color: #ffffff !important; font-family: system-ui, -apple-system, sans-serif !important; border: 1px solid #3c4043 !important; border-radius: 12px !important; padding: 14px !important; box-sizing: border-box !important; display: grid !important; grid-template-columns: 346px 1fr !important; gap: 16px !important; align-items: start !important; clear: both !important; position: relative !important;">
@@ -321,6 +322,12 @@ function isCheckmate(bd, forWhite) { return isKingInCheck(bd, forWhite) && getAl
         var key = getBestKey(), prevBest = parseInt(localStorage.getItem(key) || '0', 10);
         if (rushScore > prevBest) {
             localStorage.setItem(key, String(rushScore));
+          if (window.ChessAuth && window.ChessAuth.getUsers) {
+  var cur = (localStorage.getItem('chessSiteCurrentUser') || '').toLowerCase();
+  var db = window.ChessAuth.getUsers();
+  if (cur && db[cur]) { db[cur].lastUpdated = Date.now(); window.ChessAuth.saveUsers(db); }
+}
+
             if (window.ChessAuth && window.ChessAuth.saveWidgetStatsToUser) window.ChessAuth.saveWidgetStatsToUser();
         }
         updateRushUI();
