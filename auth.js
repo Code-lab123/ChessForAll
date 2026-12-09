@@ -1,3 +1,10 @@
+(function injectKingFavicon() {
+  var lk = document.querySelector('link[rel*="icon"]') || document.createElement('link');
+  lk.rel = 'icon';
+  lk.type = 'image/svg+xml';
+  lk.href = 'favicon.svg?v=2';
+  (document.head || document.documentElement).appendChild(lk);
+})();
 
 
 (function() {
