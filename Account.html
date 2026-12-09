@@ -1183,51 +1183,117 @@ if (window.ChessAuth && window.ChessAuth.saveWidgetStatsToUser) window.ChessAuth
         if (btn) btn.textContent = pwRevealed ? '🙈 Hide' : '👁️ Show';
         renderAccountAll();
       };
-      var OPENING_BOOK = Array.of(
-        { moves: ['e4', 'e5', 'Nf3', 'Nc6', 'Bb5'], name: 'Ruy Lopez (Spanish Game)', eco: 'C60', feat: 'deep central pressure and long-term positional maneuvering' },
-        { moves: ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5'], name: 'Giuoco Piano (Italian Game)', eco: 'C50', feat: 'rapid kingside development and targeting the weak f7 square' },
-        { moves: ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Nf6'], name: 'Two Knights Defense', eco: 'C55', feat: 'sharp tactical counterattacks against e4 and f7' },
-        { moves: ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4'], name: 'Italian Game', eco: 'C50', feat: 'classical center control and fast kingside castling' },
-        { moves: ['e4', 'e5', 'Nf3', 'Nc6', 'd4'], name: 'Scotch Game', eco: 'C44', feat: 'an early central pawn break to open lines for your pieces' },
-        { moves: ['e4', 'e5', 'Nf3', 'Nf6'], name: "Petrov's Defense", eco: 'C42', feat: 'solid symmetrical counterplay in the center' },
-        { moves: ['e4', 'e5', 'f4'], name: "King's Gambit", eco: 'C30', feat: 'aggressive wing-pawn sacrifices to open the f-file' },
-        { moves: ['e4', 'e5', 'Bc4'], name: "Bishop's Opening", eco: 'C23', feat: 'flexible development keeping f2-f4 ideas open' },
-        { moves: ['e4', 'e5'], name: "King's Pawn Game", eco: 'C20', feat: 'open tactical battles and rapid piece activity' },
-        { moves: ['e4', 'c5', 'Nf3', 'd6', 'd4'], name: 'Open Sicilian (Najdorf / Dragon Setup)', eco: 'B50', feat: 'asymmetrical pawn structure and sharp attacking chances' },
-        { moves: ['e4', 'c5', 'c3'], name: 'Alapin Sicilian', eco: 'B22', feat: 'building a sturdy d4 pawn center against c5' },
-        { moves: ['e4', 'c5'], name: 'Sicilian Defense', eco: 'B20', feat: 'fighting for the d4 square with a flank pawn for dynamic counterplay' },
-        { moves: ['e4', 'e6', 'd4', 'd5'], name: 'French Defense', eco: 'C00', feat: 'a resilient pawn chain and queenside counterstrikes' },
-        { moves: ['e4', 'c6', 'd4', 'd5'], name: 'Caro-Kann Defense', eco: 'B10', feat: 'solid pawn structure with an active light-squared bishop' },
-        { moves: ['e4', 'd5'], name: 'Scandinavian Defense', eco: 'B01', feat: 'immediate central confrontation on move one' },
-        { moves: ['e4', 'd6'], name: 'Pirc Defense', eco: 'B07', feat: 'hypermodern fianchetto setup inviting White to overextend' },
-        { moves: ['d4', 'd5', 'c4', 'e6'], name: "Queen's Gambit Declined", eco: 'D30', feat: 'classical central tension and rock-solid development' },
-        { moves: ['d4', 'd5', 'c4', 'c6'], name: 'Slav Defense', eco: 'D10', feat: 'reinforcing d5 while keeping the c8-bishop free' },
-        { moves: ['d4', 'd5', 'c4', 'dxc4'], name: "Queen's Gambit Accepted", eco: 'D20', feat: 'releasing central tension for free piece development' },
-        { moves: ['d4', 'd5', 'c4'], name: "Queen's Gambit", eco: 'D06', feat: 'challenging Black’s center with the c-pawn' },
-        { moves: ['d4', 'd5', 'Bf4'], name: 'London System', eco: 'D02', feat: 'a reliable dark-square pyramid setup with harmonious development' },
-        { moves: ['d4', 'Nf6', 'c4', 'g6'], name: "King's Indian Defense", eco: 'E60', feat: 'hypermodern kingside fianchetto and explosive kingside attacks' },
-        { moves: ['d4', 'Nf6', 'c4', 'e6', 'Nc3', 'Bb4'], name: 'Nimzo-Indian Defense', eco: 'E20', feat: 'pinning the c3-knight to control e4 and double pawns' },
-        { moves: ['d4', 'Nf6', 'Bf4'], name: 'London System (vs Indian)', eco: 'A45', feat: 'solid dark-square control and low-theory structure' },
-        { moves: ['d4', 'Nf6'], name: 'Indian Defense', eco: 'A45', feat: 'flexible knight development controlling e4' },
-        { moves: ['d4', 'd5'], name: "Queen's Pawn Game", eco: 'D00', feat: 'closed positional maneuvering and central control' },
-        { moves: ['c4'], name: 'English Opening', eco: 'A10', feat: 'flank control over the d5 square and flexible transpositions' },
-        { moves: ['Nf3'], name: 'Réti Opening', eco: 'A04', feat: 'hypermodern central control from the wings' }
-      );
+     var OPENING_BOOK = [
+  // --- Deep 1. e4 Lines ---
+  { moves: ['e4', 'e5', 'Nf3', 'Nc6', 'Bb5', 'a6'], name: 'Ruy Lopez: Morphy Defense', eco: 'C70', feat: 'questioning the Spanish bishop while preparing central expansion' },
+  { moves: ['e4', 'e5', 'Nf3', 'Nc6', 'Bb5'], name: 'Ruy Lopez (Spanish Game)', eco: 'C60', feat: 'deep central pressure and long-term positional maneuvering' },
+  { moves: ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5'], name: 'Giuoco Piano (Italian Game)', eco: 'C50', feat: 'rapid kingside development targeting the weak f7 square' },
+  { moves: ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Nf6'], name: 'Two Knights Defense', eco: 'C55', feat: 'sharp tactical counterattacks against e4 and f7' },
+  { moves: ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4'], name: 'Italian Game', eco: 'C50', feat: 'classical center control and fast kingside castling' },
+  { moves: ['e4', 'e5', 'Nf3', 'Nc6', 'd4'], name: 'Scotch Game', eco: 'C44', feat: 'an early central pawn break to open lines for your pieces' },
+  { moves: ['e4', 'e5', 'Nf3', 'Nc6', 'Nc3', 'Nf6'], name: 'Four Knights Game', eco: 'C47', feat: 'harmonious symmetrical development and central control' },
+  { moves: ['e4', 'e5', 'Nf3', 'Nc6'], name: 'King’s Knight Opening', eco: 'C40', feat: 'active piece development contesting the central d4 and e5 squares' },
+  { moves: ['e4', 'e5', 'Nf3', 'Nf6'], name: "Petrov's Defense", eco: 'C42', feat: 'solid symmetrical counterplay in the center' },
+  { moves: ['e4', 'e5', 'Nf3', 'd6'], name: 'Philidor Defense', eco: 'C41', feat: 'solid central pawn support with flexible piece development' },
+  { moves: ['e4', 'e5', 'f4'], name: "King's Gambit", eco: 'C30', feat: 'aggressive wing-pawn sacrifices to open the f-file' },
+  { moves: ['e4', 'e5', 'Bc4'], name: "Bishop's Opening", eco: 'C23', feat: 'flexible development keeping f2-f4 ideas open' },
+  { moves: ['e4', 'e5', 'Nc3'], name: 'Vienna Game', eco: 'C25', feat: 'reinforcing e4 while preparing a delayed f2-f4 push' },
+  { moves: ['e4', 'e5', 'd4'], name: 'Center Game', eco: 'C21', feat: 'immediate central tension opening lines for the queen and bishops' },
+  { moves: ['e4', 'e5'], name: "King's Pawn Game", eco: 'C20', feat: 'open tactical battles and rapid piece activity' },
 
-      function detectOpeningFromMoves(mvs) {
+  // --- Semi-Open 1. e4 Lines ---
+  { moves: ['e4', 'c5', 'Nf3', 'd6', 'd4'], name: 'Open Sicilian (Najdorf / Dragon Setup)', eco: 'B50', feat: 'asymmetrical pawn structure and sharp attacking chances' },
+  { moves: ['e4', 'c5', 'Nf3', 'Nc6'], name: 'Sicilian Defense: Open / Rossolimo Setup', eco: 'B30', feat: 'dynamic counterplay fighting for control of d4' },
+  { moves: ['e4', 'c5', 'Nf3', 'e6'], name: 'Sicilian Defense: French / Kan Setup', eco: 'B40', feat: 'flexible queenside expansion and dark-square control' },
+  { moves: ['e4', 'c5', 'c3'], name: 'Alapin Sicilian', eco: 'B22', feat: 'building a sturdy d4 pawn center against c5' },
+  { moves: ['e4', 'c5', 'Nc3'], name: 'Closed Sicilian', eco: 'B23', feat: 'kingside fianchetto and gradual pawn storm buildup' },
+  { moves: ['e4', 'c5'], name: 'Sicilian Defense', eco: 'B20', feat: 'fighting for the d4 square with a flank pawn for dynamic counterplay' },
+  { moves: ['e4', 'e6', 'd4', 'd5'], name: 'French Defense', eco: 'C00', feat: 'a resilient pawn chain and queenside counterstrikes' },
+  { moves: ['e4', 'e6'], name: 'French Defense', eco: 'C00', feat: 'preparing a solid ...d5 challenge to White’s e4 pawn' },
+  { moves: ['e4', 'c6', 'd4', 'd5'], name: 'Caro-Kann Defense', eco: 'B10', feat: 'solid pawn structure with an active light-squared bishop' },
+  { moves: ['e4', 'c6'], name: 'Caro-Kann Defense', eco: 'B10', feat: 'supporting ...d5 with the c-pawn to keep the c8-bishop free' },
+  { moves: ['e4', 'd5'], name: 'Scandinavian Defense', eco: 'B01', feat: 'immediate central confrontation on move one' },
+  { moves: ['e4', 'd6'], name: 'Pirc Defense', eco: 'B07', feat: 'hypermodern fianchetto setup inviting White to overextend' },
+  { moves: ['e4', 'g6'], name: 'Modern Defense', eco: 'B06', feat: 'hypermodern bishop fianchetto striking at the center from afar' },
+  { moves: ['e4', 'Nf6'], name: "Alekhine's Defense", eco: 'B02', feat: 'provoking White’s central pawns forward to undermine them later' },
+  { moves: ['e4', 'Nc6'], name: 'Nimzowitsch Defense', eco: 'B00', feat: 'flexible knight pressure against e4 and d4' },
+  { moves: ['e4', 'b6'], name: "Owen's Defense", eco: 'B00', feat: 'fianchettoing the light-squared bishop to pressure e4' },
+
+  // --- 1. d4 Lines ---
+  { moves: ['d4', 'd5', 'c4', 'e6'], name: "Queen's Gambit Declined", eco: 'D30', feat: 'classical central tension and rock-solid development' },
+  { moves: ['d4', 'd5', 'c4', 'c6'], name: 'Slav Defense', eco: 'D10', feat: 'reinforcing d5 while keeping the c8-bishop free' },
+  { moves: ['d4', 'd5', 'c4', 'dxc4'], name: "Queen's Gambit Accepted", eco: 'D20', feat: 'releasing central tension for free piece development' },
+  { moves: ['d4', 'd5', 'c4'], name: "Queen's Gambit", eco: 'D06', feat: 'challenging Black’s center with the c-pawn' },
+  { moves: ['d4', 'd5', 'Bf4'], name: 'London System', eco: 'D02', feat: 'a reliable dark-square pyramid setup with harmonious development' },
+  { moves: ['d4', 'd5', 'Nf3'], name: "Queen's Pawn Game: Zukertort Variation", eco: 'D02', feat: 'flexible kingside development controlling e5' },
+  { moves: ['d4', 'Nf6', 'c4', 'g6'], name: "King's Indian Defense", eco: 'E60', feat: 'hypermodern kingside fianchetto and explosive kingside attacks' },
+  { moves: ['d4', 'Nf6', 'c4', 'e6', 'Nc3', 'Bb4'], name: 'Nimzo-Indian Defense', eco: 'E20', feat: 'pinning the c3-knight to control e4 and double pawns' },
+  { moves: ['d4', 'Nf6', 'c4', 'e6', 'Nf3'], name: "Queen's Indian / Catalan Setup", eco: 'E10', feat: 'flexible control over the dark central squares' },
+  { moves: ['d4', 'Nf6', 'c4', 'c5'], name: 'Benoni Defense', eco: 'A56', feat: 'asymmetrical pawn structure creating dynamic queenside counterplay' },
+  { moves: ['d4', 'Nf6', 'Bf4'], name: 'London System (vs Indian)', eco: 'A45', feat: 'solid dark-square control and low-theory structure' },
+  { moves: ['d4', 'Nf6'], name: 'Indian Defense', eco: 'A45', feat: 'flexible knight development controlling e4' },
+  { moves: ['d4', 'f5'], name: 'Dutch Defense', eco: 'A80', feat: 'fighting for e4 with an ambitious kingside flank pawn' },
+  { moves: ['d4', 'e6'], name: 'Horwitz Defense', eco: 'A40', feat: 'flexible setup transposing into French or Queen’s Gambit structures' },
+  { moves: ['d4', 'g6'], name: 'Modern / King’s Fianchetto vs d4', eco: 'A40', feat: 'long-diagonal bishop pressure on the center' },
+  { moves: ['d4', 'c5'], name: 'Old Benoni Defense', eco: 'A43', feat: 'immediate flank challenge to White’s d4 pawn' },
+  { moves: ['d4', 'd5'], name: "Queen's Pawn Game", eco: 'D00', feat: 'closed positional maneuvering and central control' },
+
+  // --- All Other 18 Legal First Moves for White (Zero "Unorthodox" Possible!) ---
+  { moves: ['e4'], name: "King's Pawn Opening", eco: 'B00', feat: 'claiming central space and opening lines for the queen and bishop' },
+  { moves: ['d4'], name: "Queen's Pawn Opening", eco: 'A40', feat: 'establishing a protected central foothold and solid structure' },
+  { moves: ['c4'], name: 'English Opening', eco: 'A10', feat: 'flank control over the d5 square and flexible transpositions' },
+  { moves: ['Nf3'], name: 'Réti Opening', eco: 'A04', feat: 'hypermodern central control from the wings' },
+  { moves: ['f4'], name: "Bird's Opening", eco: 'A02', feat: 'clamping down on e5 for a kingside attacking setup' },
+  { moves: ['b3'], name: "Nimzowitsch-Larsen Attack", eco: 'A01', feat: 'fianchettoing the dark-squared bishop to pressure e5 and g7' },
+  { moves: ['g3'], name: "King's Fianchetto Opening", eco: 'A00', feat: 'preparing Bg2 to dominate the long light-squared diagonal' },
+  { moves: ['Nc3'], name: 'Dunst Opening', eco: 'A00', feat: 'developing a knight early to contest d5 and e4' },
+  { moves: ['b4'], name: 'Polish (Orangutan) Opening', eco: 'A00', feat: 'rapid queenside space expansion and b2-fianchetto pressure' },
+  { moves: ['c3'], name: 'Saragossa Opening', eco: 'A00', feat: 'preparing a supported d2-d4 central advance' },
+  { moves: ['d3'], name: 'Mieses Opening', eco: 'A00', feat: 'solid, flexible pawn structure avoiding early theory' },
+  { moves: ['e3'], name: "Van't Kruijs Opening", eco: 'A00', feat: 'opening the f1-bishop diagonal while keeping central options open' },
+  { moves: ['a3'], name: "Anderssen's Opening", eco: 'A00', feat: 'a quiet waiting move preventing ...Bb4 pins and preparing b4' },
+  { moves: ['h3'], name: 'Clemenz Opening', eco: 'A00', feat: 'preventing ...Bg4 pins while keeping full central flexibility' },
+  { moves: ['a4'], name: 'Ware Opening', eco: 'A00', feat: 'gaining queenside flank space and activating the a1-rook' },
+  { moves: ['h4'], name: 'Desprez Opening', eco: 'A00', feat: 'gaining kingside space and preparing early rook activity' },
+  { moves: ['g4'], name: "Grob's Attack", eco: 'A00', feat: 'aggressive kingside flank thrust aiming to disrupt Black’s setup' },
+  { moves: ['f3'], name: 'Barnes Opening', eco: 'A00', feat: 'an unconventional flank setup inviting Black into the center' },
+  { moves: ['Na3'], name: 'Durkin Attack', eco: 'A00', feat: 'unconventional knight development aiming for c4 or c2' },
+  { moves: ['Nh3'], name: 'Amar Opening', eco: 'A00', feat: 'sidestepping standard theory while keeping f2-f4 ideas available' }
+];
+
+
+            function detectOpeningFromMoves(mvs) {
         if (!Array.isArray(mvs) || mvs.length === 0) return null;
-        var clean = mvs.map(function(m) { return String(m || '').replace(/[+#?!]/g, ''); });
+        var clean = mvs
+          .map(function(m) { return String(m || '').replace(/^\d+\.+\s*/, '').replace(/[+#?!]/g, '').trim(); })
+          .filter(Boolean);
+        if (clean.length === 0) return null;
+
         for (var i = 0; i < OPENING_BOOK.length; i++) {
-          var entry = OPENING_BOOK.at(i);
+          var entry = OPENING_BOOK[i];
           if (clean.length < entry.moves.length) continue;
           var match = true;
           for (var k = 0; k < entry.moves.length; k++) {
-            if (clean.at(k) !== entry.moves.at(k)) { match = false; break; }
+            if (clean[k] !== entry.moves[k]) { match = false; break; }
           }
           if (match) return entry;
         }
-        return { name: 'Unorthodox Opening (' + clean.slice(0, 2).join(' ') + ')', eco: 'A00', feat: 'offbeat early moves taking the game out of standard book theory' };
+
+        var first = clean[0];
+        var fallbacks = {
+          e4:  { name: "King's Pawn Game", eco: 'B00', feat: 'open central play and rapid piece development' },
+          d4:  { name: "Queen's Pawn Game", eco: 'A40', feat: 'solid central control and positional maneuvering' },
+          c4:  { name: 'English Opening', eco: 'A10', feat: 'flank pressure on d5 and flexible transpositions' },
+          Nf3: { name: 'Réti Opening', eco: 'A04', feat: 'hypermodern central control from the wings' },
+          f4:  { name: "Bird's Opening", eco: 'A02', feat: 'ambitious kingside control over the e5 square' },
+          b3:  { name: 'Nimzowitsch-Larsen Attack', eco: 'A01', feat: 'long-diagonal bishop fianchetto pressure' },
+          g3:  { name: "King's Fianchetto Opening", eco: 'A00', feat: 'fianchettoing the light-squared bishop onto g2' },
+          Nc3: { name: 'Dunst Opening', eco: 'A00', feat: 'early knight development contesting the center' },
+          b4:  { name: 'Polish (Orangutan) Opening', eco: 'A00', feat: 'queenside flank expansion and b2-bishop pressure' }
+        };
+        return fallbacks[first] || { name: 'Flank & Hypermodern Opening (' + first + ')', eco: 'A00', feat: 'flexible early piece development and central control' };
       }
+
 
       function renderOpeningsSection(games) {
         var listBox = document.getElementById('openingsListBox');
