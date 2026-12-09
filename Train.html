@@ -997,128 +997,460 @@
         document.getElementById('vis-target').textContent = '--';
         document.getElementById('vis-status').textContent = '⏹️ Sprint ended early. Score: ' + visScore;
       } else {
-        document.getElementById('vis-target-label').textContent = 'Sprint Complete';
-        document.getElementById('vis-target').textContent = 'DONE';
-        document.getElementById('vis-status').textContent = '⏱️ Time up! Final Score: ' + visScore + ' (Best: ' + tot.best + ')';
-      }
+              document.getElementById('vis-target-label').textContent = 'Sprint Complete';
+      document.getElementById('vis-target').textContent = visScore + ' pts';
+      document.getElementById('vis-status').textContent = '🏁 Time up! Final score: ' + visScore;
     }
+  }
 
-    function toggleVisionSprint() {
-      if (visActive) {
-        stopVisionSprint(true);
-      } else {
-        startVisionSprint();
-      }
+  function nextVisionTarget() {
+    var next = Math.floor(Math.random() * 64);
+    if (next === visTargetSq) next = (next + 7) % 64;
+    visTargetSq = next;
+    document.getElementById('vis-target-label').textContent = 'Click Square';
+    document.getElementById('vis-target').textContent = sqN(visTargetSq);
+  }
+
+  function toggleVisionSprint() {
+    if (visActive) { stopVisionSprint(true); return; }
+    visActive = true;
+    visLeft = 30;
+    visScore = 0;
+    visClicks = 0;
+    setVisionButtonState(true);
+    document.getElementById('vis-time').textContent = '30s';
+    document.getElementById('vis-score').textContent = '0';
+    document.getElementById('vis-status').textContent = '⚡ Go! Click each square as fast as possible!';
+    nextVisionTarget();
+    visTimer = setInterval(function() {
+      visLeft--;
+      document.getElementById('vis-time').textContent = visLeft + 's';
+      if (visLeft <= 0) stopVisionSprint(false);
+    }, 1000);
+  }
+ function handleVisionClick(idx) {
+    if (!visActive) return;
+    visClicks++;
+    var tot = getVisionTotals();
+    tot.clicks++;
+    if (idx === visTargetSq) {
+      visScore++;
+      tot.hits++;
+      document.getElementById('vis-score').textContent = visScore;
+      renderBoard(idx, 'tr-good');
+      setTimeout(renderBoard, 160);
+      nextVisionTarget();
+    } else {
+      renderBoard(idx, 'tr-wrong');
+      setTimeout(renderBoard, 220);
     }
+    saveVisionTotals(tot);
+    refreshVisionSummaryUI();
+  }
 
-    function pickNextVisionTarget() {
-      var next = Math.floor(Math.random() * 64);
-      if (next === visTargetSq) next = (next + 7) % 64;
-      visTargetSq = next;
-      document.getElementById('vis-target-label').textContent = 'Click Square';
-      document.getElementById('vis-target').textContent = sqN(visTargetSq);
+  function flipVisionBoard() {
+    visFlip = !visFlip;
+    renderBoard();
+  }
+     function switchTrainMode(mode) {
+    if (visActive && mode !== 'vision') stopVisionSprint(true);
+    activeMode = mode;
+    document.querySelectorAll('.tr-tab').forEach(function(btn) {
+      btn.classList.toggle('active', btn.getAttribute('data-mode') === mode);
+    });
+    var mainCard = document.querySelector('.tr-card');
+    var tacHub = document.getElementById('tacticsLabHub');
+    if (mode === 'tactics') {
+      if (mainCard) mainCard.style.display = 'none';
+      if (tacHub) tacHub.style.display = 'block';
+      if (window.renderTac) window.renderTac();
+      return;
     }
-
-    function startVisionSprint() {
-      if (visTimer) clearInterval(visTimer);
-      boardSt = parseF(START_FEN);
-      selSq = null; hintSq = null; lastMove = { from: -1, to: -1 };
-      visLeft = 30; visScore = 0; visClicks = 0; visActive = true;
-      setVisionButtonState(true);
-      document.getElementById('vis-score').textContent = '0';
-      document.getElementById('vis-time').textContent = '30s';
-      document.getElementById('vis-status').textContent = 'Go! Click the named square on the board!';
-      refreshVisionSummaryUI();
-      pickNextVisionTarget();
-      renderBoard();
-
-      visTimer = setInterval(function() {
-        visLeft--;
-        document.getElementById('vis-time').textContent = visLeft + 's';
-        if (visLeft <= 0) {
-          stopVisionSprint(false);
-        }
-      }, 1000);
-    }
-
-    function handleVisionClick(idx) {
-      if (!visActive) return;
-      visClicks++;
-      var tot = getVisionTotals();
-      tot.clicks++;
-
-      if (idx === visTargetSq) {
-        visScore++;
-        tot.hits++;
-        if (visScore > tot.best) tot.best = visScore;
-        document.getElementById('vis-score').textContent = visScore;
-        pickNextVisionTarget();
-        renderBoard(idx, 'tr-good');
-      } else {
-        renderBoard(idx, 'tr-wrong');
-      }
-
-      saveVisionTotals(tot);
-      refreshVisionSummaryUI();
-      setTimeout(renderBoard, 180);
-    }
-
-    function flipVisionBoard() {
-      visFlip = !visFlip;
-      renderBoard();
-    }
-
-    function switchTrainMode(mode) {
-      activeMode = mode;
-      if (visTimer && mode !== 'vision') {
-        clearInterval(visTimer);
-        visTimer = null;
-        visActive = false;
-        setVisionButtonState(false);
-      }
-      var tabs = document.querySelectorAll('.tr-tab');
-      for (var i = 0; i < tabs.length; i++) {
-        tabs[i].classList.toggle('active', tabs[i].getAttribute('data-mode') === mode);
-      }
-      document.getElementById('panel-openings').style.display = mode === 'openings' ? 'flex' : 'none';
-      document.getElementById('panel-endgames').style.display = mode === 'endgames' ? 'flex' : 'none';
-      document.getElementById('panel-vision').style.display = mode === 'vision' ? 'flex' : 'none';
-
-      if (mode === 'openings') startOpeningDrill();
-      else if (mode === 'endgames') startEndgameDrill();
-      else {
-        boardSt = parseF(START_FEN);
-        selSq = null; lastMove = { from: -1, to: -1 };
-        refreshVisionSummaryUI();
-        document.getElementById('vis-target-label').textContent = 'Ready';
-        document.getElementById('vis-target').textContent = '--';
-        renderBoard();
-      }
-    }
-
-    (function initTrainPage() {
-      var opSel = document.getElementById('op-select');
-      OPENING_DRILLS.forEach(function(o, i) {
+    if (mainCard) mainCard.style.display = 'flex';
+    if (tacHub) tacHub.style.display = 'none';
+    ['openings', 'endgames', 'vision'].forEach(function(m) {
+      var panel = document.getElementById('panel-' + m);
+      if (panel) panel.style.display = (m === mode) ? 'flex' : 'none';
+    });
+    if (mode === 'openings') startOpeningDrill(true);
+    else if (mode === 'endgames') startEndgameDrill();
+    else { boardSt = parseF(START_FEN); selSq = null; hintSq = null; lastMove = { from: -1, to: -1 }; renderBoard(); }
+  }
+      (function initTrainingHub() {
+    var opSel = document.getElementById('op-select');
+    if (opSel) {
+      OPENING_DRILLS.forEach(function(o, idx) {
         var opt = document.createElement('option');
-        opt.value = i;
+        opt.value = String(idx);
         opt.textContent = o.name;
         opSel.appendChild(opt);
       });
-      var egSel = document.getElementById('eg-select');
-      ENDGAME_DRILLS.forEach(function(e, i) {
+    }
+    var egSel = document.getElementById('eg-select');
+    if (egSel) {
+      ENDGAME_DRILLS.forEach(function(e, idx) {
         var opt = document.createElement('option');
-        opt.value = i;
+        opt.value = String(idx);
         opt.textContent = e.name;
         egSel.appendChild(opt);
       });
-      refreshTrainDropdowns();
-      refreshVisionSummaryUI();
-      startOpeningDrill();
-      setTimeout(function() {
-        refreshTrainDropdowns();
-        refreshVisionSummaryUI();
-      }, 1800);
-    })();
+    }
+    refreshVisionSummaryUI();
+    startOpeningDrill(false);
+    var params = new URLSearchParams(window.location.search);
+    if (params.get('tab') === 'tactics') switchTrainMode('tactics');
+  })();
+      (function mountTacticsHubShell() {
+    var tabsEl = document.querySelector('.tr-tabs');
+    if (tabsEl && !tabsEl.querySelector('[data-mode="tactics"]')) {
+      var tabBtn = document.createElement('button');
+      tabBtn.type = 'button';
+      tabBtn.className = 'tr-tab';
+      tabBtn.setAttribute('data-mode', 'tactics');
+      tabBtn.textContent = '🎓 Tactics Lab & Tips';
+      tabBtn.onclick = function() { switchTrainMode('tactics'); };
+      tabsEl.appendChild(tabBtn);
+    }
+    var wrap = document.querySelector('.tr-wrap');
+    if (wrap && !document.getElementById('tacticsLabHub')) {
+      var hub = document.createElement('div');
+      hub.id = 'tacticsLabHub';
+      hub.style.display = 'none';
+      wrap.appendChild(hub);
+    }
+  })();
+       function mkEl(tag, css, text) {
+    var el = document.createElement(tag);
+    if (css) el.style.cssText = css;
+    if (text !== undefined) el.textContent = text;
+    return el;
+  }
+
+  function buildTacticsLabUI() {
+    var hub = document.getElementById('tacticsLabHub');
+    if (!hub) return;
+    var top = mkEl('div', 'display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin-bottom:22px;');
+    top.id = 'tacticsTop';
+
+    var side = mkEl('div', 'width:255px;background:#1e1e24;border:1px solid #3c4043;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;');
+    side.appendChild(mkEl('div', 'font-weight:900;font-size:15px;color:#7fffd4;', '🎓 Tactics Lab'));
+    var sel = mkEl('select', 'width:100%;padding:8px;border-radius:6px;border:1px solid #3c4043;background:#2b2b36;color:#fff;font-weight:700;font-size:12px;');
+    sel.id = 'tacSelect';
+    sel.onchange = function() { window.tacLoad(this.value); };
+    side.appendChild(sel);
+
+    var exp = mkEl('div', 'background:#2b2b36;border-left:3px solid #7fffd4;border-radius:6px;padding:10px;font-size:12.5px;line-height:1.45;color:#f0f0f0;min-height:120px;', 'Loading...');
+    exp.id = 'tacExplain';
+    side.appendChild(exp);
+
+    var st = mkEl('div', 'font-size:11px;color:#7fffd4;background:#16161b;padding:6px 8px;border-radius:6px;font-family:monospace;', 'Step 1 of 3');
+    st.id = 'tacStatus';
+    side.appendChild(st);
+    top.appendChild(side);
+    hub.appendChild(top);
+  }
+       function buildTacticsBoardAndGrid() {
+    var top = document.getElementById('tacticsTop');
+    var hub = document.getElementById('tacticsLabHub');
+    if (!top || !hub) return;
+
+    var card = mkEl('div', 'width:396px;background:#1e1e24;padding:15px;border-radius:12px;border:1px solid #3c4043;text-align:center;');
+    var title = mkEl('div', 'font-weight:800;margin-bottom:10px;font-size:15px;color:#fff;', '1. Develop Minor Pieces First');
+    title.id = 'tacTitle';
+    card.appendChild(title);
+
+    var wrap = mkEl('div', 'position:relative;width:366px;height:366px;margin:0 auto;');
+    var box = mkEl('div', 'width:360px;height:360px;border:3px solid #3c4043;display:flex;flex-wrap:wrap;');
+    box.id = 'tacBoardBox';
+    var cv = document.createElement('canvas');
+    cv.id = 'tacCanvas'; cv.width = 360; cv.height = 360;
+    cv.style.cssText = 'position:absolute;top:3px;left:3px;width:360px;height:360px;pointer-events:none;z-index:20;';
+    wrap.appendChild(box); wrap.appendChild(cv);
+    card.appendChild(wrap);
+
+    var row = mkEl('div', 'display:flex;gap:6px;margin-top:10px;');
+    var b1 = mkEl('button', 'flex:1;padding:8px;font-weight:700;cursor:pointer;background:#2b2b36;color:#fff;border:1px solid #3c4043;border-radius:6px;', '◀ Prev');
+    b1.id = 'tacPrevBtn'; b1.onclick = function() { window.tacPrev(); };
+    var b2 = mkEl('button', 'flex:1;padding:8px;font-weight:700;cursor:pointer;background:#007acc;color:#fff;border:none;border-radius:6px;', 'Next ▶');
+    b2.id = 'tacNextBtn'; b2.onclick = function() { window.tacNext(); };
+    var b3 = mkEl('button', 'flex:1.2;padding:8px;font-weight:700;cursor:pointer;background:#2e7d32;color:#fff;border:none;border-radius:6px;', '🎯 Try It');
+    b3.id = 'tacTryBtn'; b3.onclick = function() { window.tacStartQuiz(); };
+    row.appendChild(b1); row.appendChild(b2); row.appendChild(b3);
+    card.appendChild(row);
+    top.appendChild(card);
+
+    var grid = mkEl('div', 'display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:14px;');
+    grid.id = 'helpfulTipsGrid';
+    hub.appendChild(grid);
+  }
+  buildTacticsLabUI();
+  buildTacticsBoardAndGrid();
+  var MY_HELPFUL_TIPS = [
+    { idx: 0, title: '1. Develop Minor Pieces First', pts: ['Knights and Bishops should target central squares.'] },
+    { idx: 1, title: '2. Control the Center', pts: ['Use King, Queen, and Bishop pawns to gain space and protect structure.'] },
+    { idx: 2, title: '3. Protect Your King', pts: ['Castle early and avoid moving king-side pawns to prevent weak points and checkmates.'] },
+    { idx: 3, title: '4. Gain Space', pts: ['Advance pawns on the opposite side of your castled king to launch pawn storms.'] },
+    { idx: 4, title: '5. Look for Tempos', pts: ['Develop pieces purposefully while simultaneously attacking or threatening the opponent.'] },
+    { idx: 5, title: '6. Avoid Early King-Side Pawn Moves', pts: ['Prevents structural weaknesses and open lines for enemy checkmates.'] },
+    { idx: 6, title: '7. Activate All Pieces', pts: ['Involve your entire army in the attack to make checkmating easier.'] }
+  ];
+
+  (function renderHelpfulTipsCards() {
+    var grid = document.getElementById('helpfulTipsGrid');
+    if (!grid) return;
+    MY_HELPFUL_TIPS.forEach(function(item) {
+      var card = mkEl('div', 'background:#1e1e24;border:1px solid #3c4043;border-radius:12px;padding:15px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;');
+      var body = mkEl('div');
+      body.appendChild(mkEl('div', 'font-weight:800;font-size:15px;color:#ffd54f;margin-bottom:8px;', item.title));
+      item.pts.forEach(function(pt) {
+        body.appendChild(mkEl('div', 'font-size:12.5px;color:#d6dae4;line-height:1.45;margin-bottom:5px;', '• ' + pt));
+      });
+      card.appendChild(body);
+      var btnRow = mkEl('div', 'display:flex;gap:8px;');
+      var tryBtn = mkEl('button', 'flex:1;background:#2e7d32;color:#fff;border:none;border-radius:6px;padding:7px;font-size:12px;font-weight:700;cursor:pointer;', '🎯 Practice ↑');
+      tryBtn.onclick = function() { if (window.jumpToTactic) window.jumpToTactic(item.idx, true); };
+      var demoBtn = mkEl('button', 'flex:1;background:#2b2b36;color:#7fffd4;border:1px solid #3c4043;border-radius:6px;padding:7px;font-size:12px;font-weight:700;cursor:pointer;', '👀 Demo ↑');
+      demoBtn.onclick = function() { if (window.jumpToTactic) window.jumpToTactic(item.idx, false); };
+      btnRow.appendChild(tryBtn); btnRow.appendChild(demoBtn);
+      card.appendChild(btnRow);
+      grid.appendChild(card);
+    });
+  })();
+  var tacIdx = 0, tacStep = 0, tacQuiz = false, tacQStep = 0, tacSel = null, tacQBd = null;
+  var TAC_SYMS = { R:'♜', N:'♞', B:'♝', Q:'♛', K:'♚', P:'♟', r:'♜', n:'♞', b:'♝', q:'♛', k:'♚', p:'♟' };
+
+  function makeBd(rows) {
+    return rows.map(function(r) { return r.split(''); });
+  }
+
+  function drawTacArrows(arrows) {
+    var cv = document.getElementById('tacCanvas');
+    if (!cv) return;
+    var ctx = cv.getContext('2d');
+    ctx.clearRect(0, 0, 360, 360);
+    (arrows || []).forEach(function(a) {
+      var x1 = a.fc * 45 + 22.5, y1 = a.fr * 45 + 22.5;
+      var x2 = a.tc * 45 + 22.5, y2 = a.tr * 45 + 22.5;
+      var ang = Math.atan2(y2 - y1, x2 - x1);
+      ctx.save();
+      ctx.strokeStyle = ctx.fillStyle = a.color || '#7fffd4';
+      ctx.lineWidth = 6; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(x1, y1);
+      ctx.lineTo(x2 - Math.cos(ang) * 10, y2 - Math.sin(ang) * 10);
+      ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - 14 * Math.cos(ang - 0.5), y2 - 14 * Math.sin(ang - 0.5));
+      ctx.lineTo(x2 - 14 * Math.cos(ang + 0.5), y2 - 14 * Math.sin(ang + 0.5));
+      ctx.closePath(); ctx.fill(); ctx.restore();
+    });
+  }
+
+  window.renderTac = function() {
+    if (!window.TAC_LESSONS || !window.TAC_LESSONS.length) return;
+    var item = window.TAC_LESSONS[tacIdx];
+    var st = item.steps[tacStep];
+    var gridBd = tacQuiz ? tacQBd : st.bd;
+    var tEl = document.getElementById('tacTitle');
+    if (tEl) tEl.textContent = item.name;
+    var sEl = document.getElementById('tacSelect');
+    if (sEl) sEl.value = String(tacIdx);
+    if (!tacQuiz) {
+      document.getElementById('tacExplain').textContent = st.text;
+      document.getElementById('tacStatus').textContent = 'Step ' + (tacStep + 1) + ' of ' + item.steps.length;
+    }
+    var box = document.getElementById('tacBoardBox');
+    if (!box) return;
+    box.innerHTML = '';
+    for (var r = 0; r < 8; r++) {
+      for (var c = 0; c < 8; c++) {
+        var sq = mkEl('div', 'width:45px;height:45px;display:flex;align-items:center;justify-content:center;font-size:30px;box-sizing:border-box;user-select:none;');
+        var light = (r + c) % 2 === 0;
+        var bg = light ? 'var(--board-light)' : 'var(--board-dark)';
+        if (tacQuiz && tacSel && tacSel.r === r && tacSel.c === c) bg = '#f5f682';
+        sq.style.background = bg;
+        if (!tacQuiz && st.hl) {
+          st.hl.forEach(function(h) { if (h.r === r && h.c === c) sq.style.boxShadow = 'inset 0 0 0 45px ' + h.c; });
+        }
+        var p = gridBd[r][c];
+        if (p && p !== '.') {
+          var isWhiteP = p === p.toUpperCase();
+          sq.textContent = TAC_SYMS[p];
+          sq.style.color = isWhiteP ? '#fff' : '#151515';
+          if (isWhiteP) sq.style.textShadow = '0 1px 2px #000, 0 0 2px #000';
+        }
+        sq.style.cursor = tacQuiz ? 'pointer' : 'default';
+        (function(rr, cc) { sq.onclick = function() { onTacSquare(rr, cc); }; })(r, c);
+        box.appendChild(sq);
+      }
+    }
+    drawTacArrows(tacQuiz ? [] : st.arrows);
+  };
+  function moveTacPiece(grid, m) {
+    grid[m.tr][m.tc] = m.promo || grid[m.fr][m.fc];
+    grid[m.fr][m.fc] = '.';
+    if (m.extra) {
+      grid[m.extra.tr][m.extra.tc] = grid[m.extra.fr][m.extra.fc];
+      grid[m.extra.fr][m.extra.fc] = '.';
+    }
+  }
+
+  function onTacSquare(r, c) {
+    if (!tacQuiz || !tacQBd) return;
+    var item = window.TAC_LESSONS[tacIdx];
+    var goal = item.quiz[tacQStep];
+    if (!goal) return;
+    var p = tacQBd[r][c];
+    if (!tacSel) {
+      if (p && p !== '.' && p === p.toUpperCase()) { tacSel = { r: r, c: c }; window.renderTac(); }
+      return;
+    }
+    if (tacSel.r === goal.fr && tacSel.c === goal.fc && r === goal.tr && c === goal.tc) {
+      moveTacPiece(tacQBd, goal);
+      tacSel = null;
+      if (tacQStep + 1 < item.quiz.length) {
+        var rep = goal.reply;
+        tacQStep++;
+        var nxt = item.quiz[tacQStep];
+        document.getElementById('tacStatus').textContent = 'Good move! Opponent replying...';
+        window.renderTac();
+        setTimeout(function() {
+          if (!tacQuiz) return;
+          if (rep) moveTacPiece(tacQBd, rep);
+          document.getElementById('tacExplain').textContent = nxt.prompt;
+          document.getElementById('tacStatus').textContent = 'Move ' + (tacQStep + 1) + ' of ' + item.quiz.length;
+          window.renderTac();
+        }, 420);
+      } else {
+        tacQuiz = false;
+        tacStep = item.steps.length - 1;
+        window.renderTac();
+        document.getElementById('tacExplain').textContent = '✅ Solved! ' + item.steps[tacStep].text;
+        document.getElementById('tacStatus').textContent = 'Complete! Pick another lesson.';
+      }
+    } else {
+      tacSel = (p && p !== '.' && p === p.toUpperCase()) ? { r: r, c: c } : null;
+      document.getElementById('tacStatus').textContent = 'Not quite — try another square!';
+      window.renderTac();
+    }
+  }
+
+  window.tacLoad = function(i) {
+    tacIdx = Math.max(0, Math.min((window.TAC_LESSONS || []).length - 1, parseInt(i, 10) || 0));
+    tacStep = 0; tacQuiz = false; tacQStep = 0; tacSel = null;
+    window.renderTac();
+  };
+  window.tacNext = function() {
+    tacQuiz = false;
+    if (tacStep < window.TAC_LESSONS[tacIdx].steps.length - 1) { tacStep++; window.renderTac(); }
+  };
+  window.tacPrev = function() {
+    tacQuiz = false;
+    if (tacStep > 0) { tacStep--; window.renderTac(); }
+  };
+  window.tacStartQuiz = function() {
+    var item = window.TAC_LESSONS[tacIdx];
+    tacQuiz = true; tacQStep = 0; tacSel = null;
+    tacQBd = JSON.parse(JSON.stringify(item.steps[0].bd));
+    document.getElementById('tacExplain').textContent = item.quiz[0].prompt;
+    document.getElementById('tacStatus').textContent = 'Puzzle: Move 1 of ' + item.quiz.length;
+    window.renderTac();
+  };
+  window.jumpToTactic = function(idx, autoTry) {
+    switchTrainMode('tactics');
+    window.tacLoad(idx);
+    if (autoTry) window.tacStartQuiz();
+    var top = document.getElementById('tacticsTop');
+    if (top) top.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+    window.TAC_LESSONS = [];
+
+  (function buildLessonsFromDrills() {
+    var picks = [
+      { op: 7,  title: '1. Develop Minor Pieces First', tip: 'Knights and Bishops should target central squares.' },
+      { op: 3,  title: '2. Control the Center', tip: 'Use King, Queen, and Bishop pawns to gain space and protect structure.' },
+      { op: 6,  title: '3. Protect Your King (Castle)', tip: 'Castle early and avoid moving king-side pawns to prevent weak points.' },
+      { op: 16, title: '4. Gain Space & Pawn Storm', tip: 'Advance pawns opposite your castled king to launch pawn storms.' },
+      { op: 6,  title: '5. Look for Tempos', tip: 'Develop pieces purposefully while attacking or threatening the opponent.' },
+      { op: 17, title: '6. Avoid Early King-Side Pawn Moves', tip: 'Protects your pawn structure and prevents open mating diagonals.' },
+      { op: 19, title: '7. Activate All Pieces', tip: 'Bring every piece into the attack to make checkmating easier.' }
+    ];
+
+    picks.forEach(function(pk) {
+      var drill = OPENING_DRILLS[pk.op];
+      var st = parseF(START_FEN);
+      var steps = [];
+      var quiz = [];
+      for (var i = 0; i < Math.min(6, drill.moves.length); i++) {
+        var ms = legalMoves(st);
+        var mv = ms.find(function(x) { return toSan(st, x, ms) === drill.moves[i]; });
+        if (!mv) break;
+        var fr = Math.floor(mv.from / 8), fc = mv.from % 8;
+        var tr = Math.floor(mv.to / 8), tc = mv.to % 8;
+        if (i % 2 === 0) {
+          var repMv = null;
+          var nx1 = stepMove(st, mv);
+          if (i + 1 < drill.moves.length) {
+            var ms2 = legalMoves(nx1);
+            repMv = ms2.find(function(x) { return toSan(nx1, x, ms2) === drill.moves[i + 1]; });
+          }
+          quiz.push({
+            prompt: 'Play ' + drill.moves[i] + ' — ' + pk.tip,
+            fr: fr, fc: fc, tr: tr, tc: tc,
+            reply: repMv ? { fr: Math.floor(repMv.from / 8), fc: repMv.from % 8, tr: Math.floor(repMv.to / 8), tc: repMv.to % 8 } : null
+          });
+        }
+        var grid = [];
+        for (var r = 0; r < 8; r++) {
+          var row = [];
+          for (var c = 0; c < 8; c++) row.push(st.b[r * 8 + c] || '.');
+          grid.push(row);
+        }
+        steps.push({
+          text: pk.tip + ' (Move: ' + drill.moves[i] + ')',
+          bd: grid,
+          hl: [{ r: fr, c: fc, c: 'rgba(127,255,212,0.45)' }],
+          arrows: [{ fr: fr, fc: fc, tr: tr, tc: tc, color: '#7fffd4' }]
+        });
+        st = stepMove(st, mv);
+      }
+      window.TAC_LESSONS.push({ name: pk.title, quiz: quiz, steps: steps });
+    });
+  })();
+  (function finishTacticsLabInit() {
+    [5, 10, 13, 16, 21].forEach(function(egIdx, n) {
+      var eg = ENDGAME_DRILLS[egIdx];
+      if (!eg) return;
+      var st = parseF(eg.fen);
+      var ms = legalMoves(st);
+      var best = ms[0];
+      if (!best) return;
+      var fr = Math.floor(best.from / 8), fc = best.from % 8;
+      var tr = Math.floor(best.to / 8), tc = best.to % 8;
+      var grid = [];
+      for (var r = 0; r < 8; r++) {
+        var row = [];
+        for (var c = 0; c < 8; c++) row.push(st.b[r * 8 + c] || '.');
+        grid.push(row);
+      }
+      window.TAC_LESSONS.push({
+        name: (8 + n) + '. ' + eg.name.replace(/^\d+\.\s*/, ''),
+        quiz: [{ prompt: eg.tip, fr: fr, fc: fc, tr: tr, tc: tc, reply: null }],
+        steps: [{ text: eg.tip, bd: grid, hl: [{ r: fr, c: fc, c: 'rgba(127,255,212,0.5)' }], arrows: [{ fr: fr, fc: fc, tr: tr, tc: tc, color: '#7fffd4' }] }]
+      });
+    });
+
+    var sel = document.getElementById('tacSelect');
+    if (sel) {
+      window.TAC_LESSONS.forEach(function(item, i) {
+        var opt = document.createElement('option');
+        opt.value = String(i);
+        opt.textContent = item.name;
+        sel.appendChild(opt);
+      });
+    }
+    window.tacLoad(0);
+  })();
   </script>
 </body>
 </html>
+
