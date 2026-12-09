@@ -1047,17 +1047,11 @@
 
       var creds = getSupabaseCreds();
       var listEl = document.getElementById('clubSwitcherList');
-      if (!creds.url || !creds.key) {
-        listEl.innerHTML =
-          '<div class="supabase-setup-card">' +
-            '<div style="color:#ffd54f; font-weight:800;">Connect Club Database (One-Time)</div>' +
-            '<div>Paste your Supabase Project URL & Anon Key to stream live matches across both schools:</div>' +
-            '<input type="text" class="switcher-search" id="inlineSbUrl" placeholder="https://supabase.co">' +
-            '<input type="text" class="switcher-search" id="inlineSbKey" placeholder="eyJ... or sb_publishable_...">' +
-            '<button type="button" class="th-btn th-btn-accent" onclick="saveInlineSupabaseCreds()">💾 Save & Connect</button>' +
-          '</div>';
+           if (!creds.url || !creds.key) {
+        listEl.innerHTML = '<div style="padding:10px; font-size:12px; color:#b0b5c0;">No live club games active right now. Start a match in <b>Play Online</b> to appear here!</div>';
         return;
       }
+
 
       var twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
       var endpoint = creds.url + '/rest/v1/live_rooms?select=room_code,white_user,black_user,fen,status,updated_at&status=eq.active&updated_at=gte.' + encodeURIComponent(twoHoursAgo) + '&order=updated_at.desc&limit=25';
