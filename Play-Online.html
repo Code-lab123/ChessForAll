@@ -1011,7 +1011,17 @@
       else { sel = null; legalMoves = []; }
       renderBoard();
     }
-    var liveRoomCache = {};
+     var liveRoomCache = {};
+    var activeRoomWs = null;
+    var activeRoomWsPing = null;
+
+    function closeRoomSocket() {
+      clearInterval(activeRoomWsPing);
+      if (activeRoomWs) {
+        try { activeRoomWs.close(); } catch (e) {}
+        activeRoomWs = null;
+      }
+    }
 
     async function fetchLiveRoomDirect(code) {
       if (!code) return null;
@@ -1031,18 +1041,31 @@
       if (!code) return false;
       var now = Date.now();
       var base = liveRoomCache[code] || {};
-      if (window.ClubDB && window.ClubDB.ready) {
-        try {
-          var remote = await window.ClubDB.getRoom(code);
-          if (remote && typeof remote === 'object') base = remote;
-        } catch (e) {}
-      }
       var nextRoom = Object.assign({}, base, patch, { updatedAt: now });
       liveRoomCache[code] = nextRoom;
-      if (window.ClubDB && window.ClubDB.ready) {
+
+      // Broadcast instant move/end/draw events over native WebSocket (0 DB egress!)
+      if (activeRoomWs && activeRoomWs.readyState === 1 && code === activeRoomCode) {
+        try {
+          activeRoomWs.send(JSON.stringify({
+            topic: 'realtime:chess_room_' + code,
+            event: 'broadcast',
+            payload: {
+              type: 'broadcast',
+              event: 'room_patch',
+              payload: { patch: patch, by: getMyIdentity().key }
+            },
+            ref: String(now)
+          }));
+        } catch (e) {}
+      }
+
+      // Only hit Postgres REST when creating, joining, ending, or offering draw (NOT on every move)
+      var isMoveOnly = patch && patch.lastMoveObj && !patch.status && !patch.guestKey && !patch.drawOfferBy;
+      if (!isMoveOnly && window.ClubDB && window.ClubDB.ready) {
         try { return await window.ClubDB.saveRoom(code, nextRoom); } catch (e) {}
       }
-      return false;
+      return true;
     }
 
     async function createFreshRoomInCloud(code, roomObj) {
@@ -1058,6 +1081,90 @@
       var qSlot = await fetchLiveRoomDirect('GLOBAL_MATCH_QUEUE');
       if (qSlot && qSlot.code === code) {
         await createFreshRoomInCloud('GLOBAL_MATCH_QUEUE', { code: null, hostKey: null, updatedAt: 0 });
+      }
+    }
+
+    function applyIncomingRoomState(rm, code, baseSec) {
+      if (!rm) return;
+      var me = getMyIdentity();
+
+      if (!gameActive && rm.status === 'active' && rm.hostKey === me.key && rm.guestKey && rm.guestKey !== me.key) {
+        clearQueueSlotIfOwned(code);
+        beginMatchUI(true, { name: rm.guestName, elo: rm.guestElo || 1000, avatar: rm.guestAvatar || '♚' }, true, code, rm.baseSec || baseSec);
+        return;
+      }
+
+      if (!gameActive) return;
+
+      if (rm.status === 'ended' && rm.endedBy !== me.key) {
+        finishOnlineGame(rm.reason && rm.reason.indexOf('resigned') !== -1 ? 'win' : 'loss', rm.reason || 'Opponent ended the game.', false);
+        return;
+      }
+      if (rm.drawOfferBy && rm.drawOfferBy !== me.key) {
+        updateRoomInCloud(code, { drawOfferBy: null });
+        if (confirm(oppProfile.name + ' offered a draw. Accept?')) finishOnlineGame('draw', 'Draw agreed!', true);
+      }
+
+      var lm = rm.lastMoveObj;
+      if (lm && lm.by !== me.key && lm.count === lastSyncedMoveCount + 1) {
+        lastSyncedMoveCount = lm.count;
+        executeMove(lm.fr, lm.fc, lm.tr, lm.tc, lm.promo);
+        if (typeof rm.wTimeSec === 'number' && typeof rm.bTimeSec === 'number') {
+          myTimeSec = playerIsWhite ? rm.wTimeSec : rm.bTimeSec;
+          oppTimeSec = playerIsWhite ? rm.bTimeSec : rm.wTimeSec;
+        } else {
+          oppTimeSec += incSec;
+        }
+        turn = playerIsWhite ? 'W' : 'B';
+        updateClocksUI();
+        renderBoard();
+        playTone(440, 0.08, 'sine');
+        if (!hasAnyLegalMoves(bd, playerIsWhite)) {
+          if (isKingInCheck(bd, playerIsWhite)) finishOnlineGame('loss', 'Checkmate! ' + oppProfile.name + ' wins.', false);
+          else finishOnlineGame('draw', 'Draw by stalemate.', false);
+        }
+      }
+    }
+
+    function subscribeToRoomRealtime(code, baseSec) {
+      if (!window.ClubDB || !window.ClubDB.ready) return false;
+      closeRoomSocket();
+      try {
+        var wsUrl = window.ClubDB.url.replace(/^http/, 'ws') +
+          '/realtime/v1/websocket?apikey=' + encodeURIComponent(window.ClubDB.key) + '&vsn=1.0.0';
+        var topic = 'realtime:chess_room_' + code;
+        var ws = new WebSocket(wsUrl);
+        activeRoomWs = ws;
+
+        ws.onopen = function() {
+          ws.send(JSON.stringify({
+            topic: topic,
+            event: 'phx_join',
+            payload: { config: { broadcast: { self: false, ack: false } } },
+            ref: '1'
+          }));
+          activeRoomWsPing = setInterval(function() {
+            if (ws.readyState === 1) {
+              ws.send(JSON.stringify({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(Date.now()) }));
+            }
+          }, 25000);
+        };
+
+        ws.onmessage = function(ev) {
+          try {
+            var msg = JSON.parse(ev.data);
+            if (msg.event === 'broadcast' && msg.payload && msg.payload.event === 'room_patch') {
+              var data = msg.payload.payload;
+              if (!data || data.by === getMyIdentity().key) return;
+              var merged = Object.assign({}, liveRoomCache[code] || {}, data.patch);
+              liveRoomCache[code] = merged;
+              applyIncomingRoomState(merged, code, baseSec);
+            }
+          } catch (e) {}
+        };
+        return true;
+      } catch (e) {
+        return false;
       }
     }
 
@@ -1110,8 +1217,13 @@
 
     function startRoomPolling(code, baseSec) {
       clearInterval(pollRoomTimer);
+      var hasRealtime = subscribeToRoomRealtime(code, baseSec);
       var inFlight = false;
+      var intervalMs = hasRealtime ? 3500 : 1200;
+
       pollRoomTimer = setInterval(async function() {
+        var wsConnected = activeRoomWs && activeRoomWs.readyState === 1;
+        if (wsConnected && gameActive) return;
         if (inFlight) return;
         inFlight = true;
         try {
@@ -1140,43 +1252,13 @@
                 }
               }
             }
-            await createFreshRoomInCloud('GLOBAL_MATCH_QUEUE', { code: code, hostKey: me.key, updatedAt: now });
           }
 
-          if (!gameActive) return;
-
-          if (rm.status === 'ended' && rm.endedBy !== me.key) {
-            finishOnlineGame(rm.reason && rm.reason.indexOf('resigned') !== -1 ? 'win' : 'loss', rm.reason || 'Opponent ended the game.', false);
-            return;
-          }
-          if (rm.drawOfferBy && rm.drawOfferBy !== me.key) {
-            await updateRoomInCloud(code, { drawOfferBy: null });
-            if (confirm(oppProfile.name + ' offered a draw. Accept?')) finishOnlineGame('draw', 'Draw agreed!', true);
-          }
-
-          var lm = rm.lastMoveObj;
-          if (lm && lm.by !== me.key && lm.count === lastSyncedMoveCount + 1) {
-            lastSyncedMoveCount = lm.count;
-            executeMove(lm.fr, lm.fc, lm.tr, lm.tc, lm.promo);
-            if (typeof rm.wTimeSec === 'number' && typeof rm.bTimeSec === 'number') {
-              myTimeSec = playerIsWhite ? rm.wTimeSec : rm.bTimeSec;
-              oppTimeSec = playerIsWhite ? rm.bTimeSec : rm.wTimeSec;
-            } else {
-              oppTimeSec += incSec;
-            }
-            turn = playerIsWhite ? 'W' : 'B';
-            updateClocksUI();
-            renderBoard();
-            playTone(440, 0.08, 'sine');
-            if (!hasAnyLegalMoves(bd, playerIsWhite)) {
-              if (isKingInCheck(bd, playerIsWhite)) finishOnlineGame('loss', 'Checkmate! ' + oppProfile.name + ' wins.', false);
-              else finishOnlineGame('draw', 'Draw by stalemate.', false);
-            }
-          }
+          if (gameActive) applyIncomingRoomState(rm, code, baseSec);
         } finally {
           inFlight = false;
         }
-      }, 450);
+      }, intervalMs);
     }
      window.joinOrHostRoom = async function(rawCode) {
       var code = (rawCode || '').trim().toUpperCase();
@@ -1197,6 +1279,8 @@
 
       if (isFreshWaiting) {
         await clearQueueSlotIfOwned(code);
+        activeRoomCode = code;
+        subscribeToRoomRealtime(code, existing.baseSec || baseSec);
         await updateRoomInCloud(code, {
           status: 'active',
           guestKey: me.key,
@@ -1211,6 +1295,8 @@
         });
         beginMatchUI(false, { name: existing.hostName, elo: existing.hostElo || 1000, avatar: existing.hostAvatar || '♚' }, true, code, existing.baseSec || baseSec);
       } else {
+        activeRoomCode = code;
+        subscribeToRoomRealtime(code, baseSec);
         await createFreshRoomInCloud(code, {
           status: 'waiting',
           hostKey: me.key,
@@ -1269,6 +1355,7 @@
     window.cancelMatchmaking = async function(statusMsg) {
       clearTimeout(searchTimer);
       clearInterval(pollRoomTimer);
+      closeRoomSocket();
       var oldQ = activeQueueCode;
       activeQueueCode = null;
       if (oldQ) {
@@ -1330,6 +1417,8 @@
       var uniqueSuffix = Date.now().toString(36).toUpperCase().slice(-5) + Math.floor(10 + Math.random() * 89);
       var myQueueCode = 'QUEUE-' + me.key.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8) + '-' + uniqueSuffix;
       activeQueueCode = myQueueCode;
+      activeRoomCode = myQueueCode;
+      subscribeToRoomRealtime(myQueueCode, baseSec);
 
       await createFreshRoomInCloud(myQueueCode, {
         status: 'waiting',
@@ -1358,80 +1447,99 @@
       }, 25000);
     };
 
-    (function startUnifiedLobbyPresence() {
-      var inFlight = false;
-      async function syncLivePresence() {
-        if (inFlight) return;
-        inFlight = true;
-        try {
-          var now = Date.now();
-          var me = getMyIdentity();
-          var auth = window.ChessAuth || {};
-          var presence = {};
+    // Native WebSocket Lobby Presence (0 DB egress, 0 external CDNs)
+    (function startNativeLobbyPresence() {
+      var me = getMyIdentity();
+      var onlineMap = {};
+      onlineMap[me.key] = { name: me.name, key: me.key, elo: me.elo, avatar: me.avatar, ts: Date.now() };
 
-          if (auth.syncFromCloud) {
-            try { await auth.syncFromCloud(); } catch (e) {}
-          }
-
-          if (auth.getUsers) {
-            var db = auth.getUsers() || {};
-            db.onlineLobby = db.onlineLobby || {};
-            if (!document.hidden) {
-              db.onlineLobby[me.key] = {
-                name: me.name,
-                key: me.key,
-                elo: me.elo,
-                avatar: me.avatar,
-                status: gameActive ? 'In Game' : 'Ready',
-                ts: now
-              };
-            }
-            Object.keys(db.onlineLobby).forEach(function(k) {
-              var entry = db.onlineLobby[k];
-              if (entry && typeof entry === 'object' && (now - (entry.ts || 0) < 45000)) {
-                presence[k] = entry;
-              } else {
-                delete db.onlineLobby[k];
-              }
-            });
-            if (auth.saveUsers) {
-              try { await auth.saveUsers(db); } catch (e) {}
-            }
+      function renderLobbyChips(statusLabel) {
+        var now = Date.now();
+        var list = [];
+        Object.keys(onlineMap).forEach(function(k) {
+          if (k === me.key || (now - (onlineMap[k].ts || 0) < 35000)) {
+            list.push(onlineMap[k]);
           } else {
-            presence[me.key] = { name: me.name, key: me.key, elo: me.elo, avatar: me.avatar, ts: now };
+            delete onlineMap[k];
           }
+        });
 
-          var activeList = Object.keys(presence).map(function(k) { return presence[k]; });
-          var countEl = document.getElementById('onlineCountNum');
-          var st = (auth && auth.cloudStatus) || 'local';
-          if (countEl) {
-            countEl.textContent = Math.max(1, activeList.length) + (st !== 'online' ? ' (' + st + ')' : '');
-          }
-
-          var chipsEl = document.getElementById('liveLobbyChips');
-          if (chipsEl) {
-            chipsEl.innerHTML = activeList.map(function(p) {
-              var isMe = p.key === me.key;
-              var safeKey = escapeHtml(p.key).replace(/'/g, "\\'");
-              var safeName = escapeHtml(p.name).replace(/'/g, "\\'");
-              var btn = isMe
-                ? '<span style="font-size:10px; color:#7fffd4; font-weight:800;">(You)</span>'
-                : '<button type="button" onclick="challengeLobbyPlayer(\'' + safeKey + '\',\'' + safeName + '\')" style="padding:2px 7px; background:#7fffd4; color:#16161b; border:none; border-radius:4px; font-size:10px; font-weight:900; cursor:pointer;">⚔️ Play</button>';
-              return '<div style="display:inline-flex; align-items:center; gap:5px; background:#22222a; border:1px solid #3c4043; border-radius:16px; padding:3px 9px; white-space:nowrap; font-size:11px;">' +
-                renderAvatarBadge(p.avatar, 18) +
-                '<strong style="color:#fff;">' + escapeHtml(p.name) + '</strong>' +
-                '<span style="color:#aaa;">(' + p.elo + ')</span>' +
-                btn +
-              '</div>';
-            }).join('');
-          }
-        } finally {
-          inFlight = false;
+        var countEl = document.getElementById('onlineCountNum');
+        if (countEl) {
+          countEl.textContent = Math.max(1, list.length) + (statusLabel ? ' (' + statusLabel + ')' : '');
         }
+        var chipsEl = document.getElementById('liveLobbyChips');
+        if (!chipsEl) return;
+        chipsEl.innerHTML = list.map(function(p) {
+          var isMe = p.key === me.key;
+          var safeKey = escapeHtml(p.key).replace(/'/g, "\\'");
+          var safeName = escapeHtml(p.name).replace(/'/g, "\\'");
+          var btn = isMe
+            ? '<span style="font-size:10px; color:#7fffd4; font-weight:800;">(You)</span>'
+            : '<button type="button" onclick="challengeLobbyPlayer(\'' + safeKey + '\',\'' + safeName + '\')" style="padding:2px 7px; background:#7fffd4; color:#16161b; border:none; border-radius:4px; font-size:10px; font-weight:900; cursor:pointer;">⚔️ Play</button>';
+          return '<div style="display:inline-flex; align-items:center; gap:5px; background:#22222a; border:1px solid #3c4043; border-radius:16px; padding:3px 9px; white-space:nowrap; font-size:11px;">' +
+            renderAvatarBadge(p.avatar, 18) +
+            '<strong style="color:#fff;">' + escapeHtml(p.name) + '</strong>' +
+            '<span style="color:#aaa;">(' + p.elo + ')</span>' +
+            btn +
+          '</div>';
+        }).join('');
       }
 
-      syncLivePresence();
-      setInterval(syncLivePresence, 4000);
+      renderLobbyChips('');
+
+      if (!window.ClubDB || !window.ClubDB.ready) return;
+
+      try {
+        var wsUrl = window.ClubDB.url.replace(/^http/, 'ws') +
+          '/realtime/v1/websocket?apikey=' + encodeURIComponent(window.ClubDB.key) + '&vsn=1.0.0';
+        var topic = 'realtime:club_live_lobby';
+        var ws = new WebSocket(wsUrl);
+
+        function sendPulse() {
+          if (ws.readyState !== 1) return;
+          var cur = getMyIdentity();
+          onlineMap[cur.key] = { name: cur.name, key: cur.key, elo: cur.elo, avatar: cur.avatar, ts: Date.now() };
+          ws.send(JSON.stringify({
+            topic: topic,
+            event: 'broadcast',
+            payload: {
+              type: 'broadcast',
+              event: 'lobby_pulse',
+              payload: { name: cur.name, key: cur.key, elo: cur.elo, avatar: cur.avatar }
+},
+ref: String(Date.now())
+}));
+renderLobbyChips('');
+}
+ws.onopen = function() {
+ws.send(JSON.stringify({
+topic: topic,
+event: 'phx_join',
+payload: { config: { broadcast: { self: false, ack: false } } },
+ref: '1'
+}));
+sendPulse();
+setInterval(sendPulse, 10000);
+setInterval(function() {
+if (ws.readyState === 1) {
+ws.send(JSON.stringify({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(Date.now()) }));
+}
+}, 25000);
+};
+ws.onmessage = function(ev) {
+try {
+var msg = JSON.parse(ev.data);
+if (msg.event === 'broadcast' && msg.payload && msg.payload.event === 'lobby_pulse') {
+var p = msg.payload.payload;
+if (p && p.key) {
+onlineMap[p.key] = { name: p.name, key: p.key, elo: p.elo || 1000, avatar: p.avatar || '♚', ts: Date.now() };
+renderLobbyChips('');
+}
+}
+} catch (e) {}
+};
+} catch (e) {}
 })();
 renderBoard();
 previewClock();
