@@ -428,4 +428,21 @@ var html = '';
   }
 })();
 
+(function autoFitWideBoards() {
+  function fit() {
+    var mob = window.innerWidth <= 900;
+    var maxW = window.innerWidth - 32;
+    document.querySelectorAll('div, table').forEach(function(el) {
+      if (el.id === 'botWidget' || el.id === 'rushWidget' || el.id === 'tacticsTrainerWidget') return;
+      var style = el.getAttribute('style') || '';
+      if (style.indexOf('534px') !== -1 || style.indexOf('512px') !== -1 || el.id === 'tbl') {
+        el.style.zoom = (mob && 534 > maxW) ? (maxW / 534).toFixed(3) : '';
+        el.style.margin = '0 auto';
+      }
+    });
+  }
+  window.addEventListener('resize', fit);
+  setInterval(fit, 400);
+  fit();
+})();
 
