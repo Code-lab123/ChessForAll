@@ -1707,19 +1707,26 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
 
   function loadUserStatsIntoWidget(username) {
     var db = getUsers();
-    var key = String(username || '').trim().toLowerCase();
-    var u = db[key];
+    var key = (username || '').toLowerCase();
+    var u = db[key] || ((window.ChessAuth && window.ChessAuth.getUser) ? window.ChessAuth.getUser() : null);
     if (!u) return;
 
+    if (u.bannedReason) {
+      localStorage.removeItem(SESSION_KEY);
+      if (typeof window.showClubBanModal === 'function') window.showClubBanModal(u.bannedReason);
+      return;
+    }
+
     ensureUserDefaults(u, username);
-    if (u.avatar) localStorage.setItem('clubUserAvatar', u.avatar);
     localStorage.setItem('clubPuzEloPersistent', String(u.elo));
     localStorage.setItem('clubPuzSolvedPersistent', String(u.solved));
     localStorage.setItem('clubPuzAttemptsPersistent', String(u.attempts));
     localStorage.setItem('clubPuzStreakPersistent', String(u.streak));
     localStorage.setItem('clubOnlineEloPersistent', String(u.onlineElo));
     localStorage.setItem('clubOnlineGamesPersistent', String(u.onlineGames));
+    localStorage.setItem('clubBotEloPersistent', String(u.botElo || 1000));
 
+    if (u.avatar) localStorage.setItem('clubUserAvatar', u.avatar);
     if (u.rush3) localStorage.setItem('clubRushBest_3min', String(Math.max(u.rush3, parseInt(localStorage.getItem('clubRushBest_3min') || '0', 10))));
     if (u.rush5) localStorage.setItem('clubRushBest_5min', String(Math.max(u.rush5, parseInt(localStorage.getItem('clubRushBest_5min') || '0', 10))));
     if (u.rushSurv) localStorage.setItem('clubRushBest_survival', String(Math.max(u.rushSurv, parseInt(localStorage.getItem('clubRushBest_survival') || '0', 10))));
@@ -1734,6 +1741,7 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
       localStorage.setItem('clubUnlockedAchievements', JSON.stringify(Object.assign({}, u.unlockedAchievements, curAch)));
     }
   }
+
   function saveWidgetStatsToUser() {
     var current = (localStorage.getItem(SESSION_KEY) || '').trim();
     if (!current) return;
@@ -2318,6 +2326,8 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
   var ADMIN_USER = 'Chess-Master'; // <-- Change to your exact username
 
   function showBanModal(reason) {
+      window.showClubBanModal = showBanModal;
+
     if (document.getElementById('club-ban-modal')) return;
     localStorage.removeItem('chessSiteCurrentUser');
     var ov = document.createElement('div');
