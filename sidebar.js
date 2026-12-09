@@ -223,7 +223,8 @@
     { href: 'Openings.html', icon: '📖', label: 'Openings' },
     { href: 'Analysis.html', icon: '🔍', label: 'Analysis' },
     { href: 'History-of-Chess.html', icon: '🏛️', label: 'History of Chess' },
-    { href: 'Account.html', icon: '👤', label: 'Account' }
+    { href: 'Account.html', icon: '👤', label: 'Account' },
+    { href: 'Legal.html', icon: '⚖️', label: 'Terms & Privacy' }
   ];
 
   var currentPage = window.location.pathname.split('/').pop() || 'index.html';
