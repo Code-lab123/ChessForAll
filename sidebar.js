@@ -126,7 +126,8 @@
     '}' +
     '.chess-sidebar-header .nav-icon { min-width: 24px; text-align: center; padding: 0 !important; margin: 0 !important; }' +
     '.chess-nav-link, .chess-more-btn {' +
-      'display: flex !important; align-items: center !important; width: 100% !important; height: 44px !important;' +
+      'display: flex !important; align-items: center !important; width: 100% !important; height: 40px !important;' +
+
       'padding: 0 18px !important; margin: 0 !important;' +
       'color: #e0e0e0 !important; background: transparent !important; background-color: transparent !important;' +
       'border: none !important; border-left: 3px solid transparent !important; border-radius: 0 !important;' +
@@ -186,13 +187,12 @@
     { href: 'Puzzle-Maker.html', icon: '🛠️', label: 'Puzzle Studio' },
         { href: 'Blunder-Dojo.html', icon: '🎓', label: 'Blunder Dojo' },
 
-    { href: 'Train.html', icon: '🎯', label: 'Train' },
+   { href: 'Train.html', icon: '🎯', label: 'Training Center' },
       { href: 'Watch.html', icon: '🎬' , label: 'Watch Games' },
     { href: 'Leaderboard.html', icon: '🏆', label: 'Leaderboard' },
     { href: 'Friends.html', icon: '👥', label: 'Friends & Chat' },
     { href: 'Openings.html', icon: '📖', label: 'Openings' },
     { href: 'Analysis.html', icon: '🔍', label: 'Analysis' },
-    { href: 'Helpfull-Tips.html', icon: '💡', label: 'Helpful Tips' },
     { href: 'History-of-Chess.html', icon: '🏛️', label: 'History of Chess' },
     { href: 'Account.html', icon: '👤', label: 'Account' }
   ];
