@@ -419,4 +419,129 @@ var html = '';
   applyMobileBoardFix();
 })();
 
+(function initGlobalMoveFXAndSounds() {
+  if (window.ClubFX) return;
+
+  var fxStyle = document.createElement('style');
+  fxStyle.id = 'club-move-fx-styles';
+  fxStyle.textContent =
+    '@keyframes cfxClassicPop { 0% { transform: scale(1.22); } 100% { transform: scale(1); } }\n' +
+    '@keyframes cfxSmoothGlide { 0% { transform: translateY(-7px) scale(1.14); opacity: 0.75; } 100% { transform: translateY(0) scale(1); opacity: 1; } }\n' +
+    '@keyframes cfxNeonArc { 0% { transform: scale(0.6) rotate(-10deg); filter: drop-shadow(0 0 12px #7fffd4); } 65% { transform: scale(1.25) rotate(4deg); filter: drop-shadow(0 0 16px #7fffd4); } 100% { transform: scale(1) rotate(0); filter: none; } }\n' +
+    '@keyframes cfxBattleStrike { 0% { transform: scale(1.55) translateY(-10px); filter: drop-shadow(0 0 16px #ff5252) brightness(1.4); } 50% { transform: scale(0.9) rotate(-6deg); } 100% { transform: scale(1) rotate(0); filter: none; } }\n' +
+    '@keyframes cfxBoardShake { 0%, 100% { transform: translate(0,0); } 25% { transform: translate(-4px, 2px); } 50% { transform: translate(4px, -2px); } 75% { transform: translate(-2px, -2px); } }\n' +
+    '@keyframes cfxSparkBurst { 0% { transform: scale(0.3); opacity: 1; } 100% { transform: scale(2.1); opacity: 0; } }\n' +
+    '.cfx-anim-classic { animation: cfxClassicPop 0.16s cubic-bezier(0.2, 0.8, 0.2, 1); }\n' +
+    '.cfx-anim-slide { animation: cfxSmoothGlide 0.22s ease-out; }\n' +
+    '.cfx-anim-arc { animation: cfxNeonArc 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.1); }\n' +
+    '.cfx-anim-battle { animation: cfxBattleStrike 0.34s cubic-bezier(0.2, 0.9, 0.3, 1); }\n' +
+    '.cfx-board-shake { animation: cfxBoardShake 0.24s ease-in-out; }\n' +
+    '.cfx-spark { position: absolute; inset: 12%; border-radius: 50%; pointer-events: none; z-index: 20; animation: cfxSparkBurst 0.38s ease-out forwards; }\n';
+  (document.head || document.documentElement).appendChild(fxStyle);
+
+  var audioCtx = null;
+  function getCtx() {
+    if (!audioCtx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+
+  function playSynthTone(pack, eventType) {
+    if (!pack || pack === 'muted') return;
+    var ctx = getCtx();
+    if (!ctx) return;
+    var now = ctx.currentTime;
+
+    function tone(freq1, freq2, dur, type, gainVal, delay) {
+      var osc = ctx.createOscillator();
+      var g = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq1, now + delay);
+      if (freq2) osc.frequency.exponentialRampToValueAtTime(freq2, now + delay + dur);
+      g.gain.setValueAtTime(gainVal, now + delay);
+      g.gain.exponentialRampToValueAtTime(0.001, now + delay + dur);
+      osc.connect(g); g.connect(ctx.destination);
+      osc.start(now + delay); osc.stop(now + delay + dur + 0.02);
+    }
+
+    if (eventType === 'move') {
+      if (pack === 'wood') { tone(190, 95, 0.07, 'triangle', 0.22, 0); }
+      else if (pack === 'cyber') { tone(520, 740, 0.08, 'sine', 0.14, 0); }
+      else if (pack === 'sword') { tone(320, 180, 0.09, 'sawtooth', 0.11, 0); }
+    } else if (eventType === 'capture') {
+      if (pack === 'wood') { tone(150, 55, 0.13, 'square', 0.24, 0); tone(280, 110, 0.08, 'triangle', 0.18, 0.02); }
+      else if (pack === 'cyber') { tone(780, 210, 0.16, 'sawtooth', 0.18, 0); }
+      else if (pack === 'sword') { tone(1250, 420, 0.18, 'sawtooth', 0.18, 0); tone(920, 310, 0.14, 'square', 0.12, 0.03); }
+    } else if (eventType === 'mate') {
+      if (pack === 'wood') { tone(440, 440, 0.14, 'triangle', 0.22, 0); tone(554, 554, 0.14, 'triangle', 0.22, 0.12); tone(659, 659, 0.35, 'triangle', 0.26, 0.24); }
+      else if (pack === 'cyber') { tone(523, 1046, 0.16, 'sine', 0.2, 0); tone(659, 1318, 0.16, 'sine', 0.2, 0.11); tone(784, 1568, 0.38, 'sine', 0.24, 0.22); }
+      else if (pack === 'sword') { tone(220, 220, 0.18, 'sawtooth', 0.2, 0); tone(277, 277, 0.18, 'sawtooth', 0.2, 0.14); tone(330, 440, 0.48, 'sawtooth', 0.25, 0.28); }
+    }
+  }
+
+  window.ClubFX = {
+    getPrefs: function() {
+      return {
+        anim: localStorage.getItem('clubMoveAnim') || 'slide',
+        moveSnd: localStorage.getItem('clubSoundMove') || 'wood',
+        capSnd: localStorage.getItem('clubSoundCapture') || 'wood',
+        mateSnd: localStorage.getItem('clubSoundMate') || 'wood'
+      };
+    },
+    playSound: function(type) {
+      var p = this.getPrefs();
+      var pack = type === 'mate' ? p.mateSnd : (type === 'capture' ? p.capSnd : p.moveSnd);
+      playSynthTone(pack, type);
+    },
+    animateSquare: function(el, isCapture, isMate) {
+      if (!el) return;
+      var p = this.getPrefs();
+      var anim = p.anim;
+      this.playSound(isMate ? 'mate' : (isCapture ? 'capture' : 'move'));
+      if (anim === 'none') return;
+
+      el.classList.remove('cfx-anim-classic', 'cfx-anim-slide', 'cfx-anim-arc', 'cfx-anim-battle');
+      void el.offsetWidth;
+      el.classList.add('cfx-anim-' + anim);
+
+      if (anim === 'battle' || anim === 'arc') {
+        el.style.position = 'relative';
+        var spark = document.createElement('span');
+        spark.className = 'cfx-spark';
+        var color = isMate ? 'rgba(255, 213, 79, 0.85)' : (isCapture ? 'rgba(255, 82, 82, 0.8)' : 'rgba(127, 255, 212, 0.65)');
+        spark.style.background = 'radial-gradient(circle, ' + color + ' 0%, transparent 72%)';
+        el.appendChild(spark);
+        setTimeout(function() { if (spark.parentNode) spark.remove(); }, 400);
+
+        if (anim === 'battle' && (isCapture || isMate)) {
+          var board = el.closest('table, [id*="Board"], [id*="board"], .ca-board');
+          if (board) {
+            board.classList.remove('cfx-board-shake');
+            void board.offsetWidth;
+            board.classList.add('cfx-board-shake');
+          }
+        }
+      }
+    }
+  };
+
+  // Auto-hook every chessboard on the page via MutationObserver so all 60 pages animate automatically!
+  var prevBoardText = new WeakMap();
+  setInterval(function() {
+    var cells = document.querySelectorAll('#tbl td, #puzBoard > div, #rushBoard > div, #tr-board > div, .ca-sq, #theaterBoard > div, .pm-sq, .vr-sq');
+    for (var i = 0; i < cells.length; i++) {
+      var c = cells[i];
+      var txt = (c.textContent || '').trim();
+      var prev = prevBoardText.get(c);
+      if (prev !== undefined && prev !== txt && txt && /[♔♕♖♗♘♙♚♛♜♝♞♟]/.test(txt)) {
+        var wasCapture = /[♔♕♖♗♘♙♚♛♜♝♞♟]/.test(prev);
+        window.ClubFX.animateSquare(c, wasCapture, false);
+      }
+      prevBoardText.set(c, txt);
+    }
+  }, 120);
+})();
 
