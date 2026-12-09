@@ -1,3 +1,21 @@
+(function injectGlobalPolish() {
+  if (document.getElementById('club-global-polish')) return;
+  var st = document.createElement('style');
+  st.id = 'club-global-polish';
+  st.textContent =
+    '::selection { background: #7fffd4; color: #16161b; }\n' +
+    '::-webkit-scrollbar { width: 8px; height: 8px; }\n' +
+    '::-webkit-scrollbar-track { background: #16161b; }\n' +
+    '::-webkit-scrollbar-thumb { background: #3c4043; border-radius: 999px; border: 2px solid #16161b; }\n' +
+    '::-webkit-scrollbar-thumb:hover { background: #7fffd4; }\n' +
+    'button, select, a { transition: transform 0.12s ease, border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease; }\n' +
+    'button:active { transform: scale(0.97) !important; }\n' +
+    'input:focus, select:focus, textarea:focus { outline: none; border-color: #7fffd4 !important; box-shadow: 0 0 0 2px rgba(127, 255, 212, 0.25) !important; }\n' +
+    '@keyframes clubFadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }\n' +
+    'body > div, body > section { animation: clubFadeIn 0.2s ease-out; }';
+  (document.head || document.documentElement).appendChild(st);
+})();
+
 (function injectKingFavicon() {
   var lk = document.querySelector('link[rel*="icon"]') || document.createElement('link');
   lk.rel = 'icon';
