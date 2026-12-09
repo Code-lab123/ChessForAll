@@ -460,16 +460,17 @@ var html = '';
   document.addEventListener('pointerdown', getCtx, { passive: true });
   document.addEventListener('keydown', getCtx, { passive: true });
 
-  function playNoiseBurst(ctx, now, dur, filterFreq, filterType, gainVal, delay) {
+    function playNoiseBurst(ctx, now, dur, filterFreq, filterType, gainVal, delay) {
     var bufSize = Math.floor(ctx.sampleRate * dur);
     var buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
     var data = buf.getChannelData(0);
-    for (var i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufSize * 0.28));
+    for (var i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufSize * 0.22));
     var src = ctx.createBufferSource();
     src.buffer = buf;
     var flt = ctx.createBiquadFilter();
     flt.type = filterType || 'bandpass';
     flt.frequency.setValueAtTime(filterFreq, now + delay);
+    flt.Q.setValueAtTime(1.8, now + delay);
     var g = ctx.createGain();
     g.gain.setValueAtTime(gainVal, now + delay);
     g.gain.exponentialRampToValueAtTime(0.001, now + delay + dur);
@@ -497,59 +498,83 @@ var html = '';
 
     if (eventType === 'move') {
       if (pack === 'wood') {
-        playNoiseBurst(ctx, now, 0.06, 650, 'bandpass', 0.35, 0);
-        tone(165, 72, 0.075, 'triangle', 0.32, 0);
+        // Real wooden Staunton piece thock (sub-bass body + wood knock transient)
+        playNoiseBurst(ctx, now, 0.045, 950, 'bandpass', 0.55, 0);
+        tone(185, 62, 0.085, 'sine', 0.48, 0);
+        tone(340, 140, 0.045, 'triangle', 0.25, 0.005);
       } else if (pack === 'marble') {
-        playNoiseBurst(ctx, now, 0.045, 2200, 'highpass', 0.22, 0);
-        tone(920, 410, 0.06, 'sine', 0.26, 0);
+        // Heavy stone clack
+        playNoiseBurst(ctx, now, 0.035, 2800, 'bandpass', 0.45, 0);
+        tone(1180, 420, 0.065, 'sine', 0.34, 0);
+        tone(260, 110, 0.07, 'triangle', 0.28, 0);
       } else if (pack === 'pop') {
-        tone(340, 620, 0.065, 'sine', 0.24, 0);
+        // Crisp modern UI bubble pop
+        tone(280, 760, 0.075, 'sine', 0.35, 0);
+        tone(560, 1120, 0.055, 'triangle', 0.16, 0.01);
       } else if (pack === 'cyber') {
-        tone(480, 880, 0.09, 'sine', 0.18, 0);
-        tone(960, 1280, 0.06, 'triangle', 0.1, 0.02);
+        // Sci-fi pulse step
+        tone(520, 1040, 0.09, 'sine', 0.24, 0);
+        tone(260, 520, 0.09, 'triangle', 0.2, 0);
       } else if (pack === 'sword') {
-        playNoiseBurst(ctx, now, 0.11, 3400, 'bandpass', 0.24, 0);
-        tone(640, 290, 0.09, 'sawtooth', 0.12, 0);
+        // Quick unsheathe metallic ring
+        playNoiseBurst(ctx, now, 0.09, 4600, 'highpass', 0.35, 0);
+        tone(1420, 980, 0.11, 'sine', 0.18, 0);
+        tone(2130, 1480, 0.09, 'triangle', 0.12, 0.01);
       }
     } else if (eventType === 'capture') {
       if (pack === 'wood') {
-        playNoiseBurst(ctx, now, 0.11, 520, 'lowpass', 0.48, 0);
-        tone(140, 44, 0.14, 'triangle', 0.42, 0);
-        tone(260, 90, 0.08, 'sine', 0.25, 0.015);
+        // Double-impact heavy piece slam
+        playNoiseBurst(ctx, now, 0.09, 750, 'lowpass', 0.65, 0);
+        tone(150, 38, 0.15, 'sine', 0.55, 0);
+        playNoiseBurst(ctx, now, 0.07, 1400, 'bandpass', 0.45, 0.035);
+        tone(240, 68, 0.11, 'triangle', 0.38, 0.035);
       } else if (pack === 'marble') {
-        playNoiseBurst(ctx, now, 0.09, 1800, 'bandpass', 0.38, 0);
-        tone(1150, 320, 0.11, 'triangle', 0.32, 0);
-        tone(540, 180, 0.12, 'sine', 0.28, 0.02);
+        // Sharp stone shatter impact
+        playNoiseBurst(ctx, now, 0.08, 3200, 'bandpass', 0.55, 0);
+        tone(1450, 290, 0.12, 'triangle', 0.4, 0);
+        tone(190, 52, 0.14, 'sine', 0.45, 0.02);
       } else if (pack === 'pop') {
-        tone(520, 140, 0.12, 'triangle', 0.32, 0);
-        tone(820, 260, 0.09, 'sine', 0.22, 0.02);
+        // Punchy double-pop takedown
+        tone(680, 150, 0.11, 'sine', 0.38, 0);
+        tone(420, 95, 0.13, 'triangle', 0.32, 0.04);
       } else if (pack === 'cyber') {
-        tone(980, 140, 0.19, 'sawtooth', 0.24, 0);
-        tone(490, 90, 0.18, 'square', 0.14, 0.02);
+        // Heavy plasma cannon blast
+        playNoiseBurst(ctx, now, 0.14, 1600, 'bandpass', 0.4, 0);
+        tone(1100, 85, 0.22, 'sawtooth', 0.28, 0);
+        tone(220, 45, 0.24, 'sine', 0.42, 0);
       } else if (pack === 'sword') {
-        playNoiseBurst(ctx, now, 0.18, 4200, 'highpass', 0.35, 0);
-        tone(1480, 520, 0.2, 'sawtooth', 0.22, 0);
-        tone(1120, 390, 0.18, 'triangle', 0.2, 0.025);
+        // Real steel-on-steel blade clash + sub impact
+        playNoiseBurst(ctx, now, 0.18, 5200, 'highpass', 0.5, 0);
+        tone(1860, 1240, 0.22, 'sine', 0.26, 0);
+        tone(2480, 1690, 0.19, 'triangle', 0.2, 0.015);
+        tone(130, 42, 0.16, 'sine', 0.45, 0);
       }
     } else if (eventType === 'mate') {
       if (pack === 'wood' || pack === 'marble' || pack === 'pop') {
-        tone(523.25, 523.25, 0.16, 'triangle', 0.25, 0);
-        tone(659.25, 659.25, 0.16, 'triangle', 0.25, 0.11);
-        tone(783.99, 783.99, 0.18, 'triangle', 0.26, 0.22);
-        tone(1046.5, 1046.5, 0.45, 'triangle', 0.32, 0.33);
+        // Warm grand piano / bell major chord arpeggio (C5 - E5 - G5 - C6)
+        tone(523.25, 523.25, 0.25, 'sine', 0.28, 0);
+        tone(659.25, 659.25, 0.25, 'sine', 0.28, 0.1);
+        tone(783.99, 783.99, 0.28, 'sine', 0.3, 0.2);
+        tone(1046.5, 1046.5, 0.65, 'sine', 0.36, 0.3);
+        tone(523.25, 523.25, 0.65, 'triangle', 0.18, 0.3);
       } else if (pack === 'cyber') {
-        tone(440, 880, 0.14, 'sine', 0.22, 0);
-        tone(554.37, 1108.73, 0.14, 'sine', 0.22, 0.1);
-        tone(659.25, 1318.5, 0.16, 'sine', 0.24, 0.2);
-        tone(880, 1760, 0.45, 'triangle', 0.28, 0.3);
+        // Victory synth fanfare + bass drop
+        tone(440, 880, 0.15, 'triangle', 0.26, 0);
+        tone(554.37, 1108.73, 0.15, 'triangle', 0.26, 0.1);
+        tone(659.25, 1318.5, 0.18, 'triangle', 0.28, 0.2);
+        tone(880, 1760, 0.6, 'sine', 0.34, 0.3);
+        tone(110, 55, 0.55, 'sine', 0.4, 0.3);
       } else if (pack === 'sword') {
-        playNoiseBurst(ctx, now, 0.15, 3800, 'highpass', 0.28, 0);
-        tone(293.66, 293.66, 0.2, 'sawtooth', 0.2, 0);
-        tone(369.99, 369.99, 0.2, 'sawtooth', 0.2, 0.14);
-        tone(440, 587.33, 0.55, 'sawtooth', 0.26, 0.28);
+        // Epic brass war horn + blade ring
+        playNoiseBurst(ctx, now, 0.16, 4800, 'highpass', 0.35, 0);
+        tone(146.83, 146.83, 0.35, 'sawtooth', 0.22, 0);
+        tone(220.0, 220.0, 0.35, 'sawtooth', 0.22, 0.16);
+        tone(293.66, 293.66, 0.75, 'sawtooth', 0.28, 0.32);
+        tone(440.0, 440.0, 0.75, 'triangle', 0.24, 0.32);
       }
     }
   }
+
 
   window.ClubFX = {
     getPrefs: function() {
