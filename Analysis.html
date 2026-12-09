@@ -40,31 +40,32 @@
 
   <meta charset="UTF-8">
   <link href="Style.css" rel="stylesheet">
-  <h1 id="Title2">Analysis</h1>
+
   <style>
     .ca-box {
       width: 100%;
-      max-width: 900px;
-      margin: 12px auto;
-      background: #161512;
-      border: 1px solid #3c3a37;
-      border-radius: 8px;
-      padding: 14px;
-      color: #e8e6e3;
+      max-width: 1220px;
+      min-height: calc(100vh - 124px);
+      margin: 0 auto;
+      background: #1e1e24;
+      border: 1px solid #3c4043;
+      border-radius: 12px;
+      padding: 24px;
+      color: #ffffff;
       font-family: system-ui, -apple-system, sans-serif;
       display: flex;
-      gap: 12px;
+      gap: 20px;
       justify-content: center;
-      align-items: flex-start;
+      align-items: center;
       flex-wrap: wrap;
       box-sizing: border-box;
     }
     .ca-eval {
-      width: 22px;
-      height: 384px;
-      background: #262421;
-      border: 1px solid #3c3a37;
-      border-radius: 4px;
+      width: 26px;
+      height: 512px;
+      background: #2b2b36;
+      border: 1px solid #3c4043;
+      border-radius: 6px;
       position: relative;
       overflow: hidden;
       display: flex;
@@ -89,34 +90,34 @@
       font-family: monospace;
       background: transparent !important;
     }
-    .ca-board {
-      width: 384px;
-      height: 384px;
+      .ca-board {
+      width: 512px;
+      height: 512px;
       display: grid;
-      grid-template-columns: repeat(8, 48px);
-      grid-template-rows: repeat(8, 48px);
-      border: 2px solid #3c3a37;
-      border-radius: 4px;
+      grid-template-columns: repeat(8, 64px);
+      grid-template-rows: repeat(8, 64px);
+      border: 2px solid #3c4043;
+      border-radius: 8px;
       overflow: hidden;
       user-select: none;
       flex-shrink: 0;
     }
     .ca-sq {
-      width: 48px;
-      height: 48px;
+      width: 64px;
+      height: 64px;
       position: relative;
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      font-size: 34px;
+      font-size: 42px;
       line-height: 1;
       padding: 0 !important;
       margin: 0 !important;
       border: none !important;
     }
-    .ca-l { background: #ebecd0 !important; }
-    .ca-d { background: #739552 !important; }
+    .ca-l { background: var(--board-light, #eeeed2) !important; }
+    .ca-d { background: var(--board-dark, #769656) !important; }
     .ca-sel { background: #f5f682 !important; }
     .ca-last { background: #d6d96a !important; }
     .ca-dot::after {
@@ -146,15 +147,15 @@
     }
     .ca-panel {
       flex: 1;
-      min-width: 280px;
-      max-width: 420px;
-      background: #211f1c;
-      border: 1px solid #3c3a37;
-      border-radius: 6px;
-      padding: 10px;
+      min-width: 320px;
+      max-width: 560px;
+      background: #25252e;
+      border: 1px solid #3c4043;
+      border-radius: 10px;
+      padding: 16px;
       display: flex;
       flex-direction: column;
-      gap: 7px;
+      gap: 10px;
     }
     .ca-prog {
       display: none; background: #262421; border: 1px solid #81b64c;
@@ -179,12 +180,8 @@
     .ca-counts { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 10px; font-size: 11px; border-top: 1px solid #3c3a37; padding-top: 5px; }
     .ca-cline { display: flex; justify-content: space-between; background: transparent !important; }
     .ca-cline span { background: transparent !important; }
-    .ca-note { background: #262421; border-left: 3px solid #81b64c; padding: 5px 8px; font-size: 11px; border-radius: 3px; }
-    .ca-moves {
-      height: 85px; overflow-y: auto; background: #161512; border: 1px solid #3c3a37;
-      border-radius: 4px; padding: 5px; font-family: monospace; font-size: 12px;
-      display: flex; flex-wrap: wrap; align-content: flex-start; gap: 3px;
-    }
+    .ca-note { border-left: 3px solid #7fffd4; font-size: 12.5px; padding: 8px 10px; }
+     .ca-moves { height: 135px; background: #16161b; border-color: #3c4043; }
     .ca-chip { padding: 2px 5px; border-radius: 3px; cursor: pointer; background: transparent !important; }
     .ca-chip:hover { background: #2b2926 !important; }
     .ca-chip.cur { background: #3c3a37 !important; font-weight: 700; color: #fff; }
@@ -193,9 +190,9 @@
       flex: 1; background: #2b2926; color: #fff; border: 1px solid #3c3a37;
       padding: 6px 8px; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: 600;
     }
-    .ca-btn:hover { background: #3c3a37; }
-    .ca-btn-go { background: #81b64c; border-color: #81b64c; }
-    .ca-btn-go:hover { background: #6fa03e; }
+     .ca-btn { background: #2b2b36; border-color: #3c4043; padding: 9px 10px; border-radius: 6px; font-weight: 700; }
+    .ca-btn-go { background: #7fffd4; color: #16161b; border-color: #7fffd4; font-weight: 800; }
+    .ca-btn-go:hover { background: #64e6bc; color: #16161b; }
     .ca-in {
       width: 100%; background: #161512; color: #fff; border: 1px solid #3c3a37;
       border-radius: 4px; padding: 6px 8px; font-family: monospace; font-size: 11px; box-sizing: border-box;
@@ -205,7 +202,8 @@
     .c-mistake { background: #e58f2a !important; } .c-blunder { background: #ca3431 !important; }
   </style>
 </head>
-<body>
+<body style="margin:0; padding:88px 24px 36px 88px; background:#16161b; color:#ffffff; font-family:system-ui,-apple-system,sans-serif; min-height:100vh; box-sizing:border-box;">
+
   <script src="auth.js"></script>
 
   <section class="ca-box">
