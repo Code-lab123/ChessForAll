@@ -616,24 +616,95 @@
       </div>
     </div>
 
-       <div id="sec-themes" class="acc-section">
+           <div id="sec-themes" class="acc-section">
       <div class="account-card">
-        <h2 class="section-heading">🎨 Board Color Themes</h2>
-        <p style="font-size:12px; color:#aaa; margin:0 0 14px 0;">
-          Choose your preferred chessboard palette. Updates across all open tabs and pages automatically.
-        </p>
-        <div class="themes-grid" id="themesGrid"></div>
-      </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; border-bottom:1px solid #2b2b36; padding-bottom:12px; margin-bottom:14px;">
+          <div>
+            <h2 class="section-heading" style="margin:0;">🎨 Appearance &amp; Battle Studio</h2>
+            <p style="font-size:12px; color:#aaa; margin:3px 0 0 0;">Customize board colors, piece styles, battle animations, and sound effects — syncs across every page.</p>
+          </div>
+          <span id="studioSaveTag" style="font-size:11.5px; font-weight:800; color:#7fffd4; background:rgba(127,255,212,0.12); border:1px solid rgba(127,255,212,0.35); border-radius:999px; padding:4px 10px;">✓ Auto-Saved</span>
+        </div>
 
-      <div class="account-card">
-        <h2 class="section-heading">♟️ Piece Style Variants</h2>
-        <p style="font-size:12px; color:#aaa; margin:0 0 14px 0;">
-          Pick how chess pieces render on your boards.
-        </p>
-        <div class="themes-grid" id="piecesGrid"></div>
-        <div class="feedback-msg" id="themeSaveMsg"></div>
+        <!-- 4 Sub-Tabs inside Themes -->
+        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:16px;">
+          <button type="button" class="th-subtab" data-sub="colors" style="padding:8px 14px; border-radius:8px; border:1px solid #7fffd4; background:#2b2b36; color:#7fffd4; font-weight:800; font-size:12.5px; cursor:pointer;">🎨 Board Colors</button>
+          <button type="button" class="th-subtab" data-sub="pieces" style="padding:8px 14px; border-radius:8px; border:1px solid #3c4043; background:#16161b; color:#ccc; font-weight:800; font-size:12.5px; cursor:pointer;">♟️ Piece Styles</button>
+          <button type="button" class="th-subtab" data-sub="anims" style="padding:8px 14px; border-radius:8px; border:1px solid #3c4043; background:#16161b; color:#ccc; font-weight:800; font-size:12.5px; cursor:pointer;">⚔️ Move Animations</button>
+          <button type="button" class="th-subtab" data-sub="sounds" style="padding:8px 14px; border-radius:8px; border:1px solid #3c4043; background:#16161b; color:#ccc; font-weight:800; font-size:12.5px; cursor:pointer;">🔊 Sound FX</button>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr auto; gap:18px; align-items:start;">
+          <!-- Left: Active Sub-Tab Content -->
+          <div style="min-width:0;">
+            <div id="subpane-colors">
+              <div class="themes-grid" id="themesGrid"></div>
+            </div>
+
+            <div id="subpane-pieces" style="display:none;">
+              <div class="themes-grid" id="piecesGrid"></div>
+            </div>
+
+            <div id="subpane-anims" style="display:none; flex-direction:column; gap:8px;">
+              <div id="animCardList" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(175px, 1fr)); gap:8px;"></div>
+            </div>
+
+            <div id="subpane-sounds" style="display:none; grid-template-columns:repeat(auto-fit, minmax(185px, 1fr)); gap:10px;">
+              <div style="background:#2b2b36; border:1px solid #3c4043; border-radius:10px; padding:12px;">
+                <label style="display:block; font-size:11px; font-weight:800; color:#7fffd4; text-transform:uppercase; margin-bottom:6px;">Move Piece</label>
+                <div style="display:flex; gap:6px;">
+                  <select id="stMoveSnd" style="flex:1; padding:8px; border-radius:6px; background:#16161b; color:#fff; border:1px solid #3c4043; font-weight:700;">
+                    <option value="wood">🪵 Tournament Wood</option>
+                    <option value="cyber">⚡ Neon Arcade</option>
+                    <option value="sword">⚔️ Steel Blade</option>
+                    <option value="muted">🔇 Muted</option>
+                  </select>
+                  <button type="button" onclick="window.ClubFX && window.ClubFX.playSound('move')" style="padding:0 11px; border-radius:6px; background:#16161b; color:#7fffd4; border:1px solid #3c4043; font-weight:800; cursor:pointer;">▶</button>
+                </div>
+              </div>
+
+              <div style="background:#2b2b36; border:1px solid #3c4043; border-radius:10px; padding:12px;">
+                <label style="display:block; font-size:11px; font-weight:800; color:#ff7f7f; text-transform:uppercase; margin-bottom:6px;">Taking Piece</label>
+                <div style="display:flex; gap:6px;">
+                  <select id="stCapSnd" style="flex:1; padding:8px; border-radius:6px; background:#16161b; color:#fff; border:1px solid #3c4043; font-weight:700;">
+                    <option value="wood">🪵 Heavy Wood Smash</option>
+                    <option value="cyber">⚡ Laser Zap</option>
+                    <option value="sword">⚔️ Sword Clash</option>
+                    <option value="muted">🔇 Muted</option>
+                  </select>
+                  <button type="button" onclick="window.ClubFX && window.ClubFX.playSound('capture')" style="padding:0 11px; border-radius:6px; background:#16161b; color:#ff7f7f; border:1px solid #3c4043; font-weight:800; cursor:pointer;">▶</button>
+                </div>
+              </div>
+
+              <div style="background:#2b2b36; border:1px solid #3c4043; border-radius:10px; padding:12px;">
+                <label style="display:block; font-size:11px; font-weight:800; color:#ffd54f; text-transform:uppercase; margin-bottom:6px;">Checkmate Fanfare</label>
+                <div style="display:flex; gap:6px;">
+                  <select id="stMateSnd" style="flex:1; padding:8px; border-radius:6px; background:#16161b; color:#fff; border:1px solid #3c4043; font-weight:700;">
+                    <option value="wood">🏆 Classical Chime</option>
+                    <option value="cyber">⚡ Cyber Level-Up</option>
+                    <option value="sword">📯 Royal Battle Horn</option>
+                    <option value="muted">🔇 Muted</option>
+                  </select>
+                  <button type="button" onclick="window.ClubFX && window.ClubFX.playSound('mate')" style="padding:0 11px; border-radius:6px; background:#16161b; color:#ffd54f; border:1px solid #3c4043; font-weight:800; cursor:pointer;">▶</button>
+                </div>
+              </div>
+            </div>
+            <div class="feedback-msg" id="themeSaveMsg"></div>
+          </div>
+
+          <!-- Right: Always-Visible Live Mini-Board Preview -->
+          <div style="background:#16161b; border:1px solid #3c4043; border-radius:12px; padding:12px; display:flex; flex-direction:column; align-items:center; gap:8px;">
+            <div style="font-size:10px; font-weight:800; color:#aaa; text-transform:uppercase; letter-spacing:0.6px;">Live Preview</div>
+            <div id="studioMiniBoard" style="display:grid; grid-template-columns:repeat(4, 38px); grid-template-rows:repeat(4, 38px); border-radius:6px; overflow:hidden; border:1px solid #3c4043;"></div>
+            <div style="display:flex; gap:6px; width:100%;">
+              <button type="button" id="stTestMoveBtn" style="flex:1; padding:6px 8px; border-radius:6px; background:#2b2b36; color:#7fffd4; border:1px solid #3c4043; font-size:11px; font-weight:800; cursor:pointer;">Move</button>
+              <button type="button" id="stTestCapBtn" style="flex:1; padding:6px 8px; border-radius:6px; background:#ff7f7f; color:#16161b; border:none; font-size:11px; font-weight:900; cursor:pointer;">⚔️ Clash</button>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
+
 
   </div>
 
@@ -1963,5 +2034,97 @@ window.handleAvatarUpload = function(input) {
 };
 
     </script>
+  <script>
+(function initThemesSubStudio() {
+  var ANIM_STYLES = [
+    { id: 'classic', title: '♟️ Tournament Snap', desc: 'Crisp, serious competitive pop' },
+    { id: 'slide',   title: '✨ Smooth Glide',    desc: 'Fluid piece landing & soft lift' },
+    { id: 'arc',     title: '⚡ Neon Warp',       desc: 'Electric mint glow & arc spin' },
+    { id: 'battle',  title: '⚔️ Battle Clash',    desc: 'Capture shockwave, sparks & tremor' },
+    { id: 'none',    title: '🚀 Instant Bullet',  desc: 'Zero animation delay' }
+  ];
+
+  function flashSaved() {
+    var tag = document.getElementById('studioSaveTag');
+    if (tag) { tag.textContent = '✓ Saved!'; setTimeout(function() { tag.textContent = '✓ Auto-Saved'; }, 1100); }
+  }
+
+  function drawMiniBoard() {
+    var mini = document.getElementById('studioMiniBoard');
+    if (!mini) return;
+    var cs = getComputedStyle(document.documentElement);
+    var light = cs.getPropertyValue('--board-light').trim() || '#f0d9b5';
+    var dark = cs.getPropertyValue('--board-dark').trim() || '#b58863';
+    var pieces = ['♜','','♝','♛','','♟','','','♙','','♘','','♖','','♔',''];
+    mini.innerHTML = '';
+    for (var i = 0; i < 16; i++) {
+      var r = Math.floor(i / 4), c = i % 4;
+      var sq = document.createElement('div');
+      sq.style.cssText = 'display:flex;align-items:center;justify-content:center;font-size:24px;user-select:none;background:' + ((r + c) % 2 === 0 ? light : dark) + ';';
+      sq.textContent = pieces[i];
+      if (i === 10) sq.id = 'studioPreviewKnight';
+      mini.appendChild(sq);
+    }
+  }
+
+  function renderAnimCards() {
+    var list = document.getElementById('animCardList');
+    if (!list) return;
+    var active = localStorage.getItem('clubMoveAnim') || 'slide';
+    list.innerHTML = '';
+    ANIM_STYLES.forEach(function(a) {
+      var card = document.createElement('button');
+      card.type = 'button';
+      var isSel = a.id === active;
+      card.style.cssText = 'background:#2b2b36;border:2px solid ' + (isSel ? '#7fffd4' : '#3c4043') + ';border-radius:10px;padding:10px;text-align:left;cursor:pointer;color:#fff;';
+      card.innerHTML = '<div style="font-size:13px;font-weight:800;color:' + (isSel ? '#7fffd4' : '#fff') + ';">' + a.title + '</div><div style="font-size:11px;color:#aaa;margin-top:3px;">' + a.desc + '</div>';
+      card.onclick = function() {
+        localStorage.setItem('clubMoveAnim', a.id);
+        renderAnimCards();
+        flashSaved();
+        var kn = document.getElementById('studioPreviewKnight');
+        if (window.ClubFX && kn) window.ClubFX.animateSquare(kn, a.id === 'battle', false);
+      };
+      list.appendChild(card);
+    });
+  }
+
+  [['stMoveSnd', 'clubSoundMove', 'wood'], ['stCapSnd', 'clubSoundCapture', 'wood'], ['stMateSnd', 'clubSoundMate', 'wood']].forEach(function(s) {
+    var el = document.getElementById(s[0]);
+    if (!el) return;
+    el.value = localStorage.getItem(s[1]) || s[2];
+    el.onchange = function() { localStorage.setItem(s[1], el.value); flashSaved(); };
+  });
+
+  document.querySelectorAll('.th-subtab').forEach(function(tab) {
+    tab.onclick = function() {
+      var target = tab.getAttribute('data-sub');
+      document.querySelectorAll('.th-subtab').forEach(function(t) {
+        var on = t === tab;
+        t.style.borderColor = on ? '#7fffd4' : '#3c4043';
+        t.style.background = on ? '#2b2b36' : '#16161b';
+        t.style.color = on ? '#7fffd4' : '#ccc';
+      });
+      document.getElementById('subpane-colors').style.display = target === 'colors' ? 'block' : 'none';
+      document.getElementById('subpane-pieces').style.display = target === 'pieces' ? 'block' : 'none';
+      document.getElementById('subpane-anims').style.display = target === 'anims' ? 'flex' : 'none';
+      document.getElementById('subpane-sounds').style.display = target === 'sounds' ? 'grid' : 'none';
+      drawMiniBoard();
+    };
+  });
+
+  var tg = document.getElementById('themesGrid');
+  if (tg) tg.addEventListener('click', function() { setTimeout(function() { drawMiniBoard(); flashSaved(); }, 40); });
+
+  var mvBtn = document.getElementById('stTestMoveBtn');
+  var cpBtn = document.getElementById('stTestCapBtn');
+  if (mvBtn) mvBtn.onclick = function() { var kn = document.getElementById('studioPreviewKnight'); if (window.ClubFX && kn) window.ClubFX.animateSquare(kn, false, false); };
+  if (cpBtn) cpBtn.onclick = function() { var kn = document.getElementById('studioPreviewKnight'); if (window.ClubFX && kn) window.ClubFX.animateSquare(kn, true, false); };
+
+  renderAnimCards();
+  drawMiniBoard();
+})();
+</script>
+
 </body>
 </html>
