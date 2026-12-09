@@ -404,6 +404,9 @@
     var guestFallbackId = 'Guest_' + Math.floor(100 + Math.random() * 899);
 
     function getMyIdentity() {
+      if (window.location.search.indexOf('guest=1') !== -1) {
+        return { user: null, name: guestFallbackId, key: guestFallbackId.toLowerCase(), elo: 1000, avatar: '♞' };
+      }
       var auth = window.ChessAuth || {};
       var u = (auth.getUser && auth.getUser()) || (auth.getCurrentAccount && auth.getCurrentAccount()) || null;
       var name = (u && (u.displayName || u.username)) || localStorage.getItem('chessSiteCurrentUser') || guestFallbackId;
