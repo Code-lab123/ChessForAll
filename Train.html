@@ -1367,57 +1367,60 @@
 
   (function buildLessonsFromDrills() {
     var picks = [
-      { op: 7,  title: '1. Develop Minor Pieces First', tip: 'Knights and Bishops should target central squares.' },
-      { op: 3,  title: '2. Control the Center', tip: 'Use King, Queen, and Bishop pawns to gain space and protect structure.' },
-      { op: 6,  title: '3. Protect Your King (Castle)', tip: 'Castle early and avoid moving king-side pawns to prevent weak points.' },
-      { op: 16, title: '4. Gain Space & Pawn Storm', tip: 'Advance pawns opposite your castled king to launch pawn storms.' },
-      { op: 6,  title: '5. Look for Tempos', tip: 'Develop pieces purposefully while attacking or threatening the opponent.' },
-      { op: 17, title: '6. Avoid Early King-Side Pawn Moves', tip: 'Protects your pawn structure and prevents open mating diagonals.' },
-      { op: 19, title: '7. Activate All Pieces', tip: 'Bring every piece into the attack to make checkmating easier.' }
+      { op: 7,  stepAt: 2, title: '1. Develop Minor Pieces First', tip: 'Knights and Bishops should target central squares.' },
+      { op: 3,  stepAt: 2, title: '2. Control the Center', tip: 'Use King, Queen, and Bishop pawns to gain space and protect structure.' },
+      { op: 6,  stepAt: 8, title: '3. Protect Your King (Castle)', tip: 'Castle early and avoid moving king-side pawns to prevent weak points.' },
+      { op: 16, stepAt: 4, title: '4. Gain Space & Pawn Storm', tip: 'Advance pawns opposite your castled king to launch pawn storms.' },
+      { op: 18, stepAt: 4, title: '5. Look for Tempos', tip: 'Develop pieces purposefully while attacking or threatening the opponent.' },
+      { op: 17, stepAt: 2, title: '6. Avoid Early King-Side Pawn Moves', tip: 'Protects your pawn structure and prevents open mating diagonals.' },
+      { op: 19, stepAt: 4, title: '7. Activate All Pieces', tip: 'Bring every piece into the attack to make checkmating easier.' }
     ];
 
     picks.forEach(function(pk) {
-      var drill = OPENING_DRILLS[pk.op];
+      var drill = OPENING_DRILLS[pk.op] || OPENING_DRILLS[0];
       var st = parseF(START_FEN);
       var steps = [];
       var quiz = [];
-      for (var i = 0; i < Math.min(6, drill.moves.length); i++) {
+      var limit = Math.min(drill.moves.length, pk.stepAt + 4);
+
+      for (var i = 0; i < limit; i++) {
         var ms = legalMoves(st);
         var mv = ms.find(function(x) { return toSan(st, x, ms) === drill.moves[i]; });
         if (!mv) break;
-        var fr = Math.floor(mv.from / 8), fc = mv.from % 8;
-        var tr = Math.floor(mv.to / 8), tc = mv.to % 8;
-        if (i % 2 === 0) {
-          var repMv = null;
-          var nx1 = stepMove(st, mv);
-          if (i + 1 < drill.moves.length) {
-            var ms2 = legalMoves(nx1);
-            repMv = ms2.find(function(x) { return toSan(nx1, x, ms2) === drill.moves[i + 1]; });
+        if (i >= pk.stepAt) {
+          var fr = Math.floor(mv.from / 8), fc = mv.from % 8;
+          var tr = Math.floor(mv.to / 8), tc = mv.to % 8;
+          if ((i - pk.stepAt) % 2 === 0) {
+            var repMv = null;
+            var nx1 = stepMove(st, mv);
+            if (i + 1 < limit) {
+              var ms2 = legalMoves(nx1);
+              repMv = ms2.find(function(x) { return toSan(nx1, x, ms2) === drill.moves[i + 1]; });
+            }
+            quiz.push({
+              prompt: 'Play ' + drill.moves[i] + ' — ' + pk.tip,
+              fr: fr, fc: fc, tr: tr, tc: tc,
+              reply: repMv ? { fr: Math.floor(repMv.from / 8), fc: repMv.from % 8, tr: Math.floor(repMv.to / 8), tc: repMv.to % 8 } : null
+            });
           }
-          quiz.push({
-            prompt: 'Play ' + drill.moves[i] + ' — ' + pk.tip,
-            fr: fr, fc: fc, tr: tr, tc: tc,
-            reply: repMv ? { fr: Math.floor(repMv.from / 8), fc: repMv.from % 8, tr: Math.floor(repMv.to / 8), tc: repMv.to % 8 } : null
+          var grid = [];
+          for (var r = 0; r < 8; r++) {
+            var row = [];
+            for (var c = 0; c < 8; c++) row.push(st.b[r * 8 + c] || '.');
+            grid.push(row);
+          }
+          steps.push({
+            text: pk.tip + ' (Move: ' + drill.moves[i] + ')',
+            bd: grid,
+            hl: [{ r: fr, c: fc, c: 'rgba(127,255,212,0.45)' }],
+            arrows: [{ fr: fr, fc: fc, tr: tr, tc: tc, color: '#7fffd4' }]
           });
         }
-        var grid = [];
-        for (var r = 0; r < 8; r++) {
-          var row = [];
-          for (var c = 0; c < 8; c++) row.push(st.b[r * 8 + c] || '.');
-          grid.push(row);
-        }
-        steps.push({
-          text: pk.tip + ' (Move: ' + drill.moves[i] + ')',
-          bd: grid,
-          hl: [{ r: fr, c: fc, c: 'rgba(127,255,212,0.45)' }],
-          arrows: [{ fr: fr, fc: fc, tr: tr, tc: tc, color: '#7fffd4' }]
-        });
         st = stepMove(st, mv);
       }
-      window.TAC_LESSONS.push({ name: pk.title, quiz: quiz, steps: steps });
+      if (steps.length) window.TAC_LESSONS.push({ name: pk.title, quiz: quiz, steps: steps });
     });
-  })();
-  (function finishTacticsLabInit() {
+
     [5, 10, 13, 16, 21].forEach(function(egIdx, n) {
       var eg = ENDGAME_DRILLS[egIdx];
       if (!eg) return;
@@ -1442,6 +1445,7 @@
 
     var sel = document.getElementById('tacSelect');
     if (sel) {
+      sel.innerHTML = '';
       window.TAC_LESSONS.forEach(function(item, i) {
         var opt = document.createElement('option');
         opt.value = String(i);
