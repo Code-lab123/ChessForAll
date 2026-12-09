@@ -289,160 +289,65 @@ var html = '';
       }
     });
 
-    function updateSidebarAlerts() {
-      var count = 0;
-      try {
-        if (window.ChessAuth && window.ChessAuth.getUser) {
-          var u = window.ChessAuth.getUser();
-          if (u && Array.isArray(u.friendRequests)) count = u.friendRequests.length;
-        }
-        if (!count) {
-          var cur = (localStorage.getItem('chessSiteCurrentUser') || '').toLowerCase();
-          var db = JSON.parse(localStorage.getItem('chessSiteUsersDB') || '{}');
-          if (cur && db[cur] && Array.isArray(db[cur].friendRequests)) {
-            count = db[cur].friendRequests.length;
+   (function fixInlineImportantBoards() {
+  function applyMobileBoardFix() {
+    var mob = window.innerWidth <= 900;
+    var boardPx = Math.min(window.innerWidth - 36, 380);
+    var sqPx = Math.floor((boardPx - 18) / 8);
+    var finalBoardPx = sqPx * 8 + 18;
+
+    ['tacticsTrainerWidget', 'rushWidget', 'botWidget'].forEach(function(wid) {
+      var w = document.getElementById(wid);
+      if (!w) return;
+      if (mob) {
+        w.style.setProperty('display', 'flex', 'important');
+        w.style.setProperty('flex-direction', 'column', 'important');
+        w.style.setProperty('padding', '12px', 'important');
+        w.style.setProperty('gap', '14px', 'important');
+        w.style.setProperty('min-height', 'auto', 'important');
+      } else {
+        w.style.setProperty('display', 'grid', 'important');
+        w.style.setProperty('padding', '24px', 'important');
+        w.style.setProperty('gap', '28px', 'important');
+      }
+    });
+
+    ['puzBoard', 'rushBoard', 'tr-board'].forEach(function(bid) {
+      var b = document.getElementById(bid);
+      if (!b) return;
+      if (mob) {
+        b.style.setProperty('width', finalBoardPx + 'px', 'important');
+        b.style.setProperty('height', finalBoardPx + 'px', 'important');
+        b.style.setProperty('grid-template-columns', '18px repeat(8, ' + sqPx + 'px)', 'important');
+        b.style.setProperty('grid-template-rows', 'repeat(8, ' + sqPx + 'px) 18px', 'important');
+        for (var i = 0; i < b.children.length; i++) {
+          var cell = b.children[i];
+          if (cell.offsetWidth > 30 || cell.style.width === '64px') {
+            cell.style.setProperty('width', sqPx + 'px', 'important');
+            cell.style.setProperty('height', sqPx + 'px', 'important');
+            cell.style.setProperty('font-size', Math.max(20, Math.round(sqPx * 0.66)) + 'px', 'important');
           }
         }
-      } catch (e) {}
-
-      var iconDot = document.getElementById('friendsIconDot');
-      var badge = document.getElementById('friendsAlertBadge');
-      if (iconDot) iconDot.style.display = count > 0 ? 'inline-flex' : 'none';
-      if (badge) {
-        badge.style.display = count > 0 ? 'inline-flex' : 'none';
-        badge.textContent = count > 0 ? String(count) : '!';
-      }
-    }
-    updateSidebarAlerts();
-    setInterval(updateSidebarAlerts, 2000);
-  }
-
-  if (document.body) {
-    mountSidebar();
-  } else {
-    document.addEventListener('DOMContentLoaded', mountSidebar);
-  }
-})();
-
-
-
-(function initMobileDrawerAndScaling() {
-  var old = document.getElementById('club-mob-drawer-style');
-  if (old) old.remove();
-
-  var st = document.createElement('style');
-  st.id = 'club-mob-drawer-style';
-  st.textContent =
-    '*, *::before, *::after { box-sizing: border-box !important; }\n' +
-    'html, body { max-width: 100vw !important; overflow-x: hidden !important; }\n' +
-    '#club-mob-nav-btn { display: none; position: fixed; top: 12px; left: 12px; z-index: 10002; width: 42px; height: 42px; border-radius: 10px; background: #1e1e24; color: #7fffd4; border: 1px solid #3c4043; font-size: 20px; font-weight: 900; cursor: pointer; align-items: center; justify-content: center; box-shadow: 0 4px 14px rgba(0,0,0,0.5); }\n' +
-    '#club-mob-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 9998; }\n' +
-    '@media (max-width: 900px) {\n' +
-    '  body { padding: 66px 8px 24px 8px !important; margin: 0 !important; width: 100vw !important; }\n' +
-    '  #club-mob-nav-btn { display: flex !important; }\n' +
-    '  #authBar, #clubAuthBar, [id*="auth"] { max-width: calc(100vw - 68px) !important; font-size: 11.5px !important; top: 12px !important; right: 8px !important; }\n' +
-    '  .chess-sidebar {\n' +
-    '    top: 0 !important; bottom: auto !important; left: 0 !important; right: auto !important;\n' +
-    '    width: 225px !important; height: 100vh !important; flex-direction: column !important;\n' +
-    '    padding-top: 64px !important; border-right: 1px solid #3c4043 !important; border-top: none !important;\n' +
-    '    transform: translateX(-105%) !important; transition: transform 0.22s ease !important;\n' +
-    '    box-shadow: 10px 0 32px rgba(0,0,0,0.7) !important; z-index: 10001 !important;\n' +
-    '  }\n' +
-    '  .chess-sidebar.mob-open { transform: translateX(0) !important; }\n' +
-
-    /* Force all main page wrappers & 2-column grids into a 100% single-column mobile stack */
-    '  #botWidget, #rushWidget, #tacticsTrainerWidget, .tr-grid, .theater-grid, .home-hero, .ca-box, .hoc-wrap, .co-wrap, .home-wrap {\n' +
-    '    display: flex !important; flex-direction: column !important; align-items: center !important;\n' +
-    '    width: 100% !important; max-width: 100% !important; min-height: auto !important;\n' +
-    '    padding: 12px 10px !important; margin: 0 auto 14px auto !important; gap: 12px !important;\n' +
-    '  }\n' +
-    '  #botWidget > div, #rushWidget > div, #tacticsTrainerWidget > div, .tr-grid > div, .theater-grid > div, .ca-panel, .pm-side, .vr-side {\n' +
-    '    width: 100% !important; max-width: 100% !important; min-width: 0 !important;\n' +
-    '  }\n' +
-
-    /* 9x9 Coordinate Boards (Puzzle.html, Puzzle-Rush.html, Train.html): 18px rank gutter + 8 equal squares */
-    '  #puzBoard, #rushBoard, #tr-board {\n' +
-    '    width: min(92vw, 380px) !important; height: min(92vw, 380px) !important;\n' +
-    '    grid-template-columns: 18px repeat(8, 1fr) !important;\n' +
-    '    grid-template-rows: repeat(8, 1fr) 18px !important;\n' +
-    '    margin: 0 auto !important;\n' +
-    '  }\n' +
-    '  #puzBoard > div, #rushBoard > div, #tr-board > div {\n' +
-    '    width: 100% !important; height: 100% !important; min-width: 0 !important; min-height: 0 !important;\n' +
-    '    font-size: clamp(20px, 6.4vw, 32px) !important; line-height: 1 !important;\n' +
-    '  }\n' +
-
-    /* 8x8 CSS Grid Boards (Analysis.html, Watch.html, index.html Theater, Blunder-Dojo.html) */
-    '  .pm-board, .vr-board, #theaterBoard, .ca-board, #board {\n' +
-    '    width: min(92vw, 380px) !important; height: min(92vw, 380px) !important;\n' +
-    '    grid-template-columns: repeat(8, 1fr) !important; grid-template-rows: repeat(8, 1fr) !important;\n' +
-    '    margin: 0 auto !important;\n' +
-    '  }\n' +
-    '  .pm-sq, .vr-sq, #theaterBoard > div, .ca-sq, .sq {\n' +
-    '    width: 100% !important; height: 100% !important; font-size: clamp(20px, 6.4vw, 32px) !important;\n' +
-    '  }\n' +
-
-    /* 8x8 HTML Table Boards (Play-Bot.html, Play-Online.html) */
-    '  #tbl, #reportOverlay { width: min(92vw, 380px) !important; height: min(92vw, 380px) !important; margin: 0 auto !important; }\n' +
-    '  #tbl td {\n' +
-    '    width: calc(min(92vw, 380px) / 8) !important; height: calc(min(92vw, 380px) / 8) !important;\n' +
-    '    font-size: clamp(20px, 6.4vw, 32px) !important; line-height: 1 !important;\n' +
-    '  }\n' +
-    '  .ca-eval { width: min(92vw, 380px) !important; height: 18px !important; flex-direction: row !important; }\n' +
-    '  .ca-eval-w { top: 0 !important; bottom: 0 !important; left: 0 !important; right: auto !important; height: 100% !important; }\n' +
-
-    /* Clean wrapping buttons & compact scrollable move lists */
-    '  .ca-row, .theater-controls, .co-filters, .hoc-filters { flex-wrap: wrap !important; gap: 6px !important; width: 100% !important; }\n' +
-    '  button, .ca-btn, .th-btn, .co-filter-btn, .hoc-tab { min-height: 38px !important; font-size: 13px !important; }\n' +
-    '  .home-hero-btns, .theater-cta-row, .hoc-grid, .co-deck { grid-template-columns: 1fr !important; width: 100% !important; }\n' +
-    '  .theater-moves, .ca-moves, #pgnBox { max-height: 110px !important; }\n' +
-    '  #co-search { max-width: 100% !important; }\n' +
-    '}\n';
-  (document.head || document.documentElement).appendChild(st);
-
-  if (!document.getElementById('club-mob-nav-btn')) {
-    var btn = document.createElement('button');
-    btn.id = 'club-mob-nav-btn';
-    btn.type = 'button';
-    btn.textContent = '☰';
-
-    var bg = document.createElement('div');
-    bg.id = 'club-mob-backdrop';
-
-    function setDrawer(open) {
-      var sb = document.querySelector('.chess-sidebar');
-      if (!sb) return;
-      sb.classList.toggle('mob-open', open);
-      bg.style.display = open ? 'block' : 'none';
-      btn.textContent = open ? '✕' : '☰';
-    }
-
-    btn.onclick = function() {
-      var sb = document.querySelector('.chess-sidebar');
-      setDrawer(sb && !sb.classList.contains('mob-open'));
-    };
-    bg.onclick = function() { setDrawer(false); };
-
-    document.body.appendChild(bg);
-    document.body.appendChild(btn);
-  }
-})();
-
-(function autoFitWideBoards() {
-  function fit() {
-    var mob = window.innerWidth <= 900;
-    var maxW = window.innerWidth - 32;
-    document.querySelectorAll('div, table').forEach(function(el) {
-      if (el.id === 'botWidget' || el.id === 'rushWidget' || el.id === 'tacticsTrainerWidget') return;
-      var style = el.getAttribute('style') || '';
-      if (style.indexOf('534px') !== -1 || style.indexOf('512px') !== -1 || el.id === 'tbl') {
-        el.style.zoom = (mob && 534 > maxW) ? (maxW / 534).toFixed(3) : '';
-        el.style.margin = '0 auto';
+      } else {
+        b.style.setProperty('width', '534px', 'important');
+        b.style.setProperty('height', '534px', 'important');
+        b.style.setProperty('grid-template-columns', '22px repeat(8, 64px)', 'important');
+        b.style.setProperty('grid-template-rows', 'repeat(8, 64px) 22px', 'important');
+        for (var j = 0; j < b.children.length; j++) {
+          var c = b.children[j];
+          if (c.offsetWidth > 30) {
+            c.style.setProperty('width', '64px', 'important');
+            c.style.setProperty('height', '64px', 'important');
+            c.style.setProperty('font-size', '42px', 'important');
+          }
+        }
       }
     });
   }
-  window.addEventListener('resize', fit);
-  setInterval(fit, 400);
-  fit();
+
+  window.addEventListener('resize', applyMobileBoardFix);
+  setInterval(applyMobileBoardFix, 350);
+  applyMobileBoardFix();
 })();
+
 
