@@ -786,17 +786,18 @@
       var idx = shuffleBag.pop();
       loadGameObject(BUILTIN_IMMORTALS[idx], '🎬 World Championship & GM Archive (' + BUILTIN_IMMORTALS.length + ' Full Games)');
     };
-        var lichessPollTimer = null;
+              var lichessPollTimer = null;
     var lichessClockTimer = null;
+    var lichessStreamAbort = null;
     var selectedLichessChannel = 'Top Rated';
     var lichessChannelsData = new Array(
-      { id: 'Top Rated',   name: 'Top Rated TV (24/7 Live)', tag: 'FEATURED', players: 'Highest Rated Live Game', gameId: '' },
-      { id: 'Bullet',      name: 'Bullet Arena TV',          tag: '1+0 LIVE', players: 'Top Live Bullet Match',   gameId: '' },
-      { id: 'Blitz',       name: 'Blitz Arena TV',           tag: '3+0 LIVE', players: 'Top Live Blitz Match',    gameId: '' },
-      { id: 'Rapid',       name: 'Rapid Arena TV',           tag: '10+0 LIVE',players: 'Top Live Rapid Match',    gameId: '' },
-      { id: 'Classical',   name: 'Classical TV',             tag: '30+0 LIVE',players: 'Top Live Classical Match',gameId: '' },
-      { id: 'UltraBullet', name: 'UltraBullet TV',           tag: '1/4+0',    players: 'Fastest Live Games',      gameId: '' },
-      { id: 'Chess960',    name: 'Chess960 Arena TV',        tag: '960 LIVE', players: 'Top Fischer Random Game', gameId: '' }
+      { id: 'Top Rated',   name: 'Top Rated TV (24/7 Live)', tag: 'FEATURED', players: 'Highest Rated Live Game', user: '', gameId: '' },
+      { id: 'Bullet',      name: 'Bullet Arena TV',          tag: '1+0 LIVE', players: 'Top Live Bullet Match',   user: '', gameId: '' },
+      { id: 'Blitz',       name: 'Blitz Arena TV',           tag: '3+0 LIVE', players: 'Top Live Blitz Match',    user: '', gameId: '' },
+      { id: 'Rapid',       name: 'Rapid Arena TV',           tag: '10+0 LIVE',players: 'Top Live Rapid Match',    user: '', gameId: '' },
+      { id: 'Classical',   name: 'Classical TV',             tag: '30+0 LIVE',players: 'Top Live Classical Match',user: '', gameId: '' },
+      { id: 'UltraBullet', name: 'UltraBullet TV',           tag: '1/4+0',    players: 'Fastest Live Games',      user: '', gameId: '' },
+      { id: 'Chess960',    name: 'Chess960 Arena TV',        tag: '960 LIVE', players: 'Top Fischer Random Game', user: '', gameId: '' }
     );
 
     var lichessState = {
@@ -808,7 +809,7 @@
       bd: makeStartBoard(),
       from: null,
       to: null,
-      gameId: ''
+      ply: 0
     };
 
     function formatClock(sec) {
@@ -836,6 +837,10 @@
     function stopLichessStream() {
       clearInterval(lichessPollTimer);
       clearInterval(lichessClockTimer);
+      if (lichessStreamAbort) {
+        try { lichessStreamAbort.abort(); } catch (e) {}
+        lichessStreamAbort = null;
+      }
     }
 
     window.renderLichessSwitcher = function() {
@@ -860,6 +865,50 @@
       pollLichessLive();
     };
 
+    function applyLichessPgn(pgnText, chObj, featuredName, gameId) {
+      if (!pgnText || activeTab !== 'lichess') return;
+      var wMatch = pgnText.match(/\[White "([^"]+)"\]/);
+      var bMatch = pgnText.match(/\[Black "([^"]+)"\]/);
+      var wElo = pgnText.match(/\[WhiteElo "([^"]+)"\]/);
+      var bElo = pgnText.match(/\[BlackElo "([^"]+)"\]/);
+      var opMatch = pgnText.match(/\[Opening "([^"]+)"\]/);
+      var tcMatch = pgnText.match(/\[TimeControl "(\d+)/);
+
+      lichessState.white = (wMatch ? wMatch[1] : featuredName) + (wElo ? ' (' + wElo[1] + ')' : '');
+      lichessState.black = (bMatch ? bMatch[1] : 'Opponent') + (bElo ? ' (' + bElo[1] + ')' : '');
+
+      var movesArr = parsePgnMoves(pgnText);
+      var built = buildFramesFromMoves(movesArr);
+      var latestFrame = built[built.length - 1];
+
+      if (tcMatch && lichessState.ply === 0) {
+        var baseSec = parseInt(tcMatch[1], 10) || 180;
+        lichessState.wc = baseSec;
+        lichessState.bc = baseSec;
+      }
+
+      lichessState.bd = latestFrame ? latestFrame.bd : makeStartBoard();
+      lichessState.from = latestFrame ? latestFrame.from : null;
+      lichessState.to = latestFrame ? latestFrame.to : null;
+      lichessState.turn = (movesArr.length % 2 === 0) ? 'w' : 'b';
+      lichessState.ply = movesArr.length;
+
+      var openingName = opMatch ? (' • ' + opMatch[1]) : '';
+      document.getElementById('thSourceBadge').textContent = '📺 ' + chObj.name;
+      document.getElementById('thGameTitle').textContent = lichessState.white + ' vs ' + lichessState.black;
+      document.getElementById('thGameMeta').textContent = chObj.name + openingName;
+      document.getElementById('thResultPill').textContent = 'LIVE';
+      document.getElementById('thMoveCounter').textContent = 'Move ' + Math.ceil(movesArr.length / 2);
+      document.getElementById('thCalloutMove').textContent = movesArr.length ? ('Latest Move: ' + movesArr[movesArr.length - 1]) : 'Game Starting';
+      document.getElementById('thCalloutText').innerHTML =
+        'Synced from Lichess TV leaders. ' +
+        '<a href="https://lichess.org' + encodeURIComponent(gameId || 'tv') + '" target="_blank" rel="noopener" style="color:#7fffd4; font-weight:800;">Watch live on Lichess ↗</a>';
+
+      updatePlayerLabels(lichessState.white, lichessState.black);
+      updateLichessClocksUI();
+      renderBoardMatrix(lichessState.bd, lichessState.from, lichessState.to);
+    }
+
     function pollLichessLive() {
       if (activeTab !== 'lichess' || document.hidden) return;
       var chObj = lichessChannelsData.find(function(c) { return c.id === selectedLichessChannel; }) || lichessChannelsData[0];
@@ -877,80 +926,32 @@
             if (entry && entry.user) {
               var u = entry.user;
               ch.players = (u.title ? u.title + ' ' : '') + u.name + ' (' + entry.rating + ')';
+              ch.user = u.id || u.name || '';
               ch.gameId = entry.gameId || '';
             }
           });
           window.renderLichessSwitcher();
 
           var activeData = data[selectedLichessChannel] || data['Top Rated'];
-          if (!activeData) return;
+          if (!activeData || !activeData.user) return;
 
-          var u = activeData.user || { name: 'Lichess Master' };
+          var u = activeData.user;
+          var username = u.id || u.name;
           var featuredName = (u.title ? u.title + ' ' : '') + u.name + (activeData.rating ? ' (' + activeData.rating + ')' : '');
-          var isWhiteFeatured = (activeData.color !== 'black');
 
-          lichessState.white = isWhiteFeatured ? featuredName : (chObj.name + ' Opponent');
-          lichessState.black = isWhiteFeatured ? (chObj.name + ' Opponent') : featuredName;
-
-          if (lichessState.gameId !== activeData.gameId) {
-            lichessState.gameId = activeData.gameId || '';
-            lichessState.wc = selectedLichessChannel === 'Bullet' ? 60 : (selectedLichessChannel === 'Rapid' ? 600 : 180);
-            lichessState.bc = lichessState.wc;
-          }
-
-          document.getElementById('thSourceBadge').textContent = '📺 ' + chObj.name;
-          document.getElementById('thGameTitle').textContent = featuredName + ' — Live on ' + chObj.name;
-          document.getElementById('thGameMeta').textContent = 'Live Lichess Match #' + (activeData.gameId || 'LIVE');
-          document.getElementById('thResultPill').textContent = 'LIVE';
-          updatePlayerLabels(lichessState.white, lichessState.black);
-          updateLichessClocksUI();
-          renderBoardMatrix(lichessState.bd, lichessState.from, lichessState.to);
-
-          if (!activeData.gameId) return;
-
-          return fetch('https://lichess.org' + encodeURIComponent(activeData.gameId))
+          return fetch('https://lichess.org' + encodeURIComponent(username) + '?max=1&clocks=false&evals=false&opening=true')
             .then(function(gr) {
-              if (!gr.ok) return null;
-              return gr.json();
+              if (!gr.ok) throw new Error('HTTP ' + gr.status);
+              return gr.text();
             })
-            .then(function(g) {
-              if (!g || activeTab !== 'lichess') return;
-              if (g.players) {
-                var wp = g.players.white;
-                var bp = g.players.black;
-                if (wp && wp.user) lichessState.white = (wp.user.title ? wp.user.title + ' ' : '') + wp.user.name + (wp.rating ? ' (' + wp.rating + ')' : '');
-                if (bp && bp.user) lichessState.black = (bp.user.title ? bp.user.title + ' ' : '') + bp.user.name + (bp.rating ? ' (' + bp.rating + ')' : '');
-                if (wp && typeof wp.seconds === 'number') lichessState.wc = wp.seconds;
-                if (bp && typeof bp.seconds === 'number') lichessState.bc = bp.seconds;
-              }
-              if (g.fen) {
-                lichessState.bd = fenToBoard(g.fen);
-                lichessState.turn = g.fen.split(' ')[1] || 'w';
-              }
-              var turnNum = g.turns ? Math.ceil(g.turns / 2) : 1;
-              document.getElementById('thGameTitle').textContent = lichessState.white + ' vs ' + lichessState.black;
-              document.getElementById('thMoveCounter').textContent = 'Move ' + turnNum;
-              document.getElementById('thCalloutMove').textContent = 'Live Match • Move ' + turnNum;
-              document.getElementById('thCalloutText').innerHTML =
-                'Streaming live position from Lichess. ' +
-                '<a href="https://lichess.org' + encodeURIComponent(activeData.gameId) + '" target="_blank" rel="noopener" style="color:#7fffd4; font-weight:800;">Open on Lichess ↗</a>';
-              updatePlayerLabels(lichessState.white, lichessState.black);
-              updateLichessClocksUI();
-              renderBoardMatrix(lichessState.bd, null, null);
-            })
-            .catch(function() {
-              document.getElementById('thMoveCounter').textContent = chObj.tag;
-              document.getElementById('thCalloutMove').textContent = 'Featured: ' + featuredName;
-              document.getElementById('thCalloutText').innerHTML =
-                'Live on ' + chObj.name + '. ' +
-                '<a href="https://lichess.org' + encodeURIComponent(activeData.gameId) + '" target="_blank" rel="noopener" style="color:#7fffd4; font-weight:800;">Watch live game on Lichess ↗</a>';
+            .then(function(pgnText) {
+              applyLichessPgn(pgnText, chObj, featuredName, activeData.gameId);
             });
         })
         .catch(function() {
-          document.getElementById('thGameTitle').textContent = chObj.name;
-          document.getElementById('thCalloutMove').textContent = 'Lichess TV Channel Ready';
+          document.getElementById('thCalloutMove').textContent = chObj.name;
           document.getElementById('thCalloutText').innerHTML =
-            'Select any channel below or <a href="https://lichess.org" target="_blank" rel="noopener" style="color:#7fffd4; font-weight:800;">open Lichess TV directly ↗</a>.';
+            'Live match in progress. <a href="https://lichess.org" target="_blank" rel="noopener" style="color:#7fffd4; font-weight:800;">Open Lichess TV ↗</a>.';
         });
     }
 
@@ -973,10 +974,12 @@
       }, 1000);
 
       pollLichessLive();
-      lichessPollTimer = setInterval(pollLichessLive, 4000);
+      lichessPollTimer = setInterval(pollLichessLive, 6000);
     }
 
-        var clubPollTimer = null;
+
+            var clubSocket = null;
+    var clubHeartbeatTimer = null;
     var activeClubRooms = new Array();
     var selectedRoomCode = null;
     var lastUserActivity = Date.now();
@@ -987,7 +990,7 @@
       lastUserActivity = Date.now();
       if (clubIdlePaused && activeTab === 'club') {
         clubIdlePaused = false;
-        window.refreshClubRooms();
+        startClubBroadcastListener();
       }
     }
 
@@ -1009,29 +1012,24 @@
       return { url: url.replace(/\/$/, ''), key: key };
     }
 
-    window.saveInlineSupabaseCreds = function() {
-      var u = (document.getElementById('inlineSbUrl').value || '').trim();
-      var k = (document.getElementById('inlineSbKey').value || '').trim();
-      if (!u || !k) return;
-      localStorage.setItem('supabaseUrl', u);
-      localStorage.setItem('supabaseAnonKey', k);
-      markUserActive();
-      window.refreshClubRooms();
-    };
-
     function stopClubPolling() {
-      clearInterval(clubPollTimer);
+      clearInterval(clubHeartbeatTimer);
+      if (clubSocket) {
+        try { clubSocket.close(); } catch (e) {}
+        clubSocket = null;
+      }
     }
 
     window.renderClubRoomsList = function() {
       var listEl = document.getElementById('clubSwitcherList');
+      if (!listEl) return;
       var q = (document.getElementById('clubSearchInput').value || '').toLowerCase().trim();
       var filtered = activeClubRooms.filter(function(room) {
         var label = ((room.white_user || '') + ' ' + (room.black_user || '') + ' ' + (room.room_code || '')).toLowerCase();
         return !q || label.indexOf(q) !== -1;
       });
       if (!filtered.length) {
-        listEl.innerHTML = '<div style="padding:10px; font-size:12px; color:#b0b5c0;">No active school club games right now. Start a match in <b>Play Online</b> to appear here!</div>';
+        listEl.innerHTML = '<div style="padding:10px; font-size:12px; color:#b0b5c0;">No live club games broadcasting right now. Start a match in <b>Play Online</b> to appear here!</div>';
         return;
       }
       listEl.innerHTML = filtered.map(function(room) {
@@ -1044,52 +1042,8 @@
     };
 
     window.refreshClubRooms = function() {
-      if (document.hidden && activeClubRooms.length) return;
-      if (Date.now() - lastUserActivity > IDLE_LIMIT_MS) {
-        clubIdlePaused = true;
-        document.getElementById('thCalloutMove').textContent = '⏸ Live Feed Paused (Idle)';
-        document.getElementById('thCalloutText').textContent = 'Paused after 15 minutes of inactivity to save club bandwidth. Move your mouse or click Refresh Rooms to resume.';
-        return;
-      }
-      clubIdlePaused = false;
-
-      var creds = getSupabaseCreds();
-      var listEl = document.getElementById('clubSwitcherList');
-           if (!creds.url || !creds.key) {
-        listEl.innerHTML = '<div style="padding:10px; font-size:12px; color:#b0b5c0;">No live club games active right now. Start a match in <b>Play Online</b> to appear here!</div>';
-        return;
-      }
-
-
-      var twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
-      var endpoint = creds.url + '/rest/v1/live_rooms?select=room_code,white_user,black_user,fen,status,updated_at&status=eq.active&updated_at=gte.' + encodeURIComponent(twoHoursAgo) + '&order=updated_at.desc&limit=25';
-
-      fetch(endpoint, {
-        headers: {
-          'apikey': creds.key,
-          'Authorization': 'Bearer ' + creds.key
-        }
-      })
-      .then(function(r) { return r.json(); })
-      .then(function(rows) {
-        if (!Array.isArray(rows) || !rows.length) {
-          activeClubRooms = new Array();
-          window.renderClubRoomsList();
-          document.getElementById('thGameTitle').textContent = 'No Live Club Matches';
-          document.getElementById('thGameMeta').textContent = 'Sage Ridge & Partner School Live Lobby';
-          return;
-        }
-        activeClubRooms = rows;
-        if (!selectedRoomCode || !rows.some(function(r) { return r.room_code === selectedRoomCode; })) {
-          selectedRoomCode = rows[0].room_code;
-        }
-        window.renderClubRoomsList();
-        var currentRoom = rows.find(function(r) { return r.room_code === selectedRoomCode; }) || rows[0];
-        renderClubRoom(currentRoom);
-      })
-      .catch(function() {
-        listEl.innerHTML = '<div style="font-size:12px; color:#ff7f7f; padding:8px;">Unable to reach Supabase right now. Check RLS policies on <code>live_rooms</code>.</div>';
-      });
+      markUserActive();
+      startClubBroadcastListener();
     };
 
     window.selectClubRoom = function(code) {
@@ -1104,29 +1058,92 @@
       var wName = room.white_user || 'Club White';
       var bName = room.black_user || 'Club Black';
       document.getElementById('thGameTitle').textContent = wName + ' vs. ' + bName;
-      document.getElementById('thGameMeta').textContent = 'Room ' + room.room_code + ' • Live Inter-School Match';
+      document.getElementById('thGameMeta').textContent = 'Room ' + room.room_code + ' • Zero-DB-Egress Live Broadcast';
       document.getElementById('thResultPill').textContent = 'LIVE';
       updatePlayerLabels(wName, bName);
 
       var bd = fenToBoard(room.fen);
       renderBoardMatrix(bd, null, null);
-      document.getElementById('thMoveCounter').textContent = 'Live Board';
+      document.getElementById('thMoveCounter').textContent = 'Live Broadcast';
       document.getElementById('thCalloutMove').textContent = 'Room ' + room.room_code;
-      document.getElementById('thCalloutText').textContent = 'Spectating live student match (low-bandwidth FEN sync).';
+      document.getElementById('thCalloutText').textContent = 'Spectating live student match via WebSocket Broadcast (0 bytes DB egress).';
     }
 
-    function startClubPolling() {
+    function startClubBroadcastListener() {
       stopClubPolling();
-      markUserActive();
       var badge = document.getElementById('thSourceBadge');
       badge.className = 'theater-badge coral';
-      badge.textContent = '🏫 Live Club TV • Two-School Feed';
+      badge.textContent = '🏫 Live Club TV • Zero-Egress Broadcast';
       document.getElementById('thTopClock').style.display = 'none';
       document.getElementById('thBottomClock').style.display = 'none';
-      window.refreshClubRooms();
-      clubPollTimer = setInterval(function() {
-        if (activeTab === 'club' && !document.hidden) window.refreshClubRooms();
-      }, 6000);
+      window.renderClubRoomsList();
+
+      var creds = getSupabaseCreds();
+      if (!creds.url || !creds.key) {
+        document.getElementById('clubSwitcherList').innerHTML =
+          '<div style="padding:10px; font-size:12px; color:#b0b5c0;">Waiting for live school games...</div>';
+        return;
+      }
+
+      var wsUrl = creds.url.replace(/^http/, 'ws') + '/realtime/v1/websocket?apikey=' + encodeURIComponent(creds.key) + '&vsn=1.0.0';
+      try {
+        clubSocket = new WebSocket(wsUrl);
+      } catch (e) {
+        return;
+      }
+
+      clubSocket.onopen = function() {
+        if (!clubSocket || clubSocket.readyState !== 1) return;
+        clubSocket.send(JSON.stringify({
+          topic: 'realtime:club-live-tv',
+          event: 'phx_join',
+          payload: { config: { broadcast: { self: false } } },
+          ref: '1'
+        }));
+
+        clubHeartbeatTimer = setInterval(function() {
+          if (Date.now() - lastUserActivity > IDLE_LIMIT_MS) {
+            clubIdlePaused = true;
+            stopClubPolling();
+            document.getElementById('thCalloutMove').textContent = '⏸ Live Feed Paused (Idle)';
+            document.getElementById('thCalloutText').textContent = 'Disconnected after 15 minutes of inactivity. Move your mouse to reconnect.';
+            return;
+          }
+          if (clubSocket && clubSocket.readyState === 1) {
+            clubSocket.send(JSON.stringify({
+              topic: 'phoenix',
+              event: 'heartbeat',
+              payload: {},
+              ref: String(Date.now())
+            }));
+          }
+        }, 25000);
+      };
+
+      clubSocket.onmessage = function(ev) {
+        if (activeTab !== 'club') return;
+        try {
+          var pkt = JSON.parse(ev.data);
+          if (pkt.event === 'broadcast' && pkt.payload && pkt.payload.payload) {
+            var room = pkt.payload.payload;
+            if (!room.room_code) return;
+
+            if (room.status === 'finished') {
+              activeClubRooms = activeClubRooms.filter(function(r) { return r.room_code !== room.room_code; });
+            } else {
+              var idx = activeClubRooms.findIndex(function(r) { return r.room_code === room.room_code; });
+              if (idx >= 0) activeClubRooms[idx] = room;
+              else activeClubRooms.unshift(room);
+              if (!selectedRoomCode) selectedRoomCode = room.room_code;
+            }
+
+            window.renderClubRoomsList();
+            if (selectedRoomCode === room.room_code && room.status !== 'finished') {
+              renderClubRoom(room);
+            }
+          }
+        } catch (e) {}
+      };
     }
 
     window.switchWatchTab = function(tab) {
@@ -1166,12 +1183,12 @@
         clubBox.style.display = 'none';
         startLichessStream();
       } else if (tab === 'club') {
-        primaryBtn.textContent = '🔄 Refresh Rooms';
+        primaryBtn.textContent = '🔄 Reconnect Feed';
         immortalCtrls.style.display = 'none';
         movesList.style.display = 'none';
         lichessBox.style.display = 'none';
         clubBox.style.display = 'flex';
-        startClubPolling();
+        startClubBroadcastListener();
       }
     };
 
@@ -1179,7 +1196,7 @@
       markUserActive();
       if (activeTab === 'immortal') window.loadRandomMasterGame();
       else if (activeTab === 'lichess') startLichessStream();
-      else if (activeTab === 'club') window.refreshClubRooms();
+      else if (activeTab === 'club') startClubBroadcastListener();
     };
 
     window.toggleTheaterPlay = function() {
@@ -1204,56 +1221,52 @@
       stepIdx = idx;
       renderFrame();
     };
-
-    window.cycleTheaterSpeed = function() {
-      speedIdx = (speedIdx + 1) % speeds.length;
-      document.getElementById('thSpeedBtn').textContent = speedLabels[speedIdx];
-      if (playing) restartTimer();
-    };
-
-    window.flipTheaterBoard = function() {
-      flipped = !flipped;
-      if (activeTab === 'immortal' && currentGame) {
-        updatePlayerLabels(currentGame.white, currentGame.black);
-        renderFrame();
-      } else if (activeTab === 'lichess') {
-        updatePlayerLabels(lichessState.white, lichessState.black);
-        updateLichessClocksUI();
-        renderBoardMatrix(lichessState.bd, lichessState.from, lichessState.to);
-      } else if (activeTab === 'club') {
-        var room = activeClubRooms.find(function(r) { return r.room_code === selectedRoomCode; });
-        if (room) renderClubRoom(room);
-      }
-    };
-
-    window.playFromTheaterPosition = function() {
-      if (!frames[stepIdx]) return;
-      var b = frames[stepIdx].bd;
-      var rows = new Array();
-      for (var r = 0; r < 8; r++) {
-        var s = '', emp = 0;
-        for (var c = 0; c < 8; c++) {
-          if (!b[r][c]) emp++;
-          else { if (emp) { s += emp; emp = 0; } s += b[r][c]; }
-        }
-        if (emp) s += emp;
-        rows.push(s);
-      }
-      var fen = rows.join('/') + (stepIdx % 2 === 0 ? ' w KQkq - 0 1' : ' b KQkq - 0 1');
-      localStorage.setItem('clubTheaterLaunchFen', fen);
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(fen).catch(function() {});
-      }
-      window.location.href = 'Play-Bot.html';
-    };
-
-    if (BUILTIN_IMMORTALS.length) {
-      var initialIdx = Math.floor(Math.random() * BUILTIN_IMMORTALS.length);
-      loadGameObject(BUILTIN_IMMORTALS[initialIdx], '🎬 Immortal Masterpiece');
-    } else {
-      renderBoardMatrix(makeStartBoard(), null, null);
-    }
-  })();
+window.cycleTheaterSpeed = function() {
+speedIdx = (speedIdx + 1) % speeds.length;
+document.getElementById('thSpeedBtn').textContent = speedLabels[speedIdx];
+if (playing) restartTimer();
+};
+window.flipTheaterBoard = function() {
+flipped = !flipped;
+if (activeTab === 'immortal' && currentGame) {
+updatePlayerLabels(currentGame.white, currentGame.black);
+renderFrame();
+} else if (activeTab === 'lichess') {
+updatePlayerLabels(lichessState.white, lichessState.black);
+updateLichessClocksUI();
+renderBoardMatrix(lichessState.bd, lichessState.from, lichessState.to);
+} else if (activeTab === 'club') {
+var room = activeClubRooms.find(function(r) { return r.room_code === selectedRoomCode; });
+if (room) renderClubRoom(room);
+}
+};
+window.playFromTheaterPosition = function() {
+if (!frames[stepIdx]) return;
+var b = frames[stepIdx].bd;
+var rows = new Array();
+for (var r = 0; r < 8; r++) {
+var s = '', emp = 0;
+for (var c = 0; c < 8; c++) {
+if (!b[r][c]) emp++;
+else { if (emp) { s += emp; emp = 0; } s += b[r][c]; }
+}
+if (emp) s += emp;
+rows.push(s);
+}
+var fen = rows.join('/') + (stepIdx % 2 === 0 ? ' w KQkq - 0 1' : ' b KQkq - 0 1');
+localStorage.setItem('clubTheaterLaunchFen', fen);
+if (navigator.clipboard && navigator.clipboard.writeText) {
+navigator.clipboard.writeText(fen).catch(function() {});
+}
+window.location.href = 'Play-Bot.html';
+};
+if (BUILTIN_IMMORTALS.length) {
+var initialIdx = Math.floor(Math.random() * BUILTIN_IMMORTALS.length);
+loadGameObject(BUILTIN_IMMORTALS[initialIdx], '🎬 Immortal Masterpiece');
+} else {
+renderBoardMatrix(makeStartBoard(), null, null);
+}
+})();
   </script>
 </body>
 </html>
