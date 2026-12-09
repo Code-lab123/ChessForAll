@@ -355,6 +355,52 @@
   </div>
 
       <script>
+        (function initFairPlayGuard() {
+  var tabSwitches = 0;
+  var moveTimes = [];
+  var lastTurnStart = Date.now();
+
+  document.addEventListener('visibilitychange', function() {
+    if (document.hidden && window.onlineGameActive) tabSwitches++;
+  });
+
+  window.recordOnlineMoveTiming = function(isMyMove) {
+    var now = Date.now();
+    if (isMyMove) moveTimes.push((now - lastTurnStart) / 1000);
+    else lastTurnStart = now;
+  };
+
+  window.evaluateFairPlayAtGameEnd = async function(myUsername, oppUsername, myAccuracy, fullPgn) {
+    window.onlineGameActive = false;
+    if (!myUsername || myAccuracy < 92 || moveTimes.length < 18) return;
+
+    var avg = moveTimes.reduce(function(a, b) { return a + b; }, 0) / moveTimes.length;
+    var variance = moveTimes.reduce(function(a, b) { return a + Math.pow(b - avg, 2); }, 0) / moveTimes.length;
+    var stdDev = Math.sqrt(variance);
+
+    var reasons = [];
+    if (myAccuracy >= 94 && tabSwitches >= 5) {
+      reasons.push('High accuracy (' + myAccuracy + '%) with ' + tabSwitches + ' tab switches');
+    }
+    if (myAccuracy >= 95 && stdDev < 1.0 && avg > 2.0) {
+      reasons.push('Robotic move pacing (' + avg.toFixed(1) + 's avg, ±' + stdDev.toFixed(2) + 's) at ' + myAccuracy + '% accuracy');
+    }
+
+    if (reasons.length > 0 && window.sbClient) {
+      await window.sbClient.from('fair_play_reports').insert([{
+        username: myUsername,
+        opponent: oppUsername || 'Opponent',
+        reason: reasons.join(' + '),
+        accuracy: Math.round(myAccuracy),
+        tab_switches: tabSwitches,
+        pgn: (fullPgn || '').slice(0, 2500)
+      }]);
+    }
+    tabSwitches = 0;
+    moveTimes = [];
+  };
+})();
+
   (function() {
     var soundEnabled = localStorage.getItem('chessOnlineSound') !== 'off';
     var audioCtx = null;
