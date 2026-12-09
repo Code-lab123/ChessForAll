@@ -1,24 +1,148 @@
 <!DOCTYPE html>
 <html lang="en">
-  <link href="Style.css" rel="stylesheet">
 <head>
-  <h1 id="Title2">History of Chess</h1>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>History of Chess — Club Chess</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 88px 24px 48px 88px;
+      background: #16161b;
+      color: #ffffff;
+      font-family: system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+    }
+    .hoc-wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+    .hoc-hero {
+      position: relative;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid #3c4043;
+      background: linear-gradient(135deg, rgba(22,22,27,0.88), rgba(30,30,36,0.92)), url('Chess2.png') center/cover no-repeat;
+      padding: 36px 32px;
+      margin-bottom: 24px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.5);
+    }
+    .hoc-badge {
+      display: inline-block;
+      background: rgba(127, 255, 212, 0.14);
+      color: #7fffd4;
+      border: 1px solid rgba(127, 255, 212, 0.35);
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+    .hoc-hero h1 {
+      margin: 0 0 10px 0;
+      font-size: 32px;
+      font-weight: 900;
+      color: #ffffff;
+    }
+    .hoc-hero p {
+      margin: 0;
+      max-width: 760px;
+      font-size: 15px;
+      line-height: 1.6;
+      color: #d6dae4;
+    }
+  </style>
 </head>
 <body>
   <script src="auth.js"></script>
-  <p  style="background-image: url('Chess2.png');
-      background-size: cover;
-      background-position: center;
-    padding: 50px;
-  font-weight: bold;
-      color: inherit; 
-    font-size: 20px;
-    text-align: center;
-      "><strong style="background-color: rgba(255, 255, 255, 0.4); backdrop-filter: blur(2px); padding: 2px 6px; border-radius: 4px;">The game of chess began in 6th-century India as an ancient war game named chaturanga.From India, it traveled to Persia where players changed its name to shatranj. Arab traders then brought the game across the Middle East and North Africa. By the medieval era, European royalty fell in love with the game and made it a status symbol. Southern Europeans overhauled the rules during the 15th century to speed up the pace of play. This change transformed the weak advisor into the incredibly powerful queen that we know today. Public coffeehouses later became the hotbeds for regular players to study opening strategies and tactics. Today, millions of people worldwide still play this exact version on wooden boards and digital screens alike.</strong></p>
-  <br>
-  <hr>
-   <script src="sidebar.js"></script>
+  <script src="sidebar.js"></script>
+  <style>
+    /* Era filters, timeline card styles, and layout rules */
+  </style>
 
-         <p id="contact">If there is any errors or fixes that you would like to add, contact psmith@sageridge.org</p>
+  <div class="hoc-wrap">
+    <div class="hoc-hero">
+      <div class="hoc-badge">🏛 1,500 Years of Strategy</div>
+      <h1>The Evolution of Chess</h1>
+      <p>From 6th-century Indian war strategy to 15th-century European rule changes and today's digital arenas—explore how the royal game conquered the world.</p>
+    </div>
+
+    <div class="hoc-filters">
+      <button type="button" class="hoc-tab active" onclick="filterHocEra('all', this)">All Eras (6)</button>
+      <button type="button" class="hoc-tab" onclick="filterHocEra('ancient', this)">Ancient Origins</button>
+      <button type="button" class="hoc-tab" onclick="filterHocEra('medieval', this)">Medieval &amp; Modern Rules</button>
+      <button type="button" class="hoc-tab" onclick="filterHocEra('modern', this)">Coffeehouses &amp; Digital Era</button>
+    </div>
+
+    <div class="hoc-grid" id="hocTimelineGrid"></div>
+    <div style="background:#1e1e24;border:1px solid #3c4043;border-radius:14px;padding:22px;margin-bottom:20px;">
+      <div style="font-size:18px;font-weight:900;color:#7fffd4;margin-bottom:6px;">🧠 Quick History Check</div>
+      <div id="hocQuizBox" style="font-size:14px;color:#d6dae4;line-height:1.5;"></div>
+    </div>
+
+    <div style="text-align:center;font-size:12px;color:#888;padding-top:10px;border-top:1px solid #2b2b36;">
+      If there are any errors or fixes that you would like to add, contact <a href="mailto:psmith@sageridge.org" style="color:#7fffd4;">psmith@sageridge.org</a>
+    </div>
+  </div>
+
+  <script>
+    var HOC_ERAS = [
+      { era: 'ancient', date: '6th Century · India', title: 'Chaturanga: The Ancient War Game', text: 'The game of chess began in 6th-century India as an ancient war game named chaturanga, representing infantry, cavalry, elephants, and chariots.' },
+      { era: 'ancient', date: '7th Century · Persia', title: 'Shatranj & The Persian Court', text: 'From India, it traveled to Persia where players changed its name to shatranj and introduced terms like "Shah" (King) and "Shah Mat" (Checkmate).' },
+      { era: 'ancient', date: '8th–10th Century · Silk Road', title: 'Spread Across the Middle East & North Africa', text: 'Arab traders brought the game across the Middle East and North Africa, sparking the earliest recorded chess manuscripts and endgame studies.' },
+      { era: 'medieval', date: '11th–14th Century · Europe', title: 'Status Symbol of European Royalty', text: 'By the medieval era, European royalty fell in love with the game and made it a status symbol among knights, scholars, and courts.' },
+      { era: 'medieval', date: '15th Century · Southern Europe', title: 'The Birth of the Modern Queen', text: 'Southern Europeans overhauled the rules during the 15th century to speed up the pace of play—transforming the weak advisor into the powerful queen we know today.' },
+      { era: 'modern', date: '18th Century – Today · Global', title: 'Coffeehouses to Digital Arenas', text: 'Public coffeehouses became hotbeds for players to study opening strategies and tactics. Today, millions play this exact version on wooden boards and digital screens alike.' }
+    ];
+
+    function renderHocCards(filter) {
+      var grid = document.getElementById('hocTimelineGrid');
+      grid.innerHTML = '';
+      HOC_ERAS.filter(function(item) { return filter === 'all' || item.era === filter; }).forEach(function(item) {
+        var card = document.createElement('div');
+        card.className = 'hoc-card';
+        card.innerHTML = '<div class="hoc-date">' + item.date + '</div><h3>' + item.title + '</h3><p>' + item.text + '</p>';
+        grid.appendChild(card);
+      });
+    }
+
+    window.filterHocEra = function(era, btn) {
+      document.querySelectorAll('.hoc-tab').forEach(function(b) { b.classList.remove('active'); });
+      if (btn) btn.classList.add('active');
+      renderHocCards(era);
+    };
+
+    var HOC_QUIZ = [
+      { q: '1. What was the original 6th-century Indian name for chess?', opts: ['Shatranj', 'Chaturanga', 'Xiangqi'], ans: 1 },
+      { q: '2. Which piece was transformed in 15th-century Southern Europe to speed up play?', opts: ['The Rook', 'The Knight', 'The Queen (from weak advisor)'], ans: 2 },
+      { q: '3. Where did players gather to study openings and tactics before digital chess?', opts: ['Public coffeehouses', 'Train stations', 'Colosseums'], ans: 0 }
+    ];
+    var qIdx = 0, qScore = 0;
+
+    function renderHocQuiz() {
+      var box = document.getElementById('hocQuizBox');
+      if (qIdx >= HOC_QUIZ.length) {
+        box.innerHTML = '🏆 You scored <strong style="color:#7fffd4;">' + qScore + ' / ' + HOC_QUIZ.length + '</strong>! <button type="button" onclick="qIdx=0;qScore=0;renderHocQuiz();" style="margin-left:10px;background:#2b2b36;color:#7fffd4;border:1px solid #3c4043;border-radius:6px;padding:5px 10px;font-weight:700;cursor:pointer;">↺ Retry Quiz</button>';
+        return;
+      }
+      var cur = HOC_QUIZ[qIdx];
+      box.innerHTML = '<div style="font-weight:700;margin-bottom:10px;">' + cur.q + '</div><div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+        cur.opts.map(function(o, i) {
+          return '<button type="button" onclick="answerHocQuiz(' + i + ')" style="background:#2b2b36;color:#fff;border:1px solid #3c4043;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer;">' + o + '</button>';
+        }).join('') + '</div>';
+    }
+
+    window.answerHocQuiz = function(choice) {
+      if (choice === HOC_QUIZ[qIdx].ans) qScore++;
+      qIdx++;
+      renderHocQuiz();
+    };
+
+    renderHocCards('all');
+    renderHocQuiz();
+  </script>
 </body>
 </html>
