@@ -288,10 +288,10 @@ var html = '';
         openDrops[k].classList.remove('open');
       }
     });
-
+})();
    (function fixInlineImportantBoards() {
   function applyMobileBoardFix() {
-    var mob = window.innerWidth <= 900;
+    var mob = window.innerWidth <= 680;
     var boardPx = Math.min(window.innerWidth - 36, 380);
     var sqPx = Math.floor((boardPx - 18) / 8);
     var finalBoardPx = sqPx * 8 + 18;
