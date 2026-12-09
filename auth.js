@@ -2314,3 +2314,85 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
     }, 150);
   }
 })();
+(function initFairPlayModeration() {
+  var ADMIN_USER = 'Chess-Master'; // <-- Change to your exact username
+
+  function showBanModal(reason) {
+    if (document.getElementById('club-ban-modal')) return;
+    localStorage.removeItem('chessSiteCurrentUser');
+    var ov = document.createElement('div');
+    ov.id = 'club-ban-modal';
+    ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.88);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;font-family:system-ui,sans-serif;';
+    ov.innerHTML =
+      '<div style="max-width:440px;width:100%;background:#1e1e24;border:1px solid #ff7f7f;border-radius:14px;padding:24px;color:#fff;text-align:center;">' +
+        '<div style="font-size:36px;margin-bottom:8px;">🚫</div>' +
+        '<h2 style="margin:0 0 10px 0;color:#ff7f7f;font-size:20px;">Account Suspended</h2>' +
+        '<p style="margin:0 0 16px 0;color:#dcdcdc;font-size:14px;line-height:1.5;">' + reason + '</p>' +
+        '<button onclick="document.getElementById(\'club-ban-modal\').remove()" style="background:#7fffd4;color:#16161b;border:none;border-radius:8px;padding:10px 20px;font-weight:800;cursor:pointer;">Close</button>' +
+      '</div>';
+    document.body.appendChild(ov);
+  }
+
+  var cur = localStorage.getItem('chessSiteCurrentUser');
+  var db = (window.ChessAuth && window.ChessAuth.getUsers) ? window.ChessAuth.getUsers() : {};
+  if (cur && db[cur] && db[cur].bannedReason) {
+    showBanModal(db[cur].bannedReason);
+    return;
+  }
+
+  if (cur && cur.toLowerCase() === ADMIN_USER.toLowerCase() && window.sbClient) {
+    window.sbClient.from('fair_play_reports').select('*').eq('status', 'open').order('created_at', { ascending: false }).limit(25).then(function(res) {
+      var reports = (res && res.data) || [];
+      if (reports.length === 0) return;
+
+      var badge = document.createElement('button');
+      badge.textContent = '🛡️ Fair Play (' + reports.length + ')';
+      badge.style.cssText = 'position:fixed;bottom:16px;right:16px;z-index:10005;background:#ff7f7f;color:#16161b;border:none;border-radius:10px;padding:10px 14px;font-weight:900;font-size:13px;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,0.5);';
+      badge.onclick = function() {
+        var box = document.createElement('div');
+        box.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.82);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;font-family:system-ui,sans-serif;';
+        var rowsHtml = reports.map(function(r) {
+          var count = reports.filter(function(x) { return x.username === r.username; }).length;
+          return '<div style="background:#2b2b36;border:1px solid #3c4043;border-radius:8px;padding:12px;margin-bottom:10px;">' +
+            '<div style="display:flex;justify-content:space-between;font-weight:800;color:#7fffd4;">' +
+              '<span>@' + r.username + ' (Flags: ' + count + ')</span>' +
+              '<span style="color:#ffd54f;">' + r.accuracy + '% Acc</span>' +
+            '</div>' +
+            '<div style="font-size:12.5px;color:#e0e0e0;margin:6px 0;">' + r.reason + '</div>' +
+            '<div style="display:flex;gap:8px;margin-top:8px;">' +
+              '<button data-ban="' + r.username + '" style="background:#ff7f7f;color:#16161b;border:none;border-radius:6px;padding:6px 10px;font-weight:800;cursor:pointer;">Ban & Delete Account</button>' +
+              '<button data-dismiss="' + r.id + '" style="background:#1e1e24;color:#ccc;border:1px solid #3c4043;border-radius:6px;padding:6px 10px;cursor:pointer;">Dismiss</button>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+
+        box.innerHTML = '<div style="max-width:520px;width:100%;max-height:80vh;overflow-y:auto;background:#1e1e24;border:1px solid #3c4043;border-radius:14px;padding:20px;color:#fff;">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;"><h3 style="margin:0;color:#7fffd4;">🛡️ Fair Play Reports</h3><button id="closeFp" style="background:none;border:none;color:#fff;font-size:18px;cursor:pointer;">✕</button></div>' +
+          rowsHtml + '</div>';
+        document.body.appendChild(box);
+        document.getElementById('closeFp').onclick = function() { box.remove(); };
+
+        box.querySelectorAll('[data-ban]').forEach(function(b) {
+          b.onclick = async function() {
+            var target = b.getAttribute('data-ban');
+            var msg = 'Account removed due to repeated Fair Play violations (external chess engine / tab-switching assistance).';
+            var users = window.ChessAuth.getUsers();
+            users[target] = { bannedReason: msg, lastUpdated: Date.now() };
+            window.ChessAuth.saveUsers(users);
+            await window.sbClient.from('fair_play_reports').update({ status: 'banned' }).eq('username', target);
+            alert('Banned @' + target + '. They will see the suspension notice on their next visit.');
+            box.remove();
+          };
+        });
+
+        box.querySelectorAll('[data-dismiss]').forEach(function(b) {
+          b.onclick = async function() {
+            await window.sbClient.from('fair_play_reports').update({ status: 'dismissed' }).eq('id', b.getAttribute('data-dismiss'));
+            b.parentElement.parentElement.remove();
+          };
+        });
+      };
+      document.body.appendChild(badge);
+    });
+  }
+})();
