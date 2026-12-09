@@ -370,7 +370,8 @@ var html = '';
       }
     });
 
-    ['puzBoard', 'rushBoard', 'tr-board'].forEach(function(bid) {
+    // 9x9 coordinate boards (Puzzle.html & Puzzle-Rush.html)
+    ['puzBoard', 'rushBoard'].forEach(function(bid) {
       var b = document.getElementById(bid);
       if (!b) return;
       if (mob) {
@@ -401,6 +402,16 @@ var html = '';
         }
       }
     });
+
+    // 8x8 Training Center board (Train.html)
+    var trb = document.getElementById('tr-board');
+    if (trb) {
+      var trSize = mob ? Math.min(window.innerWidth - 36, 380) + 'px' : '512px';
+      trb.style.setProperty('width', trSize, 'important');
+      trb.style.setProperty('height', trSize, 'important');
+      trb.style.setProperty('grid-template-columns', 'repeat(8, 1fr)', 'important');
+      trb.style.setProperty('grid-template-rows', 'repeat(8, 1fr)', 'important');
+    }
   }
 
   window.addEventListener('resize', applyMobileBoardFix);
