@@ -556,11 +556,29 @@ window.getClubGistCreds = function() {
     return 'h_' + h;
   }
 
-  function loadUserStatsIntoWidget(username) {
-        if (!u) return;
-    if (u.rush3) localStorage.setItem('clubRushBest_3min', String(Math.max(u.rush3, parseInt(localStorage.getItem('clubRushBest_3min') || '0', 10))));
-        if (u.avatar) localStorage.setItem('clubUserAvatar', u.avatar);
+    function loadUserStatsIntoWidget(username) {
+    var db = getUsers();
+    var key = (username || '').toLowerCase();
+    var u = db[key] || ((window.ChessAuth && window.ChessAuth.getUser) ? window.ChessAuth.getUser() : null);
+    if (!u) return;
 
+    if (u.bannedReason) {
+      localStorage.removeItem(SESSION_KEY);
+      if (typeof window.showClubBanModal === 'function') window.showClubBanModal(u.bannedReason);
+      return;
+    }
+
+    ensureUserDefaults(u, username);
+    localStorage.setItem('clubPuzEloPersistent', String(u.elo));
+    localStorage.setItem('clubPuzSolvedPersistent', String(u.solved));
+    localStorage.setItem('clubPuzAttemptsPersistent', String(u.attempts));
+    localStorage.setItem('clubPuzStreakPersistent', String(u.streak));
+    localStorage.setItem('clubOnlineEloPersistent', String(u.onlineElo));
+    localStorage.setItem('clubOnlineGamesPersistent', String(u.onlineGames));
+    localStorage.setItem('clubBotEloPersistent', String(u.botElo || 1000));
+
+    if (u.avatar) localStorage.setItem('clubUserAvatar', u.avatar);
+    if (u.rush3) localStorage.setItem('clubRushBest_3min', String(Math.max(u.rush3, parseInt(localStorage.getItem('clubRushBest_3min') || '0', 10))));
     if (u.rush5) localStorage.setItem('clubRushBest_5min', String(Math.max(u.rush5, parseInt(localStorage.getItem('clubRushBest_5min') || '0', 10))));
     if (u.rushSurv) localStorage.setItem('clubRushBest_survival', String(Math.max(u.rushSurv, parseInt(localStorage.getItem('clubRushBest_survival') || '0', 10))));
     if (u.bestStreak) localStorage.setItem('clubBestStreakPersistent', String(Math.max(u.bestStreak, parseInt(localStorage.getItem('clubBestStreakPersistent') || '0', 10))));
@@ -569,29 +587,10 @@ window.getClubGistCreds = function() {
     if (u.peakBotElo) localStorage.setItem('clubPeakBotElo', String(Math.max(u.peakBotElo, parseInt(localStorage.getItem('clubPeakBotElo') || '1000', 10))));
 
     if (u.unlockedAchievements) {
-        var curAch = JSON.parse(localStorage.getItem('clubUnlockedAchievements') || '{}');
-        localStorage.setItem('clubUnlockedAchievements', JSON.stringify(Object.assign({}, u.unlockedAchievements, curAch)));
+      var curAch = {};
+      try { curAch = JSON.parse(localStorage.getItem('clubUnlockedAchievements') || '{}'); } catch (e) {}
+      localStorage.setItem('clubUnlockedAchievements', JSON.stringify(Object.assign({}, u.unlockedAchievements, curAch)));
     }
-
-    var db = getUsers();
-       var u = (window.ChessAuth && window.ChessAuth.getUser) ? window.ChessAuth.getUser() : null;
-    if (!u) return;
-
-    ensureUserDefaults(user, username);
-    localStorage.setItem('clubPuzEloPersistent', String(user.elo));
-    localStorage.setItem('clubPuzSolvedPersistent', String(user.solved));
-    localStorage.setItem('clubPuzAttemptsPersistent', String(user.attempts));
-    localStorage.setItem('clubPuzStreakPersistent', String(user.streak));
-    localStorage.setItem('clubOnlineEloPersistent', String(user.onlineElo));
-    localStorage.setItem('clubOnlineGamesPersistent', String(user.onlineGames));
-        if (u.rush3) localStorage.setItem('clubRushBest_3min', String(u.rush3));
-    if (u.rush5) localStorage.setItem('clubRushBest_5min', String(u.rush5));
-    if (u.rushSurv) localStorage.setItem('clubRushBest_survival', String(u.rushSurv));
-    if (u.bestStreak) localStorage.setItem('clubBestStreakPersistent', String(u.bestStreak));
-    if (u.peakPuzElo) localStorage.setItem('clubPeakPuzElo', String(u.peakPuzElo));
-    if (u.peakOnlineElo) localStorage.setItem('clubPeakOnlineElo', String(u.peakOnlineElo));
-    if (u.peakBotElo) localStorage.setItem('clubPeakBotElo', String(u.peakBotElo));
-
   }
 
    function saveWidgetStatsToUser() {
@@ -2323,30 +2322,31 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
   }
 })();
 (function initFairPlayModeration() {
-  var ADMIN_USER = 'Chess-Master'; // <-- Change to your exact username
+  var ADMIN_USER = 'Chess-Master';
 
   function showBanModal(reason) {
-      window.showClubBanModal = showBanModal;
-
     if (document.getElementById('club-ban-modal')) return;
     localStorage.removeItem('chessSiteCurrentUser');
     var ov = document.createElement('div');
     ov.id = 'club-ban-modal';
     ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.88);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;font-family:system-ui,sans-serif;';
-    ov.innerHTML =
-      '<div style="max-width:440px;width:100%;background:#1e1e24;border:1px solid #ff7f7f;border-radius:14px;padding:24px;color:#fff;text-align:center;">' +
-        '<div style="font-size:36px;margin-bottom:8px;">🚫</div>' +
-        '<h2 style="margin:0 0 10px 0;color:#ff7f7f;font-size:20px;">Account Suspended</h2>' +
-        '<p style="margin:0 0 16px 0;color:#dcdcdc;font-size:14px;line-height:1.5;">' + reason + '</p>' +
-        '<button onclick="document.getElementById(\'club-ban-modal\').remove()" style="background:#7fffd4;color:#16161b;border:none;border-radius:8px;padding:10px 20px;font-weight:800;cursor:pointer;">Close</button>' +
-      '</div>';
+    var card = document.createElement('div');
+    card.style.cssText = 'max-width:440px;width:100%;background:#1e1e24;border:1px solid #ff7f7f;border-radius:14px;padding:24px;color:#fff;text-align:center;';
+    card.innerHTML = '<div style="font-size:36px;margin-bottom:8px;">🚫</div><h2 style="margin:0 0 10px 0;color:#ff7f7f;font-size:20px;">Account Suspended</h2><p style="margin:0 0 16px 0;color:#dcdcdc;font-size:14px;line-height:1.5;">' + reason + '</p>';
+    var closeBtn = document.createElement('button');
+    closeBtn.textContent = 'Close';
+    closeBtn.style.cssText = 'background:#7fffd4;color:#16161b;border:none;border-radius:8px;padding:10px 20px;font-weight:800;cursor:pointer;';
+    closeBtn.onclick = function() { ov.remove(); };
+    card.appendChild(closeBtn);
+    ov.appendChild(card);
     document.body.appendChild(ov);
   }
+  window.showClubBanModal = showBanModal;
 
   var cur = localStorage.getItem('chessSiteCurrentUser');
   var db = (window.ChessAuth && window.ChessAuth.getUsers) ? window.ChessAuth.getUsers() : {};
-  if (cur && db[cur] && db[cur].bannedReason) {
-    showBanModal(db[cur].bannedReason);
+  if (cur && db[cur.toLowerCase()] && db[cur.toLowerCase()].bannedReason) {
+    showBanModal(db[cur.toLowerCase()].bannedReason);
     return;
   }
 
@@ -2387,7 +2387,7 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
             var target = b.getAttribute('data-ban');
             var msg = 'Account removed due to repeated Fair Play violations (external chess engine / tab-switching assistance).';
             var users = window.ChessAuth.getUsers();
-            users[target] = { bannedReason: msg, lastUpdated: Date.now() };
+            users[target.toLowerCase()] = { bannedReason: msg, lastUpdated: Date.now() };
             window.ChessAuth.saveUsers(users);
             await window.sbClient.from('fair_play_reports').update({ status: 'banned' }).eq('username', target);
             alert('Banned @' + target + '. They will see the suspension notice on their next visit.');
@@ -2406,3 +2406,4 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
     });
   }
 })();
+
