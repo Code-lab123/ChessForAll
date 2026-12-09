@@ -1,3 +1,12 @@
+(function injectKingFavicon() {
+  document.querySelectorAll('link[rel*="icon"]').forEach(function(el) { el.remove(); });
+  var lk = document.createElement('link');
+  lk.rel = 'icon';
+  lk.type = 'image/svg+xml';
+  lk.href = 'favicon.svg?v=5';
+  (document.head || document.documentElement).appendChild(lk);
+})();
+
 (function injectGlobalPolish() {
   var old = document.getElementById('club-global-polish');
   if (old) old.remove();
@@ -16,13 +25,6 @@
 })();
 
 
-(function injectKingFavicon() {
-  var lk = document.querySelector('link[rel*="icon"]') || document.createElement('link');
-  lk.rel = 'icon';
-  lk.type = 'image/svg+xml';
-  lk.href = 'favicon.svg?v=2';
-  (document.head || document.documentElement).appendChild(lk);
-})();
 
 
 (function() {
@@ -282,14 +284,69 @@ var html = '';
       });
     }
 
-    nav.addEventListener('mouseleave', function() {
+       nav.addEventListener('mouseleave', function() {
       var openDrops = nav.querySelectorAll('.chess-more-wrap.open');
       for (var k = 0; k < openDrops.length; k++) {
         openDrops[k].classList.remove('open');
       }
     });
+  }
+
+  if (document.body) { mountSidebar(); }
+  else { document.addEventListener('DOMContentLoaded', mountSidebar); }
 })();
-   (function fixInlineImportantBoards() {
+
+(function initMobileDrawerAndBoards() {
+  if (document.getElementById('club-mob-drawer-style')) return;
+
+  var st = document.createElement('style');
+  st.id = 'club-mob-drawer-style';
+  st.textContent =
+    '#club-mob-nav-btn { display: none; position: fixed; top: 12px; left: 12px; z-index: 10002; width: 42px; height: 42px; border-radius: 10px; background: #1e1e24; color: #7fffd4; border: 1px solid #3c4043; font-size: 20px; font-weight: 900; cursor: pointer; align-items: center; justify-content: center; box-shadow: 0 4px 14px rgba(0,0,0,0.5); }\n' +
+    '#club-mob-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 9998; }\n' +
+    '@media (max-width: 680px) {\n' +
+    '  body { padding: 66px 10px 24px 10px !important; }\n' +
+    '  #club-mob-nav-btn { display: flex !important; }\n' +
+    '  #authBar, #clubAuthBar, [id*="auth"] { max-width: calc(100vw - 68px) !important; font-size: 11.5px !important; top: 12px !important; right: 10px !important; }\n' +
+    '  .chess-sidebar {\n' +
+    '    top: 0 !important; bottom: auto !important; left: 0 !important; right: auto !important;\n' +
+    '    width: 225px !important; height: 100vh !important; flex-direction: column !important;\n' +
+    '    padding-top: 64px !important; border-right: 1px solid #3c4043 !important; border-top: none !important;\n' +
+    '    transform: translateX(-105%) !important; transition: transform 0.22s ease !important;\n' +
+    '    box-shadow: 10px 0 32px rgba(0,0,0,0.7) !important; z-index: 10001 !important;\n' +
+    '  }\n' +
+    '  .chess-sidebar.mob-open { transform: translateX(0) !important; }\n' +
+    '  .chess-sidebar .chess-nav-label { opacity: 1 !important; }\n' +
+    '  .pm-board, .vr-board, #theaterBoard, .ca-board, #board { width: min(90vw, 380px) !important; height: min(90vw, 380px) !important; grid-template-columns: repeat(8, 1fr) !important; grid-template-rows: repeat(8, 1fr) !important; }\n' +
+    '  .pm-sq, .vr-sq, #theaterBoard > div, .ca-sq, .sq { width: 100% !important; height: 100% !important; font-size: clamp(20px, 6.4vw, 32px) !important; }\n' +
+    '  #tbl, #reportOverlay { width: min(90vw, 380px) !important; height: min(90vw, 380px) !important; }\n' +
+    '  #tbl td { width: calc(min(90vw, 380px) / 8) !important; height: calc(min(90vw, 380px) / 8) !important; font-size: clamp(20px, 6.4vw, 32px) !important; line-height: 1 !important; }\n' +
+    '  .ca-eval { width: min(90vw, 380px) !important; height: 18px !important; flex-direction: row !important; }\n' +
+    '  .ca-row, .theater-controls, .co-filters, .hoc-filters { flex-wrap: wrap !important; gap: 6px !important; }\n' +
+    '  .ca-btn, .th-btn, .co-filter-btn, .hoc-tab { min-height: 38px !important; font-size: 13px !important; flex: 1 1 auto !important; }\n' +
+    '}\n';
+  (document.head || document.documentElement).appendChild(st);
+
+  function mountMobBtn() {
+    if (!document.body || document.getElementById('club-mob-nav-btn')) return;
+    var btn = document.createElement('button');
+    btn.id = 'club-mob-nav-btn'; btn.type = 'button'; btn.textContent = '☰';
+    var bg = document.createElement('div');
+    bg.id = 'club-mob-backdrop';
+    function setDrawer(open) {
+      var sb = document.querySelector('.chess-sidebar');
+      if (!sb) return;
+      sb.classList.toggle('mob-open', open);
+      bg.style.display = open ? 'block' : 'none';
+      btn.textContent = open ? '✕' : '☰';
+    }
+    btn.onclick = function() { var sb = document.querySelector('.chess-sidebar'); setDrawer(sb && !sb.classList.contains('mob-open')); };
+    bg.onclick = function() { setDrawer(false); };
+    document.body.appendChild(bg);
+    document.body.appendChild(btn);
+  }
+  if (document.body) mountMobBtn(); else document.addEventListener('DOMContentLoaded', mountMobBtn);
+
   function applyMobileBoardFix() {
     var mob = window.innerWidth <= 680;
     var boardPx = Math.min(window.innerWidth - 36, 380);
