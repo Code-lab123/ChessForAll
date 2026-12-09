@@ -404,15 +404,22 @@ var html = '';
     });
 
     // 8x8 Training Center board (Train.html)
+       // 8x8 Training Center board (Train.html)
     var trb = document.getElementById('tr-board');
     if (trb) {
-      var trSize = mob ? Math.min(window.innerWidth - 36, 380) + 'px' : '512px';
+      var trSize = mob ? Math.min(window.innerWidth - 36, 380) + 'px' : '480px';
       trb.style.setProperty('width', trSize, 'important');
       trb.style.setProperty('height', trSize, 'important');
       trb.style.setProperty('grid-template-columns', 'repeat(8, 1fr)', 'important');
       trb.style.setProperty('grid-template-rows', 'repeat(8, 1fr)', 'important');
+      trb.style.setProperty('gap', '0px', 'important');
+      for (var t = 0; t < trb.children.length; t++) {
+        trb.children[t].style.setProperty('width', '100%', 'important');
+        trb.children[t].style.setProperty('height', '100%', 'important');
+        trb.children[t].style.setProperty('margin', '0', 'important');
+      }
     }
-  }
+
 
   window.addEventListener('resize', applyMobileBoardFix);
   setInterval(applyMobileBoardFix, 350);
