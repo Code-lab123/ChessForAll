@@ -28,9 +28,33 @@ var SUPABASE_URL = 'https://kpvvgyivxznpgkaymyea.supabase.co';
       return map;
     },
 
+    upsertSingleUser: async function(username, userObj) {
+      if (!this.ready || !username || !userObj) return false;
+      var res = await fetch(SUPABASE_URL + '/rest/v1/club_users', {
+        method: 'POST',
+        headers: HEADERS,
+        body: JSON.stringify([{
+          username: username.toLowerCase(),
+          data: userObj,
+          updated_at: new Date().toISOString()
+        }])
+      });
+      return res.ok;
+    },
+
     upsertUsers: async function(usersMap) {
       if (!this.ready || !usersMap) return false;
-      var payload = Object.keys(usersMap).map(function(k) {
+      var curUser = (localStorage.getItem('chessSiteCurrentUser') || '').trim().toLowerCase();
+      var keys = Object.keys(usersMap);
+      // If a full map of >5 users is passed, only push the current user (and any record touched in the last 10s)
+      var now = Date.now();
+      var filteredKeys = keys.filter(function(k) {
+        var kl = k.toLowerCase();
+        var rec = usersMap[k];
+        return kl === curUser || (rec && rec.lastUpdated && (now - rec.lastUpdated < 10000));
+      });
+      if (!filteredKeys.length && keys.length <= 5) filteredKeys = keys;
+      var payload = filteredKeys.map(function(k) {
         return { username: k.toLowerCase(), data: usersMap[k], updated_at: new Date().toISOString() };
       });
       if (!payload.length) return true;
@@ -39,7 +63,7 @@ var SUPABASE_URL = 'https://kpvvgyivxznpgkaymyea.supabase.co';
       });
       return res.ok;
     },
-
+    
     getAllPuzzles: async function() {
       if (!this.ready) return null;
       var res = await fetch(SUPABASE_URL + '/rest/v1/club_puzzles?select=id,data&order=created_at.desc', { headers: HEADERS });
@@ -663,10 +687,11 @@ window.getClubGistCreds = function() {
     return changed;
   }
 
-  setInterval(saveWidgetStatsToUser, 2500);
-  syncFromCloud();
-  setInterval(syncFromCloud, 4000);
-
+  setInterval(saveWidgetStatsToUser, 5000);
+syncFromCloud();
+setInterval(function() {
+  if (!document.hidden) syncFromCloud();
+}, 45000);
   window.recordBotGame = function(gameData) {
     var current = localStorage.getItem(SESSION_KEY) || '';
     if (!current) return;
