@@ -786,7 +786,7 @@
       var idx = shuffleBag.pop();
       loadGameObject(BUILTIN_IMMORTALS[idx], '🎬 World Championship & GM Archive (' + BUILTIN_IMMORTALS.length + ' Full Games)');
     };
-    var lichessAbort = null;
+       var lichessAbort = null;
     var lichessClockTimer = null;
     var selectedLichessChannel = 'topRated';
     var lichessChannelsData = new Array(
@@ -849,7 +849,7 @@
     }
 
     function fetchLichessLiveCatalog() {
-      fetch('https://lichess.org')
+      fetch('https://lichess.org', { headers: { 'Accept': 'application/json' } })
         .then(function(r) { return r.json(); })
         .then(function(data) {
           if (!data) return;
@@ -894,7 +894,7 @@
       badge.className = 'theater-badge gold';
       badge.textContent = '📺 ' + chObj.name;
       document.getElementById('thGameTitle').textContent = 'Connecting to ' + chObj.name + '...';
-      document.getElementById('thGameMeta').textContent = '24/7 Live Lichess Broadcast • Works on school networks';
+      document.getElementById('thGameMeta').textContent = '24/7 Live Lichess Broadcast • Streaming NDJSON';
       document.getElementById('thResultPill').textContent = 'LIVE';
       document.getElementById('thCalloutMove').textContent = chObj.name;
       document.getElementById('thCalloutText').textContent = 'Pick any live arena or TV channel below to switch boards instantly.';
@@ -911,8 +911,12 @@
         updateLichessClocksUI();
       }, 1000);
 
-      fetch(streamUrl, { signal: lichessAbort.signal })
+      fetch(streamUrl, {
+        signal: lichessAbort.signal,
+        headers: { 'Accept': 'application/x-ndjson' }
+      })
         .then(function(res) {
+          if (!res.ok) throw new Error('HTTP ' + res.status);
           var reader = res.body.getReader();
           var decoder = new TextDecoder();
           var buf = '';
@@ -971,10 +975,11 @@
         })
         .catch(function(err) {
           if (err && err.name === 'AbortError') return;
-          document.getElementById('thCalloutMove').textContent = 'Stream Paused';
-          document.getElementById('thCalloutText').textContent = 'Could not reach Lichess TV right now. Click Refresh Stream to retry.';
+          document.getElementById('thCalloutMove').textContent = 'Stream Unavailable (' + (err.message || 'Network') + ')';
+          document.getElementById('thCalloutText').textContent = 'Lichess TV could not connect—your school network may filter lichess.org, or click Refresh Stream to retry.';
         });
     }
+
     var clubPollTimer = null;
     var activeClubRooms = new Array();
     var selectedRoomCode = null;
