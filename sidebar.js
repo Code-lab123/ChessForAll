@@ -1,3 +1,12 @@
+(function injectKingFavicon() {
+  if (document.querySelector('link[rel="icon"]')) return;
+  var lk = document.createElement('link');
+  lk.rel = 'icon';
+  lk.type = 'image/svg+xml';
+  lk.href = "data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 64 64'%3E%3Crect x='3' y='3' width='58' height='58' rx='14' fill='%231e1e24' stroke='%237fffd4' stroke-width='2.5'/%3E%3Cpath d='M32 9V16M28.5 12.5H35.5' stroke='%23ffd54f' stroke-width='2.8' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='18.5' r='2.2' fill='%23ffd54f'/%3E%3Cpath d='M21 25C23 21.5 28 21 32 23C36 21 41 21.5 43 25L40 31H24L21 25Z' fill='%237fffd4'/%3E%3Crect x='23' y='32.5' width='18' height='2.8' rx='1.4' fill='%23ffffff'/%3E%3Cpath d='M25 37H39L42 46H22L25 37Z' fill='%237fffd4'/%3E%3Crect x='19' y='47.5' width='26' height='3' rx='1.5' fill='%23ffffff'/%3E%3Crect x='16' y='52' width='32' height='4' rx='2' fill='%237fffd4'/%3E%3C/svg%3E";
+  (document.head || document.documentElement).appendChild(lk);
+})();
+
 (function() {
     if (!document.getElementById('club-responsive-viewport')) {
     var vp = document.querySelector('meta[name="viewport"]');
