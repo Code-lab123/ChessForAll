@@ -3,85 +3,86 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Chess Openings</title>
-  <link href="Style.css" rel="stylesheet">
-  <h1 id="Title2">Chess Openings</h1>
+  <title>Chess Openings — Club Chess</title>
   <style>
-    .co-wrap {
-      max-width: 1100px;
-      margin: 0 auto 2rem auto;
-      padding: 0 1.5rem;
+    body {
+      margin: 0;
+      padding: 88px 24px 48px 88px;
+      background: #16161b;
+      color: #ffffff;
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+      box-sizing: border-box;
     }
-
-    .co-search-box {
-      text-align: center;
-      margin: 1.5rem 0 2rem 0;
+    .co-wrap {
+      max-width: 1220px;
+      margin: 0 auto;
     }
-
+    .co-hero {
+      background: #1e1e24;
+      border: 1px solid #3c4043;
+      border-radius: 14px;
+      padding: 22px 24px;
+      margin-bottom: 22px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .co-hero h1 {
+      margin: 0;
+      font-size: 26px;
+      font-weight: 900;
+      color: #7fffd4;
+    }
+    .co-hero p {
+      margin: 4px 0 0 0;
+      font-size: 13px;
+      color: #aaa;
+    }
     #co-search {
       width: 100%;
-      max-width: 500px;
-      padding: 0.85rem 1.25rem;
-      font-size: 1rem;
+      max-width: 380px;
+      padding: 11px 15px;
+      font-size: 14px;
       border-radius: 8px;
-      border: 2px solid #3c3a37;
-      background: #262421;
+      border: 1px solid #3c4043;
+      background: #16161b;
       color: #ffffff;
       outline: none;
       box-sizing: border-box;
     }
-
-    #co-search:focus {
-      border-color: #81b64c;
-    }
-
+    #co-search:focus { border-color: #7fffd4; }
     .co-filters {
       display: flex;
-      justify-content: center;
       flex-wrap: wrap;
-      gap: 0.5rem;
-      margin-top: 0.9rem;
+      gap: 8px;
+      margin-bottom: 18px;
+      align-items: center;
     }
-
     .co-filter-btn {
-      background: #262421;
-      color: #b0aea9;
-      border: 1px solid #3c3a37;
-      padding: 0.45rem 0.95rem;
-      border-radius: 6px;
-      font-size: 0.85rem;
-      font-weight: 600;
+      background: #1e1e24;
+      color: #ccc;
+      border: 1px solid #3c4043;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
       cursor: pointer;
       transition: all 0.15s ease;
     }
-
-    .co-filter-btn:hover {
-      border-color: #81b64c;
-      color: #ffffff;
-    }
-
-    .co-filter-btn.active {
-      background: #81b64c;
-      color: #161512;
-      border-color: #81b64c;
-    }
-
-    .co-count {
-      margin-top: 0.75rem;
-      font-size: 0.85rem;
-      color: #b0aea9;
-    }
-
+    .co-filter-btn:hover { border-color: #7fffd4; color: #ffffff; }
+    .co-filter-btn.active { background: #7fffd4; color: #16161b; border-color: #7fffd4; font-weight: 800; }
+    .co-count { margin-left: auto; font-size: 13px; font-weight: 700; color: #7fffd4; }
     .co-deck {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-      gap: 1.5rem;
+      grid-template-columns: repeat(auto-fill, minmax(245px, 1fr));
+      gap: 16px;
     }
-
     .co-item {
-      background: #262421;
-      border: 1px solid #3c3a37;
+      background: #1e1e24;
+      border: 1px solid #3c4043;
       border-radius: 12px;
       overflow: hidden;
       text-decoration: none !important;
@@ -90,106 +91,67 @@
       flex-direction: column;
       transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
     }
-
     .co-item:hover {
-      transform: translateY(-5px);
-      border-color: #81b64c;
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+      transform: translateY(-4px);
+      border-color: #7fffd4;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
     }
-
-    /* Pure CSS Checkered Chess Graphic */
     .co-art {
-      height: 130px;
+      height: 126px;
       width: 100%;
       display: flex;
       align-items: center;
       justify-content: center;
       position: relative;
-      border-bottom: 1px solid #3c3a37;
-      background-color: #ebecd0;
+      border-bottom: 1px solid #3c4043;
+      background-color: var(--board-light, #eeeed2);
       background-image:
-        linear-gradient(45deg, #739552 25%, transparent 25%),
-        linear-gradient(-45deg, #739552 25%, transparent 25%),
-        linear-gradient(45deg, transparent 75%, #739552 75%),
-        linear-gradient(-45deg, transparent 75%, #739552 75%);
+        linear-gradient(45deg, var(--board-dark, #769656) 25%, transparent 25%),
+        linear-gradient(-45deg, var(--board-dark, #769656) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, var(--board-dark, #769656) 75%),
+        linear-gradient(-45deg, transparent 75%, var(--board-dark, #769656) 75%);
       background-size: 44px 44px;
       background-position: 0 0, 0 22px, 22px -22px, -22px 0;
     }
-
     .co-emblem {
-      width: 68px;
-      height: 68px;
+      width: 64px;
+      height: 64px;
       border-radius: 50%;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 2.6rem;
+      font-size: 2.5rem;
       line-height: 1;
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
     }
-
-    .co-emblem-w {
-      background: #ffffff;
-      color: #161512;
-      border: 3px solid #161512;
-    }
-
-    .co-emblem-b {
-      background: #161512;
-      color: #ffffff;
-      border: 3px solid #ebecd0;
-    }
-
-    .co-meta {
-      padding: 1rem;
-      display: flex;
-      flex-direction: column;
-      gap: 0.35rem;
-      text-align: left;
-    }
-
-    .co-title {
-      font-size: 1.1rem;
-      font-weight: 700;
-      color: #ffffff;
-    }
-
-    .co-sub {
-      font-family: monospace;
-      font-size: 0.85rem;
-      color: #b0aea9;
-    }
-
-    .co-pill {
-      align-self: flex-start;
-      font-size: 0.75rem;
-      padding: 0.15rem 0.55rem;
-      border-radius: 4px;
-      font-weight: 600;
-      margin-top: 0.25rem;
-    }
-
-    .co-w { background: #e8e6e3; color: #161512; }
-    .co-b { background: #161512; color: #e8e6e3; border: 1px solid #555; }
-
+    .co-emblem-w { background: #ffffff; color: #16161b; border: 3px solid #16161b; }
+    .co-emblem-b { background: #16161b; color: #ffffff; border: 3px solid #eeeed2; }
+    .co-meta { padding: 14px; display: flex; flex-direction: column; gap: 5px; text-align: left; }
+    .co-title { font-size: 16px; font-weight: 800; color: #ffffff; }
+    .co-sub { font-family: monospace; font-size: 12.5px; color: #b0b5c0; }
+    .co-pill { align-self: flex-start; font-size: 11px; padding: 3px 8px; border-radius: 5px; font-weight: 800; margin-top: 4px; }
+    .co-w { background: #ffffff; color: #16161b; }
+    .co-b { background: #16161b; color: #7fffd4; border: 1px solid #3c4043; }
     .co-empty {
-      display: none;
-      text-align: center;
-      padding: 2.5rem 1rem;
-      color: #b0aea9;
-      background: #262421;
-      border: 1px solid #3c3a37;
-      border-radius: 12px;
-      grid-column: 1 / -1;
+      display: none; text-align: center; padding: 2.5rem 1rem; color: #aaa;
+      background: #1e1e24; border: 1px solid #3c4043; border-radius: 12px; grid-column: 1 / -1;
     }
   </style>
 </head>
-<body>
+
+<body style="margin:0; padding:88px 24px 48px 88px; background:#16161b; color:#ffffff; font-family:system-ui,-apple-system,sans-serif; min-height:100vh; box-sizing:border-box;">
+
   <script src="auth.js"></script>
 
   <section class="co-wrap">
-    <div class="co-search-box">
-      <input type="text" id="co-search" placeholder="Search openings by name or moves (e.g. Sicilian, 1. e4)..." oninput="coSearch()">
+      <div class="co-hero">
+      <div>
+        <h1>📖 Chess Openings Library</h1>
+        <p>Explore 41 classic &amp; hypermodern openings — or drill them live in the Training Center</p>
+      </div>
+      <input type="text" id="co-search" placeholder="🔍 Search openings by name or moves (e.g. Sicilian, 1. e4)..." oninput="coSearch()">
+    </div>
+
 
       <div class="co-filters">
         <button type="button" class="co-filter-btn active" onclick="setFilter('all', this)">All</button>
