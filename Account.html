@@ -2174,6 +2174,21 @@ window.handleAvatarUpload = function(input) {
 
   var tg = document.getElementById('themesGrid');
   if (tg) tg.addEventListener('click', function() { setTimeout(function() { drawMiniBoard(); flashSaved(); }, 40); });
+  var pg = document.getElementById('piecesGrid');
+  if (pg) {
+    pg.addEventListener('click', function() {
+      setTimeout(function() {
+        var mini = document.getElementById('studioMiniBoard');
+        var pStyle = localStorage.getItem('chessSitePieceStyle') || localStorage.getItem('clubPieceStyle') || 'classic';
+        if (mini) {
+          mini.style.fontFamily = pStyle === 'neo' ? 'system-ui, sans-serif' : (pStyle === 'alpha' ? 'Georgia, serif' : 'inherit');
+          mini.style.textShadow = pStyle === 'neon' ? '0 0 8px #7fffd4' : (pStyle === '3d' ? '0 2px 3px rgba(0,0,0,0.65)' : 'none');
+        }
+        drawMiniBoard();
+        flashSaved();
+      }, 40);
+    });
+  }
 
   var mvBtn = document.getElementById('stTestMoveBtn');
   var cpBtn = document.getElementById('stTestCapBtn');
