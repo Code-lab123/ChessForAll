@@ -2034,36 +2034,91 @@ window.handleAvatarUpload = function(input) {
 };
 
     </script>
-  <script>
+ <script>
 (function initThemesSubStudio() {
   var ANIM_STYLES = [
     { id: 'classic', title: '♟️ Tournament Snap', desc: 'Crisp, serious competitive pop' },
-    { id: 'slide',   title: '✨ Smooth Glide',    desc: 'Fluid piece landing & soft lift' },
+    { id: 'slide',   title: '✨ Smooth Glide',    desc: 'Fluid square-to-square slide' },
     { id: 'arc',     title: '⚡ Neon Warp',       desc: 'Electric mint glow & arc spin' },
     { id: 'battle',  title: '⚔️ Battle Clash',    desc: 'Capture shockwave, sparks & tremor' },
     { id: 'none',    title: '🚀 Instant Bullet',  desc: 'Zero animation delay' }
   ];
+
+  var SOUND_OPTIONS = [
+    { id: 'wood',   label: '🪵 Tournament Wood' },
+    { id: 'marble', label: '🏛️ Heavy Marble' },
+    { id: 'pop',    label: '🫧 Crisp Pop' },
+    { id: 'cyber',  label: '⚡ Cyber Laser' },
+    { id: 'sword',  label: '⚔️ Steel Sword' },
+    { id: 'muted',  label: '🔇 Muted' }
+  ];
+
+  ['stMoveSnd', 'stCapSnd', 'stMateSnd'].forEach(function(id) {
+    var sel = document.getElementById(id);
+    if (!sel) return;
+    sel.innerHTML = SOUND_OPTIONS.map(function(o) {
+      return '<option value="' + o.id + '">' + o.label + '</option>';
+    }).join('');
+  });
 
   function flashSaved() {
     var tag = document.getElementById('studioSaveTag');
     if (tag) { tag.textContent = '✓ Saved!'; setTimeout(function() { tag.textContent = '✓ Auto-Saved'; }, 1100); }
   }
 
-  function drawMiniBoard() {
+  var knightPos = 13;
+  var pawnAlive = true;
+
+  function drawMiniBoard(fromIdx, toIdx, isCap, isMate) {
     var mini = document.getElementById('studioMiniBoard');
     if (!mini) return;
     var cs = getComputedStyle(document.documentElement);
     var light = cs.getPropertyValue('--board-light').trim() || '#f0d9b5';
     var dark = cs.getPropertyValue('--board-dark').trim() || '#b58863';
-    var pieces = ['♜','','♝','♛','','♟','','','♙','','♘','','♖','','♔',''];
+    var basePieces = { 1: '♚', 2: '♝', 14: '♔' };
+    if (pawnAlive) basePieces[5] = '♟';
+    basePieces[knightPos] = '♘';
+
+    var prevEls = Array.prototype.slice.call(mini.children);
+    var fromEl = (fromIdx !== undefined && prevEls[fromIdx]) ? prevEls[fromIdx] : null;
+
     mini.innerHTML = '';
     for (var i = 0; i < 16; i++) {
       var r = Math.floor(i / 4), c = i % 4;
       var sq = document.createElement('div');
       sq.style.cssText = 'display:flex;align-items:center;justify-content:center;font-size:24px;user-select:none;background:' + ((r + c) % 2 === 0 ? light : dark) + ';';
-      sq.textContent = pieces[i];
-      if (i === 10) sq.id = 'studioPreviewKnight';
+      sq.textContent = basePieces[i] || '';
       mini.appendChild(sq);
+    }
+
+    if (toIdx !== undefined && mini.children[toIdx] && window.ClubFX) {
+      window.ClubFX.animateSquare(mini.children[toIdx], !!isCap, !!isMate, fromEl);
+    }
+  }
+
+  function triggerPreviewMove() {
+    var prev = knightPos;
+    knightPos = (knightPos === 13) ? 6 : 13;
+    if (!pawnAlive && knightPos === 13) pawnAlive = true;
+    drawMiniBoard(prev, knightPos, false, false);
+  }
+
+  function triggerPreviewCapture() {
+    if (knightPos === 5) {
+      knightPos = 13;
+      pawnAlive = true;
+      drawMiniBoard(5, 13, false, false);
+      setTimeout(function() {
+        var prev = knightPos;
+        knightPos = 5;
+        pawnAlive = false;
+        drawMiniBoard(prev, 5, true, false);
+      }, 260);
+    } else {
+      var prev = knightPos;
+      knightPos = 5;
+      pawnAlive = false;
+      drawMiniBoard(prev, 5, true, false);
     }
   }
 
@@ -2082,8 +2137,8 @@ window.handleAvatarUpload = function(input) {
         localStorage.setItem('clubMoveAnim', a.id);
         renderAnimCards();
         flashSaved();
-        var kn = document.getElementById('studioPreviewKnight');
-        if (window.ClubFX && kn) window.ClubFX.animateSquare(kn, a.id === 'battle', false);
+        if (a.id === 'battle') triggerPreviewCapture();
+        else triggerPreviewMove();
       };
       list.appendChild(card);
     });
@@ -2093,7 +2148,11 @@ window.handleAvatarUpload = function(input) {
     var el = document.getElementById(s[0]);
     if (!el) return;
     el.value = localStorage.getItem(s[1]) || s[2];
-    el.onchange = function() { localStorage.setItem(s[1], el.value); flashSaved(); };
+    el.onchange = function() {
+      localStorage.setItem(s[1], el.value);
+      flashSaved();
+      if (window.ClubFX) window.ClubFX.playSound(s[0] === 'stMateSnd' ? 'mate' : (s[0] === 'stCapSnd' ? 'capture' : 'move'));
+    };
   });
 
   document.querySelectorAll('.th-subtab').forEach(function(tab) {
@@ -2118,13 +2177,14 @@ window.handleAvatarUpload = function(input) {
 
   var mvBtn = document.getElementById('stTestMoveBtn');
   var cpBtn = document.getElementById('stTestCapBtn');
-  if (mvBtn) mvBtn.onclick = function() { var kn = document.getElementById('studioPreviewKnight'); if (window.ClubFX && kn) window.ClubFX.animateSquare(kn, false, false); };
-  if (cpBtn) cpBtn.onclick = function() { var kn = document.getElementById('studioPreviewKnight'); if (window.ClubFX && kn) window.ClubFX.animateSquare(kn, true, false); };
+  if (mvBtn) mvBtn.onclick = triggerPreviewMove;
+  if (cpBtn) cpBtn.onclick = triggerPreviewCapture;
 
   renderAnimCards();
   drawMiniBoard();
 })();
 </script>
+
 
 </body>
 </html>
