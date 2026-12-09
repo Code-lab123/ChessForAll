@@ -420,23 +420,25 @@ var html = '';
 })();
 
 (function initGlobalMoveFXAndSounds() {
-  if (window.ClubFX) return;
+  var old = document.getElementById('club-move-fx-styles');
+  if (old) old.remove();
 
   var fxStyle = document.createElement('style');
   fxStyle.id = 'club-move-fx-styles';
   fxStyle.textContent =
-    '@keyframes cfxClassicPop { 0% { transform: scale(1.22); } 100% { transform: scale(1); } }\n' +
-    '@keyframes cfxSmoothGlide { 0% { transform: translateY(-7px) scale(1.14); opacity: 0.75; } 100% { transform: translateY(0) scale(1); opacity: 1; } }\n' +
-    '@keyframes cfxNeonArc { 0% { transform: scale(0.6) rotate(-10deg); filter: drop-shadow(0 0 12px #7fffd4); } 65% { transform: scale(1.25) rotate(4deg); filter: drop-shadow(0 0 16px #7fffd4); } 100% { transform: scale(1) rotate(0); filter: none; } }\n' +
-    '@keyframes cfxBattleStrike { 0% { transform: scale(1.55) translateY(-10px); filter: drop-shadow(0 0 16px #ff5252) brightness(1.4); } 50% { transform: scale(0.9) rotate(-6deg); } 100% { transform: scale(1) rotate(0); filter: none; } }\n' +
-    '@keyframes cfxBoardShake { 0%, 100% { transform: translate(0,0); } 25% { transform: translate(-4px, 2px); } 50% { transform: translate(4px, -2px); } 75% { transform: translate(-2px, -2px); } }\n' +
-    '@keyframes cfxSparkBurst { 0% { transform: scale(0.3); opacity: 1; } 100% { transform: scale(2.1); opacity: 0; } }\n' +
-    '.cfx-anim-classic { animation: cfxClassicPop 0.16s cubic-bezier(0.2, 0.8, 0.2, 1); }\n' +
-    '.cfx-anim-slide { animation: cfxSmoothGlide 0.22s ease-out; }\n' +
-    '.cfx-anim-arc { animation: cfxNeonArc 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.1); }\n' +
-    '.cfx-anim-battle { animation: cfxBattleStrike 0.34s cubic-bezier(0.2, 0.9, 0.3, 1); }\n' +
-    '.cfx-board-shake { animation: cfxBoardShake 0.24s ease-in-out; }\n' +
-    '.cfx-spark { position: absolute; inset: 12%; border-radius: 50%; pointer-events: none; z-index: 20; animation: cfxSparkBurst 0.38s ease-out forwards; }\n';
+    '@keyframes cfxClassicPop { 0% { transform: scale(1.28); } 100% { transform: scale(1); } }\n' +
+    '@keyframes cfxSmoothGlide { 0% { transform: translateY(-9px) scale(1.16); opacity: 0.7; } 100% { transform: translateY(0) scale(1); opacity: 1; } }\n' +
+    '@keyframes cfxNeonArc { 0% { transform: scale(0.55) rotate(-14deg); filter: drop-shadow(0 0 14px #7fffd4); } 65% { transform: scale(1.28) rotate(5deg); filter: drop-shadow(0 0 18px #7fffd4); } 100% { transform: scale(1) rotate(0); filter: none; } }\n' +
+    '@keyframes cfxBattleStrike { 0% { transform: scale(1.65) translateY(-12px); filter: drop-shadow(0 0 18px #ff5252) brightness(1.45); } 50% { transform: scale(0.88) rotate(-8deg); } 100% { transform: scale(1) rotate(0); filter: none; } }\n' +
+    '@keyframes cfxBoardShake { 0%, 100% { transform: translate(0,0); } 25% { transform: translate(-5px, 2px); } 50% { transform: translate(5px, -2px); } 75% { transform: translate(-3px, -2px); } }\n' +
+    '@keyframes cfxSparkBurst { 0% { transform: scale(0.25); opacity: 1; } 100% { transform: scale(2.2); opacity: 0; } }\n' +
+    '.cfx-piece { display: inline-block !important; pointer-events: none !important; will-change: transform; }\n' +
+    '.cfx-anim-classic { animation: cfxClassicPop 0.17s cubic-bezier(0.2, 0.8, 0.2, 1) !important; }\n' +
+    '.cfx-anim-slide { animation: cfxSmoothGlide 0.23s ease-out !important; }\n' +
+    '.cfx-anim-arc { animation: cfxNeonArc 0.29s cubic-bezier(0.2, 0.9, 0.3, 1.1) !important; }\n' +
+    '.cfx-anim-battle { animation: cfxBattleStrike 0.35s cubic-bezier(0.2, 0.9, 0.3, 1) !important; }\n' +
+    '.cfx-board-shake { animation: cfxBoardShake 0.25s ease-in-out !important; }\n' +
+    '.cfx-spark { position: absolute !important; inset: 10% !important; border-radius: 50% !important; pointer-events: none !important; z-index: 25 !important; animation: cfxSparkBurst 0.4s ease-out forwards !important; }\n';
   (document.head || document.documentElement).appendChild(fxStyle);
 
   var audioCtx = null;
@@ -445,9 +447,13 @@ var html = '';
       var AC = window.AudioContext || window.webkitAudioContext;
       if (AC) audioCtx = new AC();
     }
-    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(function() {});
+    }
     return audioCtx;
   }
+  document.addEventListener('pointerdown', getCtx, { passive: true });
+  document.addEventListener('keydown', getCtx, { passive: true });
 
   function playSynthTone(pack, eventType) {
     if (!pack || pack === 'muted') return;
@@ -468,17 +474,17 @@ var html = '';
     }
 
     if (eventType === 'move') {
-      if (pack === 'wood') { tone(190, 95, 0.07, 'triangle', 0.22, 0); }
-      else if (pack === 'cyber') { tone(520, 740, 0.08, 'sine', 0.14, 0); }
-      else if (pack === 'sword') { tone(320, 180, 0.09, 'sawtooth', 0.11, 0); }
+      if (pack === 'wood') { tone(190, 95, 0.07, 'triangle', 0.24, 0); }
+      else if (pack === 'cyber') { tone(520, 740, 0.08, 'sine', 0.16, 0); }
+      else if (pack === 'sword') { tone(320, 180, 0.09, 'sawtooth', 0.13, 0); }
     } else if (eventType === 'capture') {
-      if (pack === 'wood') { tone(150, 55, 0.13, 'square', 0.24, 0); tone(280, 110, 0.08, 'triangle', 0.18, 0.02); }
-      else if (pack === 'cyber') { tone(780, 210, 0.16, 'sawtooth', 0.18, 0); }
-      else if (pack === 'sword') { tone(1250, 420, 0.18, 'sawtooth', 0.18, 0); tone(920, 310, 0.14, 'square', 0.12, 0.03); }
+      if (pack === 'wood') { tone(150, 55, 0.13, 'square', 0.26, 0); tone(280, 110, 0.08, 'triangle', 0.2, 0.02); }
+      else if (pack === 'cyber') { tone(780, 210, 0.16, 'sawtooth', 0.2, 0); }
+      else if (pack === 'sword') { tone(1250, 420, 0.18, 'sawtooth', 0.2, 0); tone(920, 310, 0.14, 'square', 0.14, 0.03); }
     } else if (eventType === 'mate') {
-      if (pack === 'wood') { tone(440, 440, 0.14, 'triangle', 0.22, 0); tone(554, 554, 0.14, 'triangle', 0.22, 0.12); tone(659, 659, 0.35, 'triangle', 0.26, 0.24); }
-      else if (pack === 'cyber') { tone(523, 1046, 0.16, 'sine', 0.2, 0); tone(659, 1318, 0.16, 'sine', 0.2, 0.11); tone(784, 1568, 0.38, 'sine', 0.24, 0.22); }
-      else if (pack === 'sword') { tone(220, 220, 0.18, 'sawtooth', 0.2, 0); tone(277, 277, 0.18, 'sawtooth', 0.2, 0.14); tone(330, 440, 0.48, 'sawtooth', 0.25, 0.28); }
+      if (pack === 'wood') { tone(440, 440, 0.14, 'triangle', 0.24, 0); tone(554, 554, 0.14, 'triangle', 0.24, 0.12); tone(659, 659, 0.35, 'triangle', 0.28, 0.24); }
+      else if (pack === 'cyber') { tone(523, 1046, 0.16, 'sine', 0.22, 0); tone(659, 1318, 0.16, 'sine', 0.22, 0.11); tone(784, 1568, 0.38, 'sine', 0.26, 0.22); }
+      else if (pack === 'sword') { tone(220, 220, 0.18, 'sawtooth', 0.22, 0); tone(277, 277, 0.18, 'sawtooth', 0.22, 0.14); tone(330, 440, 0.48, 'sawtooth', 0.28, 0.28); }
     }
   }
 
@@ -503,18 +509,26 @@ var html = '';
       this.playSound(isMate ? 'mate' : (isCapture ? 'capture' : 'move'));
       if (anim === 'none') return;
 
-      el.classList.remove('cfx-anim-classic', 'cfx-anim-slide', 'cfx-anim-arc', 'cfx-anim-battle');
-      void el.offsetWidth;
-      el.classList.add('cfx-anim-' + anim);
+      // Wrap raw piece character in a dedicated span so inline square styles never block transform animations
+      var glyph = (el.textContent || '').trim();
+      var target = el.querySelector('.cfx-piece');
+      if (!target && glyph && el.children.length === 0) {
+        el.innerHTML = '<span class="cfx-piece">' + glyph + '</span>';
+        target = el.querySelector('.cfx-piece');
+      }
+      var animEl = target || el;
+      animEl.classList.remove('cfx-anim-classic', 'cfx-anim-slide', 'cfx-anim-arc', 'cfx-anim-battle');
+      void animEl.offsetWidth;
+      animEl.classList.add('cfx-anim-' + anim);
 
       if (anim === 'battle' || anim === 'arc') {
-        el.style.position = 'relative';
+        if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
         var spark = document.createElement('span');
         spark.className = 'cfx-spark';
-        var color = isMate ? 'rgba(255, 213, 79, 0.85)' : (isCapture ? 'rgba(255, 82, 82, 0.8)' : 'rgba(127, 255, 212, 0.65)');
+        var color = isMate ? 'rgba(255, 213, 79, 0.9)' : (isCapture ? 'rgba(255, 82, 82, 0.85)' : 'rgba(127, 255, 212, 0.7)');
         spark.style.background = 'radial-gradient(circle, ' + color + ' 0%, transparent 72%)';
         el.appendChild(spark);
-        setTimeout(function() { if (spark.parentNode) spark.remove(); }, 400);
+        setTimeout(function() { if (spark.parentNode) spark.remove(); }, 420);
 
         if (anim === 'battle' && (isCapture || isMate)) {
           var board = el.closest('table, [id*="Board"], [id*="board"], .ca-board');
@@ -528,20 +542,49 @@ var html = '';
     }
   };
 
-  // Auto-hook every chessboard on the page via MutationObserver so all 60 pages animate automatically!
-  var prevBoardText = new WeakMap();
+  // Snapshot board positions every 80ms so full innerHTML board redraws still detect exact destination squares & captures
+  var boardSnapshots = new WeakMap();
+  var lastMateAlertAt = 0;
+
   setInterval(function() {
-    var cells = document.querySelectorAll('#tbl td, #puzBoard > div, #rushBoard > div, #tr-board > div, .ca-sq, #theaterBoard > div, .pm-sq, .vr-sq');
-    for (var i = 0; i < cells.length; i++) {
-      var c = cells[i];
-      var txt = (c.textContent || '').trim();
-      var prev = prevBoardText.get(c);
-      if (prev !== undefined && prev !== txt && txt && /[♔♕♖♗♘♙♚♛♜♝♞♟]/.test(txt)) {
-        var wasCapture = /[♔♕♖♗♘♙♚♛♜♝♞♟]/.test(prev);
-        window.ClubFX.animateSquare(c, wasCapture, false);
+    var boards = document.querySelectorAll('#tbl, #puzBoard, #rushBoard, #tr-board, .ca-board, #theaterBoard, .pm-board, .vr-board, #onlineBoard');
+    for (var b = 0; b < boards.length; b++) {
+      var brd = boards[b];
+      var cells = brd.querySelectorAll('td, > div');
+      if (!cells.length) continue;
+
+      var curMap = [];
+      for (var i = 0; i < cells.length; i++) {
+        curMap.push((cells[i].textContent || '').trim());
       }
-      prevBoardText.set(c, txt);
+
+      var prevMap = boardSnapshots.get(brd);
+      if (prevMap && prevMap.length === curMap.length) {
+        var landedIdx = -1;
+        var wasCapture = false;
+        var changedCount = 0;
+
+        for (var j = 0; j < curMap.length; j++) {
+          if (prevMap[j] !== curMap[j]) {
+            changedCount++;
+            if (/[♔♕♖♗♘♙♚♛♜♝♞♟]/.test(curMap[j])) {
+              landedIdx = j;
+              wasCapture = /[♔♕♖♗♘♙♚♛♜♝♞♟]/.test(prevMap[j]);
+            }
+          }
+        }
+
+        // Only animate actual moves (2–4 squares changed), ignore full board resets (16+ squares changed)
+        if (landedIdx !== -1 && changedCount >= 2 && changedCount <= 4) {
+          var pageText = document.body ? document.body.innerText : '';
+          var isMate = /Checkmate!/i.test(pageText) && (Date.now() - lastMateAlertAt > 3000);
+          if (isMate) lastMateAlertAt = Date.now();
+          window.ClubFX.animateSquare(cells[landedIdx], wasCapture, isMate);
+          curMap[landedIdx] = (cells[landedIdx].textContent || '').trim();
+        }
+      }
+      boardSnapshots.set(brd, curMap);
     }
-  }, 120);
+  }, 80);
 })();
 
