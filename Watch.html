@@ -205,33 +205,78 @@
       line-height: 1.35;
     }
 
-    .club-rooms-panel {
+    /* Right-Sidebar Search & Channel/Room Switcher */
+    .switcher-box {
       display: none;
+      flex-direction: column;
+      gap: 7px;
       background: #16161b;
       border: 1px solid #2e3039;
       border-radius: 8px;
-      padding: 7px;
-      max-height: 125px;
+      padding: 9px;
+    }
+    .switcher-search {
+      width: 100%;
+      box-sizing: border-box;
+      background: #2b2b36;
+      color: #ffffff;
+      border: 1px solid #3c4043;
+      border-radius: 7px;
+      padding: 7px 10px;
+      font-size: 12px;
+      font-family: inherit;
+      outline: none;
+    }
+    .switcher-search:focus {
+      border-color: #7fffd4;
+    }
+    .switcher-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      max-height: 225px;
       overflow-y: auto;
     }
-    .club-room-item {
+    .switcher-item {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 6px 9px;
-      border-radius: 6px;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 7px;
       background: #2b2b36;
       border: 1px solid #3c4043;
-      margin-bottom: 5px;
       cursor: pointer;
       font-size: 12px;
       font-weight: 700;
+      color: #e2e6f0;
+      text-align: left;
     }
-    .club-room-item:last-child { margin-bottom: 0; }
-    .club-room-item:hover { border-color: #7fffd4; }
-    .club-room-item.active {
+    .switcher-item:hover {
       border-color: #7fffd4;
-      background: rgba(127, 255, 212, 0.12);
+      background: #333340;
+    }
+    .switcher-item.active {
+      border-color: #7fffd4;
+      background: rgba(127, 255, 212, 0.14);
+      color: #ffffff;
+    }
+    .switcher-tag {
+      font-size: 11px;
+      font-weight: 800;
+      color: #7fffd4;
+      white-space: nowrap;
+    }
+    .supabase-setup-card {
+      background: #1e1e24;
+      border: 1px solid #3c4043;
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 12px;
+      color: #c8cdd8;
     }
 
     .theater-moves {
@@ -340,10 +385,10 @@
         🎬 Immortal Showdowns
       </button>
       <button type="button" class="watch-tab" id="tabLichess" onclick="switchWatchTab('lichess')">
-        <span class="live-dot"></span> Lichess Top TV
+        <span class="live-dot"></span> Lichess Live Tournaments & TV
       </button>
       <button type="button" class="watch-tab" id="tabClub" onclick="switchWatchTab('club')">
-        🏫 Live Club Games
+        🏫 Live Club Matches
       </button>
     </div>
 
@@ -380,8 +425,7 @@
           <div class="theater-callout-text" id="thCalloutText">Watch history's greatest games unfold move by move—or click any move to jump right to it!</div>
         </div>
 
-        <div class="club-rooms-panel" id="clubRoomsPanel"></div>
-
+        <!-- Mode A: Immortal Showdowns Controls + Move List -->
         <div class="theater-controls" id="immortalControls">
           <button type="button" class="th-btn" onclick="theaterStep(-1)">⏮ Prev</button>
           <button type="button" class="th-btn th-btn-accent" id="thPlayPauseBtn" onclick="toggleTheaterPlay()">⏸ Pause</button>
@@ -389,8 +433,19 @@
           <button type="button" class="th-btn" id="thSpeedBtn" onclick="cycleTheaterSpeed()">⚡ 1x Speed</button>
           <button type="button" class="th-btn" onclick="playFromTheaterPosition()">⚔️ Play From Here</button>
         </div>
-
         <div class="theater-moves" id="thMovesList"></div>
+
+        <!-- Mode B: Lichess Live Tournaments / TV Channel Search & Switcher -->
+        <div class="switcher-box" id="lichessSwitcherBox">
+          <input type="text" class="switcher-search" id="lichessSearchInput" placeholder="🔍 Search live Lichess channels & tournaments (Blitz, Rapid, Chess960...)" oninput="renderLichessSwitcher()">
+          <div class="switcher-list" id="lichessSwitcherList"></div>
+        </div>
+
+        <!-- Mode C: Live Club Matches Search & Room Switcher -->
+        <div class="switcher-box" id="clubSwitcherBox">
+          <input type="text" class="switcher-search" id="clubSearchInput" placeholder="🔍 Search student name or room code..." oninput="renderClubRoomsList()">
+          <div class="switcher-list" id="clubSwitcherList"></div>
+        </div>
 
         <div class="theater-cta-row">
           <a class="th-link-btn" href="Play-Online.html">⚡ Play Live Online</a>
@@ -418,31 +473,29 @@
       k: '♚\uFE0E', q: '♛\uFE0E', r: '♜\uFE0E', b: '♝\uFE0E', n: '♞\uFE0E', p: '♟\uFE0E'
     };
 
-    var BUILTIN_IMMORTALS = (window.IMMORTAL_GAMES_LIBRARY || []).slice();
+    var BUILTIN_IMMORTALS = (window.IMMORTAL_GAMES_LIBRARY || new Array()).slice();
     var activeTab = 'immortal';
 
     function getActiveBoardColors() {
       var rootStyles = getComputedStyle(document.documentElement);
       var cssLight = rootStyles.getPropertyValue('--board-light').trim();
       var cssDark = rootStyles.getPropertyValue('--board-dark').trim();
-      if (cssLight && cssDark) {
-        return { light: cssLight, dark: cssDark };
-      }
+      if (cssLight && cssDark) return { light: cssLight, dark: cssDark };
       var themeName = localStorage.getItem('chessSiteBoardTheme') || 'classic';
       return THEMES[themeName] || THEMES.classic;
     }
 
     function makeStartBoard() {
-      return [
-        ['r','n','b','q','k','b','n','r'],
-        ['p','p','p','p','p','p','p','p'],
-        ['','','','','','','',''],
-        ['','','','','','','',''],
-        ['','','','','','','',''],
-        ['','','','','','','',''],
-        ['P','P','P','P','P','P','P','P'],
-        ['R','N','B','Q','K','B','N','R']
-      ];
+      return new Array(
+        new Array('r','n','b','q','k','b','n','r'),
+        new Array('p','p','p','p','p','p','p','p'),
+        new Array('','','','','','','',''),
+        new Array('','','','','','','',''),
+        new Array('','','','','','','',''),
+        new Array('','','','','','','',''),
+        new Array('P','P','P','P','P','P','P','P'),
+        new Array('R','N','B','Q','K','B','N','R')
+      );
     }
 
     function fenToBoard(fen) {
@@ -450,9 +503,9 @@
       var placement = fen.split(' ')[0];
       var rows = placement.split('/');
       if (rows.length !== 8) return makeStartBoard();
-      var bd = [];
+      var bd = new Array();
       for (var r = 0; r < 8; r++) {
-        var rowArr = [];
+        var rowArr = new Array();
         for (var i = 0; i < rows[r].length; i++) {
           var ch = rows[r][i];
           if (ch >= '1' && ch <= '8') {
@@ -558,7 +611,7 @@
         hint = prefix.slice(1);
       }
 
-      var cands = [];
+      var cands = new Array();
       for (var r = 0; r < 8; r++) {
         for (var c = 0; c < 8; c++) {
           var p = b[r][c];
@@ -590,18 +643,8 @@
       return { bd: nb, from: { r: pick.fr, c: pick.fc }, to: { r: tr, c: tc } };
     }
 
-    function parsePgnMoves(pgnStr) {
-      if (!pgnStr) return [];
-      var cleaned = pgnStr
-        .replace(/\[[^\]]*\]/g, ' ')
-        .replace(/\{[^}]*\}/g, ' ')
-        .replace(/\d+\.(\.\.)?/g, ' ')
-        .replace(/(1-0|0-1|1\/2-1\/2|\*)/g, ' ');
-      return cleaned.trim().split(/\s+/).filter(Boolean);
-    }
-
     function buildFramesFromMoves(movesArr) {
-      var frames = [{ bd: makeStartBoard(), san: 'Start', from: null, to: null }];
+      var frames = new Array({ bd: makeStartBoard(), san: 'Start', from: null, to: null });
       var cur = makeStartBoard();
       for (var i = 0; i < movesArr.length; i++) {
         var step = applySanMove(cur, movesArr[i], i % 2 === 0);
@@ -612,16 +655,15 @@
       return frames;
     }
     var currentGame = null;
-    var frames = [];
+    var frames = new Array();
     var stepIdx = 0;
     var playing = true;
     var flipped = false;
-       var speeds = new Array(1400, 750, 350, 2600);
-
-    var speedLabels = ['⚡ 1x Speed', '🚀 2x Speed', '🔥 4x Speed', '🐢 0.5x Speed'];
+    var speeds = new Array(1400, 750, 350, 2600);
+    var speedLabels = new Array('⚡ 1x Speed', '🚀 2x Speed', '🔥 4x Speed', '🐢 0.5x Speed');
     var speedIdx = 0;
     var timer = null;
-    var shuffleBag = [];
+    var shuffleBag = new Array();
 
     function renderBoardMatrix(bd, fromSq, toSq) {
       var boardEl = document.getElementById('theaterBoard');
@@ -650,19 +692,17 @@
       boardEl.innerHTML = html;
     }
 
-    function renderMoveChips(frameList, clickable) {
+    function renderMoveChips(frameList) {
       var box = document.getElementById('thMovesList');
       var html = '';
       for (var i = 1; i < frameList.length; i += 2) {
         var moveNum = Math.ceil(i / 2);
         var wSan = frameList[i] ? frameList[i].san : '';
         var bSan = frameList[i + 1] ? frameList[i + 1].san : '';
-        var clickAttrW = clickable ? ' onclick="jumpTheaterStep(' + i + ')"' : '';
-        var clickAttrB = clickable ? ' onclick="jumpTheaterStep(' + (i + 1) + ')"' : '';
         html += '<div class="th-mv-row">' +
           '<span class="th-mv-num">' + moveNum + '.</span>' +
-          '<span class="th-mv-chip" id="thChip_' + i + '"' + clickAttrW + '>' + wSan + '</span>' +
-          (bSan ? '<span class="th-mv-chip" id="thChip_' + (i + 1) + '"' + clickAttrB + '>' + bSan + '</span>' : '<span></span>') +
+          '<span class="th-mv-chip" id="thChip_' + i + '" onclick="jumpTheaterStep(' + i + ')">' + wSan + '</span>' +
+          (bSan ? '<span class="th-mv-chip" id="thChip_' + (i + 1) + '" onclick="jumpTheaterStep(' + (i + 1) + ')">' + bSan + '</span>' : '<span></span>') +
         '</div>';
       }
       box.innerHTML = html || '<div style="padding:12px; color:#7b8190;">Waiting for moves...</div>';
@@ -675,7 +715,7 @@
 
     function loadGameObject(gObj, sourceLabel) {
       currentGame = gObj;
-      frames = buildFramesFromMoves(gObj.moves || []);
+      frames = buildFramesFromMoves(gObj.moves || new Array());
       stepIdx = 0;
       var badge = document.getElementById('thSourceBadge');
       badge.className = 'theater-badge';
@@ -684,7 +724,7 @@
       document.getElementById('thGameMeta').textContent = gObj.event + ' • Result: ' + gObj.result;
       updatePlayerLabels(gObj.white, gObj.black);
       document.getElementById('thResultPill').textContent = gObj.result;
-      renderMoveChips(frames, true);
+      renderMoveChips(frames);
       renderFrame();
       restartTimer();
     }
@@ -730,7 +770,7 @@
     }
 
     function refillShuffleBag() {
-      shuffleBag = [];
+      shuffleBag = new Array();
       for (var i = 0; i < BUILTIN_IMMORTALS.length; i++) shuffleBag.push(i);
       for (var j = shuffleBag.length - 1; j > 0; j--) {
         var r = Math.floor(Math.random() * (j + 1));
@@ -748,6 +788,17 @@
     };
     var lichessAbort = null;
     var lichessClockTimer = null;
+    var selectedLichessChannel = 'topRated';
+    var lichessChannelsData = new Array(
+      { id: 'topRated', name: 'Top Rated TV (24/7 Live)', tag: 'FEATURED', players: 'Highest Rated Live Game' },
+      { id: 'bullet',   name: 'Bullet Arena TV', tag: '1+0 LIVE', players: 'Top Live Bullet Match' },
+      { id: 'blitz',    name: 'Blitz Arena TV', tag: '3+0 LIVE', players: 'Top Live Blitz Match' },
+      { id: 'rapid',    name: 'Rapid Arena TV', tag: '10+0 LIVE', players: 'Top Live Rapid Match' },
+      { id: 'classical',name: 'Classical TV', tag: '30+0 LIVE', players: 'Top Live Classical Match' },
+      { id: 'ultraBullet', name: 'UltraBullet TV', tag: '1/4+0 LIVE', players: 'Fastest Live Games' },
+      { id: 'chess960', name: 'Chess960 Arena TV', tag: '960 LIVE', players: 'Top Fischer Random Game' }
+    );
+
     var lichessState = {
       white: 'White GM',
       black: 'Black GM',
@@ -757,7 +808,7 @@
       bd: makeStartBoard(),
       from: null,
       to: null,
-      moves: []
+      moves: new Array()
     };
 
     function formatClock(sec) {
@@ -797,17 +848,60 @@
       clearInterval(lichessClockTimer);
     }
 
+    function fetchLichessLiveCatalog() {
+      fetch('https://lichess.org')
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+          if (!data) return;
+          lichessChannelsData.forEach(function(ch) {
+            if (data[ch.id] && data[ch.id].user) {
+              ch.players = (data[ch.id].user.title ? data[ch.id].user.title + ' ' : '') + data[ch.id].user.name + ' (' + data[ch.id].rating + ')';
+            }
+          });
+          if (activeTab === 'lichess') window.renderLichessSwitcher();
+        })
+        .catch(function() {});
+    }
+
+    window.renderLichessSwitcher = function() {
+      var listEl = document.getElementById('lichessSwitcherList');
+      var q = (document.getElementById('lichessSearchInput').value || '').toLowerCase().trim();
+      var filtered = lichessChannelsData.filter(function(ch) {
+        return !q || ch.name.toLowerCase().indexOf(q) !== -1 || ch.players.toLowerCase().indexOf(q) !== -1 || ch.tag.toLowerCase().indexOf(q) !== -1;
+      });
+      listEl.innerHTML = filtered.map(function(ch) {
+        var isSel = ch.id === selectedLichessChannel;
+        return '<button type="button" class="switcher-item' + (isSel ? ' active' : '') + '" onclick="selectLichessChannel(\'' + ch.id + '\')">' +
+          '<div><div>' + ch.name + '</div><div style="font-size:11px; color:#9aa1b0; font-weight:600;">' + ch.players + '</div></div>' +
+          '<span class="switcher-tag">' + ch.tag + '</span>' +
+        '</button>';
+      }).join('') || '<div style="padding:10px; font-size:12px; color:#9aa1b0;">No matching live channel.</div>';
+    };
+
+    window.selectLichessChannel = function(channelId) {
+      selectedLichessChannel = channelId;
+      window.renderLichessSwitcher();
+      startLichessStream();
+    };
+
     function startLichessStream() {
       stopLichessStream();
+      fetchLichessLiveCatalog();
+      window.renderLichessSwitcher();
+
+      var chObj = lichessChannelsData.find(function(c) { return c.id === selectedLichessChannel; }) || lichessChannelsData[0];
       var badge = document.getElementById('thSourceBadge');
       badge.className = 'theater-badge gold';
-      badge.textContent = '📺 Lichess Top TV • Live Stream';
-      document.getElementById('thGameTitle').textContent = 'Connecting to Lichess Top TV...';
-      document.getElementById('thGameMeta').textContent = 'Live CORS NDJSON feed • Works on school networks';
+      badge.textContent = '📺 ' + chObj.name;
+      document.getElementById('thGameTitle').textContent = 'Connecting to ' + chObj.name + '...';
+      document.getElementById('thGameMeta').textContent = '24/7 Live Lichess Broadcast • Works on school networks';
       document.getElementById('thResultPill').textContent = 'LIVE';
-      document.getElementById('thCalloutMove').textContent = 'Live Broadcast';
-      document.getElementById('thCalloutText').textContent = 'Streaming top-rated live games directly from Lichess.';
-      document.getElementById('thMovesList').innerHTML = '<div style="padding:12px; color:#b0b5c0;">Waiting for next live move...</div>';
+      document.getElementById('thCalloutMove').textContent = chObj.name;
+      document.getElementById('thCalloutText').textContent = 'Pick any live arena or TV channel below to switch boards instantly.';
+
+      var streamUrl = selectedLichessChannel === 'topRated'
+        ? 'https://lichess.org'
+        : ('https://lichess.org' + encodeURIComponent(selectedLichessChannel) + '/feed');
 
       lichessAbort = new AbortController();
       lichessClockTimer = setInterval(function() {
@@ -817,7 +911,7 @@
         updateLichessClocksUI();
       }, 1000);
 
-      fetch('https://lichess.org', { signal: lichessAbort.signal })
+      fetch(streamUrl, { signal: lichessAbort.signal })
         .then(function(res) {
           var reader = res.body.getReader();
           var decoder = new TextDecoder();
@@ -846,10 +940,10 @@
                     lichessState.turn = (msg.d.fen && msg.d.fen.split(' ')[1]) || 'w';
                     lichessState.from = null;
                     lichessState.to = null;
-                    lichessState.moves = [];
+                    lichessState.moves = new Array();
 
                     document.getElementById('thGameTitle').textContent = lichessState.white + ' vs ' + lichessState.black;
-                    document.getElementById('thGameMeta').textContent = 'Featured Lichess TV Game • Live';
+                    document.getElementById('thGameMeta').textContent = chObj.name + ' • Live Match';
                     updatePlayerLabels(lichessState.white, lichessState.black);
                     updateLichessClocksUI();
                     renderBoardMatrix(lichessState.bd, null, null);
@@ -882,24 +976,68 @@
         });
     }
     var clubPollTimer = null;
-    var activeClubRooms = [];
+    var activeClubRooms = new Array();
     var selectedRoomCode = null;
 
     function getSupabaseCreds() {
-      var url = window.SUPABASE_URL || (window.ChessAuth && window.ChessAuth.SUPABASE_URL) || localStorage.getItem('supabaseUrl') || '';
-      var key = window.SUPABASE_ANON_KEY || (window.ChessAuth && window.ChessAuth.SUPABASE_ANON_KEY) || localStorage.getItem('supabaseAnonKey') || '';
+      var url = window.SUPABASE_URL || (window.ChessAuth && window.ChessAuth.SUPABASE_URL) || localStorage.getItem('supabaseUrl') || localStorage.getItem('SUPABASE_URL') || '';
+      var key = window.SUPABASE_ANON_KEY || (window.ChessAuth && window.ChessAuth.SUPABASE_ANON_KEY) || localStorage.getItem('supabaseAnonKey') || localStorage.getItem('SUPABASE_ANON_KEY') || '';
+      if (!url || !key) {
+        for (var i = 0; i < localStorage.length; i++) {
+          var k = localStorage.key(i);
+          var v = localStorage.getItem(k) || '';
+          if (!url && v.indexOf('.supabase.co') !== -1 && v.indexOf('http') === 0) url = v;
+          if (!key && (v.indexOf('eyJ') === 0 || v.indexOf('sb_publishable_') === 0) && v.length > 30) key = v;
+        }
+      }
       return { url: url.replace(/\/$/, ''), key: key };
     }
+
+    window.saveInlineSupabaseCreds = function() {
+      var u = (document.getElementById('inlineSbUrl').value || '').trim();
+      var k = (document.getElementById('inlineSbKey').value || '').trim();
+      if (!u || !k) return;
+      localStorage.setItem('supabaseUrl', u);
+      localStorage.setItem('supabaseAnonKey', k);
+      window.refreshClubRooms();
+    };
 
     function stopClubPolling() {
       clearInterval(clubPollTimer);
     }
 
+    window.renderClubRoomsList = function() {
+      var listEl = document.getElementById('clubSwitcherList');
+      var q = (document.getElementById('clubSearchInput').value || '').toLowerCase().trim();
+      var filtered = activeClubRooms.filter(function(room) {
+        var label = ((room.white_user || '') + ' ' + (room.black_user || '') + ' ' + (room.room_code || '')).toLowerCase();
+        return !q || label.indexOf(q) !== -1;
+      });
+      if (!filtered.length) {
+        listEl.innerHTML = '<div style="padding:10px; font-size:12px; color:#b0b5c0;">No active school club games right now. Start a match in <b>Play Online</b> to appear here!</div>';
+        return;
+      }
+      listEl.innerHTML = filtered.map(function(room) {
+        var isSel = room.room_code === selectedRoomCode;
+        return '<button type="button" class="switcher-item' + (isSel ? ' active' : '') + '" onclick="selectClubRoom(\'' + room.room_code + '\')">' +
+          '<span>♔ ' + (room.white_user || 'White') + ' vs ♚ ' + (room.black_user || 'Black') + '</span>' +
+          '<span class="switcher-tag">Room ' + room.room_code + '</span>' +
+        '</button>';
+      }).join('');
+    };
+
     window.refreshClubRooms = function() {
       var creds = getSupabaseCreds();
-      var panel = document.getElementById('clubRoomsPanel');
+      var listEl = document.getElementById('clubSwitcherList');
       if (!creds.url || !creds.key) {
-        panel.innerHTML = '<div style="font-size:12px; color:#ffd54f; padding:6px;">Supabase keys not detected on this page. Open <b>Play-Online.html</b> first or set <code>SUPABASE_URL</code> in <code>auth.js</code>.</div>';
+        listEl.innerHTML =
+          '<div class="supabase-setup-card">' +
+            '<div style="color:#ffd54f; font-weight:800;">Connect Club Database (One-Time)</div>' +
+            '<div>Paste your Supabase Project URL & Anon Key to stream live matches across both schools:</div>' +
+            '<input type="text" class="switcher-search" id="inlineSbUrl" placeholder="https://supabase.co">' +
+            '<input type="text" class="switcher-search" id="inlineSbKey" placeholder="eyJ... or sb_publishable_...">' +
+            '<button type="button" class="th-btn th-btn-accent" onclick="saveInlineSupabaseCreds()">💾 Save & Connect</button>' +
+          '</div>';
         return;
       }
 
@@ -915,8 +1053,8 @@
       .then(function(r) { return r.json(); })
       .then(function(rows) {
         if (!Array.isArray(rows) || !rows.length) {
-          activeClubRooms = [];
-          panel.innerHTML = '<div style="font-size:12px; color:#b0b5c0; padding:6px;">No active school club games right now. Start a match in <b>Play Online</b> to appear here!</div>';
+          activeClubRooms = new Array();
+          window.renderClubRoomsList();
           document.getElementById('thGameTitle').textContent = 'No Live Club Matches';
           document.getElementById('thGameMeta').textContent = 'Sage Ridge & Partner School Live Lobby';
           return;
@@ -925,19 +1063,12 @@
         if (!selectedRoomCode || !rows.some(function(r) { return r.room_code === selectedRoomCode; })) {
           selectedRoomCode = rows[0].room_code;
         }
-        panel.innerHTML = rows.map(function(room) {
-          var isSel = room.room_code === selectedRoomCode;
-          return '<div class="club-room-item' + (isSel ? ' active' : '') + '" onclick="selectClubRoom(\'' + room.room_code + '\')">' +
-            '<span>♔ ' + (room.white_user || 'White') + ' vs ♚ ' + (room.black_user || 'Black') + '</span>' +
-            '<span style="color:#7fffd4;">Room ' + room.room_code + '</span>' +
-          '</div>';
-        }).join('');
-
+        window.renderClubRoomsList();
         var currentRoom = rows.find(function(r) { return r.room_code === selectedRoomCode; }) || rows[0];
         renderClubRoom(currentRoom);
       })
       .catch(function() {
-        panel.innerHTML = '<div style="font-size:12px; color:#ff7f7f; padding:6px;">Unable to load live club rooms right now.</div>';
+        listEl.innerHTML = '<div style="font-size:12px; color:#ff7f7f; padding:8px;">Unable to reach Supabase right now. Check RLS policies on <code>live_rooms</code>.</div>';
       });
     };
 
@@ -945,7 +1076,7 @@
       selectedRoomCode = code;
       var room = activeClubRooms.find(function(r) { return r.room_code === code; });
       if (room) renderClubRoom(room);
-      window.refreshClubRooms();
+      window.renderClubRoomsList();
     };
 
     function renderClubRoom(room) {
@@ -958,13 +1089,9 @@
 
       var bd = fenToBoard(room.fen);
       renderBoardMatrix(bd, null, null);
-
-      var moves = parsePgnMoves(room.pgn);
-      var clubFrames = [{ bd: makeStartBoard(), san: 'Start' }].concat(moves.map(function(m) { return { san: m }; }));
-      renderMoveChips(clubFrames, false);
-      document.getElementById('thMoveCounter').textContent = 'Ply ' + moves.length;
-      document.getElementById('thCalloutMove').textContent = moves.length ? ('Latest Move: ' + moves[moves.length - 1]) : 'Game Starting';
-      document.getElementById('thCalloutText').textContent = 'Spectating live student match. Board refreshes automatically every 3 seconds.';
+      document.getElementById('thMoveCounter').textContent = 'Live Board';
+      document.getElementById('thCalloutMove').textContent = 'Room ' + room.room_code;
+      document.getElementById('thCalloutText').textContent = 'Spectating live student match. Switch rooms below or refresh anytime.';
     }
 
     function startClubPolling() {
@@ -988,7 +1115,9 @@
 
       var primaryBtn = document.getElementById('thPrimaryActionBtn');
       var immortalCtrls = document.getElementById('immortalControls');
-      var clubPanel = document.getElementById('clubRoomsPanel');
+      var movesList = document.getElementById('thMovesList');
+      var lichessBox = document.getElementById('lichessSwitcherBox');
+      var clubBox = document.getElementById('clubSwitcherBox');
 
       clearInterval(timer);
       stopLichessStream();
@@ -998,7 +1127,9 @@
       if (tab === 'immortal') {
         primaryBtn.textContent = '🎲 Next Master Game';
         immortalCtrls.style.display = 'flex';
-        clubPanel.style.display = 'none';
+        movesList.style.display = 'block';
+        lichessBox.style.display = 'none';
+        clubBox.style.display = 'none';
         if (currentGame) {
           loadGameObject(currentGame, '🎬 World Championship & GM Archive (' + BUILTIN_IMMORTALS.length + ' Full Games)');
         } else {
@@ -1007,12 +1138,16 @@
       } else if (tab === 'lichess') {
         primaryBtn.textContent = '🔄 Refresh Stream';
         immortalCtrls.style.display = 'none';
-        clubPanel.style.display = 'none';
+        movesList.style.display = 'none';
+        lichessBox.style.display = 'flex';
+        clubBox.style.display = 'none';
         startLichessStream();
       } else if (tab === 'club') {
         primaryBtn.textContent = '🔄 Refresh Rooms';
         immortalCtrls.style.display = 'none';
-        clubPanel.style.display = 'block';
+        movesList.style.display = 'none';
+        lichessBox.style.display = 'none';
+        clubBox.style.display = 'flex';
         startClubPolling();
       }
     };
@@ -1059,42 +1194,40 @@
         renderFrame();
       } else if (activeTab === 'lichess') {
         updatePlayerLabels(lichessState.white, lichessState.black);
-        updateLichessClocksUI();
-        renderBoardMatrix(lichessState.bd, lichessState.from, lichessState.to);
-      } else if (activeTab === 'club') {
-        var room = activeClubRooms.find(function(r) { return r.room_code === selectedRoomCode; });
-        if (room) renderClubRoom(room);
-      }
-    };
-
-    window.playFromTheaterPosition = function() {
-      if (!frames[stepIdx]) return;
-      var b = frames[stepIdx].bd;
-      var rows = [];
-      for (var r = 0; r < 8; r++) {
-        var s = '', emp = 0;
-        for (var c = 0; c < 8; c++) {
-          if (!b[r][c]) emp++;
-          else { if (emp) { s += emp; emp = 0; } s += b[r][c]; }
-        }
-        if (emp) s += emp;
-        rows.push(s);
-      }
-      var fen = rows.join('/') + (stepIdx % 2 === 0 ? ' w KQkq - 0 1' : ' b KQkq - 0 1');
-      localStorage.setItem('clubTheaterLaunchFen', fen);
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(fen).catch(function() {});
-      }
-      window.location.href = 'Play-Bot.html';
-    };
-
-    if (BUILTIN_IMMORTALS.length) {
-      var initialIdx = Math.floor(Math.random() * BUILTIN_IMMORTALS.length);
-      loadGameObject(BUILTIN_IMMORTALS[initialIdx], '🎬 Immortal Masterpiece');
-    } else {
-      renderBoardMatrix(makeStartBoard(), null, null);
-    }
-  })();
-  </script>
+updateLichessClocksUI();
+renderBoardMatrix(lichessState.bd, lichessState.from, lichessState.to);
+} else if (activeTab === 'club') {
+var room = activeClubRooms.find(function(r) { return r.room_code === selectedRoomCode; });
+if (room) renderClubRoom(room);
+}
+};
+window.playFromTheaterPosition = function() {
+if (!frames[stepIdx]) return;
+var b = frames[stepIdx].bd;
+var rows = new Array();
+for (var r = 0; r < 8; r++) {
+var s = '', emp = 0;
+for (var c = 0; c < 8; c++) {
+if (!b[r][c]) emp++;
+else { if (emp) { s += emp; emp = 0; } s += b[r][c]; }
+}
+if (emp) s += emp;
+rows.push(s);
+}
+var fen = rows.join('/') + (stepIdx % 2 === 0 ? ' w KQkq - 0 1' : ' b KQkq - 0 1');
+localStorage.setItem('clubTheaterLaunchFen', fen);
+if (navigator.clipboard && navigator.clipboard.writeText) {
+navigator.clipboard.writeText(fen).catch(function() {});
+}
+window.location.href = 'Play-Bot.html';
+};
+if (BUILTIN_IMMORTALS.length) {
+var initialIdx = Math.floor(Math.random() * BUILTIN_IMMORTALS.length);
+loadGameObject(BUILTIN_IMMORTALS[initialIdx], '🎬 Immortal Masterpiece');
+} else {
+renderBoardMatrix(makeStartBoard(), null, null);
+}
+})();
+</script>
 </body>
 </html>
