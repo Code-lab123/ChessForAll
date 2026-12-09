@@ -323,3 +323,67 @@ var html = '';
     document.addEventListener('DOMContentLoaded', mountSidebar);
   }
 })();
+(function initMobileDrawerAndScaling() {
+  if (document.getElementById('club-mob-drawer-style')) return;
+
+  var st = document.createElement('style');
+  st.id = 'club-mob-drawer-style';
+  st.textContent =
+    '#club-mob-nav-btn { display: none; position: fixed; top: 14px; left: 14px; z-index: 10002; width: 44px; height: 44px; border-radius: 10px; background: #1e1e24; color: #7fffd4; border: 1px solid #3c4043; font-size: 20px; font-weight: 900; cursor: pointer; align-items: center; justify-content: center; box-shadow: 0 4px 14px rgba(0,0,0,0.5); }\n' +
+    '#club-mob-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 9998; }\n' +
+    '@media (max-width: 900px) {\n' +
+    '  body { padding: 72px 12px 28px 12px !important; }\n' +
+    '  #club-mob-nav-btn { display: flex !important; }\n' +
+    '  .chess-sidebar {\n' +
+    '    top: 0 !important; bottom: auto !important; left: 0 !important; right: auto !important;\n' +
+    '    width: 225px !important; height: 100vh !important; flex-direction: column !important;\n' +
+    '    padding-top: 66px !important; border-right: 1px solid #3c4043 !important; border-top: none !important;\n' +
+    '    transform: translateX(-105%) !important; transition: transform 0.22s ease !important;\n' +
+    '    box-shadow: 10px 0 32px rgba(0,0,0,0.7) !important; z-index: 10001 !important;\n' +
+    '  }\n' +
+    '  .chess-sidebar.mob-open { transform: translateX(0) !important; }\n' +
+    '  #botWidget, #rushWidget, #tacticsTrainerWidget, .tr-grid, .theater-grid, .home-hero {\n' +
+    '    grid-template-columns: 1fr !important; min-height: auto !important; padding: 14px !important; gap: 16px !important;\n' +
+    '  }\n' +
+    '  .pm-board, .vr-board, #tr-board, #rushBoard, #puzBoard, #theaterBoard, .ca-board, #board {\n' +
+    '    width: min(90vw, 420px) !important; height: min(90vw, 420px) !important;\n' +
+    '    grid-template-columns: repeat(8, 1fr) !important; grid-template-rows: repeat(8, 1fr) !important;\n' +
+    '  }\n' +
+    '  .pm-sq, .vr-sq, #tr-board > div, #rushBoard > div, #puzBoard > div, #theaterBoard > div, .ca-sq, .sq {\n' +
+    '    width: 100% !important; height: 100% !important; font-size: clamp(22px, 6.8vw, 34px) !important;\n' +
+    '  }\n' +
+    '  #tbl, #reportOverlay { width: min(90vw, 420px) !important; height: min(90vw, 420px) !important; }\n' +
+    '  #tbl td {\n' +
+    '    width: calc(min(90vw, 420px) / 8) !important; height: calc(min(90vw, 420px) / 8) !important;\n' +
+    '    font-size: clamp(22px, 6.8vw, 34px) !important; line-height: 1 !important;\n' +
+    '  }\n' +
+    '  .ca-eval { height: min(90vw, 420px) !important; }\n' +
+    '  .pm-side, .vr-side, .ca-panel, .theater-board-box { min-width: 100% !important; max-width: 100% !important; }\n' +
+    '}\n';
+  (document.head || document.documentElement).appendChild(st);
+
+  var btn = document.createElement('button');
+  btn.id = 'club-mob-nav-btn';
+  btn.type = 'button';
+  btn.textContent = '☰';
+
+  var bg = document.createElement('div');
+  bg.id = 'club-mob-backdrop';
+
+  function setDrawer(open) {
+    var sb = document.querySelector('.chess-sidebar');
+    if (!sb) return;
+    sb.classList.toggle('mob-open', open);
+    bg.style.display = open ? 'block' : 'none';
+    btn.textContent = open ? '✕' : '☰';
+  }
+
+  btn.onclick = function() {
+    var sb = document.querySelector('.chess-sidebar');
+    setDrawer(sb && !sb.classList.contains('mob-open'));
+  };
+  bg.onclick = function() { setDrawer(false); };
+
+  document.body.appendChild(bg);
+  document.body.appendChild(btn);
+})();
