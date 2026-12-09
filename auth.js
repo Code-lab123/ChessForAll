@@ -1,3 +1,6 @@
+window.SUPABASE_URL = "https://kpvvgyivxznpgkaymyea.supabase.co";
+window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
+
 (function injectKingFavicon() {
   var lk = document.querySelector('link[rel*="icon"]') || document.createElement('link');
   lk.rel = 'icon';
