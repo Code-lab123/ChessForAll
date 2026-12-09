@@ -323,6 +323,9 @@ var html = '';
     document.addEventListener('DOMContentLoaded', mountSidebar);
   }
 })();
+
+
+
 (function initMobileDrawerAndScaling() {
   var old = document.getElementById('club-mob-drawer-style');
   if (old) old.remove();
@@ -330,43 +333,68 @@ var html = '';
   var st = document.createElement('style');
   st.id = 'club-mob-drawer-style';
   st.textContent =
-    '#club-mob-nav-btn { display: none; position: fixed; top: 14px; left: 14px; z-index: 10002; width: 44px; height: 44px; border-radius: 10px; background: #1e1e24; color: #7fffd4; border: 1px solid #3c4043; font-size: 20px; font-weight: 900; cursor: pointer; align-items: center; justify-content: center; box-shadow: 0 4px 14px rgba(0,0,0,0.5); }\n' +
+    '*, *::before, *::after { box-sizing: border-box !important; }\n' +
+    'html, body { max-width: 100vw !important; overflow-x: hidden !important; }\n' +
+    '#club-mob-nav-btn { display: none; position: fixed; top: 12px; left: 12px; z-index: 10002; width: 42px; height: 42px; border-radius: 10px; background: #1e1e24; color: #7fffd4; border: 1px solid #3c4043; font-size: 20px; font-weight: 900; cursor: pointer; align-items: center; justify-content: center; box-shadow: 0 4px 14px rgba(0,0,0,0.5); }\n' +
     '#club-mob-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 9998; }\n' +
     '@media (max-width: 900px) {\n' +
-    '  body { padding: 68px 10px 24px 10px !important; }\n' +
+    '  body { padding: 66px 8px 24px 8px !important; margin: 0 !important; width: 100vw !important; }\n' +
     '  #club-mob-nav-btn { display: flex !important; }\n' +
-    '  #authBar, #clubAuthBar, [id*="auth"] { max-width: calc(100vw - 74px) !important; font-size: 12px !important; top: 14px !important; right: 10px !important; }\n' +
+    '  #authBar, #clubAuthBar, [id*="auth"] { max-width: calc(100vw - 68px) !important; font-size: 11.5px !important; top: 12px !important; right: 8px !important; }\n' +
     '  .chess-sidebar {\n' +
     '    top: 0 !important; bottom: auto !important; left: 0 !important; right: auto !important;\n' +
     '    width: 225px !important; height: 100vh !important; flex-direction: column !important;\n' +
-    '    padding-top: 66px !important; border-right: 1px solid #3c4043 !important; border-top: none !important;\n' +
+    '    padding-top: 64px !important; border-right: 1px solid #3c4043 !important; border-top: none !important;\n' +
     '    transform: translateX(-105%) !important; transition: transform 0.22s ease !important;\n' +
     '    box-shadow: 10px 0 32px rgba(0,0,0,0.7) !important; z-index: 10001 !important;\n' +
     '  }\n' +
     '  .chess-sidebar.mob-open { transform: translateX(0) !important; }\n' +
-    '  #botWidget, #rushWidget, #tacticsTrainerWidget, .tr-grid, .theater-grid, .home-hero {\n' +
-    '    grid-template-columns: 1fr !important; min-height: auto !important; padding: 12px !important; gap: 12px !important;\n' +
+
+    /* Force all main page wrappers & 2-column grids into a 100% single-column mobile stack */
+    '  #botWidget, #rushWidget, #tacticsTrainerWidget, .tr-grid, .theater-grid, .home-hero, .ca-box, .hoc-wrap, .co-wrap, .home-wrap {\n' +
+    '    display: flex !important; flex-direction: column !important; align-items: center !important;\n' +
+    '    width: 100% !important; max-width: 100% !important; min-height: auto !important;\n' +
+    '    padding: 12px 10px !important; margin: 0 auto 14px auto !important; gap: 12px !important;\n' +
     '  }\n' +
-    '  #tbl-wrap, #tbl + div, .tr-board-col, .rush-board-col, .puz-board-col, .theater-board-box {\n' +
-    '    width: 100% !important; max-width: 100% !important; display: flex !important; flex-direction: column !important; align-items: center !important;\n' +
+    '  #botWidget > div, #rushWidget > div, #tacticsTrainerWidget > div, .tr-grid > div, .theater-grid > div, .ca-panel, .pm-side, .vr-side {\n' +
+    '    width: 100% !important; max-width: 100% !important; min-width: 0 !important;\n' +
     '  }\n' +
-    '  .pm-board, .vr-board, #tr-board, #rushBoard, #puzBoard, #theaterBoard, .ca-board, #board {\n' +
-    '    width: min(88vw, 370px) !important; height: min(88vw, 370px) !important;\n' +
-    '    grid-template-columns: repeat(8, 1fr) !important; grid-template-rows: repeat(8, 1fr) !important;\n' +
+
+    /* 9x9 Coordinate Boards (Puzzle.html, Puzzle-Rush.html, Train.html): 18px rank gutter + 8 equal squares */
+    '  #puzBoard, #rushBoard, #tr-board {\n' +
+    '    width: min(92vw, 380px) !important; height: min(92vw, 380px) !important;\n' +
+    '    grid-template-columns: 18px repeat(8, 1fr) !important;\n' +
+    '    grid-template-rows: repeat(8, 1fr) 18px !important;\n' +
+    '    margin: 0 auto !important;\n' +
     '  }\n' +
-    '  .pm-sq, .vr-sq, #tr-board > div, #rushBoard > div, #puzBoard > div, #theaterBoard > div, .ca-sq, .sq {\n' +
-    '    width: 100% !important; height: 100% !important; font-size: clamp(20px, 6.4vw, 32px) !important;\n' +
-    '  }\n' +
-    '  #tbl, #reportOverlay { width: min(88vw, 370px) !important; height: min(88vw, 370px) !important; }\n' +
-    '  #tbl td {\n' +
-    '    width: calc(min(88vw, 370px) / 8) !important; height: calc(min(88vw, 370px) / 8) !important;\n' +
+    '  #puzBoard > div, #rushBoard > div, #tr-board > div {\n' +
+    '    width: 100% !important; height: 100% !important; min-width: 0 !important; min-height: 0 !important;\n' +
     '    font-size: clamp(20px, 6.4vw, 32px) !important; line-height: 1 !important;\n' +
     '  }\n' +
-    '  .ca-eval { height: min(88vw, 370px) !important; }\n' +
-    '  .pm-side, .vr-side, .ca-panel { min-width: 100% !important; max-width: 100% !important; }\n' +
-    '  .ca-row, .theater-controls, .co-filters, .hoc-filters { flex-wrap: wrap !important; gap: 6px !important; }\n' +
-    '  .ca-btn, .th-btn, .co-filter-btn, .hoc-tab { min-height: 38px !important; font-size: 13px !important; padding: 7px 11px !important; flex: 1 1 auto !important; }\n' +
-    '  .home-hero-btns, .theater-cta-row { grid-template-columns: 1fr !important; width: 100% !important; }\n' +
+
+    /* 8x8 CSS Grid Boards (Analysis.html, Watch.html, index.html Theater, Blunder-Dojo.html) */
+    '  .pm-board, .vr-board, #theaterBoard, .ca-board, #board {\n' +
+    '    width: min(92vw, 380px) !important; height: min(92vw, 380px) !important;\n' +
+    '    grid-template-columns: repeat(8, 1fr) !important; grid-template-rows: repeat(8, 1fr) !important;\n' +
+    '    margin: 0 auto !important;\n' +
+    '  }\n' +
+    '  .pm-sq, .vr-sq, #theaterBoard > div, .ca-sq, .sq {\n' +
+    '    width: 100% !important; height: 100% !important; font-size: clamp(20px, 6.4vw, 32px) !important;\n' +
+    '  }\n' +
+
+    /* 8x8 HTML Table Boards (Play-Bot.html, Play-Online.html) */
+    '  #tbl, #reportOverlay { width: min(92vw, 380px) !important; height: min(92vw, 380px) !important; margin: 0 auto !important; }\n' +
+    '  #tbl td {\n' +
+    '    width: calc(min(92vw, 380px) / 8) !important; height: calc(min(92vw, 380px) / 8) !important;\n' +
+    '    font-size: clamp(20px, 6.4vw, 32px) !important; line-height: 1 !important;\n' +
+    '  }\n' +
+    '  .ca-eval { width: min(92vw, 380px) !important; height: 18px !important; flex-direction: row !important; }\n' +
+    '  .ca-eval-w { top: 0 !important; bottom: 0 !important; left: 0 !important; right: auto !important; height: 100% !important; }\n' +
+
+    /* Clean wrapping buttons & compact scrollable move lists */
+    '  .ca-row, .theater-controls, .co-filters, .hoc-filters { flex-wrap: wrap !important; gap: 6px !important; width: 100% !important; }\n' +
+    '  button, .ca-btn, .th-btn, .co-filter-btn, .hoc-tab { min-height: 38px !important; font-size: 13px !important; }\n' +
+    '  .home-hero-btns, .theater-cta-row, .hoc-grid, .co-deck { grid-template-columns: 1fr !important; width: 100% !important; }\n' +
     '  .theater-moves, .ca-moves, #pgnBox { max-height: 110px !important; }\n' +
     '  #co-search { max-width: 100% !important; }\n' +
     '}\n';
@@ -399,4 +427,5 @@ var html = '';
     document.body.appendChild(btn);
   }
 })();
+
 
