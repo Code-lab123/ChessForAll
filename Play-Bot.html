@@ -2908,23 +2908,41 @@ document.getElementById('msg').innerText = "Your Turn (White)";
     var bElo = isTooShort ? '—' : calcChessComGameRating(bAcc, bOutcome, botProfile.elo, botProfile.anchor, stats.b.blunder, stats.b.mistake, bCount);
 
     document.getElementById('repTitle').innerText = titleText;
-    if (Array.isArray(deepEvals) && typeof window.recordClubBlunder === 'function') {
+       if (Array.isArray(deepEvals) && typeof window.recordClubBlunder === 'function') {
+      var myTurnChar = pIsWhite ? 'w' : 'b';
       for (var bi = 0; bi < deepEvals.length; bi++) {
         var ev = deepEvals[bi];
-        if (ev && ev.isPlayer && (ev.tag === 'Blunder' || ev.classification === 'blunder') && ev.fenBefore && ev.bestSan) {
-          window.recordClubBlunder({
-            source: 'vs ' + ((botProfile && botProfile.name) || 'Bot') + ' • Move ' + (Math.floor(bi / 2) + 1),
-            fen: ev.fenBefore,
-            side: pIsWhite ? 'w' : 'b',
-            playedSan: ev.san || '??',
-            bestSan: ev.bestSan,
-            whyFailed: 'Playing ' + (ev.san || 'that move') + ' dropped major material or allowed a tactical counterattack.',
-            whyBest: ev.bestSan + ' kept your pieces coordinated and protected key squares.'
-          });
-          break;
+        if (!ev || !ev.isPlayer) continue;
+        if (ev.tag !== 'Blunder' && ev.classification !== 'blunder') continue;
+        if (!ev.fenBefore || !ev.bestSan || ev.bestSan === ev.san) continue;
+
+        // 1. Ensure fenBefore is strictly the PLAYER'S turn (not the opponent's reply position!)
+        var fenTurn = (ev.fenBefore.split(' ')[1] || '').toLowerCase();
+        if (fenTurn !== myTurnChar) continue;
+
+        // 2. Verify bestSan is actually a legal move for the player in fenBefore
+        var isValidPlayerMove = true;
+        if (typeof Chess === 'function') {
+          try {
+            var chk = new Chess(ev.fenBefore);
+            isValidPlayerMove = !!chk.move(ev.bestSan, { sloppy: true });
+          } catch (e) { isValidPlayerMove = false; }
         }
+        if (!isValidPlayerMove) continue;
+
+        window.recordClubBlunder({
+          source: 'vs ' + ((botProfile && botProfile.name) || 'Bot') + ' • Move ' + (Math.floor(bi / 2) + 1),
+          fen: ev.fenBefore,
+          side: myTurnChar,
+          playedSan: ev.san || '??',
+          bestSan: ev.bestSan,
+          whyFailed: 'Playing ' + (ev.san || 'that move') + ' dropped material or allowed a strong counterattack.',
+          whyBest: ev.bestSan + ' was the best legal continuation for your position.'
+        });
+        break;
       }
     }
+
 
     function buildCardHTML(label, elo, acc, accent) {
         return '<div style="flex:1; background:#2b2b36; padding:8px 6px; border-radius:6px; border-top:3px solid ' + accent + '; text-align:center;">' +
