@@ -787,24 +787,17 @@
       loadGameObject(BUILTIN_IMMORTALS[idx], '🎬 World Championship & GM Archive (' + BUILTIN_IMMORTALS.length + ' Full Games)');
     };
      
-       var lichessPollTimer = null;
+        var lichessPollTimer = null;
     var lichessClockTimer = null;
-    var selectedLichessChannel = 'Top Rated';
-    var lichessChannelsData = new Array(
-      { id: 'Top Rated',   name: 'Top Rated TV (24/7 Live)', tag: 'FEATURED', players: 'Highest Rated Live Game', user: '', gameId: '' },
-      { id: 'Bullet',      name: 'Bullet Arena TV',          tag: '1+0 LIVE', players: 'Top Live Bullet Match',   user: '', gameId: '' },
-      { id: 'Blitz',       name: 'Blitz Arena TV',           tag: '3+0 LIVE', players: 'Top Live Blitz Match',    user: '', gameId: '' },
-      { id: 'Rapid',       name: 'Rapid Arena TV',           tag: '10+0 LIVE',players: 'Top Live Rapid Match',    user: '', gameId: '' },
-      { id: 'Classical',   name: 'Classical TV',             tag: '30+0 LIVE',players: 'Top Live Classical Match',user: '', gameId: '' },
-      { id: 'UltraBullet', name: 'UltraBullet TV',           tag: '1/4+0',    players: 'Fastest Live Games',      user: '', gameId: '' },
-      { id: 'Chess960',    name: 'Chess960 Arena TV',        tag: '960 LIVE', players: 'Top Fischer Random Game', user: '', gameId: '' }
-    );
+    var selectedLichessRoundId = '';
+    var selectedLichessGameIdx = 0;
+    var lichessBroadcastGames = new Array();
 
     var lichessState = {
-      white: 'White Master',
-      black: 'Black Master',
-      wc: 180,
-      bc: 180,
+      white: 'White GM',
+      black: 'Black GM',
+      wc: 5400,
+      bc: 5400,
       turn: 'w',
       bd: makeStartBoard(),
       from: null,
@@ -839,95 +832,83 @@
       clearInterval(lichessClockTimer);
     }
 
+    function splitMultiPgn(pgnBundle) {
+      var rawBlocks = pgnBundle.split(/\n\s*\n(?=\[Event )/);
+      var games = new Array();
+      for (var i = 0; i < rawBlocks.length; i++) {
+        var blk = rawBlocks[i].trim();
+        if (!blk) continue;
+        var evM = blk.match(/\[Event "([^"]+)"\]/);
+        var wM = blk.match(/\[White "([^"]+)"\]/);
+        var bM = blk.match(/\[Black "([^"]+)"\]/);
+        var wE = blk.match(/\[WhiteElo "([^"]+)"\]/);
+        var bE = blk.match(/\[BlackElo "([^"]+)"\]/);
+        var resM = blk.match(/\[Result "([^"]+)"\]/);
+        var moves = parsePgnMoves(blk);
+        games.push({
+          event: evM ? evM[1] : 'Live Broadcast',
+          white: (wM ? wM[1] : 'White GM') + (wE ? ' (' + wE[1] + ')' : ''),
+          black: (bM ? bM[1] : 'Black GM') + (bE ? ' (' + bE[1] + ')' : ''),
+          result: resM ? resM[1] : '*',
+          moves: moves
+        });
+      }
+      return games;
+    }
+
     window.renderLichessSwitcher = function() {
       var listEl = document.getElementById('lichessSwitcherList');
       if (!listEl) return;
       var q = (document.getElementById('lichessSearchInput').value || '').toLowerCase().trim();
-      var filtered = lichessChannelsData.filter(function(ch) {
-        return !q || ch.name.toLowerCase().indexOf(q) !== -1 || ch.players.toLowerCase().indexOf(q) !== -1 || ch.tag.toLowerCase().indexOf(q) !== -1;
+      var filtered = lichessBroadcastGames.filter(function(g, idx) {
+        g._idx = idx;
+        var hay = (g.white + ' ' + g.black + ' ' + g.event).toLowerCase();
+        return !q || hay.indexOf(q) !== -1;
       });
-      listEl.innerHTML = filtered.map(function(ch) {
-        var isSel = ch.id === selectedLichessChannel;
-        return '<button type="button" class="switcher-item' + (isSel ? ' active' : '') + '" onclick="selectLichessChannel(\'' + ch.id + '\')">' +
-          '<div><div>' + ch.name + '</div><div style="font-size:11px; color:#9aa1b0; font-weight:600;">' + ch.players + '</div></div>' +
-          '<span class="switcher-tag">' + ch.tag + '</span>' +
-        '</button>';
-      }).join('') || '<div style="padding:10px; font-size:12px; color:#9aa1b0;">No matching live channel.</div>';
-    };
-
-    window.selectLichessChannel = function(channelId) {
-      selectedLichessChannel = channelId;
-      window.renderLichessSwitcher();
-      pollLichessLive();
-    };
-
-    function applyLichessPayload(rawText, chObj, featuredName, fallbackGameId) {
-      if (!rawText || activeTab !== 'lichess') return;
-      var firstLine = rawText.trim().split('\n')[0].trim();
-      var movesArr = new Array();
-      var wName = featuredName;
-      var bName = 'Opponent';
-      var openingName = '';
-      var gameId = fallbackGameId || 'tv';
-      var baseSec = 180;
-
-      if (firstLine.charAt(0) === '{') {
-        try {
-          var g = JSON.parse(firstLine);
-          if (g.id) gameId = g.id;
-          if (g.players && g.players.white && g.players.white.user) {
-            var wu = g.players.white.user;
-            wName = (wu.title ? wu.title + ' ' : '') + wu.name + (g.players.white.rating ? ' (' + g.players.white.rating + ')' : '');
-          }
-          if (g.players && g.players.black && g.players.black.user) {
-            var bu = g.players.black.user;
-            bName = (bu.title ? bu.title + ' ' : '') + bu.name + (g.players.black.rating ? ' (' + g.players.black.rating + ')' : '');
-          }
-          if (g.opening && g.opening.name) openingName = ' • ' + g.opening.name;
-          if (g.clock && g.clock.initial) baseSec = g.clock.initial;
-          if (g.moves) movesArr = g.moves.trim().split(/\s+/).filter(Boolean);
-          else if (g.pgn) movesArr = parsePgnMoves(g.pgn);
-        } catch (e) {}
-      } else {
-        var wMatch = rawText.match(/\[White "([^"]+)"\]/);
-        var bMatch = rawText.match(/\[Black "([^"]+)"\]/);
-        var wElo = rawText.match(/\[WhiteElo "([^"]+)"\]/);
-        var bElo = rawText.match(/\[BlackElo "([^"]+)"\]/);
-        var opMatch = rawText.match(/\[Opening "([^"]+)"\]/);
-        var tcMatch = rawText.match(/\[TimeControl "(\d+)/);
-        if (wMatch) wName = wMatch[1] + (wElo ? ' (' + wElo[1] + ')' : '');
-        if (bMatch) bName = bMatch[1] + (bElo ? ' (' + bElo[1] + ')' : '');
-        if (opMatch) openingName = ' • ' + opMatch[1];
-        if (tcMatch) baseSec = parseInt(tcMatch[1], 10) || 180;
-        movesArr = parsePgnMoves(rawText);
+      if (!filtered.length) {
+        listEl.innerHTML = '<div style="padding:10px; font-size:12px; color:#9aa1b0;">Loading live tournament boards...</div>';
+        return;
       }
+      listEl.innerHTML = filtered.map(function(g) {
+        var isSel = g._idx === selectedLichessGameIdx;
+        var statusTag = g.result === '*' ? 'LIVE' : g.result;
+        return '<button type="button" class="switcher-item' + (isSel ? ' active' : '') + '" onclick="selectLichessChannel(' + g._idx + ')">' +
+          '<div><div>' + g.white + ' vs ' + g.black + '</div><div style="font-size:11px; color:#9aa1b0; font-weight:600;">' + g.event + ' • Move ' + Math.ceil(g.moves.length / 2) + '</div></div>' +
+          '<span class="switcher-tag">' + statusTag + '</span>' +
+        '</button>';
+      }).join('');
+    };
 
-      lichessState.white = wName;
-      lichessState.black = bName;
+    window.selectLichessChannel = function(idx) {
+      selectedLichessGameIdx = idx;
+      window.renderLichessSwitcher();
+      renderSelectedBroadcastGame();
+    };
 
-      var built = buildFramesFromMoves(movesArr);
+    function renderSelectedBroadcastGame() {
+      var g = lichessBroadcastGames[selectedLichessGameIdx] || lichessBroadcastGames[0];
+      if (!g) return;
+
+      var built = buildFramesFromMoves(g.moves);
       var latestFrame = built[built.length - 1];
 
-      if (lichessState.ply === 0) {
-        lichessState.wc = baseSec;
-        lichessState.bc = baseSec;
-      }
-
+      lichessState.white = g.white;
+      lichessState.black = g.black;
       lichessState.bd = latestFrame ? latestFrame.bd : makeStartBoard();
       lichessState.from = latestFrame ? latestFrame.from : null;
       lichessState.to = latestFrame ? latestFrame.to : null;
-      lichessState.turn = (movesArr.length % 2 === 0) ? 'w' : 'b';
-      lichessState.ply = movesArr.length;
+      lichessState.turn = (g.moves.length % 2 === 0) ? 'w' : 'b';
+      lichessState.ply = g.moves.length;
 
-      document.getElementById('thSourceBadge').textContent = '📺 ' + chObj.name;
-      document.getElementById('thGameTitle').textContent = lichessState.white + ' vs ' + lichessState.black;
-      document.getElementById('thGameMeta').textContent = chObj.name + openingName;
-      document.getElementById('thResultPill').textContent = 'LIVE';
-      document.getElementById('thMoveCounter').textContent = 'Move ' + Math.ceil(movesArr.length / 2);
-      document.getElementById('thCalloutMove').textContent = movesArr.length ? ('Latest Move: ' + movesArr[movesArr.length - 1]) : 'Game Starting';
+      document.getElementById('thSourceBadge').textContent = '📺 Live GM Tournament';
+      document.getElementById('thGameTitle').textContent = g.white + ' vs ' + g.black;
+      document.getElementById('thGameMeta').textContent = g.event + ' • ' + g.moves.length + ' plies played';
+      document.getElementById('thResultPill').textContent = g.result === '*' ? 'LIVE' : g.result;
+      document.getElementById('thMoveCounter').textContent = 'Move ' + Math.ceil(g.moves.length / 2);
+      document.getElementById('thCalloutMove').textContent = g.moves.length ? ('Latest Move: ' + g.moves[g.moves.length - 1]) : 'Board Ready';
       document.getElementById('thCalloutText').innerHTML =
-        'Synced from Lichess TV leaders (' + movesArr.length + ' plies). ' +
-        '<a href="https://lichess.org' + encodeURIComponent(gameId) + '" target="_blank" rel="noopener" style="color:#7fffd4; font-weight:800;">Watch live on Lichess ↗</a>';
+        'Live tournament broadcast from Lichess. ' +
+        '<a href="https://lichess.org" target="_blank" rel="noopener" style="color:#7fffd4; font-weight:800;">View full tournament on Lichess ↗</a>';
 
       updatePlayerLabels(lichessState.white, lichessState.black);
       updateLichessClocksUI();
@@ -936,47 +917,56 @@
 
     function pollLichessLive() {
       if (activeTab !== 'lichess' || document.hidden) return;
-      var chObj = lichessChannelsData.find(function(c) { return c.id === selectedLichessChannel; }) || lichessChannelsData[0];
 
       fetch('https://lichess.org')
         .then(function(r) {
           if (!r.ok) throw new Error('HTTP ' + r.status);
-          return r.json();
+          return r.text();
         })
-        .then(function(data) {
-          if (!data || activeTab !== 'lichess') return;
+        .then(function(ndjsonText) {
+          if (!ndjsonText || activeTab !== 'lichess') return;
+          var lines = ndjsonText.trim().split('\n');
+          var targetRoundId = '';
 
-          lichessChannelsData.forEach(function(ch) {
-            var entry = data[ch.id];
-            if (entry && entry.user) {
-              var u = entry.user;
-              ch.players = (u.title ? u.title + ' ' : '') + u.name + ' (' + entry.rating + ')';
-              ch.user = u.id || u.name || '';
-              ch.gameId = entry.gameId || '';
-            }
-          });
-          window.renderLichessSwitcher();
+          for (var i = 0; i < lines.length; i++) {
+            try {
+              var b = JSON.parse(lines[i]);
+              if (b.round && b.round.ongoing && b.round.id) {
+                targetRoundId = b.round.id;
+                break;
+              }
+              if (!targetRoundId && b.round && b.round.id) {
+                targetRoundId = b.round.id;
+              }
+            } catch (e) {}
+          }
 
-          var activeData = data[selectedLichessChannel] || data['Top Rated'];
-          if (!activeData || !activeData.user) return;
+          if (!targetRoundId) return;
+          selectedLichessRoundId = targetRoundId;
 
-          var u = activeData.user;
-          var username = u.id || u.name;
-          var featuredName = (u.title ? u.title + ' ' : '') + u.name + (activeData.rating ? ' (' + activeData.rating + ')' : '');
-
-          return fetch('https://lichess.org' + encodeURIComponent(username) + '?max=1&pgnInJson=true&clocks=false&evals=false&opening=true')
-            .then(function(gr) {
-              if (!gr.ok) throw new Error('HTTP ' + gr.status);
-              return gr.text();
+          return fetch('https://lichess.org' + encodeURIComponent(targetRoundId) + '.pgn')
+            .then(function(pr) {
+              if (!pr.ok) throw new Error('PGN HTTP ' + pr.status);
+              return pr.text();
             })
-            .then(function(rawText) {
-              applyLichessPayload(rawText, chObj, featuredName, activeData.gameId);
+            .then(function(pgnBundle) {
+              if (!pgnBundle || activeTab !== 'lichess') return;
+              var parsed = splitMultiPgn(pgnBundle);
+              if (parsed.length) {
+                parsed.sort(function(a, b) {
+                  return (a.result === '*' ? 0 : 1) - (b.result === '*' ? 0 : 1);
+                });
+                lichessBroadcastGames = parsed;
+                if (selectedLichessGameIdx >= lichessBroadcastGames.length) selectedLichessGameIdx = 0;
+                window.renderLichessSwitcher();
+                renderSelectedBroadcastGame();
+              }
             });
         })
         .catch(function() {
-          document.getElementById('thCalloutMove').textContent = chObj.name;
+          document.getElementById('thCalloutMove').textContent = 'Lichess Broadcasts';
           document.getElementById('thCalloutText').innerHTML =
-            'Live match in progress. <a href="https://lichess.org" target="_blank" rel="noopener" style="color:#7fffd4; font-weight:800;">Open Lichess TV ↗</a>.';
+            'Open <a href="https://lichess.org" target="_blank" rel="noopener" style="color:#7fffd4; font-weight:800;">Lichess Live Broadcasts ↗</a> directly.';
         });
     }
 
@@ -984,10 +974,9 @@
       stopLichessStream();
       window.renderLichessSwitcher();
 
-      var chObj = lichessChannelsData.find(function(c) { return c.id === selectedLichessChannel; }) || lichessChannelsData[0];
       var badge = document.getElementById('thSourceBadge');
       badge.className = 'theater-badge gold';
-      badge.textContent = '📺 ' + chObj.name;
+      badge.textContent = '📺 Live GM Tournament Broadcast';
       document.getElementById('thResultPill').textContent = 'LIVE';
       renderBoardMatrix(lichessState.bd, null, null);
 
@@ -996,10 +985,12 @@
         if (lichessState.turn === 'w') lichessState.wc = Math.max(0, lichessState.wc - 1);
         else lichessState.bc = Math.max(0, lichessState.bc - 1);
         updateLichessClocksUI();
-        }, 1000);
-        pollLichessLive();
+      }, 1000);
+
+      pollLichessLive();
       lichessPollTimer = setInterval(pollLichessLive, 6000);
     }
+
 
 
             var clubSocket = null;
