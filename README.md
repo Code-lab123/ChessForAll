@@ -96,7 +96,8 @@ To ensure smooth multi-school multiplayer, leaderboards, and cross-device accoun
 ---
 
 ## 7. Rules for Any AI Assistant Helping With This Repo
-- **Never output raw HTML/CSS files over ~15 lines in a single response if an output summarizer is active**—break edits into small, targeted replacements or clean snippets.
+- - **Provide complete, ready-to-paste code blocks by default**; only switch to small ~15-line snippets if a previous message in the chat was collapsed into a summary.
+
 - **Never re-introduce `Style.css`** or light-mode backgrounds; always preserve `#16161b` / `#1e1e24` / `#7fffd4` styling.
 - **Always validate turn order (`fen.split(' ')[1]`)** before recording blunders or tactical solutions so opponent replies are never saved as player moves.
 - **Keep everything zero-build vanilla JS/HTML/CSS** so files can be edited directly in GitHub and deployed immediately via GitHub Pages.
