@@ -931,10 +931,10 @@
       }
 
       var newElo = Math.max(400, myElo + delta);
-      localStorage.setItem('clubOnlineEloPersistent', String(newElo));
-      var peak = Math.max(parseInt(localStorage.getItem('clubPeakOnlineElo') || '1000', 10), newElo);
-      localStorage.setItem('clubPeakOnlineElo', String(peak));
       if (me.user) {
+        localStorage.setItem('clubOnlineEloPersistent', String(newElo));
+        var peak = Math.max(parseInt(localStorage.getItem('clubPeakOnlineElo') || '1000', 10), newElo);
+        localStorage.setItem('clubPeakOnlineElo', String(peak));
         me.user.onlineElo = newElo;
         me.user.peakOnlineElo = peak;
         if (resultStr === 'win') me.user.onlineWins = (me.user.onlineWins || 0) + 1;
