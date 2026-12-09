@@ -400,6 +400,48 @@
     moveTimes = [];
   };
 })();
+(function autoWireFairPlayObserver() {
+  var lastOpp = 'Opponent';
+  var lastStatus = '';
+
+  setInterval(function() {
+    var oppEl = document.getElementById('oppName');
+    if (oppEl && oppEl.textContent) {
+      lastOpp = oppEl.textContent.replace('🟢', '').trim() || 'Opponent';
+    }
+
+    var stEl = document.getElementById('onlineStatusBox');
+    if (!stEl) return;
+    var txt = stEl.textContent || '';
+
+    // 1. Detect match start automatically
+    if (txt.indexOf('Live Match!') !== -1 && !window.onlineGameActive) {
+      window.onlineGameActive = true;
+      if (window.recordOnlineMoveTiming) window.recordOnlineMoveTiming(false);
+    }
+
+    // 2. Detect game over automatically & evaluate tab switches / move pacing
+    var isGameOver = /Checkmate|Resigned|Time out|Draw|Stalemate|Victory|Defeat|Wins/i.test(txt);
+    if (isGameOver && txt !== lastStatus && window.onlineGameActive) {
+      lastStatus = txt;
+      var meName = (document.getElementById('myName') && document.getElementById('myName').textContent.trim()) ||
+                   localStorage.getItem('chessSiteCurrentUser') || '';
+      var accMatch = txt.match(/(\d{2,3})%/);
+      var estAcc = accMatch ? parseInt(accMatch[1], 10) : 95;
+      if (window.evaluateFairPlayAtGameEnd) {
+        window.evaluateFairPlayAtGameEnd(meName, lastOpp, estAcc, txt);
+      }
+    }
+  }, 800);
+
+  // 3. Record move timestamps whenever player clicks a square on the board
+  document.addEventListener('click', function(e) {
+    if (!window.onlineGameActive) return;
+    if (e.target && (e.target.closest('#tbl') || e.target.closest('#board') || e.target.closest('#onlineBoard'))) {
+      if (window.recordOnlineMoveTiming) window.recordOnlineMoveTiming(true);
+    }
+  });
+})();
 
   (function() {
     var soundEnabled = localStorage.getItem('chessOnlineSound') !== 'off';
