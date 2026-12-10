@@ -607,7 +607,7 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
     return 'h_' + h;
   }
 
-  function loadUserStatsIntoWidget(username) {
+   function loadUserStatsIntoWidget(username) {
     var db = getUsers();
     var key = (username || '').toLowerCase();
     var u = db[key] || ((window.ChessAuth && window.ChessAuth.getUser) ? window.ChessAuth.getUser() : null);
@@ -637,6 +637,23 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
     if (u.peakOnlineElo) localStorage.setItem('clubPeakOnlineElo', String(Math.max(u.peakOnlineElo, parseInt(localStorage.getItem('clubPeakOnlineElo') || '1000', 10))));
     if (u.peakBotElo) localStorage.setItem('clubPeakBotElo', String(Math.max(u.peakBotElo, parseInt(localStorage.getItem('clubPeakBotElo') || '1000', 10))));
 
+    if (Array.isArray(u.blunderVault)) {
+      var localVault = [];
+      try { localVault = JSON.parse(localStorage.getItem('clubBlunderVault') || '[]'); } catch (e) {}
+      if (!Array.isArray(localVault)) localVault = [];
+      var mergedVault = u.blunderVault.slice();
+      localVault.forEach(function(item) {
+        if (item && item.fen && !mergedVault.some(function(x) { return x && x.fen === item.fen && x.playedSan === item.playedSan; })) {
+          mergedVault.push(item);
+        }
+      });
+      localStorage.setItem('clubBlunderVault', JSON.stringify(mergedVault.slice(0, 30)));
+    }
+
+    if (Array.isArray(u.removedBlunders)) {
+      localStorage.setItem('clubRemovedBlunders', JSON.stringify(u.removedBlunders));
+    }
+
     if (u.unlockedAchievements) {
       var curAch = {};
       try { curAch = JSON.parse(localStorage.getItem('clubUnlockedAchievements') || '{}'); } catch (e) {}
@@ -644,7 +661,7 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
     }
   }
 
-  function saveWidgetStatsToUser() {
+    function saveWidgetStatsToUser() {
     var current = (localStorage.getItem(SESSION_KEY) || '').trim();
     if (!current) return;
     localStorage.setItem(LAST_ACTIVE_KEY, String(Date.now()));
@@ -688,6 +705,11 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
     try { localAch = JSON.parse(localStorage.getItem('clubUnlockedAchievements') || '{}'); } catch (e) {}
     var mergedAch = Object.assign({}, me.unlockedAchievements || {}, localAch);
 
+    var localVault = [];
+    try { localVault = JSON.parse(localStorage.getItem('clubBlunderVault') || '[]'); } catch (e) {}
+    if (!Array.isArray(localVault)) localVault = [];
+    var prevVaultLen = Array.isArray(me.blunderVault) ? me.blunderVault.length : 0;
+
     localStorage.setItem('clubRushBest_3min', String(nextRush3));
     localStorage.setItem('clubRushBest_5min', String(nextRush5));
     localStorage.setItem('clubRushBest_survival', String(nextRushSurv));
@@ -711,6 +733,7 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
       me.onlineGames !== nextOnlineGames ||
       me.botElo !== nextBotElo ||
       me.avatar !== nextAvatar ||
+      localVault.length !== prevVaultLen ||
       Object.keys(mergedAch).length !== Object.keys(me.unlockedAchievements || {}).length
     );
 
@@ -731,9 +754,11 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
       me.peakPuzElo = nextPeakPuz;
       me.avatar = nextAvatar;
       me.unlockedAchievements = mergedAch;
+      if (localVault.length > 0) me.blunderVault = localVault.slice(0, 30);
       safeSetLocalDB(db);
     }
   }
+
   function clearLocalPlayerSession() {
     var keysToClear = [
       SESSION_KEY,
