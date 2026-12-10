@@ -419,7 +419,7 @@ var html = '';
         trb.children[t].style.setProperty('margin', '0', 'important');
       }
     }
-
+  }
 
   window.addEventListener('resize', applyMobileBoardFix);
   setInterval(applyMobileBoardFix, 350);
