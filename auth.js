@@ -1,4 +1,4 @@
-window.SUPABASE_URL = "https://supabase.co";
+window.SUPABASE_URL = "https://kpvvgyivxznpgkaymyea.supabase.co/rest/v1/";
 window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
 
 (function injectKingFavicon() {
@@ -10,7 +10,7 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
 })();
 
 (function() {
-  var SUPABASE_URL = 'https://supabase.co';
+  var SUPABASE_URL = 'https://kpvvgyivxznpgkaymyea.supabase.co/rest/v1/';
   var SUPABASE_ANON_KEY = 'sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6';
 
     var ANON_JWT_KEY = 'clubSupaAnonSessionV1';
