@@ -445,7 +445,7 @@
       }
     };
 
-    async function fetchLiteLeaderboard(forceRefresh) {
+       async function fetchLiteLeaderboard(forceRefresh) {
       var cached = [];
       try { cached = JSON.parse(localStorage.getItem(LB_CACHE_KEY) || '[]'); } catch (e) {}
       var lastTs = parseInt(localStorage.getItem(LB_CACHE_TS_KEY) || '0', 10);
@@ -454,44 +454,43 @@
       }
 
       var db = window.ClubDB;
-      if (db && db.ready) {
+      if (db && db.ready && typeof db.getAllUsers === 'function') {
         try {
-          // PostgREST JSONB projection: fetches ONLY lightweight leaderboard numbers (~350 bytes/user instead of 20KB+)
-          var cols = [
-            'username',
-            'displayName:data->>displayName',
-            'elo:data->>elo',
-            'onlineElo:data->>onlineElo',
-            'botElo:data->>botElo',
-            'solved:data->>solved',
-            'attempts:data->>attempts',
-            'streak:data->>streak',
-            'bestStreak:data->>bestStreak',
-            'rush3:data->>rush3',
-            'rush5:data->>rush5',
-            'rushSurv:data->>rushSurv',
-            'peakOnlineElo:data->>peakOnlineElo',
-            'peakPuzElo:data->>peakPuzElo',
-            'botWins:data->>botWins',
-            'botLosses:data->>botLosses',
-            'botDraws:data->>botDraws',
-            'onlineWins:data->>onlineWins',
-            'wins:data->>wins',
-            'variantStats:data->variantStats',
-            'privacy:data->privacy',
-            'bannedReason:data->>bannedReason'
-          ].join(',');
-
-          var res = await fetch(db.url + '/rest/v1/club_users?select=' + encodeURIComponent(cols), {
-            headers: { 'apikey': db.key }
-          });
-          if (res.ok) {
-            var rows = await res.json();
-            if (Array.isArray(rows)) {
-              localStorage.setItem(LB_CACHE_KEY, JSON.stringify(rows));
-              localStorage.setItem(LB_CACHE_TS_KEY, String(Date.now()));
-              return { list: rows, source: 'supabase' };
-            }
+          var usersMap = await db.getAllUsers();
+          if (usersMap && typeof usersMap === 'object') {
+            var rows = Object.keys(usersMap).map(function(k) {
+              var u = usersMap[k] || {};
+              // Strip heavy arrays (botGames PGNs, chats, blunderVault) before caching
+              return {
+                username: k,
+                displayName: u.displayName || k,
+                avatar: (u.avatar && u.avatar.length < 300) ? u.avatar : '♚',
+                elo: Number(u.elo) || 1100,
+                onlineElo: Number(u.onlineElo) || 1000,
+                botElo: Number(u.botElo) || 1000,
+                solved: Number(u.solved) || 0,
+                attempts: Number(u.attempts) || 0,
+                streak: Number(u.streak) || 0,
+                bestStreak: Number(u.bestStreak) || 0,
+                rush3: Number(u.rush3) || 0,
+                rush5: Number(u.rush5) || 0,
+                rushSurv: Number(u.rushSurv) || 0,
+                peakOnlineElo: Number(u.peakOnlineElo) || 1000,
+                peakPuzElo: Number(u.peakPuzElo) || 1100,
+                botWins: getBotWins(u),
+                botLosses: Number(u.botLosses) || 0,
+                botDraws: Number(u.botDraws) || 0,
+                onlineWins: getOnlineWins(u),
+                wins: Number(u.wins) || 0,
+                dailyCount: getDailySolvedCount(u),
+                variantStats: u.variantStats || {},
+                privacy: u.privacy || { profileVisibility: 'public' },
+                bannedReason: u.bannedReason || ''
+              };
+            });
+            localStorage.setItem(LB_CACHE_KEY, JSON.stringify(rows));
+            localStorage.setItem(LB_CACHE_TS_KEY, String(Date.now()));
+            return { list: rows, source: 'supabase' };
           }
         } catch (e) {}
       }
@@ -504,6 +503,7 @@
       });
       return { list: fallbackArr, source: 'local' };
     }
+
 
     window.loadClubLeaderboard = async function(forceRefresh) {
       var auth = window.ChessAuth || {};
