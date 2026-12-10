@@ -122,13 +122,18 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
     },
 
     upsertUsers: async function(usersObj) {
-            var res = await fetch(SUPABASE_URL + '/rest/v1/club_users', {
-        method: 'POST',
-        headers: getAuthHeaders('resolution=merge-duplicates,return=minimal'),
-        body: JSON.stringify(rows)
-      });
-      if (!res.ok) window._lastSupaErr = 'POST ' + res.status;
-      return res.ok;
+               var res = await fetch(SUPABASE_URL + '/rest/v1/club_users?on_conflict=username', {
+     method: 'POST',
+     headers: getAuthHeaders('resolution=merge-duplicates,return=minimal'),
+     body: JSON.stringify(rows)
+   });
+   if (!res.ok) {
+     var errTxt = '';
+     try { errTxt = await res.text(); } catch (e) {}
+     window._lastSupaErr = 'POST ' + res.status + ' ' + errTxt.slice(0, 70);
+   }
+   return res.ok;
+
 
       if (!this.ready || !usersObj) return false;
       await ensureAnonSession();
