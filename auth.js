@@ -204,16 +204,17 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
       var rows = await res.json();
       return (rows && rows[0] && rows[0].data) ? rows[0].data : null;
     },
-    saveRoom: async function(code, roomData) {
+        saveRoom: async function(code, roomData) {
       if (!this.ready || !code) return false;
       await ensureAnonSession();
-      var res = await fetch(SUPABASE_URL + '/rest/v1/live_rooms', {
+      var res = await fetch(SUPABASE_URL + '/rest/v1/live_rooms?on_conflict=code', {
         method: 'POST',
         headers: getAuthHeaders('resolution=merge-duplicates,return=minimal'),
         body: JSON.stringify([{ code: code, data: roomData, updated_at: new Date().toISOString() }])
       });
       return res.ok;
     }
+
   };
 
 })();
