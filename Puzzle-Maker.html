@@ -774,7 +774,7 @@
       return false;
     }
 
-    async function fetchClubPuzzlesList(forceRefresh) {
+       async function fetchClubPuzzlesList(forceRefresh) {
       var localList = [];
       try { localList = JSON.parse(localStorage.getItem(PUZ_CACHE_KEY) || '[]'); } catch (e) {}
       if (!Array.isArray(localList)) localList = [];
@@ -785,22 +785,33 @@
         return localList;
       }
 
-      if (window.ClubDB && window.ClubDB.ready) {
+      var url = window.SUPABASE_URL || (window.ClubDB && window.ClubDB.url) || '';
+      if (url && window.ClubDB && window.ClubDB.ready) {
         try {
-          var supaList = await window.ClubDB.getAllPuzzles();
-          if (Array.isArray(supaList)) {
-            supaList.sort(function(a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
-            localStorage.setItem(PUZ_CACHE_KEY, JSON.stringify(supaList));
-            localStorage.setItem('clubCustomPuzzlesCache', JSON.stringify(supaList));
-            localStorage.setItem(PUZ_CACHE_TS_KEY, String(Date.now()));
-            setSyncPill('☁️ Supabase Synced', true);
-            return supaList;
+          var res = await fetch(url + '/rest/v1/club_puzzles?select=id,data', {
+            headers: getMinimalSupaHeaders('return=representation')
+          });
+          if (!res.ok) {
+            setSyncPill('⚠️ Cloud Err ' + res.status, false);
+            return localList;
           }
-        } catch (e) {}
+          var rows = await res.json();
+          var supaList = rows.map(function(r) { return r && r.data; }).filter(Boolean);
+          supaList.sort(function(a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
+          localStorage.setItem(PUZ_CACHE_KEY, JSON.stringify(supaList));
+          localStorage.setItem('clubCustomPuzzlesCache', JSON.stringify(supaList));
+          localStorage.setItem(PUZ_CACHE_TS_KEY, String(Date.now()));
+          setSyncPill('☁️ Supabase Synced (' + supaList.length + ')', true);
+          return supaList;
+        } catch (e) {
+          setSyncPill('⚠️ Network/CORS Err', false);
+          return localList;
+        }
       }
       setSyncPill('💾 Local Backup', false);
       return localList;
     }
+
 
     function saveLocalPuzzleCache(list) {
       localStorage.setItem(PUZ_CACHE_KEY, JSON.stringify(list));
