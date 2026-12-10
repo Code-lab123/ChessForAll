@@ -1991,60 +1991,64 @@
         };
       }
 
+            var AVATAR_PIECES = ['♔', '♕', '♖', '♗', '♘', '♙', '♚', '♛', '♜', '♝', '♞', '♟'];
+
+      function renderAvatarPicker() {
+        var grid = document.getElementById('pieceAvatarGrid');
+        if (!grid) return;
+        var curName = localStorage.getItem('chessSiteCurrentUser') || '';
+        var db = JSON.parse(localStorage.getItem('chessSiteUsersDB') || '{}');
+        var u = db[curName.toLowerCase()] || {};
+        var cur = u.avatar || localStorage.getItem('clubUserAvatar') || '♚';
+        grid.innerHTML = AVATAR_PIECES.map(function(p) {
+          var active = (cur === p) ? 'border-color:#7fffd4; background:#252530;' : 'border-color:#3c4043; background:#16161b;';
+          return '<button type="button" onclick="setAccountAvatar(\'' + p + '\')" style="width:30px; height:30px; font-size:17px; border:2px solid; ' + active + ' color:#fff; border-radius:6px; cursor:pointer; padding:0; font-family:\'Segoe UI Symbol\',\'Noto Sans Symbols\',\'DejaVu Sans\',sans-serif; font-variant-emoji:text;">' + p + '</button>';
+        }).join('');
+      }
+
+      window.setAccountAvatar = async function(val) {
+        localStorage.setItem('clubUserAvatar', val);
+        var curName = localStorage.getItem('chessSiteCurrentUser') || '';
+        var db = JSON.parse(localStorage.getItem('chessSiteUsersDB') || '{}');
+        var key = curName.toLowerCase();
+        if (key && db[key]) {
+          db[key].avatar = val;
+          saveDbSync(db);
+        }
+        renderAvatarPicker();
+        renderAccountAll();
+      };
+
+      window.saveCustomAvatarUrl = function() {
+        var url = (document.getElementById('avatarUrlInput').value || '').trim();
+        if (url) window.setAccountAvatar(url);
+      };
+
+      window.handleAvatarUpload = function(input) {
+        var file = input && input.files && input.files[0];
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function(e) {
+          var img = new Image();
+          img.onload = function() {
+            var canvas = document.createElement('canvas');
+            canvas.width = 64; canvas.height = 64;
+            var ctx = canvas.getContext('2d');
+            var minSide = Math.min(img.width, img.height);
+            ctx.drawImage(img, (img.width - minSide) / 2, (img.height - minSide) / 2, minSide, minSide, 0, 0, 64, 64);
+            window.setAccountAvatar(canvas.toDataURL('image/jpeg', 0.65));
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      };
+
+      renderAvatarPicker();
       renderThemesGrid();
       renderAccountAll();
       setInterval(renderAccountAll, 2500);
     })();
-    var AVATAR_PIECES = ['♔', '♕', '♖', '♗', '♘', '♙', '♚', '♛', '♜', '♝', '♞', '♟'];
 
-    function renderAvatarPicker() {
-      var pieces = ['♔', '♕', '♖', '♗', '♘', '♙', '♚', '♛', '♜', '♝', '♞', '♟'];
-      var grid = document.getElementById('pieceAvatarGrid');
-      if (!grid) return;
-      var u = (window.ChessAuth && window.ChessAuth.getUser) ? window.ChessAuth.getUser() : {};
-      var cur = (u && u.avatar) || localStorage.getItem('clubUserAvatar') || '♚';
-      grid.innerHTML = pieces.map(function(p) {
-        var active = (cur === p) ? 'border-color:#7fffd4; background:#252530;' : 'border-color:#3c4043; background:#16161b;';
-        return '<button type="button" onclick="setAccountAvatar(\'' + p + '\')" style="width:30px; height:30px; font-size:17px; border:2px solid; ' + active + ' color:#fff; border-radius:6px; cursor:pointer; padding:0;">' + p + '</button>';
-      }).join('');
-    }
-
-    window.setAccountAvatar = async function(val) {
-      localStorage.setItem('clubUserAvatar', val);
-      if (window.ChessAuth && window.ChessAuth.getUser) {
-        var u = window.ChessAuth.getUser();
-        if (u) u.avatar = val;
-      }
-      if (window.ChessAuth && window.ChessAuth.saveWidgetStatsToUser) {
-        await window.ChessAuth.saveWidgetStatsToUser();
-      }
-      renderAvatarPicker();
-      if (typeof renderAccountAll === 'function') renderAccountAll();
-    };
-
-    window.saveCustomAvatarUrl = function() {
-      var url = (document.getElementById('avatarUrlInput').value || '').trim();
-      if (url) setAccountAvatar(url);
-    };
-
-    window.handleAvatarUpload = function(input) {
-      var file = input && input.files && input.files[0];
-      if (!file) return;
-      var reader = new FileReader();
-      reader.onload = function(e) {
-        var img = new Image();
-        img.onload = function() {
-          var canvas = document.createElement('canvas');
-          canvas.width = 64; canvas.height = 64;
-          var ctx = canvas.getContext('2d');
-          var minSide = Math.min(img.width, img.height);
-          ctx.drawImage(img, (img.width - minSide) / 2, (img.height - minSide) / 2, minSide, minSide, 0, 0, 64, 64);
-          setAccountAvatar(canvas.toDataURL('image/jpeg', 0.65));
-        };
-        img.src = e.target.result;
-      };
-      reader.readAsDataURL(file);
-    };
   </script>
 
   <script>
