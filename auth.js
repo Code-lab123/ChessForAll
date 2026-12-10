@@ -118,6 +118,14 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
     },
 
     upsertUsers: async function(usersObj) {
+            var res = await fetch(SUPABASE_URL + '/rest/v1/club_users', {
+        method: 'POST',
+        headers: getAuthHeaders('resolution=merge-duplicates,return=minimal'),
+        body: JSON.stringify(rows)
+      });
+      if (!res.ok) window._lastSupaErr = 'POST ' + res.status;
+      return res.ok;
+
       if (!this.ready || !usersObj) return false;
       await ensureAnonSession();
       var curKey = (localStorage.getItem('chessSiteCurrentUser') || '').trim().toLowerCase();
@@ -1128,6 +1136,12 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
 
     badge.appendChild(topRow);
     badge.appendChild(streakRow);
+        var syncRow = document.createElement('div');
+    syncRow.style.cssText = 'font-size:10px; color:#aaa; text-align:center; background:#16161b; border-radius:6px; padding:2px 6px;';
+    var uCnt = Object.keys(db).filter(function(k) { return isValidUserRecord(k, db[k]); }).length;
+    syncRow.textContent = (window._lastSupaErr ? ('⚠️ ' + window._lastSupaErr) : ('☁️ ' + uCnt + ' club users'));
+    badge.appendChild(syncRow);
+
     document.body.appendChild(badge);
 
     updateStreakBadgeUI(st.days);
