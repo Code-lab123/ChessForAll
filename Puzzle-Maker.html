@@ -735,7 +735,12 @@
       return h;
     }
 
-           async function upsertSinglePuzzleInCloud(puzzleObj) {
+           // Ultra-Low-Egress Single-Row Supabase Helpers
+    var PUZ_CACHE_KEY = 'clubCustomPuzzles';
+    var PUZ_CACHE_TS_KEY = 'clubCustomPuzzlesSyncedAt';
+    var PUZ_FETCH_COOLDOWN_MS = 30000;
+
+    async function upsertSinglePuzzleInCloud(puzzleObj) {
       if (!puzzleObj || !puzzleObj.id) return false;
       if (window.ClubDB && window.ClubDB.ready && typeof window.ClubDB.upsertPuzzles === 'function') {
         try {
@@ -799,6 +804,19 @@
       return localList;
     }
 
+    function saveLocalPuzzleCache(list) {
+      localStorage.setItem(PUZ_CACHE_KEY, JSON.stringify(list));
+      localStorage.setItem('clubCustomPuzzlesCache', JSON.stringify(list));
+    }
+
+    async function loadCommunityPuzzles(forceRefresh) {
+      var grid = document.getElementById('pm-feed-grid');
+      if (forceRefresh && grid) {
+        grid.innerHTML = '<div style="color:#888; padding:24px;">Refreshing club puzzles...</div>';
+      }
+      communityPuzzles = await fetchClubPuzzlesList(!!forceRefresh);
+      renderCommunityFeed();
+    }
 
     function saveLocalPuzzleCache(list) {
       localStorage.setItem(PUZ_CACHE_KEY, JSON.stringify(list));
