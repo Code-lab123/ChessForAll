@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Leaderboard — Club Chess</title>
+  <title>Leaderboard — Chess For All</title>
   <style>
     body {
       margin: 0;
@@ -107,7 +107,7 @@
       <div class="lb-header">
         <div>
           <h1 class="lb-title">🏆 Club Leaderboard</h1>
-          <div style="font-size:12px; color:#888; margin-top:3px;">Rankings across Puzzles, Puzzle Rush, Online & Bot Play</div>
+          <div id="lbSubtitle" style="font-size:12px; color:#888; margin-top:3px;">Rankings across Puzzles, Puzzle Rush, Online &amp; Bot Play</div>
         </div>
         <div class="lb-controls">
           <button type="button" class="lb-tab active" data-cat="puzzles" onclick="switchLbCategory('puzzles')">🧩 Puzzles</button>
@@ -115,8 +115,8 @@
           <button type="button" class="lb-tab" data-cat="online" onclick="switchLbCategory('online')">🌐 Online</button>
           <button type="button" class="lb-tab" data-cat="bot" onclick="switchLbCategory('bot')">🤖 Bot</button>
           <button type="button" class="lb-tab" data-cat="variants" onclick="switchLbCategory('variants')">🎲 Variants</button>
-
           <button type="button" class="lb-tab" data-cat="games" onclick="switchLbCategory('games')">⚔️ Wins</button>
+          <button type="button" class="lb-tab" onclick="loadClubLeaderboard(true)" title="Refresh live standings from Supabase">↻</button>
         </div>
       </div>
 
@@ -142,10 +142,13 @@
       <button type="button" class="view-btn" style="width:100%; padding:9px; margin-top:6px;" onclick="document.getElementById('lbPlayerModal').classList.remove('open')">Close</button>
     </div>
   </div>
-    <script>
+  <script>
   (function() {
     var activeCat = 'puzzles';
     var cachedPlayers = [];
+    var LB_CACHE_KEY = 'clubLeaderboardLiteCacheV1';
+    var LB_CACHE_TS_KEY = 'clubLeaderboardLiteSyncedAt';
+    var LB_COOLDOWN_MS = 45000;
 
     function escHtml(s) {
       return String(s || '').replace(/[&<>"']/g, function(c) {
@@ -155,28 +158,40 @@
 
     function isRealAccount(key, u) {
       if (!u || typeof u !== 'object' || Array.isArray(u)) return false;
+      if (u.bannedReason) return false;
       var low = String(key || '').toLowerCase();
       var disp = String(u.displayName || u.username || '').toLowerCase();
-      if (low === 'onlinegames' || low === 'rooms' || low === 'groups' || low === 'chatgroups') return false;
+      if (low === 'onlinegames' || low === 'onlinelobby' || low === 'rooms' || low === 'groups' || low === 'chatgroups') return false;
       if (low.indexOf('club-') === 0 || disp.indexOf('club-') === 0) return false;
       if (low.indexOf('queue-') === 0 || disp.indexOf('queue-') === 0) return false;
-      return Boolean(u.passwordHash || u.username || u.displayName);
+      return Boolean(u.username || u.displayName);
+    }
+
+    function canViewOnLeaderboard(u, myKey, myFriendsSet) {
+      var uKey = String(u.username || u.displayName || '').trim().toLowerCase();
+      if (myKey && uKey === myKey) return true;
+      var vis = (u.privacy && u.privacy.profileVisibility) || 'public';
+      if (vis === 'private') return false;
+      if (vis === 'friends') return !!(myKey && myFriendsSet[uKey]);
+      return true;
     }
 
     function getBotWins(u) {
       if (typeof u.botWins === 'number' && u.botWins > 0) return u.botWins;
+      if (Number(u.botWins) > 0) return Number(u.botWins);
       if (Array.isArray(u.botGames)) {
         return u.botGames.filter(function(g) { return g && String(g.result || '').toLowerCase() === 'win'; }).length;
       }
-      return Number(u.botWins) || 0;
+      return 0;
     }
 
     function getOnlineWins(u) {
       if (typeof u.onlineWins === 'number' && u.onlineWins > 0) return u.onlineWins;
+      if (Number(u.onlineWins) > 0) return Number(u.onlineWins);
       if (Array.isArray(u.onlineGames)) {
         return u.onlineGames.filter(function(g) { return g && String(g.result || '').toLowerCase() === 'win'; }).length;
       }
-      return Number(u.onlineWins) || 0;
+      return 0;
     }
 
     function getTotalWins(u) {
@@ -187,6 +202,7 @@
     }
 
     function getDailySolvedCount(u) {
+      if (typeof u.dailyCount === 'number') return u.dailyCount;
       if (u && u.dailySolved && typeof u.dailySolved === 'object') {
         return Object.keys(u.dailySolved).length;
       }
@@ -201,25 +217,25 @@
       return '<span style="font-size:' + Math.round(sz * 0.8) + 'px; line-height:1;">' + escHtml(av) + '</span>';
     }
 
-        function sortPlayers(list, cat) {
+    function sortPlayers(list, cat) {
       var arr = list.slice();
       if (cat === 'rush') {
         return arr.sort(function(a, b) {
-          var ar = a.rush3 || 0, br = b.rush3 || 0;
+          var ar = Number(a.rush3) || 0, br = Number(b.rush3) || 0;
           if (br !== ar) return br - ar;
-          return (b.elo || 1100) - (a.elo || 1100);
+          return (Number(b.elo) || 1100) - (Number(a.elo) || 1100);
         });
       }
       if (cat === 'online') {
         return arr.sort(function(a, b) {
-          var ao = a.onlineElo || 1000, bo = b.onlineElo || 1000;
+          var ao = Number(a.onlineElo) || 1000, bo = Number(b.onlineElo) || 1000;
           if (bo !== ao) return bo - ao;
-          return (b.elo || 1100) - (a.elo || 1100);
+          return (Number(b.elo) || 1100) - (Number(a.elo) || 1100);
         });
       }
       if (cat === 'bot') {
         return arr.sort(function(a, b) {
-          var ab = a.botElo || 1000, bb = b.botElo || 1000;
+          var ab = Number(a.botElo) || 1000, bb = Number(b.botElo) || 1000;
           if (bb !== ab) return bb - ab;
           return getBotWins(b) - getBotWins(a);
         });
@@ -228,21 +244,21 @@
         return arr.sort(function(a, b) {
           var aw = getTotalWins(a), bw = getTotalWins(b);
           if (bw !== aw) return bw - aw;
-          return (b.onlineElo || 1000) - (a.onlineElo || 1000);
+          return (Number(b.onlineElo) || 1000) - (Number(a.onlineElo) || 1000);
         });
       }
       if (cat === 'variants') {
         return arr.sort(function(a, b) {
-          var av = (a.variantStats && a.variantStats.totalWins) || 0;
-          var bv = (b.variantStats && b.variantStats.totalWins) || 0;
+          var av = Number(a.variantStats && a.variantStats.totalWins) || 0;
+          var bv = Number(b.variantStats && b.variantStats.totalWins) || 0;
           if (bv !== av) return bv - av;
-          return ((b.variantStats && b.variantStats.chess960Wins) || 0) - ((a.variantStats && a.variantStats.chess960Wins) || 0);
+          return (Number(b.variantStats && b.variantStats.chess960Wins) || 0) - (Number(a.variantStats && a.variantStats.chess960Wins) || 0);
         });
       }
       return arr.sort(function(a, b) {
-        var ae = a.elo || 1100, be = b.elo || 1100;
+        var ae = Number(a.elo) || 1100, be = Number(b.elo) || 1100;
         if (be !== ae) return be - ae;
-        return (b.solved || 0) - (a.solved || 0);
+        return (Number(b.solved) || 0) - (Number(a.solved) || 0);
       });
     }
 
@@ -280,8 +296,7 @@
       }
     }
 
-
-       function renderLbRows() {
+    function renderLbRows() {
       var box = document.getElementById('lbRowsContainer');
       if (!box) return;
 
@@ -303,20 +318,20 @@
         var mainVal, c1, c2, c3;
 
         if (activeCat === 'rush') {
-          mainVal = '⚡ ' + (u.rush3 || 0);
-          c1 = (u.rush5 || 0);
-          c2 = (u.rushSurv || 0);
-          c3 = (u.elo || 1100);
+          mainVal = '⚡ ' + (Number(u.rush3) || 0);
+          c1 = (Number(u.rush5) || 0);
+          c2 = (Number(u.rushSurv) || 0);
+          c3 = (Number(u.elo) || 1100);
         } else if (activeCat === 'online') {
-          mainVal = (u.onlineElo || 1000);
-          c1 = Math.max(u.peakOnlineElo || 1000, u.onlineElo || 1000);
-          c2 = '⚡ ' + (u.rush3 || 0);
-          c3 = (u.elo || 1100);
+          mainVal = (Number(u.onlineElo) || 1000);
+          c1 = Math.max(Number(u.peakOnlineElo) || 1000, Number(u.onlineElo) || 1000);
+          c2 = '⚡ ' + (Number(u.rush3) || 0);
+          c3 = (Number(u.elo) || 1100);
         } else if (activeCat === 'bot') {
-          mainVal = (u.botElo || 1000);
+          mainVal = (Number(u.botElo) || 1000);
           c1 = getBotWins(u) + 'W';
-          c2 = (u.botLosses || 0) + 'L';
-          c3 = (u.botDraws || 0) + 'D';
+          c2 = (Number(u.botLosses) || 0) + 'L';
+          c3 = (Number(u.botDraws) || 0) + 'D';
         } else if (activeCat === 'games') {
           mainVal = getTotalWins(u) + 'W';
           c1 = getOnlineWins(u) + 'W';
@@ -329,10 +344,10 @@
           c2 = (Number(vs.kothWins) || 0) + 'W';
           c3 = (Number(vs.threecheckWins) || 0) + ' / ' + (Number(vs.atomicWins) || 0);
         } else {
-          mainVal = (u.elo || 1100);
-          c1 = (u.solved || 0);
-          c2 = '⚡ ' + (u.rush3 || 0);
-          c3 = Math.max(u.bestStreak || 0, u.streak || 0) + ' 🔥';
+          mainVal = (Number(u.elo) || 1100);
+          c1 = (Number(u.solved) || 0);
+          c2 = '⚡ ' + (Number(u.rush3) || 0);
+          c3 = Math.max(Number(u.bestStreak) || 0, Number(u.streak) || 0) + ' 🔥';
         }
 
         return '' +
@@ -342,7 +357,7 @@
               formatAvatarHtml(u, 26) +
               '<strong>' + safeName + '</strong>' +
               (isMe ? '<span class="mini-tag you">YOU</span>' : '') +
-              ((u.rush3 || 0) >= 15 ? '<span class="mini-tag">⚡ RUSHER</span>' : '') +
+              ((Number(u.rush3) || 0) >= 15 ? '<span class="mini-tag">⚡ RUSHER</span>' : '') +
             '</div>' +
             '<div><span class="elo-pill">' + mainVal + '</span></div>' +
             '<div>' + c1 + '</div>' +
@@ -362,16 +377,13 @@
       renderLbRows();
     };
 
-    window.openLbPlayerModal = function(sortedIdx) {
-      var sorted = sortPlayers(cachedPlayers, activeCat);
-      var u = sorted[sortedIdx];
-      if (!u) return;
-      var acc = (u.attempts && u.attempts > 0) ? Math.round(((u.solved || 0) / u.attempts) * 100) + '%' : '—';
-      var peakPuz = Math.max(u.peakPuzElo || 1100, u.elo || 1100);
-      var bestStrk = Math.max(u.bestStreak || 0, u.streak || 0);
+    function renderModalCard(u) {
+      var acc = (Number(u.attempts) > 0) ? Math.round(((Number(u.solved) || 0) / Number(u.attempts)) * 100) + '%' : '—';
+      var peakPuz = Math.max(Number(u.peakPuzElo) || 1100, Number(u.elo) || 1100);
+      var bestStrk = Math.max(Number(u.bestStreak) || 0, Number(u.streak) || 0);
       var dispName = escHtml(u.displayName || u.username || 'Player');
       var userTag = u.username ? '@' + escHtml(u.username) : '';
-      var recentGames = (u.botGames || []).slice(-3).reverse();
+      var recentGames = Array.isArray(u.botGames) ? u.botGames.slice(-3).reverse() : [];
 
       var gamesHtml = recentGames.length === 0 ? '' : '<div style="margin-top:8px;"><div style="font-size:11px; color:#888; text-transform:uppercase; margin-bottom:5px;">Recent Games</div>' +
         recentGames.map(function(g) {
@@ -390,68 +402,153 @@
               '<div style="font-size:11px; color:#7fffd4; margin-top:2px;">Peak Puzzle Elo: ' + peakPuz + '</div>' +
             '</div>' +
           '</div>' +
-          '<span class="elo-pill">⚡ ' + (u.rush3 || 0) + '</span>' +
+          '<span class="elo-pill">⚡ ' + (Number(u.rush3) || 0) + '</span>' +
         '</div>' +
         '<div class="stat-grid">' +
-          '<div class="stat-box"><div class="stat-label">🧩 Puzzle Elo</div><div class="stat-val" style="color:#7fffd4;">' + (u.elo || 1100) + '</div></div>' +
-          '<div class="stat-box"><div class="stat-label">🌐 Online Elo</div><div class="stat-val" style="color:#7fffd4;">' + (u.onlineElo || 1000) + '</div></div>' +
-          '<div class="stat-box"><div class="stat-label">🤖 Bot Elo</div><div class="stat-val" style="color:#7fffd4;">' + (u.botElo || 1000) + ' <span style="font-size:11px; color:#aaa;">(' + getBotWins(u) + 'W/' + (u.botLosses || 0) + 'L/' + (u.botDraws || 0) + 'D)</span></div></div>' +
+          '<div class="stat-box"><div class="stat-label">🧩 Puzzle Elo</div><div class="stat-val" style="color:#7fffd4;">' + (Number(u.elo) || 1100) + '</div></div>' +
+          '<div class="stat-box"><div class="stat-label">🌐 Online Elo</div><div class="stat-val" style="color:#7fffd4;">' + (Number(u.onlineElo) || 1000) + '</div></div>' +
+          '<div class="stat-box"><div class="stat-label">🤖 Bot Elo</div><div class="stat-val" style="color:#7fffd4;">' + (Number(u.botElo) || 1000) + ' <span style="font-size:11px; color:#aaa;">(' + getBotWins(u) + 'W/' + (Number(u.botLosses) || 0) + 'L/' + (Number(u.botDraws) || 0) + 'D)</span></div></div>' +
           '<div class="stat-box"><div class="stat-label">⚔️ Total Wins</div><div class="stat-val" style="color:#7fffd4;">' + getTotalWins(u) + 'W <span style="font-size:11px; color:#aaa;">(' + getOnlineWins(u) + ' Online / ' + getBotWins(u) + ' Bot)</span></div></div>' +
-          '<div class="stat-box"><div class="stat-label">⚡ Rush (3m / 5m / Surv)</div><div class="stat-val" style="color:#ffd54f;">' + (u.rush3 || 0) + ' / ' + (u.rush5 || 0) + ' / ' + (u.rushSurv || 0) + '</div></div>' +
-          '<div class="stat-box"><div class="stat-label">🎯 Puzzles & Accuracy</div><div class="stat-val">' + (u.solved || 0) + '/' + (u.attempts || 0) + ' <span style="font-size:12px; color:#7fffd4;">(' + acc + ')</span></div></div>' +
+          '<div class="stat-box"><div class="stat-label">⚡ Rush (3m / 5m / Surv)</div><div class="stat-val" style="color:#ffd54f;">' + (Number(u.rush3) || 0) + ' / ' + (Number(u.rush5) || 0) + ' / ' + (Number(u.rushSurv) || 0) + '</div></div>' +
+          '<div class="stat-box"><div class="stat-label">🎯 Puzzles &amp; Accuracy</div><div class="stat-val">' + (Number(u.solved) || 0) + '/' + (Number(u.attempts) || 0) + ' <span style="font-size:12px; color:#7fffd4;">(' + acc + ')</span></div></div>' +
           '<div class="stat-box"><div class="stat-label">🔥 Best Streak</div><div class="stat-val" style="color:#ffab40;">' + bestStrk + '</div></div>' +
           '<div class="stat-box"><div class="stat-label">📅 Daily Puzzles</div><div class="stat-val" style="color:#81b64c;">' + getDailySolvedCount(u) + ' Solved</div></div>' +
         '</div>' +
         gamesHtml;
-
-      document.getElementById('lbPlayerModal').classList.add('open');
-    };
-
-    async function loadClubLeaderboard() {
-      var auth = window.ChessAuth || {};
-      if (typeof auth.saveWidgetStatsToUser === 'function') {
-        try { await auth.saveWidgetStatsToUser(); } catch (e) {}
-      }
-      if (typeof auth.syncFromCloud === 'function') {
-        try { await auth.syncFromCloud(); } catch (e) {}
-      }
-
-      var db = {};
-      if (typeof auth.getUsers === 'function') {
-        db = auth.getUsers() || {};
-      }
-      if (!Object.keys(db).length) {
-        try { db = JSON.parse(localStorage.getItem('chessSiteUsersDB') || '{}'); } catch (e) {}
-      }
-
-      var me = (typeof auth.getUser === 'function') ? auth.getUser() : null;
-      if (me) {
-        var myKey = String(me.username || me.displayName || '').trim().toLowerCase();
-        if (myKey && db[myKey]) {
-          db[myKey] = Object.assign({}, db[myKey], me);
-        }
-      }
-
-      var players = [];
-      Object.keys(db).forEach(function(k) {
-        var u = db[k];
-        if (!isRealAccount(k, u)) return;
-        if (!u.username) u.username = k;
-        players.push(u);
-      });
-
-      cachedPlayers = players;
-      var sub = document.querySelector('.lb-header div div');
-      var statusBadge = auth.cloudStatus === 'online' ? '🟢 Cloud Synced' : (auth.cloudStatus === 'blocked' ? '🔴 Cloud Blocked by Network' : '🟡 Local Only');
-      if (sub) sub.textContent = 'Showing ' + cachedPlayers.length + ' club accounts · ' + statusBadge;
-
-      renderLbRows();
     }
 
-    loadClubLeaderboard();
+    window.openLbPlayerModal = async function(sortedIdx) {
+      var sorted = sortPlayers(cachedPlayers, activeCat);
+      var u = sorted[sortedIdx];
+      if (!u) return;
+
+      renderModalCard(u);
+      document.getElementById('lbPlayerModal').classList.add('open');
+
+      // Lazy-load full profile (recent games + custom photo avatar) for ONLY this 1 clicked user
+      var db = window.ClubDB;
+      if (db && db.ready && u.username && !u._fullLoaded) {
+        try {
+          var res = await fetch(
+            db.url + '/rest/v1/club_users?username=eq.' + encodeURIComponent(u.username.toLowerCase()) + '&select=username,data',
+            { headers: { 'apikey': db.key } }
+          );
+          if (res.ok) {
+            var rows = await res.json();
+            if (rows && rows[0] && rows[0].data) {
+              Object.assign(u, rows[0].data, { _fullLoaded: true });
+              renderModalCard(u);
+              renderLbRows();
+            }
+          }
+        } catch (e) {}
+      }
+    };
+
+    async function fetchLiteLeaderboard(forceRefresh) {
+      var cached = [];
+      try { cached = JSON.parse(localStorage.getItem(LB_CACHE_KEY) || '[]'); } catch (e) {}
+      var lastTs = parseInt(localStorage.getItem(LB_CACHE_TS_KEY) || '0', 10);
+      if (!forceRefresh && Array.isArray(cached) && cached.length > 0 && (Date.now() - lastTs) < LB_COOLDOWN_MS) {
+        return { list: cached, source: 'cached' };
+      }
+
+      var db = window.ClubDB;
+      if (db && db.ready) {
+        try {
+          // PostgREST JSONB projection: fetches ONLY lightweight leaderboard numbers (~350 bytes/user instead of 20KB+)
+          var cols = [
+            'username',
+            'displayName:data->>displayName',
+            'elo:data->>elo',
+            'onlineElo:data->>onlineElo',
+            'botElo:data->>botElo',
+            'solved:data->>solved',
+            'attempts:data->>attempts',
+            'streak:data->>streak',
+            'bestStreak:data->>bestStreak',
+            'rush3:data->>rush3',
+            'rush5:data->>rush5',
+            'rushSurv:data->>rushSurv',
+            'peakOnlineElo:data->>peakOnlineElo',
+            'peakPuzElo:data->>peakPuzElo',
+            'botWins:data->>botWins',
+            'botLosses:data->>botLosses',
+            'botDraws:data->>botDraws',
+            'onlineWins:data->>onlineWins',
+            'wins:data->>wins',
+            'variantStats:data->variantStats',
+            'privacy:data->privacy',
+            'bannedReason:data->>bannedReason'
+          ].join(',');
+
+          var res = await fetch(db.url + '/rest/v1/club_users?select=' + encodeURIComponent(cols), {
+            headers: { 'apikey': db.key }
+          });
+          if (res.ok) {
+            var rows = await res.json();
+            if (Array.isArray(rows)) {
+              localStorage.setItem(LB_CACHE_KEY, JSON.stringify(rows));
+              localStorage.setItem(LB_CACHE_TS_KEY, String(Date.now()));
+              return { list: rows, source: 'supabase' };
+            }
+          }
+        } catch (e) {}
+      }
+
+      // Fallback to localStorage DB if offline
+      var localDb = {};
+      try { localDb = JSON.parse(localStorage.getItem('chessSiteUsersDB') || '{}'); } catch (e) {}
+      var fallbackArr = Object.keys(localDb).map(function(k) {
+        return Object.assign({ username: k }, localDb[k]);
+      });
+      return { list: fallbackArr, source: 'local' };
+    }
+
+    window.loadClubLeaderboard = async function(forceRefresh) {
+      var auth = window.ChessAuth || {};
+      if (typeof auth.saveWidgetStatsToUser === 'function') {
+        try { auth.saveWidgetStatsToUser(); } catch (e) {}
+      }
+
+      var result = await fetchLiteLeaderboard(!!forceRefresh);
+      var rawList = result.list || [];
+
+      var me = (typeof auth.getUser === 'function') ? auth.getUser() : null;
+      var myKey = me ? String(me.username || me.displayName || '').trim().toLowerCase() : '';
+      var myFriendsSet = {};
+      if (me && Array.isArray(me.friends)) {
+        me.friends.forEach(function(f) { myFriendsSet[String(f || '').toLowerCase()] = true; });
+      }
+
+      var map = {};
+      rawList.forEach(function(u) {
+        var k = String(u.username || u.displayName || '').trim().toLowerCase();
+        if (!k || !isRealAccount(k, u)) return;
+        u.username = k;
+        map[k] = u;
+      });
+
+      // Overlay current user's freshest local stats without waiting for a round-trip
+      if (me && myKey) {
+        map[myKey] = Object.assign({}, map[myKey] || {}, me, { username: myKey });
+      }
+
+      cachedPlayers = Object.keys(map).map(function(k) { return map[k]; }).filter(function(u) {
+        return canViewOnLeaderboard(u, myKey, myFriendsSet);
+      });
+
+      var sub = document.getElementById('lbSubtitle');
+      var badge = result.source === 'supabase'
+        ? '🟢 Cloud Synced (Lite Egress)'
+        : (result.source === 'cached' ? '⚡ Cached (0 KB Egress)' : '🟡 Local Backup');
+      if (sub) sub.textContent = 'Showing ' + cachedPlayers.length + ' club accounts · ' + badge;
+
+      renderLbRows();
+    };
+
+    window.loadClubLeaderboard(false);
   })();
   </script>
 </body>
 </html>
-
-
