@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Chess For All — Printable QR Flyers</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #ffffff;
+      color: #16161b;
+    }
+    .sheet {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      max-width: 800px;
+      margin: 0 auto;
+    }
+    .flyer {
+      border: 3px dashed #16161b;
+      border-radius: 14px;
+      padding: 20px 18px;
+      text-align: center;
+      page-break-inside: avoid;
+    }
+    .badge {
+      display: inline-block;
+      background: #16161b;
+      color: #7fffd4;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+    h1 {
+      margin: 0 0 6px 0;
+      font-size: 24px;
+      font-weight: 900;
+    }
+    p {
+      margin: 0 0 12px 0;
+      font-size: 13px;
+      color: #333;
+      line-height: 1.4;
+    }
+    .qr-box {
+      margin: 8px auto 10px auto;
+      padding: 8px;
+      border: 2px solid #16161b;
+      border-radius: 10px;
+      display: inline-block;
+      background: #fff;
+    }
+    .features {
+      font-size: 12px;
+      font-weight: 700;
+      color: #16161b;
+      margin: 8px 0;
+      line-height: 1.5;
+    }
+    .url {
+      font-family: monospace;
+      font-size: 11px;
+      background: #f2f2f5;
+      padding: 5px 8px;
+      border-radius: 6px;
+      word-break: break-all;
+    }
+    @media print {
+      .no-print { display: none; }
+      body { padding: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="no-print" style="text-align:center; margin-bottom:14px;">
+    <button onclick="window.print()" style="padding:10px 20px; background:#16161b; color:#7fffd4; border:none; border-radius:8px; font-weight:800; font-size:14px; cursor:pointer;">
+      🖨️ Print / Save as PDF (4 Flyers Per Page)
+    </button>
+  </div>
+
+  <div class="sheet" id="sheet"></div>
+
+  <script>
+    var SITE_URL = "https://github.io";
+    var qrSrc = "https://qrserver.com" + encodeURIComponent(SITE_URL);
+    var sheet = document.getElementById("sheet");
+    for (var i = 0; i < 4; i++) {
+      sheet.innerHTML +=
+        '<div class="flyer">' +
+          '<div class="badge">100% Free • Zero Paywalls • Chromebook Friendly</div>' +
+          '<h1>♚ Chess For All</h1>' +
+          '<p>Train tactics, build custom puzzles, and challenge friends live—built by an 8th grade student for chess players everywhere!</p>' +
+          '<div class="qr-box"><img src="' + qrSrc + '" width="160" height="160" alt="QR Code" /></div>' +
+          '<div class="features">⚔️ Live Multiplayer &amp; Bots • 🛠️ Custom Puzzle Studio<br>🔥 Blunder Dojo Mistake Drills • 🏆 Club Leaderboard</div>' +
+          '<div class="url">' + SITE_URL + '</div>' +
+        '</div>';
+    }
+  </script>
+</body>
+</html>
