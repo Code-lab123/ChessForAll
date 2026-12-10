@@ -221,6 +221,33 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
   var SESSION_KEY = 'chessSiteCurrentUser';
   var LAST_ACTIVE_KEY = 'chessSiteLastActive';
   var FORTY_DAYS_MS = 40 * 24 * 60 * 60 * 1000;
+  var USER_SCOPED_STORAGE_KEYS = [
+    'clubPuzEloPersistent', 'clubOnlineEloPersistent', 'clubBotEloPersistent',
+    'clubPuzSolvedPersistent', 'clubPuzAttemptsPersistent', 'clubPuzStreakPersistent',
+    'clubBestStreakPersistent', 'clubPeakPuzElo', 'clubPeakOnlineElo', 'clubPeakBotElo',
+    'clubRushBest_3min', 'clubRushBest_5min', 'clubRushBest_survival',
+    'clubBlunderVault', 'clubRemovedBlunders', 'clubUnlockedAchievements',
+    'clubUserAvatar', 'clubVisionBest', 'clubSupaAnonSessionV1'
+  ];
+
+  function clearUserDeviceCache() {
+    USER_SCOPED_STORAGE_KEYS.forEach(function(k) {
+      try { localStorage.removeItem(k); } catch (e) {}
+    });
+  }
+  var _origRemoveItem = localStorage.removeItem.bind(localStorage);
+  localStorage.removeItem = function(k) {
+    if (k === SESSION_KEY) clearUserDeviceCache();
+    return _origRemoveItem(k);
+  };
+
+  var _origSetItem = localStorage.setItem.bind(localStorage);
+  localStorage.setItem = function(k, v) {
+    if (k === SESSION_KEY && localStorage.getItem(SESSION_KEY) !== v) {
+      clearUserDeviceCache();
+    }
+    return _origSetItem(k, v);
+  };
 
   var cloudStatus = (window.ClubDB && window.ClubDB.ready) ? 'online' : 'local';
 
@@ -486,12 +513,14 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
     }
 
     ensureUserDefaults(db[key], user);
+    clearUserDeviceCache();
     localStorage.setItem(LAST_ACTIVE_KEY, String(now));
     localStorage.setItem(SESSION_KEY, db[key].displayName);
     return db[key].displayName;
   }
 
   function startSession(username) {
+    
     localStorage.setItem(SESSION_KEY, username);
     localStorage.setItem(LAST_ACTIVE_KEY, String(Date.now()));
   }
@@ -738,12 +767,14 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
     outBtn.type = 'button';
     outBtn.textContent = 'Log Out';
     outBtn.style.cssText = 'padding:12px 14px; background:#2b2b36; color:#ff7f7f; border:1px solid #3c4043; border-radius:8px; font-weight:700; font-size:13px; cursor:pointer;';
-    outBtn.onclick = function() {
+        outBtn.onclick = function() {
+      clearUserDeviceCache();
       localStorage.removeItem(SESSION_KEY);
       localStorage.removeItem(LAST_ACTIVE_KEY);
       ov.remove();
       showAuthModal();
     };
+
 
     btnRow.appendChild(acceptBtn);
     btnRow.appendChild(outBtn);
@@ -761,6 +792,7 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
   }, 45000);
 
   window.recordBotGame = function(gameData) {
+    
     var current = localStorage.getItem(SESSION_KEY) || '';
     if (!current) return;
     var db = getUsers();
@@ -1251,6 +1283,7 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
           submitBtn.disabled = false;
           return;
         }
+        clearUserDeviceCache();
         var newAcct = ensureUserDefaults({
           username: key,
           displayName: rawU,
