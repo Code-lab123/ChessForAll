@@ -356,8 +356,8 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
     }
   }
 
-  var lastFullCloudSyncAt = 0;
-  var FULL_SYNC_COOLDOWN_MS = 30000;
+   var lastFullCloudSyncAt = 0;
+  var FULL_SYNC_COOLDOWN_MS = 15000;
 
   async function syncFromCloud(forceFull) {
     if (!window.ClubDB || !window.ClubDB.ready) {
@@ -367,7 +367,6 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
 
     var page = (window.location.pathname || '').toLowerCase();
     var needsAllUsers = Boolean(forceFull) || page.indexOf('leaderboard') !== -1 || page.indexOf('friends') !== -1;
-
     var curKey = (localStorage.getItem('chessSiteCurrentUser') || '').trim().toLowerCase();
 
     try {
@@ -375,7 +374,6 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
       try { db = JSON.parse(localStorage.getItem('chessSiteUsersDB') || '{}'); } catch (e) {}
 
       if (!needsAllUsers && curKey) {
-        // Ultra-low-egress single-row fetch for single-player & training pages
         var single = await window.ClubDB.getSingleUser(curKey);
         window.ChessAuth.cloudStatus = 'online';
         if (single) {
@@ -385,11 +383,14 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
             db[curKey] = Object.assign({}, db[curKey] || {}, single);
             localStorage.setItem('chessSiteUsersDB', JSON.stringify(db));
           }
+        } else if (db[curKey] && isValidUserRecord(curKey, db[curKey])) {
+          db[curKey].lastUpdated = Date.now();
+          await window.ClubDB.upsertUsers(db);
         }
         return true;
       }
 
-      if (!forceFull && Object.keys(db).length > 0 && (Date.now() - lastFullCloudSyncAt) < FULL_SYNC_COOLDOWN_MS) {
+      if (!forceFull && Object.keys(db).length > 1 && (Date.now() - lastFullCloudSyncAt) < FULL_SYNC_COOLDOWN_MS) {
         window.ChessAuth.cloudStatus = 'online';
         return true;
       }
@@ -397,6 +398,8 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
       var cloudUsers = await window.ClubDB.getAllUsers();
       window.ChessAuth.cloudStatus = 'online';
       lastFullCloudSyncAt = Date.now();
+      var missingInCloud = false;
+
       if (cloudUsers && typeof cloudUsers === 'object') {
         Object.keys(cloudUsers).forEach(function(k) {
           var localTs = (db[k] && db[k].lastUpdated) || 0;
@@ -405,11 +408,21 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
             db[k] = Object.assign({}, db[k] || {}, cloudUsers[k]);
           }
         });
+        Object.keys(db).forEach(function(k) {
+          if (isValidUserRecord(k, db[k]) && !cloudUsers[k]) {
+            db[k].lastUpdated = Date.now();
+            missingInCloud = true;
+          }
+        });
         localStorage.setItem('chessSiteUsersDB', JSON.stringify(db));
+        if (missingInCloud) {
+          await window.ClubDB.upsertUsers(db);
+        }
       }
       return true;
     } catch (e) {
       window.ChessAuth.cloudStatus = 'blocked';
+      window._lastSupaErr = (e && e.message) ? e.message : 'SyncErr';
       return false;
     }
   }
