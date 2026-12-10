@@ -724,37 +724,53 @@
     var PUZ_CACHE_TS_KEY = 'clubCustomPuzzlesSyncedAt';
     var PUZ_FETCH_COOLDOWN_MS = 30000;
 
-    function getMinimalSupaHeaders(preferVal) {
+        function getMinimalSupaHeaders(preferVal) {
       var key = window.SUPABASE_ANON_KEY || (window.ClubDB && window.ClubDB.key) || '';
       var h = {
         'apikey': key,
-        'Content-Type': 'application/json',
-        'Prefer': preferVal || 'return=minimal'
+        'Content-Type': 'application/json'
       };
+      if (preferVal) h['Prefer'] = preferVal;
       if (key.indexOf('eyJ') === 0) h['Authorization'] = 'Bearer ' + key;
       return h;
     }
 
-    async function upsertSinglePuzzleInCloud(puzzleObj) {
-      if (!puzzleObj || !puzzleObj.id) return false;
-      var url = window.SUPABASE_URL || (window.ClubDB && window.ClubDB.url) || '';
-      if (!url || !(window.ClubDB && window.ClubDB.ready)) {
-        setSyncPill('💾 Local Backup', false);
-        return false;
+    async function fetchClubPuzzlesList(forceRefresh) {
+      var localList = [];
+      try { localList = JSON.parse(localStorage.getItem(PUZ_CACHE_KEY) || '[]'); } catch (e) {}
+      if (!Array.isArray(localList)) localList = [];
+
+      var lastSync = parseInt(localStorage.getItem(PUZ_CACHE_TS_KEY) || '0', 10);
+      if (!forceRefresh && localList.length > 0 && (Date.now() - lastSync) < PUZ_FETCH_COOLDOWN_MS) {
+        setSyncPill('☁️ Cached (' + localList.length + ')', true);
+        return localList;
       }
-      try {
-        var res = await fetch(url + '/rest/v1/club_puzzles', {
-          method: 'POST',
-          headers: getMinimalSupaHeaders('resolution=merge-duplicates,return=minimal'),
-          body: JSON.stringify([{ id: String(puzzleObj.id), data: puzzleObj }])
-        });
-        if (res.ok) {
-          setSyncPill('☁️ Supabase Synced (1 Row)', true);
-          return true;
+
+      var url = window.SUPABASE_URL || (window.ClubDB && window.ClubDB.url) || '';
+      if (url && window.ClubDB && window.ClubDB.ready) {
+        try {
+          var res = await fetch(url + '/rest/v1/club_puzzles?select=id,data', {
+            headers: getMinimalSupaHeaders('')
+          });
+          if (!res.ok) {
+            setSyncPill('⚠️ Cloud Err ' + res.status, false);
+            return localList;
+          }
+          var rows = await res.json();
+          var supaList = rows.map(function(r) { return r && r.data; }).filter(Boolean);
+          supaList.sort(function(a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
+          localStorage.setItem(PUZ_CACHE_KEY, JSON.stringify(supaList));
+          localStorage.setItem('clubCustomPuzzlesCache', JSON.stringify(supaList));
+          localStorage.setItem(PUZ_CACHE_TS_KEY, String(Date.now()));
+          setSyncPill('☁️ Supabase Synced (' + supaList.length + ')', true);
+          return supaList;
+        } catch (e) {
+          setSyncPill('⚠️ ' + (e && e.message ? e.message : 'Fetch Err'), false);
+          return localList;
         }
-      } catch (e) {}
+      }
       setSyncPill('💾 Local Backup', false);
-      return false;
+      return localList;
     }
 
     async function deleteSinglePuzzleInCloud(puzzleId) {
