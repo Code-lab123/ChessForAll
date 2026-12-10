@@ -336,7 +336,9 @@
         <div id="vr-online-controls" style="display:none; flex-direction:column; gap:10px;">
           <div style="font-size:11px; font-weight:800; color:#aaa; text-transform:uppercase;">Online Variant Room</div>
           <div class="vr-btn-row">
-            <button type="button" class="vr-btn vr-btn-mint" onclick="createOnlineVariantRoom()">➕ Create Room</button>
+            <<button type="button" class="vr-btn vr-btn-mint" id="vr-match-btn" onclick="findVariantMatch()">⚡ Find Match</button>
+<button type="button" class="vr-btn" onclick="createOnlineVariantRoom()">➕ Create Room</button>
+
             <button type="button" class="vr-btn" id="vr-copy-room" onclick="copyOnlineVariantLink()" style="display:none;">🔗 Copy Invite</button>
           </div>
           <div class="vr-btn-row">
@@ -798,81 +800,45 @@ return null;
       executeVariantMove(bestMove, ms);
     }
 
-       function getGistSyncConfig() {
-      if (typeof window.getClubGistCreds === 'function') {
-        var direct = window.getClubGistCreds() || {};
-        if (direct.token && (direct.apiUrl || direct.gistId)) {
-          return {
-            token: String(direct.token).trim(),
-            gistId: String(direct.gistId || '').trim(),
-            apiUrl: String(direct.apiUrl || ('https://github.com' + direct.gistId)).trim()
-          };
-        }
-      }
-      var token = localStorage.getItem('chessSiteCloudToken') || localStorage.getItem('chessSiteGistToken') || '';
-      var gistId = localStorage.getItem('chessSiteCloudGistId') || localStorage.getItem('chessSiteGistId') || '';
-      return {
-        token: String(token).trim(),
-        gistId: String(gistId).trim(),
-        apiUrl: gistId ? ('https://github.com' + String(gistId).trim()) : ''
-      };
+           function getVariantSupaCfg() {
+      var u = (window.SUPABASE_URL || (window.ClubDB && window.ClubDB.url) || '').replace(/\/+$/, '');
+      var k = window.SUPABASE_ANON_KEY || (window.ClubDB && window.ClubDB.key) || 'sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6';
+      var h = (window.ClubDB && typeof window.ClubDB.getAuthHeaders === 'function')
+        ? window.ClubDB.getAuthHeaders() : { 'apikey': k, 'Content-Type': 'application/json' };
+      return { u: u, h: h };
     }
 
     async function pushVariantRoomState(roomObj) {
+      var dbCode = 'VAR-' + roomObj.code;
       localStorage.setItem('clubVariantRoom_' + roomObj.code, JSON.stringify(roomObj));
-      var cfg = getGistSyncConfig();
-      if (!cfg.token || !cfg.apiUrl) return;
-
+      var cfg = getVariantSupaCfg();
+      if (!cfg.u) return;
       try {
-        var res = await fetch(cfg.apiUrl + '?t=' + Date.now(), {
-          headers: { 'Authorization': 'token ' + cfg.token, 'Accept': 'application/vnd.github+json' }
-        });
-        if (!res.ok) return;
-        var data = await res.json();
-        var raw = (data.files && data.files['club_variant_rooms.json']) ? data.files['club_variant_rooms.json'].content : '{}';
-        var rooms = {};
-        try { rooms = JSON.parse(raw || '{}'); } catch (e) {}
-
-        var cutoff = Date.now() - (6 * 60 * 60 * 1000);
-        Object.keys(rooms).forEach(function(k) {
-          if (rooms[k] && rooms[k].updatedAt && rooms[k].updatedAt < cutoff) delete rooms[k];
-        });
-        rooms[roomObj.code] = roomObj;
-
-        await fetch(cfg.apiUrl, {
-          method: 'PATCH',
-          headers: {
-            'Authorization': 'token ' + cfg.token,
-            'Accept': 'application/vnd.github+json',
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({ files: { 'club_variant_rooms.json': { content: JSON.stringify(rooms) } } })
+        await fetch(cfg.u + '/rest/v1/live_rooms?on_conflict=code', {
+          method: 'POST',
+          headers: Object.assign({}, cfg.h, { 'Prefer': 'resolution=merge-duplicates,return=minimal' }),
+          body: JSON.stringify({ code: dbCode, data: roomObj, updated_at: new Date().toISOString() })
         });
       } catch (e) {}
     }
 
     async function fetchVariantRoomState(code) {
-      var cfg = getGistSyncConfig();
-      if (cfg.token && cfg.apiUrl) {
+      var cfg = getVariantSupaCfg();
+      if (cfg.u) {
         try {
-          var res = await fetch(cfg.apiUrl + '?t=' + Date.now(), {
-            headers: { 'Authorization': 'token ' + cfg.token, 'Accept': 'application/vnd.github+json' }
-          });
+          var res = await fetch(cfg.u + '/rest/v1/live_rooms?code=eq.VAR-' + encodeURIComponent(code) + '&select=data', { headers: cfg.h });
           if (res.ok) {
-            var data = await res.json();
-            if (data.files && data.files['club_variant_rooms.json']) {
-              var rooms = JSON.parse(data.files['club_variant_rooms.json'].content || '{}');
-              if (rooms[code]) {
-                localStorage.setItem('clubVariantRoom_' + code, JSON.stringify(rooms[code]));
-                return rooms[code];
-              }
+            var rows = await res.json();
+            if (rows && rows[0] && rows[0].data) {
+              localStorage.setItem('clubVariantRoom_' + code, JSON.stringify(rows[0].data));
+              return rows[0].data;
             }
           }
         } catch (e) {}
       }
-      try { return JSON.parse(localStorage.getItem('clubVariantRoom_' + code) || 'null'); }
-      catch (e) { return null; }
+      try { return JSON.parse(localStorage.getItem('clubVariantRoom_' + code) || 'null'); } catch (e) { return null; }
     }
+
 
     function recordVariantWin(variantKey) {
       var cur = (localStorage.getItem('chessSiteCurrentUser') || '').trim().toLowerCase();
@@ -902,36 +868,28 @@ return null;
       if (typeof window.ChessAuth.saveUsers === 'function') window.ChessAuth.saveUsers(db);
     }
 
-        async function refreshOpenVariantLobby() {
+           async function fetchOpenVariantRoomsList() {
+      var cfg = getVariantSupaCfg();
+      if (!cfg.u) return [];
+      var cutoff = Date.now() - (20 * 60 * 1000);
+      try {
+        var res = await fetch(cfg.u + '/rest/v1/live_rooms?code=like.VAR-*&select=code,data&order=updated_at.desc&limit=20', { headers: cfg.h });
+        if (!res.ok) return [];
+        var rows = await res.json();
+        return rows.map(function(row) { return row.data; }).filter(function(r) {
+          return r && r.code && !r.blackName && (!r.updatedAt || r.updatedAt > cutoff);
+        });
+      } catch (e) { return []; }
+    }
+
+    async function refreshOpenVariantLobby() {
       var box = document.getElementById('vr-open-lobby');
       if (!box) return;
-      var cfg = getGistSyncConfig();
-      var openList = [];
-      var cutoff = Date.now() - (45 * 60 * 1000);
-
-      if (cfg.token && cfg.apiUrl) {
-        try {
-          var res = await fetch(cfg.apiUrl + '?t=' + Date.now(), {
-            headers: { 'Authorization': 'token ' + cfg.token, 'Accept': 'application/vnd.github+json' }
-          });
-          if (res.ok) {
-            var data = await res.json();
-            if (data.files && data.files['club_variant_rooms.json']) {
-              var rooms = JSON.parse(data.files['club_variant_rooms.json'].content || '{}');
-              Object.keys(rooms).forEach(function(code) {
-                var r = rooms[code];
-                if (r && !r.blackName && (!r.updatedAt || r.updatedAt > cutoff)) openList.push(r);
-              });
-            }
-          }
-        } catch (e) {}
-      }
-
+      var openList = await fetchOpenVariantRoomsList();
       if (!openList.length) {
-        box.innerHTML = '<div style="color:#888;">No open rooms right now—click <b>Create Room</b> above!</div>';
+        box.innerHTML = '<div style="color:#888;">No open rooms right now—click <b>⚡ Find Match</b> or <b>Create Room</b>!</div>';
         return;
       }
-
       var labels = { chess960: '🎲 Chess960', koth: '👑 King of the Hill', threecheck: '⚡ Three-Check', atomic: '💥 Atomic' };
       box.innerHTML = openList.map(function(r) {
         var vName = labels[r.variant] || r.variant;
@@ -942,6 +900,28 @@ return null;
       }).join('');
     }
 
+    async function findVariantMatch() {
+      var btn = document.getElementById('vr-match-btn');
+      var me = (localStorage.getItem('chessSiteCurrentUser') || 'Club Player').trim();
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ Searching...'; }
+      document.getElementById('vr-room-info').textContent = 'Searching open ' + activeVariant.toUpperCase() + ' rooms...';
+      try {
+        var openList = await fetchOpenVariantRoomsList();
+        var match = openList.find(function(r) {
+          return r.variant === activeVariant && r.code !== onlineRoomCode &&
+            (r.whiteName || '').toLowerCase() !== me.toLowerCase();
+        });
+        if (match) {
+          document.getElementById('vr-room-input').value = match.code;
+          await joinOnlineVariantRoom(match.code);
+        } else {
+          await createOnlineVariantRoom();
+          document.getElementById('vr-room-info').textContent = '⏳ Queued in Room ' + onlineRoomCode + ' — waiting for an opponent to match!';
+        }
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '⚡ Find Match'; }
+      }
+    }
 
     function applyOnlineRoomSnapshot(room) {
       if (!room) return;
