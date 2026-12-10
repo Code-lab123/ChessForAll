@@ -627,7 +627,8 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
     chk.type = 'checkbox';
     chk.style.cssText = 'margin-top:2px; width:17px; height:17px; accent-color:#7fffd4; flex-shrink:0;';
     var txt = document.createElement('span');
-    txt.innerHTML = 'I agree to the <a href="legal.html" target="_blank" style="color:#7fffd4; font-weight:800;">Terms of Use &amp; Privacy Policy</a>, Fair Play rules (no external engines), and understand I can delete my account anytime in Account Settings.';
+    txt.innerHTML = 'I agree to the <a href="Legal.html" target="_blank" style="color:#7fffd4; font-weight:800;">Terms of Use &amp; Privacy Policy</a>, Fair Play rules (no external engines), and understand I can delete my account anytime in Account Settings.';
+
     chkLabel.appendChild(chk);
     chkLabel.appendChild(txt);
 
@@ -1044,7 +1045,8 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
     termsChk.type = 'checkbox';
     termsChk.style.cssText = 'margin-top:2px; width:16px; height:16px; accent-color:#7fffd4; flex-shrink:0;';
     var termsTxt = document.createElement('span');
-    termsTxt.innerHTML = 'I agree to the <a href="legal.html" target="_blank" style="color:#7fffd4; font-weight:700;">Terms of Use &amp; Privacy Policy</a>, Fair Play rules, and used a nickname instead of my full name.';
+    termsTxt.innerHTML = 'I agree to the <a href="Legal.html" target="_blank" style="color:#7fffd4; font-weight:700;">Terms of Use &amp; Privacy Policy</a>, Fair Play rules, and used a nickname instead of my full name.';
+
     termsRow.appendChild(termsChk);
     termsRow.appendChild(termsTxt);
 
