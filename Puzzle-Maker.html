@@ -735,47 +735,31 @@
       return h;
     }
 
-       async function upsertSinglePuzzleInCloud(puzzleObj) {
+           async function upsertSinglePuzzleInCloud(puzzleObj) {
       if (!puzzleObj || !puzzleObj.id) return false;
-      var db = window.ClubDB;
-      if (!db || !db.ready) {
-        setSyncPill('⚠️ ClubDB Not Ready', false);
-        return false;
+      if (window.ClubDB && window.ClubDB.ready && typeof window.ClubDB.upsertPuzzles === 'function') {
+        try {
+          var ok = await window.ClubDB.upsertPuzzles([puzzleObj]);
+          if (ok) {
+            setSyncPill('☁️ Supabase Synced', true);
+            return true;
+          }
+        } catch (e) {}
       }
-      try {
-        var res = await fetch(db.url + '/rest/v1/club_puzzles', {
-          method: 'POST',
-          headers: {
-            'apikey': db.key,
-            'Content-Type': 'application/json',
-            'Prefer': 'resolution=merge-duplicates,return=minimal'
-          },
-          body: JSON.stringify([{ id: String(puzzleObj.id), data: puzzleObj }])
-        });
-        if (res.ok) {
-          setSyncPill('☁️ Supabase Synced', true);
-          return true;
-        }
-        var errTxt = await res.text();
-        setSyncPill('⚠️ Save Err ' + res.status + ': ' + errTxt.slice(0, 40), false);
-      } catch (e) {
-        setSyncPill('⚠️ Save Fetch Err: ' + (e.message || 'Failed'), false);
-      }
+      setSyncPill('💾 Local Backup', false);
       return false;
     }
 
     async function deleteSinglePuzzleInCloud(puzzleId) {
-      var db = window.ClubDB;
-      if (!puzzleId || !db || !db.ready) return false;
+      if (!puzzleId || !(window.ClubDB && window.ClubDB.ready)) return false;
       try {
         var res = await fetch(
-          db.url + '/rest/v1/club_puzzles?id=eq.' + encodeURIComponent(String(puzzleId)),
+          window.ClubDB.url + '/rest/v1/club_puzzles?id=eq.' + encodeURIComponent(String(puzzleId)),
           {
             method: 'DELETE',
             headers: {
-              'apikey': db.key,
-              'Content-Type': 'application/json',
-              'Prefer': 'return=minimal'
+              'apikey': window.ClubDB.key,
+              'Content-Type': 'application/json'
             }
           }
         );
@@ -798,37 +782,23 @@
         return localList;
       }
 
-      var db = window.ClubDB;
-      if (!db || !db.ready) {
-        setSyncPill('⚠️ ClubDB Missing', false);
-        return localList;
-      }
-
-      try {
-        var res = await fetch(db.url + '/rest/v1/club_puzzles?select=id,data', {
-          method: 'GET',
-          headers: {
-            'apikey': db.key
+      if (window.ClubDB && window.ClubDB.ready && typeof window.ClubDB.getAllPuzzles === 'function') {
+        try {
+          var supaList = await window.ClubDB.getAllPuzzles();
+          if (Array.isArray(supaList)) {
+            supaList.sort(function(a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
+            localStorage.setItem(PUZ_CACHE_KEY, JSON.stringify(supaList));
+            localStorage.setItem('clubCustomPuzzlesCache', JSON.stringify(supaList));
+            localStorage.setItem(PUZ_CACHE_TS_KEY, String(Date.now()));
+            setSyncPill('☁️ Supabase Synced (' + supaList.length + ')', true);
+            return supaList;
           }
-        });
-        if (!res.ok) {
-          var errBody = await res.text();
-          setSyncPill('⚠️ HTTP ' + res.status + ': ' + errBody.slice(0, 45), false);
-          return localList;
-        }
-        var rows = await res.json();
-        var supaList = rows.map(function(r) { return r && r.data; }).filter(Boolean);
-        supaList.sort(function(a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
-        localStorage.setItem(PUZ_CACHE_KEY, JSON.stringify(supaList));
-        localStorage.setItem('clubCustomPuzzlesCache', JSON.stringify(supaList));
-        localStorage.setItem(PUZ_CACHE_TS_KEY, String(Date.now()));
-        setSyncPill('☁️ Supabase Synced (' + supaList.length + ')', true);
-        return supaList;
-      } catch (e) {
-        setSyncPill('⚠️ Err: ' + (e && e.message ? e.message : String(e)), false);
-        return localList;
+        } catch (e) {}
       }
+      setSyncPill('💾 Local Backup', false);
+      return localList;
     }
+
 
     function saveLocalPuzzleCache(list) {
       localStorage.setItem(PUZ_CACHE_KEY, JSON.stringify(list));
