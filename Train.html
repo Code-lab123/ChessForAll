@@ -1029,28 +1029,99 @@
       }).join('');
     }
 
-    function evalEndgameBoard(gameObj, perspectiveColor) {
+       function evalEndgameBoard(gameObj, perspectiveColor) {
       if (gameObj.in_checkmate()) {
         return gameObj.turn() === perspectiveColor ? -99999 : 99999;
       }
-      if (gameObj.in_draw() || gameObj.in_stalemate() || gameObj.in_threefold_repetition()) {
+      if (gameObj.in_draw() || gameObj.in_stalemate()) {
         return 0;
       }
       var vals = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 0 };
       var score = 0;
       var b = gameObj.board();
+      var myKing = null, oppKing = null;
+
       for (var r = 0; r < 8; r++) {
         for (var c = 0; c < 8; c++) {
           var p = b[r][c];
           if (!p) continue;
+          if (p.type === 'k') {
+            if (p.color === perspectiveColor) myKing = { r: r, c: c };
+            else oppKing = { r: r, c: c };
+            continue;
+          }
           var v = vals[p.type] || 0;
           if (p.type === 'p') {
-            v += (p.color === 'w' ? (6 - r) * 14 : (r - 1) * 14);
+            var advance = p.color === 'w' ? (6 - r) : (r - 1);
+            v += advance * advance * 12; // Exponential promotion urgency
+          } else if (p.type === 'r') {
+            // Rooks belong behind passed pawns or on open ranks
+            if ((p.color === 'w' && r === 1) || (p.color === 'b' && r === 6)) v += 35;
           }
           score += (p.color === perspectiveColor) ? v : -v;
         }
       }
+
+      // Endgame King Activity & Edge-Herding Heuristics
+      if (myKing && oppKing) {
+        var myCenterDist = Math.abs(3.5 - myKing.r) + Math.abs(3.5 - myKing.c);
+        var oppCenterDist = Math.abs(3.5 - oppKing.r) + Math.abs(3.5 - oppKing.c);
+        var kingDist = Math.abs(myKing.r - oppKing.r) + Math.abs(myKing.c - oppKing.c);
+
+        if (score > 150) {
+          // Winning side: push enemy King to the corner/edge and bring own King close
+          score += Math.round(oppCenterDist * 22 - kingDist * 10);
+        } else if (score < -150) {
+          // Defending side: keep King centralized and maximize distance from attacker
+          score += Math.round(-myCenterDist * 24 + kingDist * 8);
+        } else {
+          // Equal endgame: centralize King for opposition
+          score += Math.round((oppCenterDist - myCenterDist) * 16);
+        }
+      }
       return score;
+    }
+
+    function alphaBetaEndgame(depth, alpha, beta, maximizing, aiColor) {
+      if (depth === 0 || chess.game_over()) {
+        var base = evalEndgameBoard(chess, aiColor);
+        // Prefer faster mates and delay losses
+        if (base > 90000) return base + depth * 100;
+        if (base < -90000) return base - depth * 100;
+        return base;
+      }
+
+      var moves = chess.moves({ verbose: true });
+      // Order captures, promotions, and checks first for strong pruning
+      moves.sort(function(a, b) {
+        var sa = (a.captured ? 10 : 0) + (a.promotion ? 20 : 0) + (a.san.indexOf('+') !== -1 ? 5 : 0);
+        var sb = (b.captured ? 10 : 0) + (b.promotion ? 20 : 0) + (b.san.indexOf('+') !== -1 ? 5 : 0);
+        return sb - sa;
+      });
+
+      if (maximizing) {
+        var maxEval = -Infinity;
+        for (var i = 0; i < moves.length; i++) {
+          chess.move(moves[i]);
+          var ev = alphaBetaEndgame(depth - 1, alpha, beta, false, aiColor);
+          chess.undo();
+          if (ev > maxEval) maxEval = ev;
+          if (ev > alpha) alpha = ev;
+          if (beta <= alpha) break;
+        }
+        return maxEval;
+      } else {
+        var minEval = Infinity;
+        for (var j = 0; j < moves.length; j++) {
+          chess.move(moves[j]);
+          var ev2 = alphaBetaEndgame(depth - 1, alpha, beta, true, aiColor);
+          chess.undo();
+          if (ev2 < minEval) minEval = ev2;
+          if (ev2 < beta) beta = ev2;
+          if (beta <= alpha) break;
+        }
+        return minEval;
+      }
     }
 
     function pickBestDefenderMove() {
@@ -1058,27 +1129,26 @@
       var moves = chess.moves({ verbose: true });
       if (!moves.length) return null;
 
+      moves.sort(function(a, b) {
+        var sa = (a.captured ? 10 : 0) + (a.promotion ? 20 : 0) + (a.san.indexOf('+') !== -1 ? 5 : 0);
+        var sb = (b.captured ? 10 : 0) + (b.promotion ? 20 : 0) + (b.san.indexOf('+') !== -1 ? 5 : 0);
+        return sb - sa;
+      });
+
       var bestScore = -Infinity;
       var bestMove = moves[0];
+      // Use 3-ply search when <= 10 pieces remain, 2-ply otherwise for instant response
+      var pieceCount = chess.board().reduce(function(acc, row) {
+        return acc + row.filter(Boolean).length;
+      }, 0);
+      var depth = pieceCount <= 10 ? 3 : 2;
 
       for (var i = 0; i < moves.length; i++) {
         chess.move(moves[i]);
-        // 1-ply reply search so defender avoids blundering into mate or hanging pieces
-        var replies = chess.moves({ verbose: true });
-        var worstReply = Infinity;
-        if (!replies.length) {
-          worstReply = evalEndgameBoard(chess, aiColor);
-        } else {
-          for (var j = 0; j < replies.length; j++) {
-            chess.move(replies[j]);
-            var sc = evalEndgameBoard(chess, aiColor);
-            chess.undo();
-            if (sc < worstReply) worstReply = sc;
-          }
-        }
+        var sc = alphaBetaEndgame(depth - 1, -Infinity, Infinity, false, aiColor);
         chess.undo();
-        if (worstReply > bestScore) {
-          bestScore = worstReply;
+        if (sc > bestScore) {
+          bestScore = sc;
           bestMove = moves[i];
         }
       }
