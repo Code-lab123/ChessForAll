@@ -647,9 +647,10 @@ var html = '';
   setInterval(function() {
     var boards = document.querySelectorAll('#tbl, #puzBoard, #rushBoard, #tr-board, .ca-board, #theaterBoard, .pm-board, .vr-board, #onlineBoard');
     for (var b = 0; b < boards.length; b++) {
-      var brd = boards[b];
-      var cells = brd.querySelectorAll('td, > div');
+           var brd = boards[b];
+      var cells = brd.querySelectorAll('td, :scope > div');
       if (!cells.length) continue;
+
 
       var curMap = [];
 for (var i = 0; i < cells.length; i++) curMap.push((cells[i].textContent || '').trim());
