@@ -36,6 +36,17 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
       rows.forEach(function(r) { if (r && r.username) map[r.username.toLowerCase()] = r.data || {}; });
       return map;
     },
+    getSingleUser: async function(usernameKey) {
+      if (!this.ready || !usernameKey) return null;
+      var key = String(usernameKey).trim().toLowerCase();
+      var res = await fetch(
+        SUPABASE_URL + '/rest/v1/club_users?username=eq.' + encodeURIComponent(key) + '&select=username,data',
+        { headers: HEADERS }
+      );
+      if (!res.ok) throw new Error('Supabase single user fetch failed: ' + res.status);
+      var rows = await res.json();
+      return (rows && rows[0] && rows[0].data) ? rows[0].data : null;
+    },
 
     upsertSingleUser: async function(username, userObj) {
       if (!this.ready || !username || !userObj) return false;
@@ -260,28 +271,63 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
     }
   }
 
-  async function syncFromCloud() {
-    if (window.ClubDB && window.ClubDB.ready) {
-      try {
-        var supaUsers = await window.ClubDB.getAllUsers();
-        if (supaUsers && typeof supaUsers === 'object') {
-          var localUsers = getUsers() || {};
-          var merged = Object.assign({}, localUsers);
-          Object.keys(supaUsers).forEach(function(k) {
-            merged[k] = Object.assign({}, merged[k] || {}, supaUsers[k]);
-          });
-          localStorage.setItem(USERS_KEY, JSON.stringify(merged));
-          if (Object.keys(localUsers).length > Object.keys(supaUsers).length) {
-            await pushAllToCloud(merged);
-          }
-          return merged;
-        }
-      } catch (e) {
-        console.error('Supabase syncFromCloud error:', e);
-      }
+  var lastFullCloudSyncAt = 0;
+  var FULL_SYNC_COOLDOWN_MS = 30000;
+
+  async function syncFromCloud(forceFull) {
+    if (!window.ClubDB || !window.ClubDB.ready) {
+      window.ChessAuth.cloudStatus = 'local';
+      return false;
     }
-    return getUsers() || {};
+
+    var page = (window.location.pathname.split('/').pop() || 'index.html').toLowerCase();
+    var needsAllUsers = Boolean(forceFull) || page === 'leaderboard.html' || page === 'friends.html';
+    var curKey = (localStorage.getItem('chessSiteCurrentUser') || '').trim().toLowerCase();
+
+    try {
+      var db = {};
+      try { db = JSON.parse(localStorage.getItem('chessSiteUsersDB') || '{}'); } catch (e) {}
+
+      if (!needsAllUsers && curKey) {
+        // Ultra-low-egress single-row fetch for single-player & training pages
+        var single = await window.ClubDB.getSingleUser(curKey);
+        window.ChessAuth.cloudStatus = 'online';
+        if (single) {
+          var localTs = (db[curKey] && db[curKey].lastUpdated) || 0;
+          var cloudTs = single.lastUpdated || 0;
+          if (cloudTs >= localTs) {
+            db[curKey] = Object.assign({}, db[curKey] || {}, single);
+            localStorage.setItem('chessSiteUsersDB', JSON.stringify(db));
+          }
+        }
+        return true;
+      }
+
+      if (!forceFull && Object.keys(db).length > 0 && (Date.now() - lastFullCloudSyncAt) < FULL_SYNC_COOLDOWN_MS) {
+        window.ChessAuth.cloudStatus = 'online';
+        return true;
+      }
+
+      var cloudUsers = await window.ClubDB.getAllUsers();
+      window.ChessAuth.cloudStatus = 'online';
+      lastFullCloudSyncAt = Date.now();
+      if (cloudUsers && typeof cloudUsers === 'object') {
+        Object.keys(cloudUsers).forEach(function(k) {
+          var localTs = (db[k] && db[k].lastUpdated) || 0;
+          var cloudTs = (cloudUsers[k] && cloudUsers[k].lastUpdated) || 0;
+          if (cloudTs >= localTs || !db[k]) {
+            db[k] = Object.assign({}, db[k] || {}, cloudUsers[k]);
+          }
+        });
+        localStorage.setItem('chessSiteUsersDB', JSON.stringify(db));
+      }
+      return true;
+    } catch (e) {
+      window.ChessAuth.cloudStatus = 'blocked';
+      return false;
+    }
   }
+
 
   async function pushAllToCloud(dbOverride) {
     var localUsers = dbOverride || getUsers() || {};
