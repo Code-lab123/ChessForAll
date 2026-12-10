@@ -846,50 +846,54 @@ return null;
       }).join('');
     }
 
-       var varLobbyWs = null;
+          var varLobbyWs = null, varLobbyHb = null, isVariantSearching = false;
+    function cancelVariantMatch() {
+      isVariantSearching = false;
+      if (varLobbyHb) { clearInterval(varLobbyHb); varLobbyHb = null; }
+      if (varLobbyWs) { try { varLobbyWs.close(); } catch (e) {} varLobbyWs = null; }
+      var btn = document.getElementById('vr-match-btn');
+      if (btn) { btn.textContent = '⚡ Find Match'; btn.style.background = ''; btn.style.color = ''; }
+      document.getElementById('vr-room-info').textContent = 'Matchmaking canceled.';
+    }
+
     async function findVariantMatch() {
+      if (isVariantSearching) return cancelVariantMatch();
       var btn = document.getElementById('vr-match-btn');
       var me = (localStorage.getItem('chessSiteCurrentUser') || 'Club Player').trim();
       var myId = me.toLowerCase() + '_' + Math.random().toString(36).slice(2, 6);
-      if (btn) { btn.disabled = true; btn.textContent = '⏳ Matching...'; }
-      document.getElementById('vr-room-info').textContent = '⚡ Searching live ' + activeVariant.toUpperCase() + ' queue (0 KB egress)...';
+      isVariantSearching = true;
+      if (btn) { btn.textContent = '✕ Cancel Match'; btn.style.background = '#ff5252'; btn.style.color = '#fff'; }
+      document.getElementById('vr-room-info').textContent = '⚡ Searching live ' + activeVariant.toUpperCase() + ' queue (click button to cancel)...';
 
       var openList = await fetchOpenVariantRoomsList();
-      var existing = openList.find(function(r) {
-        return r.variant === activeVariant && (r.whiteName || '').toLowerCase() !== me.toLowerCase();
-      });
-      if (existing) {
-        if (btn) { btn.disabled = false; btn.textContent = '⚡ Find Match'; }
-        document.getElementById('vr-room-input').value = existing.code;
-        return joinOnlineVariantRoom(existing.code);
-      }
+      if (!isVariantSearching) return;
+      var existing = openList.find(function(r) { return r.variant === activeVariant && (r.whiteName || '').toLowerCase() !== me.toLowerCase(); });
+      if (existing) { cancelVariantMatch(); document.getElementById('vr-room-input').value = existing.code; return joinOnlineVariantRoom(existing.code); }
 
-      if (varLobbyWs) { try { varLobbyWs.close(); } catch (e) {} }
       var wsUrl = window.SUPABASE_URL.replace(/^http/, 'ws') + '/realtime/v1/websocket?apikey=' + encodeURIComponent(window.SUPABASE_ANON_KEY) + '&vsn=1.0.0';
       varLobbyWs = new WebSocket(wsUrl);
       varLobbyWs.onopen = function() {
         varLobbyWs.send(JSON.stringify({ topic: 'realtime:club_var_lobby', event: 'phx_join', payload: { config: { presence: { key: myId }, broadcast: { self: false } } }, ref: '1' }));
         varLobbyWs.send(JSON.stringify({ topic: 'realtime:club_var_lobby', event: 'presence', payload: { type: 'presence', event: 'track', payload: { id: myId, name: me, variant: activeVariant, ts: Date.now() } }, ref: '2' }));
+        varLobbyHb = setInterval(function() { if (varLobbyWs && varLobbyWs.readyState === 1) varLobbyWs.send(JSON.stringify({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(Date.now()) })); }, 25000);
       };
       varLobbyWs.onmessage = async function(ev) {
+        if (!isVariantSearching) return;
         var msg = JSON.parse(ev.data || '{}');
         if (msg.event === 'broadcast' && msg.payload && msg.payload.event === 'paired' && msg.payload.payload.guestId === myId) {
-          varLobbyWs.close();
-          if (btn) { btn.disabled = false; btn.textContent = '⚡ Find Match'; }
-          document.getElementById('vr-room-input').value = msg.payload.payload.code;
-          await joinOnlineVariantRoom(msg.payload.payload.code);
+          cancelVariantMatch(); document.getElementById('vr-room-input').value = msg.payload.payload.code; await joinOnlineVariantRoom(msg.payload.payload.code);
         } else if (msg.event === 'presence_state' || msg.event === 'presence_diff') {
           var entries = Object.values((msg.payload && (msg.payload.joins || msg.payload)) || {}).map(function(x) { return x && x.metas && x.metas[0]; }).filter(Boolean);
           var peer = entries.find(function(p) { return p.variant === activeVariant && p.id !== myId && p.name.toLowerCase() !== me.toLowerCase() && myId < p.id; });
           if (peer) {
             await createOnlineVariantRoom();
-            varLobbyWs.send(JSON.stringify({ topic: 'realtime:club_var_lobby', event: 'broadcast', payload: { type: 'broadcast', event: 'paired', payload: { guestId: peer.id, code: onlineRoomCode } }, ref: '3' }));
-            varLobbyWs.close();
-            if (btn) { btn.disabled = false; btn.textContent = '⚡ Find Match'; }
+            if (varLobbyWs && varLobbyWs.readyState === 1) varLobbyWs.send(JSON.stringify({ topic: 'realtime:club_var_lobby', event: 'broadcast', payload: { type: 'broadcast', event: 'paired', payload: { guestId: peer.id, code: onlineRoomCode } }, ref: '3' }));
+            cancelVariantMatch();
           }
         }
       };
     }
+
 
     function applyOnlineRoomSnapshot(room) {
       if (!room) return;
