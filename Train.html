@@ -6,7 +6,7 @@
   <title>Interactive Training Hub — Chess For All</title>
   <script src="auth.js"></script>
   <script src="sidebar.js"></script>
-  <script src="https://cloudflare.com"></script>
+
   <style>
     * { box-sizing: border-box; }
     body {
@@ -18,7 +18,7 @@
       min-height: 100vh;
     }
     .tr-wrap {
-      max-width: 1220px;
+      max-width: 1060px;
       margin: 0 auto;
       display: flex;
       flex-direction: column;
@@ -86,15 +86,13 @@
       background: #1e1e24;
       border: 1px solid #3c4043;
       border-radius: 14px;
-      padding: 24px;
+    
       display: grid;
-      grid-template-columns: 512px 1fr;
-      gap: 28px;
+      grid-template-columns: 440px 1fr; padding: 18px; gap: 20px;
       align-items: start;
     }
     #tr-board {
-      width: 512px;
-      height: 512px;
+     width: 440px; height: 440px;
       display: grid;
       grid-template-columns: repeat(8, 1fr);
       grid-template-rows: repeat(8, 1fr);
@@ -109,7 +107,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 42px;
+      font-size: 36px;
       cursor: pointer;
       line-height: 1;
     }
@@ -363,6 +361,286 @@
     </div>
   </div>
   <script>
+        // ================= 100% OFFLINE SELF-CONTAINED CHESS ENGINE =================
+    function Chess(startFen) {
+      var FILES = 'abcdefgh';
+      var b = [], turn = 'w', castling = 'KQkq', ep = null, half = 0, full = 1, hist = [];
+
+      function idxToSq(r, c) { return FILES[c] + (8 - r); }
+      function sqToIdx(sq) {
+        if (!sq || sq.length < 2) return null;
+        var c = FILES.indexOf(sq[0]);
+        var r = 8 - parseInt(sq[1], 10);
+        return (r >= 0 && r < 8 && c >= 0 && c < 8) ? { r: r, c: c } : null;
+      }
+      function cloneBoard(src) {
+        return src.map(function(row) { return row.map(function(cell) { return cell ? { type: cell.type, color: cell.color } : null; }); });
+      }
+
+      function load(fen) {
+        var parts = String(fen || '').trim().split(/\s+/);
+        if (parts.length < 2) return false;
+        var rows = parts[0].split('/');
+        if (rows.length !== 8) return false;
+        var nb = [];
+        for (var r = 0; r < 8; r++) {
+          var row = [];
+          for (var i = 0; i < rows[r].length; i++) {
+            var ch = rows[r][i];
+            if (/[1-8]/.test(ch)) {
+              for (var k = 0; k < parseInt(ch, 10); k++) row.push(null);
+            } else if (/[pnbrqkPNBRQK]/.test(ch)) {
+              row.push({ type: ch.toLowerCase(), color: ch === ch.toUpperCase() ? 'w' : 'b' });
+            } else return false;
+          }
+          if (row.length !== 8) return false;
+          nb.push(row);
+        }
+        b = nb;
+        turn = parts[1] === 'b' ? 'b' : 'w';
+        castling = parts[2] && parts[2] !== '-' ? parts[2] : '';
+        ep = parts[3] && parts[3] !== '-' ? parts[3] : null;
+        half = parseInt(parts[4] || '0', 10) || 0;
+        full = parseInt(parts[5] || '1', 10) || 1;
+        hist = [];
+        return true;
+      }
+
+      function isAttacked(boardState, tr, tc, byColor) {
+        var pDir = byColor === 'w' ? 1 : -1;
+        var pr = tr + pDir;
+        if (pr >= 0 && pr < 8) {
+          if (tc - 1 >= 0 && boardState[pr][tc - 1] && boardState[pr][tc - 1].color === byColor && boardState[pr][tc - 1].type === 'p') return true;
+          if (tc + 1 < 8 && boardState[pr][tc + 1] && boardState[pr][tc + 1].color === byColor && boardState[pr][tc + 1].type === 'p') return true;
+        }
+        var kMoves = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
+        for (var i = 0; i < 8; i++) {
+          var nr = tr + kMoves[i][0], nc = tc + kMoves[i][1];
+          if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && boardState[nr][nc] && boardState[nr][nc].color === byColor && boardState[nr][nc].type === 'n') return true;
+        }
+        var dirs = [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,-1],[1,1]];
+        for (var d = 0; d < 8; d++) {
+          var dr = dirs[d][0], dc = dirs[d][1], step = 1;
+          while (true) {
+            var rr = tr + dr * step, cc = tc + dc * step;
+            if (rr < 0 || rr >= 8 || cc < 0 || cc >= 8) break;
+            var cell = boardState[rr][cc];
+            if (cell) {
+              if (cell.color === byColor) {
+                if (step === 1 && cell.type === 'k') return true;
+                if (d < 4 && (cell.type === 'r' || cell.type === 'q')) return true;
+                if (d >= 4 && (cell.type === 'b' || cell.type === 'q')) return true;
+              }
+              break;
+            }
+            step++;
+          }
+        }
+        return false;
+      }
+
+      function kingInCheck(boardState, color) {
+        var opp = color === 'w' ? 'b' : 'w';
+        for (var r = 0; r < 8; r++) {
+          for (var c = 0; c < 8; c++) {
+            if (boardState[r][c] && boardState[r][c].color === color && boardState[r][c].type === 'k') {
+              return isAttacked(boardState, r, c, opp);
+            }
+          }
+        }
+        return false;
+      }
+
+      function genPseudoMoves(color) {
+        var list = [];
+        var opp = color === 'w' ? 'b' : 'w';
+        for (var r = 0; r < 8; r++) {
+          for (var c = 0; c < 8; c++) {
+            var p = b[r][c];
+            if (!p || p.color !== color) continue;
+            var from = idxToSq(r, c);
+            if (p.type === 'p') {
+              var dir = color === 'w' ? -1 : 1;
+              var startR = color === 'w' ? 6 : 1;
+              var promR = color === 'w' ? 0 : 7;
+              if (r + dir >= 0 && r + dir < 8 && !b[r + dir][c]) {
+                if (r + dir === promR) {
+                  ['q','r','b','n'].forEach(function(pr) { list.push({ from: from, to: idxToSq(r + dir, c), piece: 'p', color: color, promotion: pr }); });
+                } else {
+                  list.push({ from: from, to: idxToSq(r + dir, c), piece: 'p', color: color });
+                  if (r === startR && !b[r + dir * 2][c]) list.push({ from: from, to: idxToSq(r + dir * 2, c), piece: 'p', color: color, flags: 'b' });
+                }
+              }
+              [-1, 1].forEach(function(dc) {
+                var nc = c + dc, nr = r + dir;
+                if (nc >= 0 && nc < 8 && nr >= 0 && nr < 8) {
+                  var target = b[nr][nc];
+                  var toSq = idxToSq(nr, nc);
+                  if (target && target.color === opp && target.type !== 'k') {
+                    if (nr === promR) {
+                      ['q','r','b','n'].forEach(function(pr) { list.push({ from: from, to: toSq, piece: 'p', color: color, captured: target.type, promotion: pr }); });
+                    } else {
+                      list.push({ from: from, to: toSq, piece: 'p', color: color, captured: target.type });
+                    }
+                  } else if (ep && toSq === ep) {
+                    list.push({ from: from, to: toSq, piece: 'p', color: color, captured: 'p', flags: 'e' });
+                  }
+                }
+              });
+            } else if (p.type === 'n') {
+              [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]].forEach(function(d) {
+                var nr = r + d[0], nc = c + d[1];
+                if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) {
+                  var t = b[nr][nc];
+                  if (!t || (t.color === opp && t.type !== 'k')) list.push({ from: from, to: idxToSq(nr, nc), piece: 'n', color: color, captured: t ? t.type : undefined });
+                }
+              });
+            } else if (p.type === 'k') {
+              [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]].forEach(function(d) {
+                var nr = r + d[0], nc = c + d[1];
+                if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) {
+                  var t = b[nr][nc];
+                  if (!t || (t.color === opp && t.type !== 'k')) list.push({ from: from, to: idxToSq(nr, nc), piece: 'k', color: color, captured: t ? t.type : undefined });
+                }
+              });
+              var homeR = color === 'w' ? 7 : 0;
+              if (r === homeR && c === 4 && !kingInCheck(b, color)) {
+                var kCode = color === 'w' ? 'K' : 'k';
+                var qCode = color === 'w' ? 'Q' : 'q';
+                if (castling.indexOf(kCode) !== -1 && !b[homeR][5] && !b[homeR][6] && !isAttacked(b, homeR, 5, opp) && !isAttacked(b, homeR, 6, opp)) {
+                  list.push({ from: from, to: idxToSq(homeR, 6), piece: 'k', color: color, flags: 'k' });
+                }
+                if (castling.indexOf(qCode) !== -1 && !b[homeR][3] && !b[homeR][2] && !b[homeR][1] && !isAttacked(b, homeR, 3, opp) && !isAttacked(b, homeR, 2, opp)) {
+                  list.push({ from: from, to: idxToSq(homeR, 2), piece: 'k', color: color, flags: 'q' });
+                }
+              }
+            } else {
+              var sDirs = p.type === 'r' ? [[-1,0],[1,0],[0,-1],[0,1]] : (p.type === 'b' ? [[-1,-1],[-1,1],[1,-1],[1,1]] : [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,-1],[1,1]]);
+              sDirs.forEach(function(d) {
+                var step = 1;
+                while (true) {
+                  var nr = r + d[0] * step, nc = c + d[1] * step;
+                  if (nr < 0 || nr >= 8 || nc < 0 || nc >= 8) break;
+                  var t = b[nr][nc];
+                  if (!t) {
+                    list.push({ from: from, to: idxToSq(nr, nc), piece: p.type, color: color });
+                  } else {
+                    if (t.color === opp && t.type !== 'k') list.push({ from: from, to: idxToSq(nr, nc), piece: p.type, color: color, captured: t.type });
+                    break;
+                  }
+                  step++;
+                }
+              });
+            }
+          }
+        }
+        return list;
+      }
+
+      function applyMoveRaw(boardState, mv) {
+        var nb = cloneBoard(boardState);
+        var f = sqToIdx(mv.from), t = sqToIdx(mv.to);
+        var moving = nb[f.r][f.c];
+        nb[f.r][f.c] = null;
+        if (mv.flags === 'e') nb[f.r][t.c] = null;
+        if (mv.flags === 'k') { nb[f.r][5] = nb[f.r][7]; nb[f.r][7] = null; }
+        if (mv.flags === 'q') { nb[f.r][3] = nb[f.r][0]; nb[f.r][0] = null; }
+        nb[t.r][t.c] = mv.promotion ? { type: mv.promotion, color: moving.color } : moving;
+        return nb;
+      }
+
+      function legalMoves(opts) {
+        var pseudo = genPseudoMoves(turn);
+        var legal = [];
+        for (var i = 0; i < pseudo.length; i++) {
+          var mv = pseudo[i];
+          if (opts && opts.square && mv.from !== opts.square) continue;
+          var nextB = applyMoveRaw(b, mv);
+          if (!kingInCheck(nextB, turn)) legal.push(mv);
+        }
+        // Attach clean SAN notation for opening & endgame matching
+        for (var j = 0; j < legal.length; j++) {
+          var m = legal[j];
+          if (m.flags === 'k') { m.san = 'O-O'; }
+          else if (m.flags === 'q') { m.san = 'O-O-O'; }
+          else {
+            var pChar = m.piece === 'p' ? '' : m.piece.toUpperCase();
+            var disamb = '';
+            if (m.piece !== 'p') {
+              var same = legal.filter(function(x) { return x !== m && x.piece === m.piece && x.to === m.to; });
+              if (same.length) {
+                if (!same.some(function(x) { return x.from[0] === m.from[0]; })) disamb = m.from[0];
+                else if (!same.some(function(x) { return x.from[1] === m.from[1]; })) disamb = m.from[1];
+                else disamb = m.from;
+              }
+            } else if (m.captured) {
+              disamb = m.from[0];
+            }
+            var capChar = m.captured ? 'x' : '';
+            var promChar = m.promotion ? '=' + m.promotion.toUpperCase() : '';
+            m.san = pChar + disamb + capChar + m.to + promChar;
+          }
+          var afterB = applyMoveRaw(b, m);
+          var opp = turn === 'w' ? 'b' : 'w';
+          if (kingInCheck(afterB, opp)) {
+            var savedB = b, savedT = turn;
+            b = afterB; turn = opp;
+            var oppHasMove = genPseudoMoves(opp).some(function(om) { return !kingInCheck(applyMoveRaw(b, om), opp); });
+            b = savedB; turn = savedT;
+            m.san += oppHasMove ? '+' : '#';
+          }
+        }
+        return legal;
+      }
+
+      load(startFen || 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1');
+
+      return {
+        load: load,
+        board: function() { return b; },
+        turn: function() { return turn; },
+        get: function(sq) { var i = sqToIdx(sq); return i ? b[i.r][i.c] : null; },
+        moves: function(opts) {
+          var l = legalMoves(opts);
+          return (opts && opts.verbose) ? l : l.map(function(m) { return m.san; });
+        },
+        move: function(arg) {
+          var l = legalMoves();
+          var found = null;
+          if (typeof arg === 'string') {
+            var clean = arg.replace(/[+#?!]/g, '');
+            found = l.filter(function(m) { return m.san === arg || m.san.replace(/[+#?!]/g, '') === clean; })[0];
+          } else if (arg && arg.from && arg.to) {
+            found = l.filter(function(m) { return m.from === arg.from && m.to === arg.to && (!m.promotion || m.promotion === (arg.promotion || 'q')); })[0];
+          }
+          if (!found) return null;
+          hist.push({ b: cloneBoard(b), turn: turn, castling: castling, ep: ep, mv: found });
+          b = applyMoveRaw(b, found);
+          if (found.piece === 'k') castling = castling.replace(turn === 'w' ? /[KQ]/g : /[kq]/g, '');
+          if (found.from === 'a1' || found.to === 'a1') castling = castling.replace('Q', '');
+          if (found.from === 'h1' || found.to === 'h1') castling = castling.replace('K', '');
+          if (found.from === 'a8' || found.to === 'a8') castling = castling.replace('q', '');
+          if (found.from === 'h8' || found.to === 'h8') castling = castling.replace('k', '');
+          ep = (found.flags === 'b') ? (found.from[0] + (turn === 'w' ? '3' : '6')) : null;
+          turn = turn === 'w' ? 'b' : 'w';
+          return found;
+        },
+        undo: function() {
+          var prev = hist.pop();
+          if (!prev) return null;
+          b = prev.b; turn = prev.turn; castling = prev.castling; ep = prev.ep;
+          return prev.mv;
+        },
+        history: function() { return hist.map(function(h) { return h.mv.san; }); },
+        in_check: function() { return kingInCheck(b, turn); },
+        in_checkmate: function() { return kingInCheck(b, turn) && legalMoves().length === 0; },
+        in_stalemate: function() { return !kingInCheck(b, turn) && legalMoves().length === 0; },
+        in_draw: function() { return !kingInCheck(b, turn) && legalMoves().length === 0; },
+        in_threefold_repetition: function() { return false; },
+        game_over: function() { return legalMoves().length === 0; }
+      };
+    }
+
     var OPENINGS_DB = [
       { id: 'ruy_morphy', name: 'Ruy Lopez: Morphy Defense (Main Line)', eco: 'C78', moves: ['e4','e5','Nf3','Nc6','Bb5','a6','Ba4','Nf6','O-O','Be7','Re1','b5','Bb3','d6','c3','O-O'], tip: 'Black breaks the pin with ...a6 and ...b5 while White builds a classical center with c3 and d4.' },
       { id: 'ruy_berlin', name: 'Ruy Lopez: Berlin Defense', eco: 'C65', moves: ['e4','e5','Nf3','Nc6','Bb5','Nf6','O-O','Nxe4','d4','Nd6','Bxc6','dxc6','dxe5','Nf5'], tip: 'Solid endgame-oriented mainline favored at World Championship level.' },
