@@ -93,7 +93,8 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
         getAllUsers: async function() {
       if (!this.ready) return null;
       await ensureAnonSession();
-      var res = await fetch(SUPABASE_URL + '/rest/v1/club_users?select=username,data', { headers: getAuthHeaders('') });
+            var res = await fetch(SUPABASE_URL + '/rest/v1/club_leaderboard_view?select=username,data', { headers: getAuthHeaders('') });
+
               if (!res.ok) {
         window._lastSupaErr = 'GET ' + res.status;
         throw new Error('Supabase users fetch failed: ' + res.status);
@@ -386,7 +387,7 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
     }
   }
 
-   var lastFullCloudSyncAt = 0;
+  var lastFullCloudSyncAt = 0;
   var FULL_SYNC_COOLDOWN_MS = 15000;
 
   async function syncFromCloud(forceFull) {
@@ -432,12 +433,19 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
 
       if (cloudUsers && typeof cloudUsers === 'object') {
         Object.keys(cloudUsers).forEach(function(k) {
+          if (k === curKey && db[curKey]) return;
           var localTs = (db[k] && db[k].lastUpdated) || 0;
           var cloudTs = (cloudUsers[k] && cloudUsers[k].lastUpdated) || 0;
           if (cloudTs >= localTs || !db[k]) {
             db[k] = Object.assign({}, db[k] || {}, cloudUsers[k]);
           }
         });
+        if (curKey) {
+          var myFull = await window.ClubDB.getSingleUser(curKey);
+          if (myFull && ((myFull.lastUpdated || 0) >= ((db[curKey] && db[curKey].lastUpdated) || 0) || !db[curKey])) {
+            db[curKey] = Object.assign({}, db[curKey] || {}, myFull);
+          }
+        }
         Object.keys(db).forEach(function(k) {
           if (isValidUserRecord(k, db[k]) && !cloudUsers[k]) {
             db[k].lastUpdated = Date.now();
@@ -456,7 +464,6 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
       return false;
     }
   }
-
 
   async function pushAllToCloud(dbOverride) {
     var localUsers = dbOverride || getUsers() || {};
