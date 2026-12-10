@@ -203,6 +203,15 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
       });
       return res.ok;
     },
+        getOpenRooms: async function(prefix) {
+      if (!this.ready) return [];
+      var p = encodeURIComponent(String(prefix || 'VAR-') + '*');
+      var res = await fetch(SUPABASE_URL + '/rest/v1/live_rooms?code=like.' + p + '&select=code,data&order=updated_at.desc&limit=12', { headers: getAuthHeaders('') });
+      if (!res.ok) return [];
+      var rows = await res.json();
+      return rows.map(function(r) { return r && r.data; }).filter(Boolean);
+    },
+
     getRoom: async function(code) {
       if (!this.ready || !code) return null;
       var res = await fetch(SUPABASE_URL + '/rest/v1/live_rooms?code=eq.' + encodeURIComponent(code) + '&select=data', { headers: getAuthHeaders('') });
