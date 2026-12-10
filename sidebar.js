@@ -29,6 +29,16 @@
     }
   });
 })();
+(function enforceTextChessPieces() {
+  const s = document.createElement('style');
+  s.textContent = `
+    .square, .piece, .chess-piece, [data-piece], .captured-pieces, .avatar-piece, .promo-piece {
+      font-variant-emoji: text !important;
+      font-family: "Segoe UI Symbol", "Noto Sans Symbols", "DejaVu Sans", "Apple Symbols", sans-serif !important;
+    }
+  `;
+  document.head.appendChild(s);
+})();
 
 (function injectGlobalPolish() {
   var old = document.getElementById('club-global-polish');
