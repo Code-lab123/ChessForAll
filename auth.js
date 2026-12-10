@@ -512,11 +512,11 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
       return '';
     }
 
-    ensureUserDefaults(db[key], user);
-    clearUserDeviceCache();
-    localStorage.setItem(LAST_ACTIVE_KEY, String(now));
-    localStorage.setItem(SESSION_KEY, db[key].displayName);
-    return db[key].displayName;
+     ensureUserDefaults(db[key], user);
+ localStorage.setItem(LAST_ACTIVE_KEY, String(now));
+ localStorage.setItem(SESSION_KEY, db[key].displayName);
+ return db[key].displayName;
+
   }
 
   function startSession(username) {
@@ -1272,7 +1272,9 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
       msgEl.style.color = '#7fffd4';
       msgEl.textContent = 'Connecting...';
 
-      var db = await syncFromCloud();
+         await syncFromCloud(true);
+   var db = getUsers();
+
       var key = rawU.toLowerCase();
       var hashed = await hashPassword(pw);
 
