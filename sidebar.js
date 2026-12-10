@@ -39,6 +39,15 @@
   `;
   document.head.appendChild(s);
 })();
+(function lockChessTextPresentation() {
+  const rx = /([♔♕♖♗♘♙♚♛♜♝♞♟])(?!\uFE0E)/g;
+  const scrub = (n) => {
+    if (n.nodeType === 3 && rx.test(n.nodeValue)) n.nodeValue = n.nodeValue.replace(rx, '$1\uFE0E');
+    else if (n.nodeType === 1 && !/^(SCRIPT|STYLE|TEXTAREA|INPUT)$/.test(n.tagName)) n.childNodes.forEach(scrub);
+  };
+  const run = () => { if (document.body) { scrub(document.body); new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(scrub))).observe(document.body, { childList: true, subtree: true, characterData: true }); } };
+  document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', run) : run();
+})();
 
 (function injectGlobalPolish() {
   var old = document.getElementById('club-global-polish');
