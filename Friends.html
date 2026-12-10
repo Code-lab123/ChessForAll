@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Friends & Chat Rooms — Club Chess</title>
+  <title>Friends &amp; Chat Rooms — Chess For All</title>
   <style>
     body {
       margin: 0;
@@ -226,7 +226,10 @@
   <div class="friends-wrap">
     <!-- 1. Send Friend Request / Browse Club Members -->
     <div class="card">
-      <h1 class="heading">🔍 Find Players & Send Friend Request</h1>
+      <h1 class="heading">
+        <span>🔍 Find Players &amp; Send Friend Request</span>
+        <button type="button" class="btn-sm" id="friendsSyncBtn" onclick="manualSyncFriends()">↻ Sync</button>
+      </h1>
       <form id="sendReqForm" style="display:flex; gap:8px;">
         <input type="text" id="friendSearchInp" class="inp" placeholder="Type any player's username..." required />
         <button type="submit" class="btn">Send Request</button>
@@ -236,7 +239,7 @@
 
     <!-- 2. Friend Request & Roster Organizer -->
     <div class="card">
-      <h2 class="heading">📋 Friends & Request Organizer</h2>
+      <h2 class="heading">📋 Friends &amp; Request Organizer</h2>
       <div class="org-tabs">
         <button type="button" class="org-tab active" id="tabFriendsBtn" onclick="setOrgTab('friends')">
           👥 My Friends <span class="badge-pill" id="cntFriends">0</span>
@@ -257,7 +260,7 @@
     <!-- 3. Friends & Group Chat Room -->
     <div class="card">
       <h2 class="heading">
-        <span>💬 Friends & Group Chat Room</span>
+        <span>💬 Friends &amp; Group Chat Room</span>
         <button type="button" class="btn-sm" onclick="toggleGroupCreator()">+ New Group Chat</button>
       </h2>
 
@@ -293,12 +296,13 @@
     </div>
   </div>
 
-     <script>
+  <script>
   (function() {
     var orgTab = 'friends';
     var activeRoom = null;
     var lastRenderedChatSig = '';
     var QUICK_REACTIONS = ['👍', '❤️', '🔥', '😂', '♟️', '👑', '🏆'];
+    var MAX_THREAD_MSGS = 60;
 
     function escapeHtml(str) {
       return String(str || '').replace(/[&<>"']/g, function(c) {
@@ -310,22 +314,22 @@
       return String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
     }
 
-       var CLUB_BOT_NAMES = [
+    var CLUB_BOT_NAMES = [
       'checkmatecharlie', 'rookliftpro', 'tacticaltiger99', 'knightrider_uk',
       'siciliandragonx', 'endgamewizard', 'queengambit_ana', 'pawnstorm2026'
     ];
 
     function isRealUserAccount(key, u) {
       if (!u || typeof u !== 'object' || Array.isArray(u)) return false;
+      if (u.bannedReason) return false;
       var low = String(key || '').toLowerCase();
       var disp = String(u.displayName || u.username || '').toLowerCase();
-      if (low === 'onlinegames' || low === 'rooms' || low === 'groups' || low === 'chatgroups') return false;
+      if (low === 'onlinegames' || low === 'onlinelobby' || low === 'rooms' || low === 'groups' || low === 'chatgroups') return false;
       if (low.indexOf('club-') === 0 || disp.indexOf('club-') === 0) return false;
       if (low.indexOf('queue-') === 0 || disp.indexOf('queue-') === 0) return false;
       if (u.isBot || CLUB_BOT_NAMES.indexOf(low) !== -1 || CLUB_BOT_NAMES.indexOf(disp) !== -1) return false;
       return Boolean(u.passwordHash);
     }
-
 
     function formatAvatarHtml(u, sz) {
       var av = (u && u.avatar) || '♚';
@@ -357,20 +361,12 @@
       }
       return null;
     }
-
     function getContext(notifyIfMissing) {
       if (!window.ChessAuth) {
         if (notifyIfMissing) showFeedback('❌ auth.js did not load.', true);
         return null;
       }
       var db = window.ChessAuth.getUsers ? (window.ChessAuth.getUsers() || {}) : {};
-      try {
-        var arch = JSON.parse(localStorage.getItem('clubAllKnownUsersArchive') || '{}');
-        Object.keys(arch).forEach(function(ak) {
-          if (!db[ak] && isRealUserAccount(ak, arch[ak])) db[ak] = arch[ak];
-        });
-      } catch (e) {}
-
       var me = window.ChessAuth.getCurrentAccount ? window.ChessAuth.getCurrentAccount() : (window.ChessAuth.getUser ? window.ChessAuth.getUser() : null);
       if (!me) {
         if (notifyIfMissing) showFeedback('❌ Sign in on your Account page to use friends & chat.', true);
@@ -386,25 +382,49 @@
       return { db: db, me: db[myKey], myKey: myKey };
     }
 
+    function capUserChatArrays(u) {
+      if (!u || typeof u !== 'object') return;
+      if (u.dms && typeof u.dms === 'object') {
+        Object.keys(u.dms).forEach(function(k) {
+          if (Array.isArray(u.dms[k]) && u.dms[k].length > MAX_THREAD_MSGS) {
+            u.dms[k] = u.dms[k].slice(-MAX_THREAD_MSGS);
+          }
+        });
+      }
+      if (Array.isArray(u.chatGroups)) {
+        u.chatGroups.forEach(function(g) {
+          if (g && Array.isArray(g.messages) && g.messages.length > MAX_THREAD_MSGS) {
+            g.messages = g.messages.slice(-MAX_THREAD_MSGS);
+          }
+        });
+      }
+    }
+
     function saveClubDb(db) {
+      Object.keys(db).forEach(function(k) {
+        if (db[k] && db[k].lastUpdated && (Date.now() - db[k].lastUpdated < 12000)) {
+          capUserChatArrays(db[k]);
+        }
+      });
       if (window.ChessAuth && window.ChessAuth.saveUsers) {
         window.ChessAuth.saveUsers(db);
       }
-      try {
-        var cleanArch = {};
-        Object.keys(db).forEach(function(k) {
-          if (isRealUserAccount(k, db[k])) cleanArch[k] = db[k];
-        });
-        localStorage.setItem('clubAllKnownUsersArchive', JSON.stringify(cleanArch));
-      } catch (e) {}
     }
+
+    window.manualSyncFriends = async function() {
+      var btn = document.getElementById('friendsSyncBtn');
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ Syncing...'; }
+      await renderAll(true);
+      if (btn) { btn.disabled = false; btn.textContent = '↻ Sync'; }
+    };
+
     window.setOrgTab = function(t) {
       orgTab = t;
       document.getElementById('tabFriendsBtn').classList.toggle('active', t === 'friends');
       document.getElementById('tabIncomingBtn').classList.toggle('active', t === 'incoming');
       document.getElementById('tabOutgoingBtn').classList.toggle('active', t === 'outgoing');
       document.getElementById('tabDirectoryBtn').classList.toggle('active', t === 'directory');
-      renderAll(true);
+      renderAll(false);
     };
 
     window.sendFriendRequestTo = function(targetRaw) {
@@ -420,6 +440,11 @@
       var targetUser = ctx.db[targetKey];
       var targetDisplay = targetUser.displayName || targetUser.username || targetKey;
       var myDisplay = ctx.me.displayName || ctx.me.username || ctx.myKey;
+
+      if (targetUser.privacy && targetUser.privacy.allowFriendRequests === false) {
+        showFeedback('🔒 ' + targetDisplay + ' is not accepting friend requests right now.', true);
+        return;
+      }
 
       var myFriends = (ctx.me.friends || []).map(function(x) { return x.toLowerCase(); });
       if (myFriends.indexOf(targetKey.toLowerCase()) !== -1 || myFriends.indexOf(targetDisplay.toLowerCase()) !== -1) {
@@ -556,6 +581,7 @@
       sendFriendRequestTo(inp.value);
       inp.value = '';
     });
+
     function renderOrganizer(ctx) {
       var friends = ctx.me.friends || [];
       var incoming = ctx.me.friendRequests || [];
@@ -655,6 +681,11 @@
             st.style.cssText = 'font-size:11px; color:#aaa; padding:4px 8px;';
             st.textContent = '⏳ Sent';
             btns.push(st);
+          } else if (u.privacy && u.privacy.allowFriendRequests === false) {
+            var privTag = document.createElement('span');
+            privTag.style.cssText = 'font-size:11px; color:#888; padding:4px 8px;';
+            privTag.textContent = '🔒 Private';
+            btns.push(privTag);
           } else {
             btns.push(makeBtn('+ Add Friend', 'btn-sm', '', function() { window.sendFriendRequestTo(k); }));
           }
@@ -722,13 +753,13 @@
 
       saveClubDb(ctx.db);
       nameInp.value = '';
-      msgEl.textContent = '';
-      document.getElementById('groupCreatorBox').style.display = 'none';
-      activeRoom = { type: 'group', id: groupId };
-      lastRenderedChatSig = '';
-      renderAll(false);
-    };
-    function getDmThread(ctx, friendKey) {
+msgEl.textContent = '';
+document.getElementById('groupCreatorBox').style.display = 'none';
+activeRoom = { type: 'group', id: groupId };
+lastRenderedChatSig = '';
+renderAll(false);
+};
+        function getDmThread(ctx, friendKey) {
       var myKey = ctx.myKey;
       var friendUser = ctx.db[friendKey];
       var friendDisplay = friendUser ? (friendUser.displayName || friendKey) : friendKey;
@@ -775,7 +806,7 @@
       if (inp) inp.focus();
     };
 
-    window.sendOneClickChallenge = function(friendKeyRaw) {
+    window.sendOneClickChallenge = async function(friendKeyRaw) {
       var ctx = getContext(true);
       if (!ctx) return;
       var fKey = findUserKey(ctx.db, friendKeyRaw) || friendKeyRaw;
@@ -784,20 +815,28 @@
       var roomCode = 'CLUB-' + Math.floor(1000 + Math.random() * 9000);
       var now = Date.now();
 
-      // Pre-create waiting room so Play-Online.html?room=CLUB-XXXX is live immediately
-      ctx.db.onlineGames = ctx.db.onlineGames || {};
-      ctx.db.onlineGames[roomCode] = {
-        status: 'waiting',
-        hostKey: ctx.myKey,
-        hostName: myDisplay,
-        hostElo: ctx.me.onlineElo || 1000,
-        hostAvatar: ctx.me.avatar || '♚',
-        baseSec: 600,
-        incSec: 0,
-        moves: [],
-        updatedAt: now
-      };
-      ctx.db.onlineGames.lastUpdated = now;
+      // Create waiting room directly in Supabase live_rooms table so Play-Online.html?room= joins instantly
+      if (window.ClubDB && window.ClubDB.ready && typeof window.ClubDB.saveRoom === 'function') {
+        try {
+          await window.ClubDB.saveRoom(roomCode, {
+            status: 'waiting',
+            hostKey: ctx.myKey,
+            hostName: myDisplay,
+            hostElo: ctx.me.onlineElo || 1000,
+            hostAvatar: ctx.me.avatar || '♚',
+            guestKey: null,
+            guestName: null,
+            baseSec: 600,
+            incSec: 0,
+            moves: [],
+            lastMoveObj: null,
+            drawOfferBy: null,
+            endedBy: null,
+            reason: null,
+            updatedAt: now
+          });
+        } catch (e) {}
+      }
 
       var msgObj = {
         id: 'msg_' + now + '_' + Math.floor(Math.random() * 1000),
@@ -822,7 +861,6 @@
       }
 
       saveClubDb(ctx.db);
-      // Take challenger straight into the waiting game room
       window.location.href = 'Play-Online.html?room=' + encodeURIComponent(roomCode);
     };
 
@@ -946,15 +984,20 @@
         var fKey = activeRoom.key;
         var fUser = ctx.db[fKey] || { displayName: fKey };
         var fName = fUser.displayName || fKey;
+        var blockedByPrivacy = (fUser.privacy && fUser.privacy.allowMessages === false);
         headerEl.innerHTML = '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">' +
           '<span>' + formatAvatarHtml(fUser, 22) + 'Chat with ' + escapeHtml(fName) + '</span>' +
           '<button type="button" class="btn-sm" style="border-color:#ffd54f; color:#ffd54f; padding:4px 9px; font-size:11px;" onclick="sendOneClickChallenge(\'' + escapeJs(fKey) + '\')">⚔️ Send 1-Click Challenge</button>' +
         '</div>';
+        inpEl.disabled = blockedByPrivacy;
+        btnEl.disabled = blockedByPrivacy;
+        inpEl.placeholder = blockedByPrivacy ? (fName + ' has disabled direct messages.') : 'Type a message...';
         msgs = getDmThread(ctx, fKey);
       } else if (activeRoom.type === 'group') {
         var grp = (ctx.me.chatGroups || []).filter(function(g) { return g.id === activeRoom.id; })[0];
         if (!grp) { activeRoom = null; renderChatBox(ctx); return; }
         headerEl.innerHTML = '👥 ' + escapeHtml(grp.name) + ' <span style="font-size:11px; color:#aaa; font-weight:600;">(' + escapeHtml((grp.members || []).join(', ')) + ')</span>';
+        inpEl.placeholder = 'Type a message...';
         msgs = grp.messages || [];
       }
 
@@ -1035,6 +1078,7 @@
       if (activeRoom.type === 'dm') {
         var fKey = activeRoom.key;
         var friendUser = ctx.db[fKey];
+        if (friendUser && friendUser.privacy && friendUser.privacy.allowMessages === false) return;
         ctx.me.dms = ctx.me.dms || {};
         ctx.me.dms[fKey] = ctx.me.dms[fKey] || [];
         ctx.me.dms[fKey].push(msgObj);
@@ -1082,15 +1126,15 @@
       renderChatBox(ctx);
     }
 
-    renderAll(true);
-    setInterval(function() { renderAll(false); }, 4000);
-    setInterval(function() { renderAll(true); }, 12000);
+    renderAll(false);
+    setTimeout(function() { renderAll(false); }, 1200);
+    setInterval(function() { if (!document.hidden) renderAll(false); }, 5000);
+    setInterval(function() { if (!document.hidden) renderAll(true); }, 45000);
   })();
   </script>
 
-    <br>
+  <br>
   <hr>
   <p id="contact" style="text-align:center; color:#aaa; font-size:12px;">If there is any errors or fixes that you would like to add, contact psmith@sageridge.org</p>
-
 </body>
 </html>
