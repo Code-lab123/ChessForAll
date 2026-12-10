@@ -530,13 +530,11 @@
           <span style="color:#aaa;">Username</span>
           <strong id="secUsernameVal" style="color:#7fffd4;">—</strong>
         </div>
-        <div class="sec-row">
-          <span style="color:#aaa;">Current Password</span>
-          <div style="display:flex; align-items:center; gap:8px;">
-            <code id="secPasswordVal" style="background:#16161b; padding:4px 8px; border-radius:4px; color:#ffd54f; font-size:13px;">••••••••</code>
-            <button type="button" class="btn-secondary" id="togglePwBtn" onclick="togglePasswordReveal()">👁️ Show</button>
-          </div>
+                <div class="sec-row">
+          <span style="color:#aaa;">Password Protection</span>
+          <span style="color:#ffd54f; font-weight:700;">One-Way SHA-256 Hash (Never Stored in Plain Text)</span>
         </div>
+
         <div class="sec-row">
           <span style="color:#aaa;">Encryption</span>
           <span style="color:#7fffd4; font-weight:700;">SHA-256 Verified</span>
@@ -1626,8 +1624,7 @@
         document.getElementById('profRecord').textContent = wins + 'W - ' + losses + 'L';
 
         document.getElementById('secUsernameVal').textContent = user.displayName || curName;
-        var rawPw = decodePasswordSafe(user.passwordEnc);
-        document.getElementById('secPasswordVal').textContent = (pwRevealed && rawPw) ? rawPw : '••••••••';
+        
         document.getElementById('secCreated').textContent = new Date(user.createdAt || Date.now()).toLocaleDateString();
 
         var legalEl = document.getElementById('legalAgreedStatus');
@@ -1928,7 +1925,9 @@
           }
           if (newPw.length < 4) { msg.style.color = '#ff7f7f'; msg.textContent = 'New password must be at least 4 characters.'; return; }
           account.passwordHash = await hashPwLocal(newPw);
-          account.passwordEnc = btoa(unescape(encodeURIComponent(newPw)));
+                   delete account.passwordEnc;
+          delete account.passwordDisplay;
+
           saveDbSync(db);
           msg.style.color = '#7fffd4';
           msg.textContent = '✓ Password updated successfully!';
