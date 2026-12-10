@@ -1115,9 +1115,109 @@ renderAll(false);
       renderChatBox(ctx);
     });
 
+      var lastCloudFetchAt = Date.now();
+    var socialWs = null;
+
+    function notifySocialPeers(targetKeys) {
+      if (!socialWs || socialWs.readyState !== 1) return;
+      try {
+        socialWs.send(JSON.stringify({
+          topic: 'realtime:club_social_pulse',
+          event: 'broadcast',
+          payload: {
+            type: 'broadcast',
+            event: 'social_ping',
+            payload: { targets: targetKeys || [], ts: Date.now() }
+          },
+          ref: String(Date.now())
+        }));
+      } catch (e) {}
+    }
+
+    async function syncOnlyMyRow() {
+      var db = window.ClubDB;
+      var ctx = getContext(false);
+      if (!db || !db.ready || !ctx || !ctx.myKey) return false;
+      try {
+        var res = await fetch(
+          db.url + '/rest/v1/club_users?username=eq.' + encodeURIComponent(ctx.myKey) + '&select=username,data',
+          { headers: { 'apikey': db.key } }
+        );
+        if (res.ok) {
+          var rows = await res.json();
+          if (rows && rows[0] && rows[0].data) {
+            var localUsers = window.ChessAuth.getUsers() || {};
+            localUsers[ctx.myKey] = Object.assign({}, localUsers[ctx.myKey] || {}, rows[0].data);
+            localStorage.setItem('chessSiteUsersDB', JSON.stringify(localUsers));
+            return true;
+          }
+        }
+      } catch (e) {}
+      return false;
+    }
+
+    (function initSocialRealtimePing() {
+      var db = window.ClubDB;
+      if (!db || !db.ready) return;
+      try {
+        var wsUrl = db.url.replace(/^http/, 'ws') +
+          '/realtime/v1/websocket?apikey=' + encodeURIComponent(db.key) + '&vsn=1.0.0';
+        var topic = 'realtime:club_social_pulse';
+        socialWs = new WebSocket(wsUrl);
+
+        socialWs.onopen = function() {
+          socialWs.send(JSON.stringify({
+            topic: topic,
+            event: 'phx_join',
+            payload: { config: { broadcast: { self: false, ack: false } } },
+            ref: '1'
+          }));
+          setInterval(function() {
+            if (socialWs && socialWs.readyState === 1) {
+              socialWs.send(JSON.stringify({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(Date.now()) }));
+            }
+          }, 25000);
+        };
+
+        socialWs.onmessage = async function(ev) {
+          try {
+            var msg = JSON.parse(ev.data);
+            if (msg.event === 'broadcast' && msg.payload && msg.payload.event === 'social_ping') {
+              var data = msg.payload.payload || {};
+              var ctx = getContext(false);
+              if (!ctx) return;
+              var targets = Array.isArray(data.targets) ? data.targets : [];
+              if (targets.indexOf(ctx.myKey) !== -1) {
+                lastCloudFetchAt = Date.now();
+                await syncOnlyMyRow();
+                renderAll(false);
+              }
+            }
+          } catch (e) {}
+        };
+      } catch (e) {}
+    })();
+
+    var origSaveClubDb = saveClubDb;
+    saveClubDb = function(db) {
+      var pingTargets = [];
+      var now = Date.now();
+      Object.keys(db).forEach(function(k) {
+        if (db[k] && db[k].lastUpdated && (now - db[k].lastUpdated < 12000)) {
+          pingTargets.push(k.toLowerCase());
+        }
+      });
+      origSaveClubDb(db);
+      if (pingTargets.length) notifySocialPeers(pingTargets);
+    };
+
     async function renderAll(shouldSyncCloud) {
-      if (shouldSyncCloud && window.ChessAuth && window.ChessAuth.syncFromCloud) {
-        try { await window.ChessAuth.syncFromCloud(); } catch (e) {}
+      if (shouldSyncCloud) {
+        lastCloudFetchAt = Date.now();
+        var gotSingle = await syncOnlyMyRow();
+        if (!gotSingle && window.ChessAuth && window.ChessAuth.syncFromCloud) {
+          try { await window.ChessAuth.syncFromCloud(); } catch (e) {}
+        }
       }
       var ctx = getContext(false);
       if (!ctx) return;
@@ -1126,10 +1226,18 @@ renderAll(false);
       renderChatBox(ctx);
     }
 
+    document.addEventListener('visibilitychange', function() {
+      if (!document.hidden && (Date.now() - lastCloudFetchAt > 8000)) {
+        renderAll(true);
+      }
+    });
+
     renderAll(false);
     setTimeout(function() { renderAll(false); }, 1200);
-    setInterval(function() { if (!document.hidden) renderAll(false); }, 5000);
-    setInterval(function() { if (!document.hidden) renderAll(true); }, 45000);
+    setInterval(function() { if (!document.hidden) renderAll(false); }, 3000);
+    setInterval(function() {
+      if (!document.hidden && (Date.now() - lastCloudFetchAt > 55000)) renderAll(true);
+    }, 60000);
   })();
   </script>
 
@@ -1138,3 +1246,4 @@ renderAll(false);
   <p id="contact" style="text-align:center; color:#aaa; font-size:12px;">If there is any errors or fixes that you would like to add, contact psmith@sageridge.org</p>
 </body>
 </html>
+
