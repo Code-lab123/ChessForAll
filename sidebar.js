@@ -6,6 +6,29 @@
   lk.href = 'favicon.svg?v=5';
   (document.head || document.documentElement).appendChild(lk);
 })();
+(function injectPWAManifest() {
+  var head = document.head || document.documentElement;
+  if (!document.querySelector('link[rel="manifest"]')) {
+    var mf = document.createElement('link');
+    mf.rel = 'manifest';
+    mf.href = 'manifest.json';
+    head.appendChild(mf);
+  }
+  var metas = [
+    ['theme-color', '#16161b'],
+    ['apple-mobile-web-app-capable', 'yes'],
+    ['apple-mobile-web-app-status-bar-style', 'black-translucent'],
+    ['apple-mobile-web-app-title', 'Chess For All']
+  ];
+  metas.forEach(function(pair) {
+    if (!document.querySelector('meta[name="' + pair[0] + '"]')) {
+      var m = document.createElement('meta');
+      m.name = pair[0];
+      m.content = pair[1];
+      head.appendChild(m);
+    }
+  });
+})();
 
 (function injectGlobalPolish() {
   var old = document.getElementById('club-global-polish');
