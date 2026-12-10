@@ -122,19 +122,7 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
     },
 
     upsertUsers: async function(usersObj) {
-               var res = await fetch(SUPABASE_URL + '/rest/v1/club_users?on_conflict=username', {
-     method: 'POST',
-     headers: getAuthHeaders('resolution=merge-duplicates,return=minimal'),
-     body: JSON.stringify(rows)
-   });
-   if (!res.ok) {
-     var errTxt = '';
-     try { errTxt = await res.text(); } catch (e) {}
-     window._lastSupaErr = 'POST ' + res.status + ' ' + errTxt.slice(0, 70);
-   }
-   return res.ok;
-
-
+        upsertUsers: async function(usersObj) {
       if (!this.ready || !usersObj) return false;
       await ensureAnonSession();
       var curKey = (localStorage.getItem('chessSiteCurrentUser') || '').trim().toLowerCase();
@@ -145,21 +133,41 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
         var low = k.toLowerCase();
         if (low === curKey) return true;
         return Boolean(u.lastUpdated && (now - u.lastUpdated) < 12000);
-           }).map(function(k) {
-        var cleanData = Object.assign({}, usersObj[k]);
+      }).map(function(k) {
+        var cleanData = {};
+        try {
+          cleanData = JSON.parse(JSON.stringify(usersObj[k]));
+        } catch (e) {
+          cleanData = Object.assign({}, usersObj[k]);
+        }
         delete cleanData.passwordEnc;
         delete cleanData.passwordDisplay;
-        return { username: k.toLowerCase(), data: cleanData, updated_at: new Date().toISOString() };
+        return {
+          username: String(k).trim().toLowerCase(),
+          data: cleanData,
+          updated_at: new Date().toISOString()
+        };
       });
 
       if (!rows.length) return true;
-      var res = await fetch(SUPABASE_URL + '/rest/v1/club_users', {
+      var payloadStr = JSON.stringify(rows);
+      if (!payloadStr || payloadStr === '[]') return true;
+
+      var res = await fetch(SUPABASE_URL + '/rest/v1/club_users?on_conflict=username', {
         method: 'POST',
         headers: getAuthHeaders('resolution=merge-duplicates,return=minimal'),
-        body: JSON.stringify(rows)
+        body: payloadStr
       });
+      if (!res.ok) {
+        var errTxt = '';
+        try { errTxt = await res.text(); } catch (e) {}
+        window._lastSupaErr = 'POST ' + res.status + ' ' + errTxt.slice(0, 70);
+      } else {
+        window._lastSupaErr = '';
+      }
       return res.ok;
     },
+
     deleteUser: async function(usernameKey) {
       if (!this.ready || !usernameKey) return false;
       await ensureAnonSession();
