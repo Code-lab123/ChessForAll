@@ -121,7 +121,7 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
       return (rows && rows[0] && rows[0].data) ? rows[0].data : null;
     },
 
-    upsertUsers: async function(usersObj) {
+   
         upsertUsers: async function(usersObj) {
       if (!this.ready || !usersObj) return false;
       await ensureAnonSession();
