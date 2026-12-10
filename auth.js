@@ -1,4 +1,4 @@
-window.SUPABASE_URL = "https://kpvvgyivxznpgkaymyea.supabase.co";
+window.SUPABASE_URL = "https://supabase.co";
 window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
 
 (function injectKingFavicon() {
@@ -9,9 +9,8 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
   (document.head || document.documentElement).appendChild(lk);
 })();
 
-
 (function() {
-var SUPABASE_URL = 'https://kpvvgyivxznpgkaymyea.supabase.co';
+  var SUPABASE_URL = 'https://supabase.co';
   var SUPABASE_ANON_KEY = 'sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6';
 
   var HEADERS = {
@@ -52,11 +51,26 @@ var SUPABASE_URL = 'https://kpvvgyivxznpgkaymyea.supabase.co';
       return res.ok;
     },
 
+    deleteUser: async function(username) {
+      if (!this.ready || !username) return false;
+      var delHeaders = {
+        'apikey': SUPABASE_ANON_KEY,
+        'Content-Type': 'application/json'
+      };
+      if (SUPABASE_ANON_KEY.indexOf('eyJ') === 0) {
+        delHeaders['Authorization'] = 'Bearer ' + SUPABASE_ANON_KEY;
+      }
+      var res = await fetch(
+        SUPABASE_URL + '/rest/v1/club_users?username=eq.' + encodeURIComponent(username.toLowerCase()),
+        { method: 'DELETE', headers: delHeaders }
+      );
+      return res.ok;
+    },
+
     upsertUsers: async function(usersMap) {
       if (!this.ready || !usersMap) return false;
       var curUser = (localStorage.getItem('chessSiteCurrentUser') || '').trim().toLowerCase();
       var keys = Object.keys(usersMap);
-      // If a full map of >5 users is passed, only push the current user (and any record touched in the last 10s)
       var now = Date.now();
       var filteredKeys = keys.filter(function(k) {
         var kl = k.toLowerCase();
@@ -73,7 +87,7 @@ var SUPABASE_URL = 'https://kpvvgyivxznpgkaymyea.supabase.co';
       });
       return res.ok;
     },
-    
+
     getAllPuzzles: async function() {
       if (!this.ready) return null;
       var res = await fetch(SUPABASE_URL + '/rest/v1/club_puzzles?select=id,data&order=created_at.desc', { headers: HEADERS });
@@ -111,64 +125,67 @@ var SUPABASE_URL = 'https://kpvvgyivxznpgkaymyea.supabase.co';
   };
 })();
 
-
 (function() {
   window.calculateEloDelta = function(myElo, oppElo, actualScore, kFactor) {
-  var myR = Number(myElo) || 1000;
-  var oppR = Number(oppElo) || 1000;
-  var k = Number(kFactor) || 24;
-  var expected = 1 / (1 + Math.pow(10, (oppR - myR) / 400));
-  return Math.round(k * (actualScore - expected));
-};
-  window.recordClubBlunder = function(entry) {
-  if (!entry || !entry.fen || !entry.bestSan) return;
-  var drill = {
-    id: 'b_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-    source: String(entry.source || 'Club Match'),
-    fen: String(entry.fen).trim(),
-    side: entry.side === 'b' ? 'b' : 'w',
-    playedSan: String(entry.playedSan || '??'),
-    bestSan: String(entry.bestSan).trim(),
-    whyFailed: String(entry.whyFailed || 'This move allowed your opponent to seize a decisive tactical advantage.'),
-    whyBest: String(entry.whyBest || 'Maintains control and creates a winning tactical threat.'),
-    streak: 0,
-    mastered: false,
-    savedAt: Date.now()
+    var myR = Number(myElo) || 1000;
+    var oppR = Number(oppElo) || 1000;
+    var k = Number(kFactor) || 24;
+    var expected = 1 / (1 + Math.pow(10, (oppR - myR) / 400));
+    return Math.round(k * (actualScore - expected));
   };
 
-  var localVault = [];
-  try { localVault = JSON.parse(localStorage.getItem('clubBlunderVault') || '[]'); } catch (e) {}
-  if (!Array.isArray(localVault)) localVault = [];
+  window.recordClubBlunder = function(entry) {
+    if (!entry || !entry.fen || !entry.bestSan) return;
+    var drill = {
+      id: 'b_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      source: String(entry.source || 'Club Match'),
+      fen: String(entry.fen).trim(),
+      side: entry.side === 'b' ? 'b' : 'w',
+      playedSan: String(entry.playedSan || '??'),
+      bestSan: String(entry.bestSan).trim(),
+      whyFailed: String(entry.whyFailed || 'This move allowed your opponent to seize a decisive tactical advantage.'),
+      whyBest: String(entry.whyBest || 'Maintains control and creates a winning tactical threat.'),
+      streak: 0,
+      mastered: false,
+      savedAt: Date.now()
+    };
 
-  if (!localVault.some(function(x) { return x && x.fen === drill.fen && x.playedSan === drill.playedSan; })) {
-    localVault.unshift(drill);
-    localVault = localVault.slice(0, 30);
-    localStorage.setItem('clubBlunderVault', JSON.stringify(localVault));
-  }
+    var localVault = [];
+    try { localVault = JSON.parse(localStorage.getItem('clubBlunderVault') || '[]'); } catch (e) {}
+    if (!Array.isArray(localVault)) localVault = [];
 
-  if (window.ChessAuth && typeof window.ChessAuth.getCurrentAccount === 'function') {
-    var me = window.ChessAuth.getCurrentAccount();
-    var db = window.ChessAuth.getUsers ? (window.ChessAuth.getUsers() || {}) : {};
-    var myKey = me && me.username ? me.username.toLowerCase() : (me && me.displayName ? me.displayName.toLowerCase() : '');
-    if (myKey && db[myKey]) {
-      if (!Array.isArray(db[myKey].blunderVault)) db[myKey].blunderVault = [];
-      if (!db[myKey].blunderVault.some(function(x) { return x && x.fen === drill.fen && x.playedSan === drill.playedSan; })) {
-        db[myKey].blunderVault.unshift(drill);
-        db[myKey].blunderVault = db[myKey].blunderVault.slice(0, 30);
-        if (typeof window.ChessAuth.saveUsers === 'function') window.ChessAuth.saveUsers(db);
-        else localStorage.setItem('chessSiteUsersDB', JSON.stringify(db));
+    if (!localVault.some(function(x) { return x && x.fen === drill.fen && x.playedSan === drill.playedSan; })) {
+      localVault.unshift(drill);
+      localVault = localVault.slice(0, 30);
+      localStorage.setItem('clubBlunderVault', JSON.stringify(localVault));
+    }
+
+    if (window.ChessAuth && typeof window.ChessAuth.getCurrentAccount === 'function') {
+      var me = window.ChessAuth.getCurrentAccount();
+      var db = window.ChessAuth.getUsers ? (window.ChessAuth.getUsers() || {}) : {};
+      var myKey = me && me.username ? me.username.toLowerCase() : (me && me.displayName ? me.displayName.toLowerCase() : '');
+      if (myKey && db[myKey]) {
+        if (!Array.isArray(db[myKey].blunderVault)) db[myKey].blunderVault = [];
+        if (!db[myKey].blunderVault.some(function(x) { return x && x.fen === drill.fen && x.playedSan === drill.playedSan; })) {
+          db[myKey].blunderVault.unshift(drill);
+          db[myKey].blunderVault = db[myKey].blunderVault.slice(0, 30);
+          if (typeof window.ChessAuth.saveUsers === 'function') window.ChessAuth.saveUsers(db);
+          else localStorage.setItem('chessSiteUsersDB', JSON.stringify(db));
+        }
       }
     }
-  }
-};
-
-
+  };
   var USERS_KEY = 'chessSiteUsersDB';
   var SESSION_KEY = 'chessSiteCurrentUser';
   var LAST_ACTIVE_KEY = 'chessSiteLastActive';
   var FORTY_DAYS_MS = 40 * 24 * 60 * 60 * 1000;
 
   var cloudStatus = (window.ClubDB && window.ClubDB.ready) ? 'online' : 'local';
+
+  function isOnLegalPage() {
+    var path = (window.location.pathname || '').toLowerCase();
+    return path.indexOf('legal.html') !== -1;
+  }
 
   window.safeGistReadFile = async function(gistId, filename, fallbackVal) {
     if (window.ClubDB && window.ClubDB.ready) {
@@ -199,29 +216,12 @@ var SUPABASE_URL = 'https://kpvvgyivxznpgkaymyea.supabase.co';
     return false;
   };
 
-
-      function getUsers() {
-    try {
-      var raw = JSON.parse(localStorage.getItem(USERS_KEY)) || {};
-      var cleaned = {};
-      Object.keys(raw).forEach(function(k) {
-        if (k === 'onlineGames' || isValidUserRecord(k, raw[k])) {
-          cleaned[k] = raw[k];
-        }
-      });
-      return cleaned;
-    } catch (e) {
-      return {};
-    }
-  }
-
-
-     var CLUB_BOT_NAMES = [
+  var CLUB_BOT_NAMES = [
     'checkmatecharlie', 'rookliftpro', 'tacticaltiger99', 'knightrider_uk',
     'siciliandragonx', 'endgamewizard', 'queengambit_ana', 'pawnstorm2026'
   ];
 
-      function isValidUserRecord(key, obj) {
+  function isValidUserRecord(key, obj) {
     if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return false;
     var low = String(key || '').toLowerCase();
     var disp = String(obj.displayName || obj.username || '').toLowerCase();
@@ -260,79 +260,7 @@ var SUPABASE_URL = 'https://kpvvgyivxznpgkaymyea.supabase.co';
     }
   }
 
-  function mergePlayerStatsSafely(localU, cloudU, isCurrentSessionUser) {
-    if (!localU) return cloudU;
-    if (!cloudU) return localU;
-    var base = isCurrentSessionUser
-      ? ((cloudU.lastUpdated || 0) > (localU.lastUpdated || 0) ? Object.assign({}, localU, cloudU) : Object.assign({}, cloudU, localU))
-      : Object.assign({}, localU, cloudU);
-
-    ['solved', 'attempts', 'rush3', 'rush5', 'rushSurv', 'bestStreak', 'onlineWins', 'botWins', 'botLosses', 'botDraws', 'onlineGames'].forEach(function(statKey) {
-      var a = Number(localU[statKey]) || 0;
-      var b = Number(cloudU[statKey]) || 0;
-      if (a > 0 || b > 0) base[statKey] = Math.max(a, b);
-    });
-
-    if ((Number(cloudU.solved) || 0) > (Number(localU.solved) || 0) && !isCurrentSessionUser) {
-      base.elo = cloudU.elo;
-      base.onlineElo = cloudU.onlineElo || base.onlineElo;
-      base.botElo = cloudU.botElo || base.botElo;
-      base.avatar = cloudU.avatar || base.avatar;
-    }
-    base.lastActive = Math.max(Number(localU.lastActive) || 0, Number(cloudU.lastActive) || 0);
-        if (localU.dailySolved || cloudU.dailySolved) {
-      base.dailySolved = Object.assign({}, cloudU.dailySolved || {}, localU.dailySolved || {});
-    }
-    var locDate = String(localU.lastActivityDate || '');
-    var cldDate = String(cloudU.lastActivityDate || '');
-    var locStrk = Number(localU.dailyActivityStreak) || 0;
-    var cldStrk = Number(cloudU.dailyActivityStreak) || 0;
-    if (locDate > cldDate) { base.lastActivityDate = locDate; base.dailyActivityStreak = locStrk; }
-    else if (cldDate > locDate) { base.lastActivityDate = cldDate; base.dailyActivityStreak = cldStrk; }
-    else { base.lastActivityDate = locDate || cldDate; base.dailyActivityStreak = Math.max(locStrk, cldStrk); }
-    // Sync completed Train.html openings & endgames across all devices via Gist
-    if (localU.trainProgress || cloudU.trainProgress) {
-      var lTp = localU.trainProgress || {};
-      var cTp = cloudU.trainProgress || {};
-          if (localU.visionStats || cloudU.visionStats) {
-      var lVs = localU.visionStats || {};
-      var cVs = cloudU.visionStats || {};
-                if (localU.variantStats || cloudU.variantStats) {
-      var lVr = localU.variantStats || {};
-      var cVr = cloudU.variantStats || {};
-      base.variantStats = {
-        totalWins: Math.max(Number(lVr.totalWins) || 0, Number(cVr.totalWins) || 0),
-        chess960Wins: Math.max(Number(lVr.chess960Wins) || 0, Number(cVr.chess960Wins) || 0),
-        kothWins: Math.max(Number(lVr.kothWins) || 0, Number(cVr.kothWins) || 0),
-        threecheckWins: Math.max(Number(lVr.threecheckWins) || 0, Number(cVr.threecheckWins) || 0),
-        atomicWins: Math.max(Number(lVr.atomicWins) || 0, Number(cVr.atomicWins) || 0),
-        onlineWins: Math.max(Number(lVr.onlineWins) || 0, Number(cVr.onlineWins) || 0),
-        masterBotWins: Math.max(Number(lVr.masterBotWins) || 0, Number(cVr.masterBotWins) || 0)
-      };
-    }
-
-      base.visionStats = {
-        best: Math.max(Number(lVs.best) || 0, Number(cVs.best) || 0),
-        hits: Math.max(Number(lVs.hits) || 0, Number(cVs.hits) || 0),
-        clicks: Math.max(Number(lVs.clicks) || 0, Number(cVs.clicks) || 0)
-      };
-    }
-
-      base.trainProgress = {
-        openings: Object.assign({}, cTp.openings || {}, lTp.openings || {}),
-        endgames: Object.assign({}, cTp.endgames || {}, lTp.endgames || {})
-      };
-    }
-
-    return base;
-  }
-
-   var lastLocalPushAt = 0;
-  var isPushingCloud = false;
-
-     var activeSyncPromise = null;
-
-    async function syncFromCloud() {
+  async function syncFromCloud() {
     if (window.ClubDB && window.ClubDB.ready) {
       try {
         var supaUsers = await window.ClubDB.getAllUsers();
@@ -351,13 +279,11 @@ var SUPABASE_URL = 'https://kpvvgyivxznpgkaymyea.supabase.co';
       } catch (e) {
         console.error('Supabase syncFromCloud error:', e);
       }
-    } else {
-      console.warn('ClubDB not ready:', window.ClubDB);
     }
     return getUsers() || {};
   }
 
-   async function pushAllToCloud(dbOverride) {
+  async function pushAllToCloud(dbOverride) {
     var localUsers = dbOverride || getUsers() || {};
     var cleanUsers = {};
     Object.keys(localUsers).forEach(function(k) {
@@ -378,6 +304,7 @@ var SUPABASE_URL = 'https://kpvvgyivxznpgkaymyea.supabase.co';
     }
     return false;
   }
+
   function safeSetLocalDB(db) {
     var current = (localStorage.getItem(SESSION_KEY) || '').toLowerCase();
     if (current && db[current]) {
@@ -403,7 +330,7 @@ var SUPABASE_URL = 'https://kpvvgyivxznpgkaymyea.supabase.co';
     return safeSetLocalDB(db);
   }
 
-    (function autoScrubAllStorageOnLoad() {
+  (function autoScrubAllStorageOnLoad() {
     try {
       for (var i = 0; i < localStorage.length; i++) {
         var lsKey = localStorage.key(i);
@@ -431,31 +358,6 @@ var SUPABASE_URL = 'https://kpvvgyivxznpgkaymyea.supabase.co';
       }
     } catch (e) {}
   })();
-
-  // Immediate purge on script load so no page ever renders CLUB-XXXX fake accounts
-  (function immediateHardPurge() {
-    try {
-      var db = getUsers();
-      if (purgeFakeAccounts(db)) {
-        localStorage.setItem(USERS_KEY, JSON.stringify(db));
-        pushAllToCloud(db);
-      }
-      // Also scrub any secondary leaderboard/archive keys in localStorage
-      ['clubAllKnownUsersArchive', 'chessClubLeaderboard', 'clubLeaderboardCache'].forEach(function(lsKey) {
-        var raw = localStorage.getItem(lsKey);
-        if (!raw) return;
-        var obj = JSON.parse(raw);
-        if (obj && typeof obj === 'object' && !Array.isArray(obj)) {
-          var dirty = false;
-          Object.keys(obj).forEach(function(k) {
-            if (!isValidUserRecord(k, obj[k])) { delete obj[k]; dirty = true; }
-          });
-          if (dirty) localStorage.setItem(lsKey, JSON.stringify(obj));
-        }
-      });
-    } catch (e) {}
-  })();
-
   function encodePwDisplay(pw) {
     try { return btoa(unescape(encodeURIComponent(pw))); } catch (e) { return pw; }
   }
@@ -528,7 +430,7 @@ var SUPABASE_URL = 'https://kpvvgyivxznpgkaymyea.supabase.co';
     return 'h_' + h;
   }
 
-    function loadUserStatsIntoWidget(username) {
+  function loadUserStatsIntoWidget(username) {
     var db = getUsers();
     var key = (username || '').toLowerCase();
     var u = db[key] || ((window.ChessAuth && window.ChessAuth.getUser) ? window.ChessAuth.getUser() : null);
@@ -565,7 +467,7 @@ var SUPABASE_URL = 'https://kpvvgyivxznpgkaymyea.supabase.co';
     }
   }
 
-   function saveWidgetStatsToUser() {
+  function saveWidgetStatsToUser() {
     var current = (localStorage.getItem(SESSION_KEY) || '').trim();
     if (!current) return;
     localStorage.setItem(LAST_ACTIVE_KEY, String(Date.now()));
@@ -655,24 +557,131 @@ var SUPABASE_URL = 'https://kpvvgyivxznpgkaymyea.supabase.co';
       safeSetLocalDB(db);
     }
   }
-  function removeOldTestAccounts(db) {
-    var OLD_TEST_KEYS = ['chess-master11', 'chess-master12'];
-    var CUTOFF_TS = 1796450000000;
-    var changed = false;
-    OLD_TEST_KEYS.forEach(function(tk) {
-      if (db[tk] && (db[tk].createdAt || 0) < CUTOFF_TS) {
-        delete db[tk];
-        changed = true;
+  function clearLocalPlayerSession() {
+    var keysToClear = [
+      SESSION_KEY,
+      LAST_ACTIVE_KEY,
+      'clubPuzEloPersistent',
+      'clubPuzSolvedPersistent',
+      'clubPuzAttemptsPersistent',
+      'clubPuzStreakPersistent',
+      'clubOnlineEloPersistent',
+      'clubOnlineGamesPersistent',
+      'clubBotEloPersistent',
+      'clubUserAvatar',
+      'clubRushBest_3min',
+      'clubRushBest_5min',
+      'clubRushBest_survival',
+      'clubBestStreakPersistent',
+      'clubPeakPuzElo',
+      'clubPeakOnlineElo',
+      'clubPeakBotElo',
+      'clubUnlockedAchievements',
+      'clubBlunderVault',
+      'clubRemovedBlunders'
+    ];
+    keysToClear.forEach(function(k) { localStorage.removeItem(k); });
+  }
+
+  async function deleteAccount(username) {
+    var target = (username || localStorage.getItem(SESSION_KEY) || '').trim().toLowerCase();
+    if (!target) return false;
+
+    if (window.ClubDB && window.ClubDB.ready && typeof window.ClubDB.deleteUser === 'function') {
+      var ok = await window.ClubDB.deleteUser(target);
+      if (!ok) throw new Error('Cloud deletion failed. Check your connection and try again.');
+    }
+
+    var db = getUsers();
+    delete db[target];
+    localStorage.setItem(USERS_KEY, JSON.stringify(db));
+    clearLocalPlayerSession();
+    return true;
+  }
+
+  function enforceLegalAcceptance(username) {
+    if (!username || isOnLegalPage()) return;
+    if (document.getElementById('chessLegalGateOverlay')) return;
+
+    var db = getUsers();
+    var key = username.toLowerCase();
+    var acct = db[key];
+    if (!acct || acct.agreedTermsAt) return;
+
+    var ov = document.createElement('div');
+    ov.id = 'chessLegalGateOverlay';
+    ov.style.cssText = 'position:fixed; inset:0; background:rgba(12,12,16,0.92); z-index:99998; display:flex; align-items:center; justify-content:center; padding:20px; font-family:system-ui,-apple-system,sans-serif; color:#fff;';
+
+    var card = document.createElement('div');
+    card.style.cssText = 'max-width:480px; width:100%; background:#1e1e24; border:1px solid #7fffd4; border-radius:16px; padding:28px; box-shadow:0 20px 50px rgba(0,0,0,0.85); box-sizing:border-box;';
+    card.innerHTML =
+      '<div style="font-size:34px; text-align:center; margin-bottom:6px;">⚖️</div>' +
+      '<h2 style="margin:0 0 10px 0; text-align:center; color:#7fffd4; font-size:21px; font-weight:900;">Terms of Use &amp; Privacy Policy</h2>' +
+      '<p style="margin:0 0 14px 0; font-size:13.5px; color:#dcdcdc; line-height:1.55;">' +
+        'Before continuing on <strong>Chess For All</strong>, please review and accept our community Fair Play rules and Privacy Policy.' +
+      '</p>';
+
+    var chkLabel = document.createElement('label');
+    chkLabel.style.cssText = 'display:flex; align-items:flex-start; gap:10px; background:#16161b; border:1px solid #3c4043; border-radius:10px; padding:12px; font-size:12.5px; color:#e0e0e0; line-height:1.45; cursor:pointer; margin-bottom:14px;';
+    var chk = document.createElement('input');
+    chk.type = 'checkbox';
+    chk.style.cssText = 'margin-top:2px; width:17px; height:17px; accent-color:#7fffd4; flex-shrink:0;';
+    var txt = document.createElement('span');
+    txt.innerHTML = 'I agree to the <a href="legal.html" target="_blank" style="color:#7fffd4; font-weight:800;">Terms of Use &amp; Privacy Policy</a>, Fair Play rules (no external engines), and understand I can delete my account anytime in Account Settings.';
+    chkLabel.appendChild(chk);
+    chkLabel.appendChild(txt);
+
+    var errEl = document.createElement('div');
+    errEl.style.cssText = 'font-size:12px; color:#ff7f7f; font-weight:700; min-height:18px; margin-bottom:10px;';
+
+    var btnRow = document.createElement('div');
+    btnRow.style.cssText = 'display:flex; gap:10px;';
+
+    var acceptBtn = document.createElement('button');
+    acceptBtn.type = 'button';
+    acceptBtn.textContent = 'Accept & Continue';
+    acceptBtn.style.cssText = 'flex:1; padding:12px; background:#7fffd4; color:#16161b; border:none; border-radius:8px; font-weight:900; font-size:14px; cursor:pointer;';
+    acceptBtn.onclick = async function() {
+      if (!chk.checked) {
+        errEl.textContent = 'Please check the box to accept the Terms & Privacy Policy.';
+        return;
       }
-    });
-    return changed;
+      acceptBtn.disabled = true;
+      acceptBtn.textContent = 'Saving...';
+      var latestDb = getUsers();
+      if (latestDb[key]) {
+        latestDb[key].agreedTermsAt = Date.now();
+        await safeSetLocalDB(latestDb);
+      }
+      ov.remove();
+    };
+
+    var outBtn = document.createElement('button');
+    outBtn.type = 'button';
+    outBtn.textContent = 'Log Out';
+    outBtn.style.cssText = 'padding:12px 14px; background:#2b2b36; color:#ff7f7f; border:1px solid #3c4043; border-radius:8px; font-weight:700; font-size:13px; cursor:pointer;';
+    outBtn.onclick = function() {
+      localStorage.removeItem(SESSION_KEY);
+      localStorage.removeItem(LAST_ACTIVE_KEY);
+      ov.remove();
+      showAuthModal();
+    };
+
+    btnRow.appendChild(acceptBtn);
+    btnRow.appendChild(outBtn);
+    card.appendChild(chkLabel);
+    card.appendChild(errEl);
+    card.appendChild(btnRow);
+    ov.appendChild(card);
+    document.body.appendChild(ov);
   }
 
   setInterval(saveWidgetStatsToUser, 5000);
-syncFromCloud();
-setInterval(function() {
-  if (!document.hidden) syncFromCloud();
-}, 45000);
+  syncFromCloud();
+  setInterval(function() {
+    if (!document.hidden) syncFromCloud();
+  }, 45000);
+
   window.recordBotGame = function(gameData) {
     var current = localStorage.getItem(SESSION_KEY) || '';
     if (!current) return;
@@ -710,21 +719,27 @@ setInterval(function() {
     getUsers: getUsers,
     saveUsers: saveUsers,
     syncFromCloud: syncFromCloud,
+    deleteAccount: deleteAccount,
+    clearLocalPlayerSession: clearLocalPlayerSession,
     get cloudStatus() { return cloudStatus; },
 
     getCurrentUsername: function() { return localStorage.getItem(SESSION_KEY) || ''; },
     getCurrentAccount: function() {
       var u = localStorage.getItem(SESSION_KEY) || '';
-if (!u) return null;
-var db = getUsers();
-return db[u.toLowerCase()] ? ensureUserDefaults(db[u.toLowerCase()], u) : null;
-},
-encodePwDisplay: encodePwDisplay,
-decodePwDisplay: decodePwDisplay,
-hashPassword: hashPassword,
-saveWidgetStatsToUser: saveWidgetStatsToUser
-};
-     function getTodayDateStr() {
+      if (!u) return null;
+      var db = getUsers();
+      return db[u.toLowerCase()] ? ensureUserDefaults(db[u.toLowerCase()], u) : null;
+    },
+    getUser: function() {
+      return this.getCurrentAccount();
+    },
+    encodePwDisplay: encodePwDisplay,
+    decodePwDisplay: decodePwDisplay,
+    hashPassword: hashPassword,
+    saveWidgetStatsToUser: saveWidgetStatsToUser
+  };
+
+  function getTodayDateStr() {
     var d = new Date();
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
@@ -737,17 +752,14 @@ saveWidgetStatsToUser: saveWidgetStatsToUser
 
   function getStreakFireStyle(days) {
     if (days <= 0) {
-      // 0 days (before first action today): cool grey dormant flame
       return 'background:transparent !important; border:none !important; padding:0 !important; filter: grayscale(100%) brightness(0.95) opacity(0.65); text-shadow: none;';
     }
     if (days >= 50) {
-      // 50+ Days: Glowing pink flame that intensifies at 75+ and 100+
       var pinkGlow = days >= 100 ? '0 0 12px #ff4da6, 0 0 22px #ff80bf' :
                      (days >= 75 ? '0 0 10px #ff55b8, 0 0 16px #ff99cc' : '0 0 8px #ff66c4');
       var pinkSat = days >= 100 ? 2.1 : (days >= 75 ? 1.9 : 1.7);
       return 'background:transparent !important; border:none !important; padding:0 !important; filter: hue-rotate(295deg) saturate(' + pinkSat + ') brightness(1.12); text-shadow: ' + pinkGlow + ';';
     }
-    // Day 1 ignites warm orange, then steps up every 7 days through Day 49
     var tier = Math.min(7, Math.floor((days - 1) / 7));
     var satPct = 105 + tier * 14;
     var glowAlpha = (0.25 + tier * 0.10).toFixed(2);
@@ -755,7 +767,7 @@ saveWidgetStatsToUser: saveWidgetStatsToUser
     return 'background:transparent !important; border:none !important; padding:0 !important; filter: saturate(' + satPct + '%); text-shadow: 0 0 ' + glowBlur + 'px rgba(255, 145, 0, ' + glowAlpha + ');';
   }
 
-    function showStreakToast(oldDays, newDays) {
+  function showStreakToast(oldDays, newDays) {
     var oldToast = document.getElementById('chessStreakToast');
     if (oldToast) oldToast.remove();
 
@@ -800,7 +812,6 @@ saveWidgetStatsToUser: saveWidgetStatsToUser
     }, 3400);
   }
 
-
   function updateStreakBadgeUI(days) {
     var fireEl = document.getElementById('chessStreakFire');
     var numEl = document.getElementById('chessStreakNum');
@@ -812,7 +823,7 @@ saveWidgetStatsToUser: saveWidgetStatsToUser
     }
   }
 
-   function getDisplayStreakState() {
+  function getDisplayStreakState() {
     var current = (localStorage.getItem(SESSION_KEY) || '').trim();
     if (!current) return { days: 0, activeToday: false };
     var db = getUsers();
@@ -831,12 +842,8 @@ saveWidgetStatsToUser: saveWidgetStatsToUser
     var lastDate = String(me.lastActivityDate || '');
     var curStreak = Number(me.dailyActivityStreak) || 0;
 
-    if (lastDate === today) {
-      return { days: Math.max(1, curStreak), activeToday: true };
-    }
-    if (lastDate === yesterday) {
-      return { days: curStreak, activeToday: false };
-    }
+    if (lastDate === today) return { days: Math.max(1, curStreak), activeToday: true };
+    if (lastDate === yesterday) return { days: curStreak, activeToday: false };
     return { days: 0, activeToday: false };
   }
 
@@ -862,10 +869,7 @@ saveWidgetStatsToUser: saveWidgetStatsToUser
     var updated = false;
 
     if (lastDate === today) {
-      if (curStreak < 1) {
-        curStreak = 1;
-        updated = true;
-      }
+      if (curStreak < 1) { curStreak = 1; updated = true; }
     } else if (lastDate === yesterday) {
       curStreak = prevStreak + 1;
       lastDate = today;
@@ -896,7 +900,6 @@ saveWidgetStatsToUser: saveWidgetStatsToUser
   }
   document.addEventListener('click', onAnyUserAction, true);
   document.addEventListener('keydown', onAnyUserAction, true);
-
   function renderUserBadge(username) {
     var old = document.getElementById('chessUserBadge');
     if (old) old.remove();
@@ -908,10 +911,10 @@ saveWidgetStatsToUser: saveWidgetStatsToUser
     badge.id = 'chessUserBadge';
     badge.style.cssText = 'position:fixed; top:12px; right:16px; background:#1e1e24; border:1px solid #3c4043; border-radius:16px; padding:8px 14px; display:flex; flex-direction:column; align-items:stretch; gap:6px; font-family:system-ui,-apple-system,sans-serif; font-size:13px; color:#fff; z-index:9998; box-shadow:0 4px 12px rgba(0,0,0,0.45);';
 
-       var topRow = document.createElement('div');
+    var topRow = document.createElement('div');
     topRow.style.cssText = 'display:flex; align-items:center; justify-content:space-between; gap:8px; background:transparent !important; border:none !important; padding:0 !important; margin:0 !important;';
 
-      var db = getUsers() || {};
+    var db = getUsers() || {};
     var uRec = db[String(username || '').toLowerCase()] || {};
     var av = String(uRec.avatar || '').trim();
     var avatarHtml = '';
@@ -953,15 +956,14 @@ saveWidgetStatsToUser: saveWidgetStatsToUser
 
     var streakRow = document.createElement('div');
     streakRow.title = 'Daily Activity Streak — click or play each day to power up your flame (50+ days unlocks Pink Flame!)';
-        streakRow.style.cursor = 'pointer';
+    streakRow.style.cursor = 'pointer';
     streakRow.onclick = function() {
       var cur = getDisplayStreakState().days || 1;
       showStreakToast(Math.max(0, cur - 1), cur);
     };
-
     streakRow.style.cssText = 'width:100%; box-sizing:border-box; display:flex; align-items:center; justify-content:center; gap:6px; font-size:12px; font-weight:800; background:#16161b; border:1px solid #2b2b36; border-radius:10px; padding:4px 10px;';
 
-      var fireSpan = document.createElement('span');
+    var fireSpan = document.createElement('span');
     fireSpan.id = 'chessStreakFire';
     fireSpan.textContent = '🔥';
     fireSpan.style.cssText = 'background:transparent !important; border:none !important; padding:0 !important; margin:0 !important;';
@@ -969,7 +971,6 @@ saveWidgetStatsToUser: saveWidgetStatsToUser
     var numSpan = document.createElement('span');
     numSpan.id = 'chessStreakNum';
     numSpan.style.cssText = 'background:transparent !important; border:none !important; padding:0 !important; margin:0 !important;';
-
 
     streakRow.appendChild(fireSpan);
     streakRow.appendChild(numSpan);
@@ -980,19 +981,8 @@ saveWidgetStatsToUser: saveWidgetStatsToUser
 
     updateStreakBadgeUI(st.days);
   }
-  window.isCleanClubText = function(str) {
-    var s = String(str || '').trim().toLowerCase();
-    if (!s) return false;
-    // Block emails, phone numbers, and severe slurs/profanity
-    if (/@/.test(s) || /\d{3}[-.\s]?\d{3}[-.\s]?\d{4}/.test(s)) return false;
-    var blocked = ['fuck', 'shit', 'bitch', 'nigger', 'nigga', 'faggot', 'retard', 'cunt', 'whore', 'slut', 'kys'];
-    for (var i = 0; i < blocked.length; i++) {
-      if (s.indexOf(blocked[i]) !== -1) return false;
-    }
-    return true;
-  };
 
-    window.isCleanClubText = function(str) {
+  window.isCleanClubText = function(str) {
     var s = String(str || '').trim().toLowerCase();
     if (!s) return false;
     if (/@/.test(s) || /\d{3}[-.\s]?\d{3}[-.\s]?\d{4}/.test(s)) return false;
@@ -1004,6 +994,7 @@ saveWidgetStatsToUser: saveWidgetStatsToUser
   };
 
   function showAuthModal() {
+    if (isOnLegalPage()) return;
     if (document.getElementById('chessAuthOverlay')) return;
     var mode = 'login';
     var overlay = document.createElement('div');
@@ -1047,14 +1038,13 @@ saveWidgetStatsToUser: saveWidgetStatsToUser
     passInp.placeholder = 'Enter password (min 4 chars)';
     passInp.style.cssText = 'width:100%; padding:12px 14px; margin-bottom:14px; border-radius:8px; border:1px solid #3c4043; background:#16161b; color:#fff; font-size:15px; box-sizing:border-box; outline:none;';
 
-    // Clickwrap Legal.html Agreement Row (visible on Sign Up)
     var termsRow = document.createElement('label');
     termsRow.style.cssText = 'display:none; align-items:flex-start; gap:9px; font-size:12px; color:#ccc; margin-bottom:14px; line-height:1.4; cursor:pointer;';
     var termsChk = document.createElement('input');
     termsChk.type = 'checkbox';
     termsChk.style.cssText = 'margin-top:2px; width:16px; height:16px; accent-color:#7fffd4; flex-shrink:0;';
     var termsTxt = document.createElement('span');
-    termsTxt.innerHTML = 'I agree to the <a href="Legal.html" target="_blank" style="color:#7fffd4; font-weight:700;">Terms of Use &amp; Privacy Policy</a>, Fair Play rules, and used a nickname instead of my full name.';
+    termsTxt.innerHTML = 'I agree to the <a href="legal.html" target="_blank" style="color:#7fffd4; font-weight:700;">Terms of Use &amp; Privacy Policy</a>, Fair Play rules, and used a nickname instead of my full name.';
     termsRow.appendChild(termsChk);
     termsRow.appendChild(termsTxt);
 
@@ -1086,7 +1076,8 @@ saveWidgetStatsToUser: saveWidgetStatsToUser
           loadUserStatsIntoWidget(acct.displayName);
           overlay.remove();
           renderUserBadge(acct.displayName);
-        } catch (err) {
+          enforceLegalAcceptance(acct.displayName);
+                } catch (err) {
           msgEl.style.color = '#ff7f7f';
           msgEl.textContent = '❌ Invalid .chess save file.';
         }
@@ -1185,6 +1176,7 @@ saveWidgetStatsToUser: saveWidgetStatsToUser
           username: key,
           displayName: rawU,
           passwordHash: hashed,
+          passwordEnc: encodePwDisplay(pw),
           passwordDisplay: encodePwDisplay(pw),
           agreedTermsAt: Date.now(),
           createdAt: Date.now()
@@ -1208,25 +1200,28 @@ saveWidgetStatsToUser: saveWidgetStatsToUser
           if (typeof window.showClubBanModal === 'function') window.showClubBanModal(acct.bannedReason);
           return;
         }
-if (acct.passwordHash && acct.passwordHash !== hashed && acct.password !== pw) {
-msgEl.style.color = '#ff7f7f';
-msgEl.textContent = 'Incorrect password.';
-submitBtn.disabled = false;
-return;
-}
-ensureUserDefaults(acct, rawU);
-startSession(acct.displayName || rawU);
-loadUserStatsIntoWidget(acct.displayName || rawU);
-overlay.remove();
-renderUserBadge(acct.displayName || rawU);
-}
-};
-}
+        if (acct.passwordHash && acct.passwordHash !== hashed && acct.password !== pw) {
+          msgEl.style.color = '#ff7f7f';
+          msgEl.textContent = 'Incorrect password.';
+          submitBtn.disabled = false;
+          return;
+        }
+        ensureUserDefaults(acct, rawU);
+        startSession(acct.displayName || rawU);
+        loadUserStatsIntoWidget(acct.displayName || rawU);
+        overlay.remove();
+        renderUserBadge(acct.displayName || rawU);
+        enforceLegalAcceptance(acct.displayName || rawU);
+      }
+    };
+  }
+
   function bootAuth() {
     var activeUser = getValidSessionUser();
     if (activeUser) {
       loadUserStatsIntoWidget(activeUser);
       renderUserBadge(activeUser);
+      enforceLegalAcceptance(activeUser);
     } else {
       showAuthModal();
     }
@@ -1236,6 +1231,7 @@ renderUserBadge(acct.displayName || rawU);
         if (cur) {
           loadUserStatsIntoWidget(cur);
           renderUserBadge(cur);
+          enforceLegalAcceptance(cur);
         }
       });
     }
