@@ -13,27 +13,70 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
   var SUPABASE_URL = 'https://supabase.co';
   var SUPABASE_ANON_KEY = 'sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6';
 
-  var HEADERS = {
-    'apikey': SUPABASE_ANON_KEY,
-    'Content-Type': 'application/json',
-    'Prefer': 'resolution=merge-duplicates,return=representation'
-  };
-  if (SUPABASE_ANON_KEY.indexOf('eyJ') === 0) {
-    HEADERS['Authorization'] = 'Bearer ' + SUPABASE_ANON_KEY;
+    var ANON_JWT_KEY = 'clubSupaAnonSessionV1';
+
+  function getAuthHeaders(preferVal) {
+    var token = SUPABASE_ANON_KEY;
+    try {
+      var sess = JSON.parse(localStorage.getItem(ANON_JWT_KEY) || 'null');
+      if (sess && sess.access_token && sess.expires_at && (Date.now() / 1000) < (sess.expires_at - 60)) {
+        token = sess.access_token;
+      }
+    } catch (e) {}
+    var h = {
+      'apikey': SUPABASE_ANON_KEY,
+      'Authorization': 'Bearer ' + token,
+      'Content-Type': 'application/json'
+    };
+    if (preferVal) h['Prefer'] = preferVal;
+    return h;
   }
 
+  async function ensureAnonSession() {
+    try {
+      var sess = JSON.parse(localStorage.getItem(ANON_JWT_KEY) || 'null');
+      if (sess && sess.access_token && sess.expires_at && (Date.now() / 1000) < (sess.expires_at - 120)) {
+        return sess.access_token;
+      }
+      var res = await fetch(SUPABASE_URL + '/auth/v1/signup', {
+        method: 'POST',
+        headers: {
+          'apikey': SUPABASE_ANON_KEY,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({})
+      });
+      if (res.ok) {
+        var data = await res.json();
+        if (data && data.access_token) {
+          localStorage.setItem(ANON_JWT_KEY, JSON.stringify({
+            access_token: data.access_token,
+            expires_at: data.expires_at || (Math.floor(Date.now() / 1000) + 3600),
+            user_id: data.user && data.user.id
+          }));
+          return data.access_token;
+        }
+      }
+    } catch (e) {}
+    return null;
+  }
+  ensureAnonSession();
+
   window.ClubDB = {
+    ready: SUPABASE_URL.indexOf('http') === 0 && SUPABASE_ANON_KEY.length > 15,
     url: SUPABASE_URL,
     key: SUPABASE_ANON_KEY,
-    ready: (SUPABASE_URL.indexOf('supabase.co') !== -1 && SUPABASE_ANON_KEY.length > 20),
-
+    getHeaders: getAuthHeaders,
+    ensureSession: ensureAnonSession,
     getAllUsers: async function() {
       if (!this.ready) return null;
-      var res = await fetch(SUPABASE_URL + '/rest/v1/club_users?select=username,data', { headers: HEADERS });
+      var res = await fetch(SUPABASE_URL + '/rest/v1/club_users?select=username,data', { headers: getAuthHeaders('') });
       if (!res.ok) throw new Error('Supabase users fetch failed: ' + res.status);
       var rows = await res.json();
       var map = {};
-      rows.forEach(function(r) { if (r && r.username) map[r.username.toLowerCase()] = r.data || {}; });
+      rows.forEach(function(r) {
+        if (r && r.username && r.data) map[r.username.toLowerCase()] = r.data;
+      });
       return map;
     },
     getSingleUser: async function(usernameKey) {
@@ -41,99 +84,83 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
       var key = String(usernameKey).trim().toLowerCase();
       var res = await fetch(
         SUPABASE_URL + '/rest/v1/club_users?username=eq.' + encodeURIComponent(key) + '&select=username,data',
-        { headers: HEADERS }
+        { headers: getAuthHeaders('') }
       );
       if (!res.ok) throw new Error('Supabase single user fetch failed: ' + res.status);
       var rows = await res.json();
       return (rows && rows[0] && rows[0].data) ? rows[0].data : null;
     },
-
-    upsertSingleUser: async function(username, userObj) {
-      if (!this.ready || !username || !userObj) return false;
+    upsertUsers: async function(usersObj) {
+      if (!this.ready || !usersObj) return false;
+      await ensureAnonSession();
+      var curKey = (localStorage.getItem('chessSiteCurrentUser') || '').trim().toLowerCase();
+      var now = Date.now();
+      var rows = Object.keys(usersObj).filter(function(k) {
+        var u = usersObj[k];
+        if (!u || typeof u !== 'object' || Array.isArray(u)) return false;
+        var low = k.toLowerCase();
+        if (low === curKey) return true;
+        return Boolean(u.lastUpdated && (now - u.lastUpdated) < 12000);
+      }).map(function(k) {
+        return { username: k.toLowerCase(), data: usersObj[k], updated_at: new Date().toISOString() };
+      });
+      if (!rows.length) return true;
       var res = await fetch(SUPABASE_URL + '/rest/v1/club_users', {
         method: 'POST',
-        headers: HEADERS,
-        body: JSON.stringify([{
-          username: username.toLowerCase(),
-          data: userObj,
-          updated_at: new Date().toISOString()
-        }])
+        headers: getAuthHeaders('resolution=merge-duplicates,return=minimal'),
+        body: JSON.stringify(rows)
       });
       return res.ok;
     },
-
-    deleteUser: async function(username) {
-      if (!this.ready || !username) return false;
-      var delHeaders = {
-        'apikey': SUPABASE_ANON_KEY,
-        'Content-Type': 'application/json'
-      };
-      if (SUPABASE_ANON_KEY.indexOf('eyJ') === 0) {
-        delHeaders['Authorization'] = 'Bearer ' + SUPABASE_ANON_KEY;
-      }
+    deleteUser: async function(usernameKey) {
+      if (!this.ready || !usernameKey) return false;
+      await ensureAnonSession();
+      var key = String(usernameKey).trim().toLowerCase();
       var res = await fetch(
-        SUPABASE_URL + '/rest/v1/club_users?username=eq.' + encodeURIComponent(username.toLowerCase()),
-        { method: 'DELETE', headers: delHeaders }
+        SUPABASE_URL + '/rest/v1/club_users?username=eq.' + encodeURIComponent(key),
+        { method: 'DELETE', headers: getAuthHeaders('return=minimal') }
       );
       return res.ok;
     },
-
-    upsertUsers: async function(usersMap) {
-      if (!this.ready || !usersMap) return false;
-      var curUser = (localStorage.getItem('chessSiteCurrentUser') || '').trim().toLowerCase();
-      var keys = Object.keys(usersMap);
-      var now = Date.now();
-      var filteredKeys = keys.filter(function(k) {
-        var kl = k.toLowerCase();
-        var rec = usersMap[k];
-        return kl === curUser || (rec && rec.lastUpdated && (now - rec.lastUpdated < 10000));
-      });
-      if (!filteredKeys.length && keys.length <= 5) filteredKeys = keys;
-      var payload = filteredKeys.map(function(k) {
-        return { username: k.toLowerCase(), data: usersMap[k], updated_at: new Date().toISOString() };
-      });
-      if (!payload.length) return true;
-      var res = await fetch(SUPABASE_URL + '/rest/v1/club_users', {
-        method: 'POST', headers: HEADERS, body: JSON.stringify(payload)
-      });
-      return res.ok;
-    },
-
     getAllPuzzles: async function() {
       if (!this.ready) return null;
-      var res = await fetch(SUPABASE_URL + '/rest/v1/club_puzzles?select=id,data&order=created_at.desc', { headers: HEADERS });
+      var res = await fetch(SUPABASE_URL + '/rest/v1/club_puzzles?select=id,data&order=created_at.desc', { headers: getAuthHeaders('') });
       if (!res.ok) throw new Error('Supabase puzzles fetch failed: ' + res.status);
       var rows = await res.json();
       return rows.map(function(r) { return r.data; }).filter(Boolean);
     },
-
-    upsertPuzzles: async function(puzzleList) {
-      if (!this.ready || !Array.isArray(puzzleList)) return false;
-      var payload = puzzleList.map(function(p) { return { id: String(p.id), data: p }; });
-      if (!payload.length) return true;
+    upsertPuzzles: async function(list) {
+      if (!this.ready || !Array.isArray(list) || !list.length) return false;
+      await ensureAnonSession();
+      var rows = list.map(function(p) {
+        return { id: String(p.id), data: p };
+      });
       var res = await fetch(SUPABASE_URL + '/rest/v1/club_puzzles', {
-        method: 'POST', headers: HEADERS, body: JSON.stringify(payload)
+        method: 'POST',
+        headers: getAuthHeaders('resolution=merge-duplicates,return=minimal'),
+        body: JSON.stringify(rows)
       });
       return res.ok;
     },
-
     getRoom: async function(code) {
       if (!this.ready || !code) return null;
-      var res = await fetch(SUPABASE_URL + '/rest/v1/live_rooms?room_code=eq.' + encodeURIComponent(code), { headers: HEADERS });
+      var res = await fetch(SUPABASE_URL + '/rest/v1/live_rooms?code=eq.' + encodeURIComponent(code) + '&select=data', { headers: getAuthHeaders('') });
       if (!res.ok) return null;
       var rows = await res.json();
-      return (rows && rows[0]) ? rows[0].state : null;
+      return (rows && rows[0] && rows[0].data) ? rows[0].data : null;
     },
-
-    saveRoom: async function(code, stateObj) {
+    saveRoom: async function(code, roomData) {
       if (!this.ready || !code) return false;
+      await ensureAnonSession();
       var res = await fetch(SUPABASE_URL + '/rest/v1/live_rooms', {
-        method: 'POST', headers: HEADERS,
-        body: JSON.stringify([{ room_code: String(code), state: stateObj, updated_at: new Date().toISOString() }])
+        method: 'POST',
+        headers: getAuthHeaders('resolution=merge-duplicates,return=minimal'),
+        body: JSON.stringify([{ code: code, data: roomData, updated_at: new Date().toISOString() }])
       });
       return res.ok;
     }
   };
+
 })();
 
 (function() {
