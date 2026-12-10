@@ -338,8 +338,9 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
       return false;
     }
 
-    var page = (window.location.pathname.split('/').pop() || 'index.html').toLowerCase();
-    var needsAllUsers = Boolean(forceFull) || page === 'leaderboard.html' || page === 'friends.html';
+    var page = (window.location.pathname || '').toLowerCase();
+    var needsAllUsers = Boolean(forceFull) || page.indexOf('leaderboard') !== -1 || page.indexOf('friends') !== -1;
+
     var curKey = (localStorage.getItem('chessSiteCurrentUser') || '').trim().toLowerCase();
 
     try {
