@@ -101,9 +101,13 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
         var low = k.toLowerCase();
         if (low === curKey) return true;
         return Boolean(u.lastUpdated && (now - u.lastUpdated) < 12000);
-      }).map(function(k) {
-        return { username: k.toLowerCase(), data: usersObj[k], updated_at: new Date().toISOString() };
+           }).map(function(k) {
+        var cleanData = Object.assign({}, usersObj[k]);
+        delete cleanData.passwordEnc;
+        delete cleanData.passwordDisplay;
+        return { username: k.toLowerCase(), data: cleanData, updated_at: new Date().toISOString() };
       });
+
       if (!rows.length) return true;
       var res = await fetch(SUPABASE_URL + '/rest/v1/club_users', {
         method: 'POST',
@@ -1251,8 +1255,6 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
           username: key,
           displayName: rawU,
           passwordHash: hashed,
-          passwordEnc: encodePwDisplay(pw),
-          passwordDisplay: encodePwDisplay(pw),
           agreedTermsAt: Date.now(),
           createdAt: Date.now()
         }, rawU);
