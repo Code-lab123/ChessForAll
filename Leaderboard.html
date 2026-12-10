@@ -142,13 +142,10 @@
       <button type="button" class="view-btn" style="width:100%; padding:9px; margin-top:6px;" onclick="document.getElementById('lbPlayerModal').classList.remove('open')">Close</button>
     </div>
   </div>
-  <script>
+    <script>
   (function() {
     var activeCat = 'puzzles';
     var cachedPlayers = [];
-    var LB_CACHE_KEY = 'clubLeaderboardLiteCacheV1';
-    var LB_CACHE_TS_KEY = 'clubLeaderboardLiteSyncedAt';
-    var LB_COOLDOWN_MS = 45000;
 
     function escHtml(s) {
       return String(s || '').replace(/[&<>"']/g, function(c) {
@@ -164,7 +161,7 @@
       if (low === 'onlinegames' || low === 'onlinelobby' || low === 'rooms' || low === 'groups' || low === 'chatgroups') return false;
       if (low.indexOf('club-') === 0 || disp.indexOf('club-') === 0) return false;
       if (low.indexOf('queue-') === 0 || disp.indexOf('queue-') === 0) return false;
-      return Boolean(u.username || u.displayName);
+      return Boolean(u.passwordHash || u.username || u.displayName);
     }
 
     function canViewOnLeaderboard(u, myKey, myFriendsSet) {
@@ -295,7 +292,6 @@
         document.getElementById('lbColSub3').textContent = 'Streak';
       }
     }
-
     function renderLbRows() {
       var box = document.getElementById('lbRowsContainer');
       if (!box) return;
@@ -425,7 +421,6 @@
       renderModalCard(u);
       document.getElementById('lbPlayerModal').classList.add('open');
 
-      // Lazy-load full profile (recent games + custom photo avatar) for ONLY this 1 clicked user
       var db = window.ClubDB;
       if (db && db.ready && u.username && !u._fullLoaded) {
         try {
@@ -445,7 +440,7 @@
       }
     };
 
-           window.loadClubLeaderboard = async function(forceRefresh) {
+    window.loadClubLeaderboard = async function(forceRefresh) {
       var auth = window.ChessAuth || {};
       if (typeof auth.saveWidgetStatsToUser === 'function') {
         try { await auth.saveWidgetStatsToUser(); } catch (e) {}
@@ -490,9 +485,8 @@
     };
 
     window.loadClubLeaderboard(false);
-    // Re-render automatically once auth.js finishes its background syncFromCloud()
-    setTimeout(function() { window.loadClubLeaderboard(false); }, 1200);
-
-  </script>
+setTimeout(function() { window.loadClubLeaderboard(false); }, 1200);
+})();
+    </script>
 </body>
 </html>
