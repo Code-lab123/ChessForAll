@@ -445,74 +445,19 @@
       }
     };
 
-       async function fetchLiteLeaderboard(forceRefresh) {
-      var cached = [];
-      try { cached = JSON.parse(localStorage.getItem(LB_CACHE_KEY) || '[]'); } catch (e) {}
-      var lastTs = parseInt(localStorage.getItem(LB_CACHE_TS_KEY) || '0', 10);
-      if (!forceRefresh && Array.isArray(cached) && cached.length > 0 && (Date.now() - lastTs) < LB_COOLDOWN_MS) {
-        return { list: cached, source: 'cached' };
-      }
-
-      var db = window.ClubDB;
-      if (db && db.ready && typeof db.getAllUsers === 'function') {
-        try {
-          var usersMap = await db.getAllUsers();
-          if (usersMap && typeof usersMap === 'object') {
-            var rows = Object.keys(usersMap).map(function(k) {
-              var u = usersMap[k] || {};
-              // Strip heavy arrays (botGames PGNs, chats, blunderVault) before caching
-              return {
-                username: k,
-                displayName: u.displayName || k,
-                avatar: (u.avatar && u.avatar.length < 300) ? u.avatar : '♚',
-                elo: Number(u.elo) || 1100,
-                onlineElo: Number(u.onlineElo) || 1000,
-                botElo: Number(u.botElo) || 1000,
-                solved: Number(u.solved) || 0,
-                attempts: Number(u.attempts) || 0,
-                streak: Number(u.streak) || 0,
-                bestStreak: Number(u.bestStreak) || 0,
-                rush3: Number(u.rush3) || 0,
-                rush5: Number(u.rush5) || 0,
-                rushSurv: Number(u.rushSurv) || 0,
-                peakOnlineElo: Number(u.peakOnlineElo) || 1000,
-                peakPuzElo: Number(u.peakPuzElo) || 1100,
-                botWins: getBotWins(u),
-                botLosses: Number(u.botLosses) || 0,
-                botDraws: Number(u.botDraws) || 0,
-                onlineWins: getOnlineWins(u),
-                wins: Number(u.wins) || 0,
-                dailyCount: getDailySolvedCount(u),
-                variantStats: u.variantStats || {},
-                privacy: u.privacy || { profileVisibility: 'public' },
-                bannedReason: u.bannedReason || ''
-              };
-            });
-            localStorage.setItem(LB_CACHE_KEY, JSON.stringify(rows));
-            localStorage.setItem(LB_CACHE_TS_KEY, String(Date.now()));
-            return { list: rows, source: 'supabase' };
-          }
-        } catch (e) {}
-      }
-
-      // Fallback to localStorage DB if offline
-      var localDb = {};
-      try { localDb = JSON.parse(localStorage.getItem('chessSiteUsersDB') || '{}'); } catch (e) {}
-      var fallbackArr = Object.keys(localDb).map(function(k) {
-        return Object.assign({ username: k }, localDb[k]);
-      });
-      return { list: fallbackArr, source: 'local' };
-    }
-
-
-    window.loadClubLeaderboard = async function(forceRefresh) {
+           window.loadClubLeaderboard = async function(forceRefresh) {
       var auth = window.ChessAuth || {};
       if (typeof auth.saveWidgetStatsToUser === 'function') {
-        try { auth.saveWidgetStatsToUser(); } catch (e) {}
+        try { await auth.saveWidgetStatsToUser(); } catch (e) {}
+      }
+      if (forceRefresh && typeof auth.syncFromCloud === 'function') {
+        try { await auth.syncFromCloud(); } catch (e) {}
       }
 
-      var result = await fetchLiteLeaderboard(!!forceRefresh);
-      var rawList = result.list || [];
+      var db = (typeof auth.getUsers === 'function') ? (auth.getUsers() || {}) : {};
+      if (!Object.keys(db).length) {
+        try { db = JSON.parse(localStorage.getItem('chessSiteUsersDB') || '{}'); } catch (e) {}
+      }
 
       var me = (typeof auth.getUser === 'function') ? auth.getUser() : null;
       var myKey = me ? String(me.username || me.displayName || '').trim().toLowerCase() : '';
@@ -521,34 +466,33 @@
         me.friends.forEach(function(f) { myFriendsSet[String(f || '').toLowerCase()] = true; });
       }
 
-      var map = {};
-      rawList.forEach(function(u) {
-        var k = String(u.username || u.displayName || '').trim().toLowerCase();
-        if (!k || !isRealAccount(k, u)) return;
-        u.username = k;
-        map[k] = u;
-      });
-
-      // Overlay current user's freshest local stats without waiting for a round-trip
-      if (me && myKey) {
-        map[myKey] = Object.assign({}, map[myKey] || {}, me, { username: myKey });
+      if (me && myKey && db[myKey]) {
+        db[myKey] = Object.assign({}, db[myKey], me);
       }
 
-      cachedPlayers = Object.keys(map).map(function(k) { return map[k]; }).filter(function(u) {
-        return canViewOnLeaderboard(u, myKey, myFriendsSet);
+      var players = [];
+      Object.keys(db).forEach(function(k) {
+        var u = db[k];
+        if (!isRealAccount(k, u)) return;
+        if (!u.username) u.username = k;
+        if (!canViewOnLeaderboard(u, myKey, myFriendsSet)) return;
+        players.push(u);
       });
 
+      cachedPlayers = players;
       var sub = document.getElementById('lbSubtitle');
-      var badge = result.source === 'supabase'
-        ? '🟢 Cloud Synced (Lite Egress)'
-        : (result.source === 'cached' ? '⚡ Cached (0 KB Egress)' : '🟡 Local Backup');
+      var badge = auth.cloudStatus === 'online'
+        ? '🟢 Cloud Synced'
+        : (auth.cloudStatus === 'blocked' ? '🟡 Offline / Local Mode' : '🟡 Local Backup');
       if (sub) sub.textContent = 'Showing ' + cachedPlayers.length + ' club accounts · ' + badge;
 
       renderLbRows();
     };
 
     window.loadClubLeaderboard(false);
-  })();
+    // Re-render automatically once auth.js finishes its background syncFromCloud()
+    setTimeout(function() { window.loadClubLeaderboard(false); }, 1200);
+
   </script>
 </body>
 </html>
