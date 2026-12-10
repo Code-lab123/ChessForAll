@@ -36,14 +36,18 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
     return h;
   }
 
-  var _anonPromise = null;
+    var _anonPromise = null;
+  var _anonBackoffUntil = 0;
+
   async function ensureAnonSession() {
     try {
       var sess = JSON.parse(localStorage.getItem(ANON_JWT_KEY) || 'null');
       if (sess && sess.access_token && sess.expires_at && (Date.now() / 1000) < (sess.expires_at - 120)) {
         return sess.access_token;
       }
+      if (Date.now() < _anonBackoffUntil) return null;
       if (_anonPromise) return await _anonPromise;
+
       _anonPromise = (async function() {
         var res = await fetch(SUPABASE_URL + '/auth/v1/signup', {
           method: 'POST',
@@ -51,7 +55,7 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
             'apikey': SUPABASE_ANON_KEY,
             'Content-Type': 'application/json'
           },
-          body: JSON.stringify({})
+          body: JSON.stringify({ data: {} })
         });
         if (res.ok) {
           var data = await res.json();
@@ -63,21 +67,22 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
             }));
             return data.access_token;
           }
-        } else {
-          window._lastSupaErr = 'Auth ' + res.status;
+        } else if (res.status === 429) {
+          _anonBackoffUntil = Date.now() + 5 * 60 * 1000;
         }
         return null;
       })();
+
       var tok = await _anonPromise;
       _anonPromise = null;
       return tok;
     } catch (e) {
       _anonPromise = null;
-      window._lastSupaErr = 'AuthNet';
       return null;
     }
   }
   ensureAnonSession();
+
 
   window.ClubDB = {
     ready: SUPABASE_URL.indexOf('http') === 0 && SUPABASE_ANON_KEY.length > 15,
@@ -279,7 +284,7 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
     'clubBestStreakPersistent', 'clubPeakPuzElo', 'clubPeakOnlineElo', 'clubPeakBotElo',
     'clubRushBest_3min', 'clubRushBest_5min', 'clubRushBest_survival',
     'clubBlunderVault', 'clubRemovedBlunders', 'clubUnlockedAchievements',
-    'clubUserAvatar', 'clubVisionBest', 'clubSupaAnonSessionV1'
+    'clubUserAvatar', 'clubVisionBest'
   ];
 
   function clearUserDeviceCache() {
