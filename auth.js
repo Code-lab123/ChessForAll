@@ -1139,7 +1139,8 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
         var syncRow = document.createElement('div');
     syncRow.style.cssText = 'font-size:10px; color:#aaa; text-align:center; background:#16161b; border-radius:6px; padding:2px 6px;';
     var uCnt = Object.keys(db).filter(function(k) { return isValidUserRecord(k, db[k]); }).length;
-    syncRow.textContent = (window._lastSupaErr ? ('⚠️ ' + window._lastSupaErr) : ('☁️ ' + uCnt + ' club users'));
+        syncRow.textContent = (window._lastSupaErr ? ('⚠️ ' + window._lastSupaErr + ' (' + SUPABASE_URL + ')') : ('☁️ ' + uCnt + ' club users'));
+
     badge.appendChild(syncRow);
 
     document.body.appendChild(badge);
