@@ -980,6 +980,28 @@ saveWidgetStatsToUser: saveWidgetStatsToUser
 
     updateStreakBadgeUI(st.days);
   }
+  window.isCleanClubText = function(str) {
+    var s = String(str || '').trim().toLowerCase();
+    if (!s) return false;
+    // Block emails, phone numbers, and severe slurs/profanity
+    if (/@/.test(s) || /\d{3}[-.\s]?\d{3}[-.\s]?\d{4}/.test(s)) return false;
+    var blocked = ['fuck', 'shit', 'bitch', 'nigger', 'nigga', 'faggot', 'retard', 'cunt', 'whore', 'slut', 'kys'];
+    for (var i = 0; i < blocked.length; i++) {
+      if (s.indexOf(blocked[i]) !== -1) return false;
+    }
+    return true;
+  };
+
+    window.isCleanClubText = function(str) {
+    var s = String(str || '').trim().toLowerCase();
+    if (!s) return false;
+    if (/@/.test(s) || /\d{3}[-.\s]?\d{3}[-.\s]?\d{4}/.test(s)) return false;
+    var blocked = ['fuck', 'shit', 'bitch', 'nigger', 'nigga', 'faggot', 'retard', 'cunt', 'whore', 'slut', 'kys'];
+    for (var i = 0; i < blocked.length; i++) {
+      if (s.indexOf(blocked[i]) !== -1) return false;
+    }
+    return true;
+  };
 
   function showAuthModal() {
     if (document.getElementById('chessAuthOverlay')) return;
@@ -988,7 +1010,7 @@ saveWidgetStatsToUser: saveWidgetStatsToUser
     overlay.id = 'chessAuthOverlay';
     overlay.style.cssText = 'position:fixed; top:0; left:0; width:100vw; height:100vh; background:radial-gradient(circle at top, #1f222b 0%, #121216 100%); display:flex; align-items:center; justify-content:center; z-index:99999; font-family:system-ui,-apple-system,sans-serif; color:#fff; padding:24px; box-sizing:border-box; overflow-y:auto;';
     var card = document.createElement('div');
-    card.style.cssText = 'width:100%; max-width:520px; min-height:520px; background:#1e1e24; border:1px solid #3c4043; border-radius:16px; padding:44px 40px; box-shadow:0 24px 60px rgba(0,0,0,0.85); box-sizing:border-box; display:flex; flex-direction:column; justify-content:center;';
+    card.style.cssText = 'width:100%; max-width:520px; min-height:520px; background:#1e1e24; border:1px solid #3c4043; border-radius:16px; padding:40px 36px; box-shadow:0 24px 60px rgba(0,0,0,0.85); box-sizing:border-box; display:flex; flex-direction:column; justify-content:center;';
     var logo = document.createElement('div');
     logo.textContent = '♚';
     logo.style.cssText = 'text-align:center; font-size:52px; color:#7fffd4; margin-bottom:6px;';
@@ -1005,15 +1027,17 @@ saveWidgetStatsToUser: saveWidgetStatsToUser
     tabLogin.textContent = 'Log In';
     tabBar.appendChild(tabLogin);
     tabBar.appendChild(tabSignup);
+
     var form = document.createElement('form');
     var uLabel = document.createElement('label');
-    uLabel.textContent = 'Username';
+    uLabel.textContent = 'Username (Use a fun nickname, not your full real name)';
     uLabel.style.cssText = 'display:block; font-size:12px; font-weight:700; color:#ccc; margin-bottom:6px;';
     var userInp = document.createElement('input');
     userInp.type = 'text';
     userInp.required = true;
     userInp.placeholder = 'Enter your username';
     userInp.style.cssText = 'width:100%; padding:12px 14px; margin-bottom:16px; border-radius:8px; border:1px solid #3c4043; background:#16161b; color:#fff; font-size:15px; box-sizing:border-box; outline:none;';
+
     var pLabel = document.createElement('label');
     pLabel.textContent = 'Password';
     pLabel.style.cssText = 'display:block; font-size:12px; font-weight:700; color:#ccc; margin-bottom:6px;';
@@ -1021,13 +1045,26 @@ saveWidgetStatsToUser: saveWidgetStatsToUser
     passInp.type = 'password';
     passInp.required = true;
     passInp.placeholder = 'Enter password (min 4 chars)';
-    passInp.style.cssText = 'width:100%; padding:12px 14px; margin-bottom:16px; border-radius:8px; border:1px solid #3c4043; background:#16161b; color:#fff; font-size:15px; box-sizing:border-box; outline:none;';
+    passInp.style.cssText = 'width:100%; padding:12px 14px; margin-bottom:14px; border-radius:8px; border:1px solid #3c4043; background:#16161b; color:#fff; font-size:15px; box-sizing:border-box; outline:none;';
+
+    // Clickwrap Legal.html Agreement Row (visible on Sign Up)
+    var termsRow = document.createElement('label');
+    termsRow.style.cssText = 'display:none; align-items:flex-start; gap:9px; font-size:12px; color:#ccc; margin-bottom:14px; line-height:1.4; cursor:pointer;';
+    var termsChk = document.createElement('input');
+    termsChk.type = 'checkbox';
+    termsChk.style.cssText = 'margin-top:2px; width:16px; height:16px; accent-color:#7fffd4; flex-shrink:0;';
+    var termsTxt = document.createElement('span');
+    termsTxt.innerHTML = 'I agree to the <a href="Legal.html" target="_blank" style="color:#7fffd4; font-weight:700;">Terms of Use &amp; Privacy Policy</a>, Fair Play rules, and used a nickname instead of my full name.';
+    termsRow.appendChild(termsChk);
+    termsRow.appendChild(termsTxt);
+
     var msgEl = document.createElement('div');
-    msgEl.style.cssText = 'font-size:13px; min-height:20px; margin-bottom:14px; font-weight:600;';
+    msgEl.style.cssText = 'font-size:13px; min-height:20px; margin-bottom:12px; font-weight:600;';
     var submitBtn = document.createElement('button');
     submitBtn.type = 'submit';
     submitBtn.textContent = 'Log In';
     submitBtn.style.cssText = 'width:100%; padding:13px; background:#7fffd4; color:#16161b; font-weight:800; font-size:15px; border:none; border-radius:8px; cursor:pointer;';
+
     var fileInp = document.createElement('input');
     fileInp.type = 'file';
     fileInp.accept = '.chess,.json';
@@ -1056,28 +1093,34 @@ saveWidgetStatsToUser: saveWidgetStatsToUser
       };
       reader.readAsText(file);
     };
+
     var loadFileBtn = document.createElement('button');
     loadFileBtn.type = 'button';
     loadFileBtn.textContent = '📂 Load .chess Save File';
     loadFileBtn.style.cssText = 'width:100%; margin-top:10px; padding:10px; background:#262421; color:#7fffd4; border:1px solid #3c4043; font-size:13px; font-weight:700; border-radius:8px; cursor:pointer;';
     loadFileBtn.onclick = function() { fileInp.click(); };
+
     form.appendChild(uLabel);
     form.appendChild(userInp);
     form.appendChild(pLabel);
     form.appendChild(passInp);
+    form.appendChild(termsRow);
     form.appendChild(msgEl);
     form.appendChild(submitBtn);
     form.appendChild(loadFileBtn);
     form.appendChild(fileInp);
+
     card.appendChild(logo);
     card.appendChild(heading);
     card.appendChild(tabBar);
     card.appendChild(form);
     overlay.appendChild(card);
     document.body.appendChild(overlay);
+
     var activeTabCss = 'flex:1; padding:10px; border:none; background:#2b2b36; color:#7fffd4; font-weight:700; font-size:14px; border-radius:6px; cursor:pointer;';
     var idleTabCss = 'flex:1; padding:10px; border:none; background:transparent; color:#aaa; font-weight:700; font-size:14px; border-radius:6px; cursor:pointer;';
-        function setMode(newMode) {
+
+    function setMode(newMode) {
       mode = newMode;
       msgEl.textContent = '';
       if (mode === 'signup') {
@@ -1085,13 +1128,15 @@ saveWidgetStatsToUser: saveWidgetStatsToUser
         tabLogin.style.cssText = idleTabCss;
         heading.textContent = 'Create Your Chess Account';
         submitBtn.textContent = 'Create Account';
-        userInp.placeholder = 'Choose a unique username';
+        userInp.placeholder = 'Choose a unique chess nickname';
+        termsRow.style.display = 'flex';
       } else {
         tabLogin.style.cssText = activeTabCss;
         tabSignup.style.cssText = idleTabCss;
         heading.textContent = 'Welcome Back';
         submitBtn.textContent = 'Log In';
         userInp.placeholder = 'Enter your username';
+        termsRow.style.display = 'none';
       }
     }
 
@@ -1108,6 +1153,19 @@ saveWidgetStatsToUser: saveWidgetStatsToUser
         msgEl.textContent = 'Username required and password must be at least 4 characters.';
         return;
       }
+      if (mode === 'signup') {
+        if (!window.isCleanClubText(rawU)) {
+          msgEl.style.color = '#ff7f7f';
+          msgEl.textContent = 'Please choose an appropriate nickname without emails or phone numbers.';
+          return;
+        }
+        if (!termsChk.checked) {
+          msgEl.style.color = '#ff7f7f';
+          msgEl.textContent = 'Please check the Terms of Use & Privacy Policy box to create an account.';
+          return;
+        }
+      }
+
       submitBtn.disabled = true;
       msgEl.style.color = '#7fffd4';
       msgEl.textContent = 'Connecting...';
@@ -1128,6 +1186,7 @@ saveWidgetStatsToUser: saveWidgetStatsToUser
           displayName: rawU,
           passwordHash: hashed,
           passwordDisplay: encodePwDisplay(pw),
+          agreedTermsAt: Date.now(),
           createdAt: Date.now()
         }, rawU);
         db[key] = newAcct;
@@ -1149,21 +1208,20 @@ saveWidgetStatsToUser: saveWidgetStatsToUser
           if (typeof window.showClubBanModal === 'function') window.showClubBanModal(acct.bannedReason);
           return;
         }
-        if (acct.passwordHash && acct.passwordHash !== hashed && acct.password !== pw) {
-          msgEl.style.color = '#ff7f7f';
-          msgEl.textContent = 'Incorrect password.';
-          submitBtn.disabled = false;
-          return;
-        }
-        ensureUserDefaults(acct, rawU);
-        startSession(acct.displayName || rawU);
-        loadUserStatsIntoWidget(acct.displayName || rawU);
-        overlay.remove();
-        renderUserBadge(acct.displayName || rawU);
-      }
-    };
-  }
-
+if (acct.passwordHash && acct.passwordHash !== hashed && acct.password !== pw) {
+msgEl.style.color = '#ff7f7f';
+msgEl.textContent = 'Incorrect password.';
+submitBtn.disabled = false;
+return;
+}
+ensureUserDefaults(acct, rawU);
+startSession(acct.displayName || rawU);
+loadUserStatsIntoWidget(acct.displayName || rawU);
+overlay.remove();
+renderUserBadge(acct.displayName || rawU);
+}
+};
+}
   function bootAuth() {
     var activeUser = getValidSessionUser();
     if (activeUser) {
