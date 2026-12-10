@@ -16,7 +16,7 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
     var ANON_JWT_KEY = 'clubSupaAnonSessionV1';
 
   function getAuthHeaders(preferVal) {
-    var token = SUPABASE_ANON_KEY;
+    var token = null;
     try {
       var sess = JSON.parse(localStorage.getItem(ANON_JWT_KEY) || 'null');
       if (sess && sess.access_token && sess.expires_at && (Date.now() / 1000) < (sess.expires_at - 60)) {
@@ -25,40 +25,57 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
     } catch (e) {}
     var h = {
       'apikey': SUPABASE_ANON_KEY,
-      'Authorization': 'Bearer ' + token,
       'Content-Type': 'application/json'
     };
+    if (token && token.split('.').length === 3) {
+      h['Authorization'] = 'Bearer ' + token;
+    } else if (SUPABASE_ANON_KEY.split('.').length === 3) {
+      h['Authorization'] = 'Bearer ' + SUPABASE_ANON_KEY;
+    }
     if (preferVal) h['Prefer'] = preferVal;
     return h;
   }
 
+  var _anonPromise = null;
   async function ensureAnonSession() {
     try {
       var sess = JSON.parse(localStorage.getItem(ANON_JWT_KEY) || 'null');
       if (sess && sess.access_token && sess.expires_at && (Date.now() / 1000) < (sess.expires_at - 120)) {
         return sess.access_token;
       }
-      var res = await fetch(SUPABASE_URL + '/auth/v1/signup', {
-        method: 'POST',
-        headers: {
-          'apikey': SUPABASE_ANON_KEY,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({})
-      });
-      if (res.ok) {
-        var data = await res.json();
-        if (data && data.access_token) {
-          localStorage.setItem(ANON_JWT_KEY, JSON.stringify({
-            access_token: data.access_token,
-            expires_at: data.expires_at || (Math.floor(Date.now() / 1000) + 3600),
-            user_id: data.user && data.user.id
-          }));
-          return data.access_token;
+      if (_anonPromise) return await _anonPromise;
+      _anonPromise = (async function() {
+        var res = await fetch(SUPABASE_URL + '/auth/v1/signup', {
+          method: 'POST',
+          headers: {
+            'apikey': SUPABASE_ANON_KEY,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({})
+        });
+        if (res.ok) {
+          var data = await res.json();
+          if (data && data.access_token) {
+            localStorage.setItem(ANON_JWT_KEY, JSON.stringify({
+              access_token: data.access_token,
+              expires_at: data.expires_at || (Math.floor(Date.now() / 1000) + 3600),
+              user_id: data.user && data.user.id
+            }));
+            return data.access_token;
+          }
+        } else {
+          window._lastSupaErr = 'Auth ' + res.status;
         }
-      }
-    } catch (e) {}
-    return null;
+        return null;
+      })();
+      var tok = await _anonPromise;
+      _anonPromise = null;
+      return tok;
+    } catch (e) {
+      _anonPromise = null;
+      window._lastSupaErr = 'AuthNet';
+      return null;
+    }
   }
   ensureAnonSession();
 
@@ -68,10 +85,14 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
     key: SUPABASE_ANON_KEY,
     getHeaders: getAuthHeaders,
     ensureSession: ensureAnonSession,
-    getAllUsers: async function() {
+        getAllUsers: async function() {
       if (!this.ready) return null;
+      await ensureAnonSession();
       var res = await fetch(SUPABASE_URL + '/rest/v1/club_users?select=username,data', { headers: getAuthHeaders('') });
-      if (!res.ok) throw new Error('Supabase users fetch failed: ' + res.status);
+      if (!res.ok) {
+        window._lastSupaErr = 'GET ' + res.status;
+        throw new Error('Supabase users fetch failed: ' + res.status);
+      }
       var rows = await res.json();
       var map = {};
       rows.forEach(function(r) {
@@ -79,17 +100,23 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
       });
       return map;
     },
-    getSingleUser: async function(usernameKey) {
+
+        getSingleUser: async function(usernameKey) {
       if (!this.ready || !usernameKey) return null;
+      await ensureAnonSession();
       var key = String(usernameKey).trim().toLowerCase();
       var res = await fetch(
         SUPABASE_URL + '/rest/v1/club_users?username=eq.' + encodeURIComponent(key) + '&select=username,data',
         { headers: getAuthHeaders('') }
       );
-      if (!res.ok) throw new Error('Supabase single user fetch failed: ' + res.status);
+      if (!res.ok) {
+        window._lastSupaErr = 'GET1 ' + res.status;
+        throw new Error('Supabase single user fetch failed: ' + res.status);
+      }
       var rows = await res.json();
       return (rows && rows[0] && rows[0].data) ? rows[0].data : null;
     },
+
     upsertUsers: async function(usersObj) {
       if (!this.ready || !usersObj) return false;
       await ensureAnonSession();
