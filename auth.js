@@ -89,10 +89,13 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
       if (!this.ready) return null;
       await ensureAnonSession();
       var res = await fetch(SUPABASE_URL + '/rest/v1/club_users?select=username,data', { headers: getAuthHeaders('') });
-      if (!res.ok) {
-        window._lastSupaErr = 'GET ' + res.status;
-        throw new Error('Supabase users fetch failed: ' + res.status);
+            if (!res.ok) {
+        var errTxt = '';
+        try { errTxt = await res.text(); } catch (e) {}
+        window._lastSupaErr = 'POST ' + res.status + ' ' + errTxt.slice(0, 60);
       }
+      return res.ok;
+
       var rows = await res.json();
       var map = {};
       rows.forEach(function(r) {
