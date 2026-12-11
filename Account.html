@@ -742,32 +742,45 @@
       var pwRevealed = false;
       var currentReplayPgn = '';
 
-      var BOARD_THEMES = Array.of(
+            var BOARD_THEMES = [
         { id: 'classic', name: 'Classic Wood', light: '#f0d9b5', dark: '#b58863' },
         { id: 'green', name: 'Tournament Green', light: '#eeeed2', dark: '#769656' },
         { id: 'blue', name: 'Ice Blue', light: '#dee3e6', dark: '#8ca2ad' },
-        { id: 'purple', name: 'Royal Purple', light: '#e8e0f5', dark: '#7b61a8' },
-        { id: 'midnight', name: 'Midnight Slate', light: '#9aa0a6', dark: '#3c4043' },
         { id: 'walnut', name: 'Dark Walnut', light: '#d7ba89', dark: '#6f4e37' },
+        { id: 'sand', name: 'Desert Sand', light: '#faf0ca', dark: '#c29b61' },
+        { id: 'midnight', name: 'Midnight Slate', light: '#9aa0a6', dark: '#3c4043' },
+        { id: 'purple', name: 'Royal Purple', light: '#e8e0f5', dark: '#7b61a8' },
         { id: 'emerald', name: 'Emerald Mint', light: '#e3f5ee', dark: '#2e8b6e' },
         { id: 'crimson', name: 'Crimson Velvet', light: '#f5dede', dark: '#a63a3a' },
         { id: 'ocean', name: 'Deep Ocean', light: '#d6eaf8', dark: '#2874a6' },
         { id: 'coral', name: 'Sunset Coral', light: '#fdebd0', dark: '#d35400' },
+        { id: 'goldobsidian', name: 'Obsidian & Gold', light: '#d4af37', dark: '#1c1c24' },
         { id: 'cyber', name: 'Neon Cyber', light: '#2b2b36', dark: '#14141a' },
-        { id: 'sand', name: 'Desert Sand', light: '#faf0ca', dark: '#c29b61' }
-      );
-      var PIECE_STYLES = Array.of(
-        { id: 'classic', name: 'Classic Fill', wColor: '#ffffff', wStroke: '#000000', bColor: '#151515', bStroke: 'none', font: 'sans-serif', wSyms: '♔♕♖♗♘♙', bSyms: '♚♛♜♝♞♟' },
-        { id: 'outline', name: 'Crisp Outline', wColor: '#fff8e7', wStroke: '#111111', bColor: '#222222', bStroke: '#888888', font: 'serif', wSyms: '♔♕♖♗♘♙', bSyms: '♔♕♖♗♘♙' },
-        { id: 'royal', name: 'Royal Gold & Obsidian', wColor: '#ffd54f', wStroke: '#3e2723', bColor: '#1a1a2e', bStroke: '#7fffd4', font: 'serif', wSyms: '♔♕♖♗♘♙', bSyms: '♚♛♜♝♞♟' },
-        { id: 'neon', name: 'Cyber Mint & Coral', wColor: '#7fffd4', wStroke: '#0d2b24', bColor: '#ff7f7f', bStroke: '#3b1010', font: 'sans-serif', wSyms: '♔♕♖♗♘♙', bSyms: '♚♛♜♝♞♟' },
-        { id: 'minimal', name: 'Minimalist Mono', wColor: '#f5f5f5', wStroke: '#333333', bColor: '#2c2c34', bStroke: '#000000', font: 'monospace', wSyms: '♚♛♜♝♞♟', bSyms: '♚♛♜♝♞♟' },
-        { id: 'emerald', name: 'Jade & Ivory', wColor: '#fffdf7', wStroke: '#1b4332', bColor: '#2d6a4f', bStroke: '#081c15', font: 'serif', wSyms: '♔♕♖♗♘♙', bSyms: '♚♛♜♝♞♟' },
-        { id: 'crimson', name: 'Ruby & Onyx', wColor: '#ffe5ec', wStroke: '#590d22', bColor: '#c9184a', bStroke: '#2b0510', font: 'sans-serif', wSyms: '♔♕♖♗♘♙', bSyms: '♚♛♜♝♞♟' },
-        { id: 'frost', name: 'Glacier Ice', wColor: '#e0fbfc', wStroke: '#1d3557', bColor: '#457b9d', bStroke: '#0d1b2a', font: 'sans-serif', wSyms: '♔♕♖♗♘♙', bSyms: '♚♛♜♝♞♟' },
-        { id: 'amber', name: 'Amber & Espresso', wColor: '#ffedd8', wStroke: '#432818', bColor: '#99582a', bStroke: '#23120b', font: 'serif', wSyms: '♔♕♖♗♘♙', bSyms: '♚♛♜♝♞♟' },
-        { id: 'shadow', name: 'Phantom Outline', wColor: '#ffffff', wStroke: '#7fffd4', bColor: '#16161b', bStroke: '#ff7f7f', font: 'monospace', wSyms: '♔♕♖♗♘♙', bSyms: '♔♕♖♗♘♙' }
-      );
+        { id: 'sakura', name: 'Sakura Blossom', light: '#fce4ec', dark: '#ad1457' },
+        { id: 'arctic', name: 'Arctic Frost', light: '#edf6f9', dark: '#457b9d' },
+        { id: 'matcha', name: 'Matcha Cream', light: '#e9edc9', dark: '#606c38' },
+        { id: 'volcanic', name: 'Volcanic Ash', light: '#4a4e69', dark: '#22223b' },
+        { id: 'blueprint', name: 'Blueprint Grid', light: '#1d3557', dark: '#0d1b2a' }
+      ];
+      var PIECE_STYLES = [
+        { id: 'classic', name: 'Classic Ivory', wf: '#f7f5f0', ws: '#1a1a20', bf: '#262630', bs: '#0d0d12', bl: '#e6e6f0' },
+        { id: 'outline', name: 'Crisp Outline', wf: '#fffdf8', ws: '#141418', bf: '#f4f1ea', bs: '#141418', bl: '#141418' },
+        { id: 'minimal', name: 'Minimalist Mono', wf: '#e8eaed', ws: '#3c4043', bf: '#3c4043', bs: '#16161b', bl: '#9aa0a6' },
+        { id: 'blueprint', name: 'Blueprint Wire', wf: 'rgba(127,255,212,0.15)', ws: '#7fffd4', bf: 'rgba(255,213,79,0.15)', bs: '#ffd54f', bl: '#ffd54f' },
+        { id: 'royal', name: 'Royal Gold', wf: '#ffd54f', ws: '#3e2723', bf: '#1b1b2f', bs: '#ffd54f', bl: '#ffd54f' },
+        { id: 'emerald', name: 'Jade & Ivory', wf: '#fdfcf7', ws: '#1b4332', bf: '#1b4332', bs: '#081c15', bl: '#95d5b2' },
+        { id: 'crimson', name: 'Ruby & Onyx', wf: '#fff0f3', ws: '#590d22', bf: '#a4133c', bs: '#2b0510', bl: '#ffccd5' },
+        { id: 'sapphire', name: 'Sapphire Silver', wf: '#f1faee', ws: '#1d3557', bf: '#1d3557', bs: '#0b132b', bl: '#a8dadc' },
+        { id: 'rosegold', name: 'Rose Gold', wf: '#ffccd5', ws: '#4a1c24', bf: '#592e36', bs: '#240e12', bl: '#ffb3c1' },
+        { id: 'amethyst', name: 'Amethyst Pearl', wf: '#f8f0fc', ws: '#3c096c', bf: '#5a189a', bs: '#240046', bl: '#e0aaff' },
+        { id: 'neon', name: 'Cyber Mint', wf: '#7fffd4', ws: '#0b2922', bf: '#ff6b6b', bs: '#2b0a0a', bl: '#fff0f0' },
+        { id: 'shadow', name: 'Phantom Stealth', wf: '#16161b', ws: '#7fffd4', bf: '#16161b', bs: '#ff7f7f', bl: '#ff7f7f' },
+        { id: 'solar', name: 'Solar Flare', wf: '#ffb703', ws: '#370617', bf: '#3c096c', bs: '#ff9e00', bl: '#ffb703' },
+        { id: 'toxic', name: 'Toxic Lime', wf: '#b5e48c', ws: '#184e77', bf: '#1a1a24', bs: '#80ed99', bl: '#80ed99' },
+        { id: 'frost', name: 'Glacier Ice', wf: '#e0fbfc', ws: '#1d3557', bf: '#3d5a80', bs: '#0d1b2a', bl: '#e0fbfc' },
+        { id: 'mono', name: 'Pure Contrast', wf: '#ffffff', ws: '#000000', bf: '#000000', bs: '#000000', bl: '#ffffff' }
+      ];
+
 
       var uObj = (window.ChessAuth && window.ChessAuth.getUser && window.ChessAuth.getUser()) || {};
 
@@ -1426,10 +1439,22 @@
         }
       }
 
+           window.saveStudioPrefToCloud = function(patch) {
+        var cur = localStorage.getItem('chessSiteCurrentUser') || '';
+        var db = JSON.parse(localStorage.getItem('chessSiteUsersDB') || '{}');
+        if (cur && db[cur.toLowerCase()]) {
+          db[cur.toLowerCase()].studioPrefs = Object.assign({}, db[cur.toLowerCase()].studioPrefs || {}, patch);
+          if (patch.board) db[cur.toLowerCase()].boardTheme = patch.board;
+          if (patch.piece) db[cur.toLowerCase()].pieceStyle = patch.piece;
+          saveDbSync(db);
+        }
+      };
+
       function applyThemeVars(themeId, pieceId) {
-        var t = BOARD_THEMES.find(function(x) { return x.id === themeId; }) || BOARD_THEMES.at(0);
+        var t = BOARD_THEMES.find(function(x) { return x.id === themeId; }) || BOARD_THEMES[0];
         document.documentElement.style.setProperty('--board-light', t.light);
         document.documentElement.style.setProperty('--board-dark', t.dark);
+        if (window.applyCfaSvgPieceTheme) window.applyCfaSvgPieceTheme(pieceId);
         if (typeof renderReplayBoard === 'function' && replayFrames.length) renderReplayBoard();
       }
 
@@ -1441,96 +1466,58 @@
 
         if (grid) {
           grid.innerHTML = '';
-          for (var i = 0; i < BOARD_THEMES.length; i++) {
-            (function(t) {
-              var isAct = (t.id === curTheme);
-              var card = document.createElement('div');
-              card.className = 'theme-card' + (isAct ? ' active' : '');
-              card.onclick = function() { selectBoardTheme(t.id, t.name); };
-
-              var sw = document.createElement('div');
-              sw.className = 'theme-swatch';
-              var cols = [t.light, t.dark, t.dark, t.light];
-              for (var c = 0; c < 4; c++) {
-                var sq = document.createElement('div');
-                sq.style.cssText = 'background:' + cols[c] + '; width:32px; height:32px;';
-                sw.appendChild(sq);
-              }
-
-              var title = document.createElement('div');
-              title.style.cssText = 'font-size:13px; font-weight:800; color:#fff;';
-              title.textContent = t.name;
-
-              var sub = document.createElement('div');
-              sub.style.cssText = 'font-size:11px; color:' + (isAct ? '#7fffd4' : '#888') + '; margin-top:3px;';
-              sub.textContent = isAct ? '✓ Active' : 'Click to apply';
-
-              card.appendChild(sw);
-              card.appendChild(title);
-              card.appendChild(sub);
-              grid.appendChild(card);
-            })(BOARD_THEMES.at(i));
-          }
+          BOARD_THEMES.forEach(function(t) {
+            var isAct = (t.id === curTheme);
+            var card = document.createElement('div');
+            card.className = 'theme-card' + (isAct ? ' active' : '');
+            card.onclick = function() { selectBoardTheme(t.id, t.name); };
+            var sw = document.createElement('div');
+            sw.className = 'theme-swatch';
+            [t.light, t.dark, t.dark, t.light].forEach(function(col) {
+              var sq = document.createElement('div');
+              sq.style.cssText = 'background:' + col + '; width:32px; height:32px;';
+              sw.appendChild(sq);
+            });
+            card.appendChild(sw);
+            card.innerHTML += '<div style="font-size:13px;font-weight:800;color:#fff;">' + t.name + '</div>' +
+              '<div style="font-size:11px;color:' + (isAct ? '#7fffd4' : '#888') + ';margin-top:3px;">' + (isAct ? '✓ Active' : 'Click to apply') + '</div>';
+            grid.appendChild(card);
+          });
         }
         if (pGrid) {
           pGrid.innerHTML = '';
-          for (var j = 0; j < PIECE_STYLES.length; j++) {
-            (function(ps) {
-              var isAct = (ps.id === curPiece);
-              var card = document.createElement('div');
-              card.className = 'theme-card' + (isAct ? ' active' : '');
-              card.onclick = function() { selectPieceStyle(ps.id, ps.name); };
-
-              var preview = document.createElement('div');
-              preview.style.cssText = 'font-size:26px; padding:10px 0; font-family:' + ps.font + '; letter-spacing:4px;';
-              var wSpan = document.createElement('span');
-              wSpan.textContent = '♔♕';
-              wSpan.style.color = ps.wColor;
-              wSpan.style.textShadow = ps.wStroke !== 'none' ? ('1px 1px 0 ' + ps.wStroke + ', -1px -1px 0 ' + ps.wStroke + ', 1px -1px 0 ' + ps.wStroke + ', -1px 1px 0 ' + ps.wStroke) : 'none';
-              var bSpan = document.createElement('span');
-              bSpan.textContent = '♚♞';
-              bSpan.style.color = ps.bColor;
-              bSpan.style.textShadow = ps.bStroke !== 'none' ? ('1px 1px 0 ' + ps.bStroke + ', -1px -1px 0 ' + ps.bStroke + ', 1px -1px 0 ' + ps.bStroke + ', -1px 1px 0 ' + ps.bStroke) : 'none';
-              preview.appendChild(wSpan);
-              preview.appendChild(bSpan);
-
-              var title = document.createElement('div');
-              title.style.cssText = 'font-size:13px; font-weight:800; color:#fff;';
-              title.textContent = ps.name;
-
-              var sub = document.createElement('div');
-              sub.style.cssText = 'font-size:11px; color:' + (isAct ? '#7fffd4' : '#888') + '; margin-top:3px;';
-              sub.textContent = isAct ? '✓ Active' : 'Click to apply';
-
-              card.appendChild(preview);
-              card.appendChild(title);
-              card.appendChild(sub);
-              pGrid.appendChild(card);
-            })(PIECE_STYLES.at(j));
-          }
+          PIECE_STYLES.forEach(function(ps) {
+            var isAct = (ps.id === curPiece);
+            var card = document.createElement('div');
+            card.className = 'theme-card' + (isAct ? ' active' : '');
+            card.onclick = function() { selectPieceStyle(ps.id, ps.name); };
+            var row = document.createElement('div');
+            row.style.cssText = 'display:flex;align-items:center;justify-content:center;gap:6px;height:36px;margin-bottom:6px;--cfa-wf:' + ps.wf + ';--cfa-ws:' + ps.ws + ';--cfa-bf:' + ps.bf + ';--cfa-bs:' + ps.bs + ';--cfa-bl:' + ps.bl + ';';
+            row.textContent = '♔♕♚♞';
+            card.appendChild(row);
+            card.innerHTML += '<div style="font-size:13px;font-weight:800;color:#fff;">' + ps.name + '</div>' +
+              '<div style="font-size:11px;color:' + (isAct ? '#7fffd4' : '#888') + ';margin-top:3px;">' + (isAct ? '✓ Active' : 'Click to apply') + '</div>';
+            pGrid.appendChild(card);
+          });
         }
       }
 
       window.selectBoardTheme = function(id, label) {
         localStorage.setItem('chessSiteBoardTheme', id);
-        var cur = localStorage.getItem('chessSiteCurrentUser') || '';
-        var db = JSON.parse(localStorage.getItem('chessSiteUsersDB') || '{}');
-        if (cur && db[cur.toLowerCase()]) { db[cur.toLowerCase()].boardTheme = id; saveDbSync(db); }
+        window.saveStudioPrefToCloud({ board: id });
         applyThemeVars(id, localStorage.getItem('chessSitePieceStyle') || 'classic');
         renderThemesGrid();
         var msg = document.getElementById('themeSaveMsg');
-        if (msg) { msg.style.color = '#7fffd4'; msg.textContent = '✓ Board theme updated to ' + label + ' across all tabs!'; }
+        if (msg) { msg.style.color = '#7fffd4'; msg.textContent = '✓ Board theme updated to ' + label + '!'; }
       };
 
       window.selectPieceStyle = function(id, label) {
         localStorage.setItem('chessSitePieceStyle', id);
-        var cur = localStorage.getItem('chessSiteCurrentUser') || '';
-        var db = JSON.parse(localStorage.getItem('chessSiteUsersDB') || '{}');
-        if (cur && db[cur.toLowerCase()]) { db[cur.toLowerCase()].pieceStyle = id; saveDbSync(db); }
+        window.saveStudioPrefToCloud({ piece: id });
         applyThemeVars(localStorage.getItem('chessSiteBoardTheme') || 'classic', id);
         renderThemesGrid();
         var msg = document.getElementById('themeSaveMsg');
-        if (msg) { msg.style.color = '#7fffd4'; msg.textContent = '✓ Piece variant updated to ' + label + ' across all tabs!'; }
+        if (msg) { msg.style.color = '#7fffd4'; msg.textContent = '✓ Piece style updated to ' + label + '!'; }
       };
 
       window.addEventListener('storage', function(e) {
@@ -2052,13 +2039,16 @@
   </script>
 
   <script>
-    (function initThemesSubStudio() {
+       (function initThemesSubStudio() {
       var ANIM_STYLES = [
-        { id: 'classic', title: '♟️ Tournament Snap', desc: 'Crisp, serious competitive pop' },
-        { id: 'slide',   title: '✨ Smooth Glide',    desc: 'Fluid square-to-square slide' },
-        { id: 'arc',     title: '⚡ Neon Warp',       desc: 'Electric mint glow & arc spin' },
-        { id: 'battle',  title: '⚔️ Battle Clash',    desc: 'Capture shockwave, sparks & tremor' },
-        { id: 'none',    title: '🚀 Instant Bullet',  desc: 'Zero animation delay' }
+        { id: 'classic',   title: '♟️ Tournament Snap', desc: 'Crisp, competitive spring pop' },
+        { id: 'slide',     title: '✨ Smooth Glide',    desc: 'Fluid square-to-square slide' },
+        { id: 'arc',       title: '🐴 Knight Arc Leap', desc: 'Parabolic jump with mid-air scale' },
+        { id: 'battle',    title: '⚔️ Battle Clash',    desc: 'Heavy capture impact & slam' },
+        { id: 'warp',      title: '⚡ Neon Warp',       desc: 'Electric mint teleport & spin' },
+        { id: 'crosshair', title: '🎯 Target Lock',     desc: 'Tactical crosshair pulse on arrival' },
+        { id: 'drop',      title: '⬇️ Gravity Drop',    desc: 'Top-down heavy piece drop' },
+        { id: 'none',      title: '🚀 Instant Bullet',  desc: 'Zero animation delay' }
       ];
 
       var SOUND_OPTIONS = [
@@ -2067,34 +2057,35 @@
         { id: 'pop',    label: '🫧 Crisp Pop' },
         { id: 'cyber',  label: '⚡ Cyber Laser' },
         { id: 'sword',  label: '⚔️ Steel Sword' },
+        { id: 'piano',  label: '🎹 Grand Piano' },
+        { id: 'retro',  label: '👾 8-Bit Retro' },
+        { id: 'taiko',  label: '🥁 Taiko Drum' },
         { id: 'muted',  label: '🔇 Muted' }
       ];
 
       ['stMoveSnd', 'stCapSnd', 'stMateSnd'].forEach(function(id) {
         var sel = document.getElementById(id);
-        if (!sel) return;
-        sel.innerHTML = SOUND_OPTIONS.map(function(o) {
-          return '<option value="' + o.id + '">' + o.label + '</option>';
-        }).join('');
+        if (sel) sel.innerHTML = SOUND_OPTIONS.map(function(o) { return '<option value="' + o.id + '">' + o.label + '</option>'; }).join('');
       });
 
       function flashSaved() {
         var tag = document.getElementById('studioSaveTag');
-        if (tag) { tag.textContent = '✓ Saved!'; setTimeout(function() { tag.textContent = '✓ Auto-Saved'; }, 1100); }
+        if (tag) { tag.textContent = '✓ Cloud Synced!'; setTimeout(function() { tag.textContent = '✓ Auto-Saved'; }, 1200); }
       }
 
-      var knightPos = 13;
-      var pawnAlive = true;
+      var knightPos = 13, bishopPos = 14, pawnAlive = true, turnAlt = false;
 
       function drawMiniBoard(fromIdx, toIdx, isCap, isMate) {
         var mini = document.getElementById('studioMiniBoard');
         if (!mini) return;
+        if (window.applyCfaSvgPieceTheme) window.applyCfaSvgPieceTheme();
         var cs = getComputedStyle(document.documentElement);
         var light = cs.getPropertyValue('--board-light').trim() || '#f0d9b5';
         var dark = cs.getPropertyValue('--board-dark').trim() || '#b58863';
-        var basePieces = { 1: '♚', 2: '♝', 14: '♔' };
+        var basePieces = { 1: '♚', 2: '♜', 12: '♔' };
         if (pawnAlive) basePieces[5] = '♟';
         basePieces[knightPos] = '♘';
+        basePieces[bishopPos] = '♗';
 
         var prevEls = Array.prototype.slice.call(mini.children);
         var fromEl = (fromIdx !== undefined && prevEls[fromIdx]) ? prevEls[fromIdx] : null;
@@ -2114,27 +2105,24 @@
       }
 
       function triggerPreviewMove() {
-        var prev = knightPos;
-        knightPos = (knightPos === 13) ? 6 : 13;
-        if (!pawnAlive && knightPos === 13) pawnAlive = true;
-        drawMiniBoard(prev, knightPos, false, false);
+        turnAlt = !turnAlt;
+        if (!pawnAlive && knightPos === 5) { pawnAlive = true; knightPos = 13; }
+        if (turnAlt) {
+          var prevN = knightPos; knightPos = (knightPos === 13) ? 6 : 13;
+          drawMiniBoard(prevN, knightPos, false, false);
+        } else {
+          var prevB = bishopPos; bishopPos = (bishopPos === 14) ? 9 : 14;
+          drawMiniBoard(prevB, bishopPos, false, false);
+        }
       }
 
       function triggerPreviewCapture() {
         if (knightPos === 5) {
-          knightPos = 13;
-          pawnAlive = true;
+          knightPos = 13; pawnAlive = true;
           drawMiniBoard(5, 13, false, false);
-          setTimeout(function() {
-            var prev = knightPos;
-            knightPos = 5;
-            pawnAlive = false;
-            drawMiniBoard(prev, 5, true, false);
-          }, 260);
+          setTimeout(function() { knightPos = 5; pawnAlive = false; drawMiniBoard(13, 5, true, false); }, 240);
         } else {
-          var prev = knightPos;
-          knightPos = 5;
-          pawnAlive = false;
+          var prev = knightPos; knightPos = 5; pawnAlive = false;
           drawMiniBoard(prev, 5, true, false);
         }
       }
@@ -2152,6 +2140,7 @@
           card.innerHTML = '<div style="font-size:13px;font-weight:800;color:' + (isSel ? '#7fffd4' : '#fff') + ';">' + a.title + '</div><div style="font-size:11px;color:#aaa;margin-top:3px;">' + a.desc + '</div>';
           card.onclick = function() {
             localStorage.setItem('clubMoveAnim', a.id);
+            if (window.saveStudioPrefToCloud) window.saveStudioPrefToCloud({ anim: a.id });
             renderAnimCards();
             flashSaved();
             if (a.id === 'battle') triggerPreviewCapture();
@@ -2161,12 +2150,14 @@
         });
       }
 
-      [['stMoveSnd', 'clubSoundMove', 'wood'], ['stCapSnd', 'clubSoundCapture', 'wood'], ['stMateSnd', 'clubSoundMate', 'wood']].forEach(function(s) {
+      [['stMoveSnd', 'clubSoundMove', 'sndMove', 'wood'], ['stCapSnd', 'clubSoundCapture', 'sndCap', 'wood'], ['stMateSnd', 'clubSoundMate', 'sndMate', 'wood']].forEach(function(s) {
         var el = document.getElementById(s[0]);
         if (!el) return;
-        el.value = localStorage.getItem(s[1]) || s[2];
+        el.value = localStorage.getItem(s[1]) || s[3];
         el.onchange = function() {
           localStorage.setItem(s[1], el.value);
+          var patch = {}; patch[s[2]] = el.value;
+          if (window.saveStudioPrefToCloud) window.saveStudioPrefToCloud(patch);
           flashSaved();
           if (window.ClubFX) window.ClubFX.playSound(s[0] === 'stMateSnd' ? 'mate' : (s[0] === 'stCapSnd' ? 'capture' : 'move'));
         };
@@ -2192,20 +2183,7 @@
       var tg = document.getElementById('themesGrid');
       if (tg) tg.addEventListener('click', function() { setTimeout(function() { drawMiniBoard(); flashSaved(); }, 40); });
       var pg = document.getElementById('piecesGrid');
-      if (pg) {
-        pg.addEventListener('click', function() {
-          setTimeout(function() {
-            var mini = document.getElementById('studioMiniBoard');
-            var pStyle = localStorage.getItem('chessSitePieceStyle') || localStorage.getItem('clubPieceStyle') || 'classic';
-            if (mini) {
-              mini.style.fontFamily = pStyle === 'neo' ? 'system-ui, sans-serif' : (pStyle === 'alpha' ? 'Georgia, serif' : 'inherit');
-              mini.style.textShadow = pStyle === 'neon' ? '0 0 8px #7fffd4' : (pStyle === '3d' ? '0 2px 3px rgba(0,0,0,0.65)' : 'none');
-            }
-            drawMiniBoard();
-            flashSaved();
-          }, 40);
-        });
-      }
+      if (pg) pg.addEventListener('click', function() { setTimeout(function() { drawMiniBoard(); flashSaved(); }, 40); });
 
       var mvBtn = document.getElementById('stTestMoveBtn');
       var cpBtn = document.getElementById('stTestCapBtn');
