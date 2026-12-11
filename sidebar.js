@@ -1580,9 +1580,69 @@ boardSnapshots.set(brd, curMap);
       renderErgoOverlay(brd);
     }
   }
+   var PREMOVE_BOARDS = '#onlineBoard, #tbl, .vr-board';
+  var premoveState = new WeakMap();
+  var boardPieceSnapshots = new WeakMap();
   var dragState = null;
   var rightDrag = null;
   var suppressNextClick = false;
+
+  function isOwnPieceOnBoard(brd, cellEl) {
+    if (!cellEl) return false;
+    var wrap = cellEl.querySelector('.cfa-svg-wrap');
+    var label = wrap ? (wrap.getAttribute('aria-label') || '') : (cellEl.textContent || '');
+    var hasWhite = /[♔♕♖♗♘♙]/.test(label);
+    var hasBlack = /[♚♛♜♝♞♟]/.test(label);
+    if (!hasWhite && !hasBlack) return false;
+
+    var cells = getBoardCells(brd);
+    var bottomWhiteScore = 0;
+    for (var i = 48; i < Math.min(64, cells.length); i++) {
+      var w2 = cells[i].querySelector('.cfa-svg-wrap');
+      var lbl2 = w2 ? (w2.getAttribute('aria-label') || '') : (cells[i].textContent || '');
+      if (/[♔♕♖♗♘♙]/.test(lbl2)) bottomWhiteScore++;
+      if (/[♚♛♜♝♞♟]/.test(lbl2)) bottomWhiteScore--;
+    }
+    var playerPlaysWhite = bottomWhiteScore >= 0;
+    return playerPlaysWhite ? hasWhite : hasBlack;
+  }
+
+  function isMyTurnNow(brd) {
+    if (brd.id === 'onlineBoard') {
+      var myClk = document.getElementById('myClock');
+      if (myClk) return myClk.classList.contains('active');
+    }
+    if (brd.id === 'tbl') {
+      var st = document.getElementById('statusText') || document.getElementById('botStatus');
+      if (st && /thinking/i.test(st.textContent || '')) return false;
+    }
+    var pm = premoveState.get(brd);
+    return !(pm && pm.armed);
+  }
+
+  function renderPremoveHighlight(brd) {
+    var cells = getBoardCells(brd);
+    var pm = premoveState.get(brd);
+    cells.forEach(function(cell, idx) {
+      var old = cell.querySelector('.cfa-pm-hl');
+      var active = pm && (pm.selIdx === idx || pm.fromIdx === idx || pm.toIdx === idx);
+      if (!active) { if (old) old.remove(); return; }
+      if (!old) {
+        old = document.createElement('div');
+        old.className = 'cfa-pm-hl';
+        old.style.cssText = 'position:absolute;inset:0;background:rgba(235,64,52,0.62);pointer-events:none;z-index:17;';
+        if (getComputedStyle(cell).position === 'static') cell.style.position = 'relative';
+        cell.appendChild(old);
+      }
+    });
+  }
+
+  function clearPremove(brd) {
+    if (premoveState.has(brd)) {
+      premoveState.delete(brd);
+      renderPremoveHighlight(brd);
+    }
+  }
 
   function findCellAtPoint(brd, x, y) {
     var cells = getBoardCells(brd);
@@ -1616,12 +1676,38 @@ boardSnapshots.set(brd, curMap);
     if (!hit) return;
 
     if (e.button === 2) {
+      clearPremove(brd);
       rightDrag = { brd: brd, fromIdx: hit.idx, colorObj: getErgoColor(e) };
       return;
     }
 
     if (e.button !== 0) return;
     clearErgo(brd);
+
+    var canPremove = brd.matches && brd.matches(PREMOVE_BOARDS);
+    var ownPiece = isOwnPieceOnBoard(brd, hit.el);
+    var pm = premoveState.get(brd);
+
+    if (canPremove && !isMyTurnNow(brd)) {
+      if (!pm || pm.selIdx === null) {
+        if (ownPiece) {
+          premoveState.set(brd, { selIdx: hit.idx, fromIdx: null, toIdx: null, armed: true });
+          renderPremoveHighlight(brd);
+        } else {
+          clearPremove(brd);
+        }
+      } else if (pm.selIdx === hit.idx) {
+        clearPremove(brd);
+      } else if (ownPiece) {
+        premoveState.set(brd, { selIdx: hit.idx, fromIdx: null, toIdx: null, armed: true });
+        renderPremoveHighlight(brd);
+      } else {
+        premoveState.set(brd, { selIdx: null, fromIdx: pm.selIdx, toIdx: hit.idx, armed: true });
+        renderPremoveHighlight(brd);
+      }
+      suppressNextClick = true;
+      setTimeout(function() { suppressNextClick = false; }, 60);
+    }
 
     var pieceNode = hit.el.querySelector('.cfa-svg-wrap') || hit.el.querySelector('span');
     var hasPiece = Boolean(pieceNode && (pieceNode.querySelector('svg') || /[♔♕♖♗♘♙♚♛♜♝♞♟]/.test(pieceNode.textContent || '')));
@@ -1635,7 +1721,8 @@ boardSnapshots.set(brd, curMap);
       startY: e.clientY,
       moved: false,
       ghost: null,
-      pieceNode: pieceNode
+      pieceNode: pieceNode,
+      isPremoveDrag: Boolean(canPremove && !isMyTurnNow(brd) && ownPiece)
     };
   }, true);
 
@@ -1646,7 +1733,7 @@ boardSnapshots.set(brd, curMap);
     if (!dragState.moved) {
       if (Math.hypot(dx, dy) < 7) return;
       dragState.moved = true;
-      dragState.fromEl.click();
+      if (!dragState.isPremoveDrag) dragState.fromEl.click();
 
       var rect = dragState.fromEl.getBoundingClientRect();
       var ghost = dragState.pieceNode.cloneNode(true);
@@ -1695,7 +1782,12 @@ boardSnapshots.set(brd, curMap);
       setTimeout(function() { suppressNextClick = false; }, 60);
       var dropHit = findCellAtPoint(st.brd, e.clientX, e.clientY);
       if (dropHit && dropHit.idx !== st.fromIdx) {
-        dropHit.el.click();
+        if (st.isPremoveDrag) {
+          premoveState.set(st.brd, { selIdx: null, fromIdx: st.fromIdx, toIdx: dropHit.idx, armed: true });
+          renderPremoveHighlight(st.brd);
+        } else {
+          dropHit.el.click();
+        }
       }
     }
   }, true);
@@ -1707,6 +1799,32 @@ boardSnapshots.set(brd, curMap);
         if (!ov.svg.parentNode) brd.appendChild(ov.svg);
         renderErgoOverlay(brd);
       }
+      if (!brd.matches || !brd.matches(PREMOVE_BOARDS)) return;
+
+      var cells = getBoardCells(brd);
+      var snap = cells.map(function(c) {
+        var w = c.querySelector('.cfa-svg-wrap');
+        return w ? (w.getAttribute('aria-label') || '') : (c.textContent || '').trim();
+      }).join('|');
+      var prevSnap = boardPieceSnapshots.get(brd);
+      boardPieceSnapshots.set(brd, snap);
+
+      var pm = premoveState.get(brd);
+      if (pm) {
+        renderPremoveHighlight(brd);
+        if (pm.fromIdx !== null && pm.toIdx !== null && prevSnap && prevSnap !== snap) {
+          premoveState.delete(brd);
+          renderPremoveHighlight(brd);
+          var fCell = cells[pm.fromIdx], tCell = cells[pm.toIdx];
+          if (fCell && tCell && isOwnPieceOnBoard(brd, fCell)) {
+            setTimeout(function() {
+              fCell.click();
+              setTimeout(function() { tCell.click(); }, 25);
+            }, 35);
+          }
+        }
+      }
     });
-  }, 220);
+  }, 110);
 })();
+
