@@ -925,8 +925,12 @@ boardSnapshots.set(brd, curMap);
     var totSoc = reqCnt + unreadDms;
     setNavBadge('Friends.html', totSoc > 0 ? (totSoc > 9 ? '9+' : String(totSoc)) : '', false);
 
-    var dueBd = (Array.isArray(u.blunderVault) ? u.blunderVault : []).filter(function(x) { return x && !x.mastered; }).length;
+       var localVault = [];
+    try { localVault = JSON.parse(localStorage.getItem('clubBlunderVault') || '[]'); } catch (e) {}
+    var combinedVault = (Array.isArray(u.blunderVault) && u.blunderVault.length) ? u.blunderVault : (Array.isArray(localVault) ? localVault : []);
+    var dueBd = combinedVault.filter(function(x) { return x && !x.mastered; }).length;
     setNavBadge('Blunder-Dojo.html', dueBd > 0 ? (dueBd > 9 ? '9+' : String(dueBd)) : '', true);
+
 
     var todayKey = new Date().toISOString().slice(0, 10);
     var dailyDone = !!(u.dailySolved && u.dailySolved[todayKey]);
@@ -979,5 +983,6 @@ boardSnapshots.set(brd, curMap);
   }
 
   setTimeout(function() { window.refreshCfaSidebarAlerts(); connectPulseSocket(); }, 500);
+  setTimeout(window.refreshCfaSidebarAlerts, 1800);
   window.addEventListener('storage', window.refreshCfaSidebarAlerts);
 })();
