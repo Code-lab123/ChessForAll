@@ -366,13 +366,13 @@ var html = '';
     nav.innerHTML = html;
     document.body.insertBefore(nav, document.body.firstChild);
 
-       function positionFlyout(wrapEl) {
+           function positionFlyout(wrapEl) {
       if (window.innerWidth <= 680) return;
       var drop = wrapEl.querySelector('.chess-more-dropdown');
       if (!drop) return;
       var r = wrapEl.getBoundingClientRect();
-      var sbRect = nav.getBoundingClientRect();
-      drop.style.left = Math.round(sbRect.right) + 'px';
+      var isExpanded = nav.matches(':hover') || nav.classList.contains('mob-open');
+      drop.style.left = (isExpanded ? 220 : 60) + 'px';
       var maxTop = window.innerHeight - (drop.offsetHeight || 220) - 10;
       drop.style.top = Math.max(8, Math.min(Math.round(r.top), maxTop)) + 'px';
     }
