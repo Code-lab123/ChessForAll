@@ -932,9 +932,14 @@ boardSnapshots.set(brd, curMap);
     var dueBd = combinedVault.filter(function(x) { return x && !x.mastered; }).length;
     setNavBadge('blunder-dojo.html', dueBd > 0 ? (dueBd > 9 ? '9+' : String(dueBd)) : '', true);
 
-    var todayKey = new Date().toISOString().slice(0, 10);
-    var dailyDone = !!(u.dailySolved && u.dailySolved[todayKey]);
+        var nowD = new Date();
+    var todayKey = nowD.getFullYear() + '-' + String(nowD.getMonth() + 1).padStart(2, '0') + '-' + String(nowD.getDate()).padStart(2, '0');
+    var gDaily = {}, uDaily = {};
+    try { gDaily = JSON.parse(localStorage.getItem('chessDailySolved_global') || '{}'); } catch (e) {}
+    try { if (me) uDaily = JSON.parse(localStorage.getItem('chessDailySolved_' + me) || '{}'); } catch (e) {}
+    var dailyDone = !!((u.dailySolved && u.dailySolved[todayKey]) || gDaily[todayKey] || uDaily[todayKey]);
     setNavBadge('daily-puzzle.html', dailyDone ? '' : 'NEW', true);
+
 
     var liveCnt = parseInt(sessionStorage.getItem('cfaLiveRoomsPulse') || '0', 10) || 0;
     setNavBadge('watch.html', liveCnt > 0 ? 'LIVE' : '', false);
