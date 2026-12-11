@@ -241,33 +241,57 @@
     '}' +
     'body { padding-left: 68px; }';
   (document.head || document.documentElement).appendChild(style);
-  var links = [
+    var links = new Array(
     { href: 'index.html', icon: '🏠', label: 'Home' },
-    { href: 'Play-Online.html', icon: HAND_PIECE_SVG, label: 'Play Online' },
-    { href: 'Play-Bot.html', icon: '🤖', label: 'Play Bot' },
-    { href: 'Variants.html', icon: '🎲', label: 'Variants' },
+    {
+      icon: HAND_PIECE_SVG,
+      label: 'Play',
+      items: new Array(
+        { href: 'Play-Online.html', icon: HAND_PIECE_SVG, label: 'Play Online' },
+        { href: 'Play-Bot.html', icon: '🤖', label: 'Play Bot' },
+        { href: 'Variants.html', icon: '🎲', label: 'Variants' }
+      )
+    },
     {
       icon: '🧩',
       label: 'Puzzles',
-      items: [
+      items: new Array(
         { href: 'Puzzle.html', icon: '🧩', label: 'Puzzles' },
         { href: 'Puzzle-Rush.html', icon: '⚡', label: 'Puzzle Rush' },
-        { href: 'Daily-Puzzle.html', icon: '📅', label: 'Daily Puzzle' }
-      ]
+        { href: 'Daily-Puzzle.html', icon: '📅', label: 'Daily Puzzle' },
+        { href: 'Puzzle-Maker.html', icon: '🛠️', label: 'Puzzle Studio' }
+      )
     },
-    { href: 'Puzzle-Maker.html', icon: '🛠️', label: 'Puzzle Studio' },
-        { href: 'Blunder-Dojo.html', icon: '🎓', label: 'Blunder Dojo' },
-
-   { href: 'Train.html', icon: '🎯', label: 'Training Center' },
-      { href: 'Watch.html', icon: '🎬' , label: 'Watch Games' },
-    { href: 'Leaderboard.html', icon: '🏆', label: 'Leaderboard' },
-    { href: 'Friends.html', icon: '👥', label: 'Friends & Chat' },
-    { href: 'Openings.html', icon: '📖', label: 'Openings' },
-    { href: 'Analysis.html', icon: '🔍', label: 'Analysis' },
-    { href: 'History-of-Chess.html', icon: '🏛️', label: 'History of Chess' },
+    {
+      icon: '🎓',
+      label: 'Learn',
+      items: new Array(
+        { href: 'Lessons.html', icon: '🎓', label: 'Lessons' },
+        { href: 'Train.html', icon: '🎯', label: 'Training Center' },
+        { href: 'Openings.html', icon: '📖', label: 'Openings' },
+        { href: 'Blunder-Dojo.html', icon: '🥋', label: 'Blunder Dojo' },
+        { href: 'Analysis.html', icon: '🔍', label: 'Analysis' }
+      )
+    },
+    {
+      icon: '🌐',
+      label: 'Community',
+      items: new Array(
+        { href: 'Friends.html', icon: '👥', label: 'Friends & Chat' },
+        { href: 'Leaderboard.html', icon: '🏆', label: 'Leaderboard' },
+        { href: 'Watch.html', icon: '🎬', label: 'Watch Games' }
+      )
+    },
     { href: 'Account.html', icon: '👤', label: 'Account' },
-    { href: 'Legal.html', icon: '⚖️', label: 'Terms & Privacy' }
-  ];
+    {
+      icon: '⋯',
+      label: 'More',
+      items: new Array(
+        { href: 'History-of-Chess.html', icon: '🏛️', label: 'History of Chess' },
+        { href: 'Legal.html', icon: '⚖️', label: 'Terms & Privacy' }
+      )
+    }
+  );
 
   var currentPage = window.location.pathname.split('/').pop() || 'index.html';
 var html = '';
@@ -900,18 +924,33 @@ boardSnapshots.set(brd, curMap);
     '.chess-sidebar span.cfa-nav-badge.mint { background: #7fffd4 !important; background-color: #7fffd4 !important; color: #16161b !important; box-shadow: 0 0 6px rgba(127,255,212,0.65) !important; }';
   (document.head || document.documentElement).appendChild(st);
 
-  function setNavBadge(hrefPart, label, isMint) {
+    function setNavBadge(hrefPart, label, isMint) {
     var targetLow = hrefPart.toLowerCase();
     document.querySelectorAll('.chess-sidebar a').forEach(function(a) {
       var h = (a.getAttribute('href') || '').toLowerCase();
       if (h.indexOf(targetLow) === -1) return;
       var b = a.querySelector('.cfa-nav-badge');
-      if (!label) { if (b) b.remove(); return; }
-      if (!b) { b = document.createElement('span'); a.appendChild(b); }
-      b.className = 'cfa-nav-badge' + (isMint ? ' mint' : '');
-      b.textContent = label;
+      if (!label) { if (b) b.remove(); }
+      else {
+        if (!b) { b = document.createElement('span'); a.appendChild(b); }
+        b.className = 'cfa-nav-badge' + (isMint ? ' mint' : '');
+        b.textContent = label;
+      }
+      var wrap = a.closest('.chess-more-wrap');
+      var parentBtn = wrap ? wrap.querySelector('.chess-more-btn') : null;
+      if (parentBtn) {
+        var anySubAlert = wrap.querySelector('.chess-sub-link .cfa-nav-badge');
+        var pb = parentBtn.querySelector('.cfa-nav-badge');
+        if (!anySubAlert) { if (pb) pb.remove(); }
+        else {
+          if (!pb) { pb = document.createElement('span'); parentBtn.appendChild(pb); }
+          pb.className = 'cfa-nav-badge' + (anySubAlert.classList.contains('mint') ? ' mint' : '');
+          pb.textContent = '!';
+        }
+      }
     });
   }
+
 
   window.refreshCfaSidebarAlerts = function() {
     var me = (localStorage.getItem('chessSiteCurrentUser') || '').trim().toLowerCase();
