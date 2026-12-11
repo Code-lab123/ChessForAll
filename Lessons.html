@@ -752,312 +752,383 @@ isMasterclass: true
         ? new Array('Act I · Immortal Classics (1–25)', 'Act II · Romantic Sacrifices (26–50)', 'Act III · World Champions (51–75)', 'Act IV · Modern Masterpieces (76–100)')
         : sec.tiers.map(function(t) { return t.label; });
 
-      var html = '';
+            var bodyEl = document.getElementById('ls-tree-body');
+      bodyEl.innerHTML = '';
       for (var t = 0; t < tierLabels.length; t++) {
         var tierNodes = nodes.filter(function(n) { return n.tierIdx === t; });
         if (!tierNodes.length) continue;
-html += '' + tierLabels.at(t) + '';
-tierNodes.forEach(function(n) {
-var globalIdx = nodes.indexOf(n);
-var isDone = !!completedLessons[n.id];
-var unlocked = sandboxMode || globalIdx === 0 || !!completedLessons[nodes.at(globalIdx - 1).id] || t === 0;
-var isAct = activeLesson && activeLesson.id === n.id && !isExamMode;
-var statusIcon = isDone ? '✅' : (unlocked ? '▶' : '🔒');
-html += '<button type="button" class="ls-node' + (isDone ? ' done' : '') + (isAct ? ' active' : '') + (!unlocked ? ' locked' : '') + '" ' +
-(unlocked ? ('onclick="launchLessonNode('' + n.id + '')"') : 'disabled') + '>' +
-'' + statusIcon + '' + (n.gmGame ? 'GM' : '5 Drills') + '' +
-'' + n.name + '' +
-'' + n.sub + '' +
-'';
-});
-html += '';
-}
-document.getElementById('ls-tree-body').innerHTML = html;
-document.getElementById('ls-exam-title').textContent = '🎓 ' + sec.name + ' Mastery Final Exam';
-document.getElementById('ls-exam-desc').textContent = passedExams[sec.id]
-? '🏅 Passed! Retake anytime to sharpen your tournament vision.'
-: 'Score 8/10 across mixed drills from ' + sec.name + ' to earn your Section Crest!';
-}
-function pickDrillsForNode(node, count) {
-if (node.gmGame) return buildGmDrills(node.gmGame);
-var matches = puzzlePool.filter(function(p) {
-var r = p.rating || 1200;
-var th = Array.isArray(p.themes) ? p.themes.join(',') : String(p.themes || '');
-return r >= node.minR && r <= node.maxR && th.indexOf(node.tag) !== -1;
-});
-if (matches.length < count) {
-matches = puzzlePool.filter(function(p) {
-var th = Array.isArray(p.themes) ? p.themes.join(',') : String(p.themes || '');
-return th.indexOf(node.tag) !== -1;
-});
-}
-var picked = new Array(), used = new Set();
-for (var tries = 0; tries < 80 && picked.length < count && matches.length > 0; tries++) {
-var cand = matches.at(Math.floor(Math.random() * matches.length));
-if (!used.has(cand.id) && validatePuzzleObj(cand)) {
-used.add(cand.id);
-picked.push(cand);
-}
-}
-return picked;
-}
-window.launchLessonNode = function(nodeId) {
-var sec = SECTIONS.at(activeSecIdx);
-var node = buildSectionNodes(sec).find(function(n) { return n.id === nodeId; });
-if (!node) return;
-var drills = pickDrillsForNode(node, 5);
-if (!drills.length) {
-setCoachState('neutral', 'Still loading puzzle database—try again in 1 second!');
-return;
-}
-isExamMode = false;
-activeLesson = node;
-activeDrills = drills;
-stepWrongFlags = drills.map(function() { return false; });
-drillIdx = 0;
-renderSkillTree();
-loadCurrentDrill();
-};
-window.startSectionExam = function() {
-var sec = SECTIONS.at(activeSecIdx);
-var nodes = buildSectionNodes(sec);
-var examDrills = new Array();
-for (var i = 0; i < 10; i++) {
-var rndNode = nodes.at(Math.floor(Math.random() * nodes.length));
-var d = pickDrillsForNode(rndNode, 1);
-if (d.length) examDrills.push(d.at(0));
-}
-if (!examDrills.length) return;
-isExamMode = true;
-examScore = 0;
-activeLesson = {
-id: 'exam_' + sec.id,
-name: sec.name + ' Mastery Exam',
-lookFor: 'Solve at least 8 of 10 mixed tactical positions to earn the Section Crest!'
-};
-activeDrills = examDrills;
-stepWrongFlags = examDrills.map(function() { return false; });
-drillIdx = 0;
-loadCurrentDrill();
-};
-function renderStepDots() {
-var wrap = document.getElementById('ls-step-dots');
-wrap.innerHTML = activeDrills.map(function(_, i) {
-var cls = 'ls-step-dot';
-if (stepWrongFlags.at(i)) cls += ' wrong';
-else if (i < drillIdx) cls += ' done';
-else if (i === drillIdx) cls += ' cur';
-return '';
-}).join('');
-document.getElementById('ls-step-badge').textContent = (isExamMode ? 'Question ' : 'Step ') + (drillIdx + 1) + '/' + activeDrills.length;
-}
-function resetHintState() {
-hintStage = 0;
-hintSq = -1;
-document.getElementById('ls-arrow-svg').innerHTML = '';
-document.getElementById('ls-hint-btn').textContent = '💡 Hint 1: Highlight Piece';
-}
-function loadCurrentDrill() {
-var d = activeDrills.at(drillIdx);
-if (!d) return;
-document.getElementById('ls-lesson-title').textContent = (isExamMode ? '🎓 ' : '📖 ') + activeLesson.name;
-document.getElementById('ls-lesson-meta').textContent = isExamMode
-? ('Score: ' + examScore + '/' + drillIdx + ' · Need 8/10 to pass')
-: (activeLesson.sub || 'Interactive Tactical Drill');
-renderStepDots();
-document.getElementById('ls-next-btn').style.display = 'none';
-selSq = null;
-lastMove = { from: -1, to: -1 };
-resetHintState();
-boardSt = parseF(d.fen);
-if (d.isDirectMove) {
-solverSide = boardSt.turn;
-moveStep = 1;
-setCoachPrompt(false);
-renderLessonBoard();
-} else {
-solverSide = boardSt.turn === 'w' ? 'b' : 'w';
-moveStep = 0;
-setCoachPrompt(false);
-renderLessonBoard();
-setTimeout(function() {
-applyDrillUci(d.moves.at(0));
-moveStep = 1;
-renderLessonBoard();
-}, 280);
-}
-}
-function applyDrillUci(uci) {
-var ms = legalMoves(boardSt);
-var fSq = nSq(uci.slice(0, 2)), tSq = nSq(uci.slice(2, 4)), pr = uci.charAt(4) || null;
-var m = ms.find(function(x) { return x.from === fSq && x.to === tSq && (!pr || (x.promo && x.promo.toLowerCase() === pr)); });
-if (!m) return;
-boardSt = stepMove(boardSt, m);
-lastMove = { from: m.from, to: m.to };
-}
-function drawLessonArrow(fromSq, toSq) {
-var svg = document.getElementById('ls-arrow-svg');
-if (fromSq < 0 || toSq < 0) { svg.innerHTML = ''; return; }
-var flip = solverSide === 'b';
-var fIdx = flip ? 63 - fromSq : fromSq, tIdx = flip ? 63 - toSq : toSq;
-var x1 = (fIdx % 8) * 100 + 50, y1 = Math.floor(fIdx / 8) * 100 + 50;
-var x2 = (tIdx % 8) * 100 + 50, y2 = Math.floor(tIdx / 8) * 100 + 50;
-var ang = Math.atan2(y2 - y1, x2 - x1);
-var tx = x2 - Math.cos(ang) * 26, ty = y2 - Math.sin(ang) * 26;
-var h1x = x2 - Math.cos(ang - 0.5) * 38, h1y = y2 - Math.sin(ang - 0.5) * 38;
-var h2x = x2 - Math.cos(ang + 0.5) * 38, h2y = y2 - Math.sin(ang + 0.5) * 38;
-svg.innerHTML = '' +
-'';
-}
-window.showLessonHint = function() {
-var d = activeDrills.at(drillIdx);
-if (!d || moveStep >= d.moves.length) return;
-var exp = d.moves.at(moveStep);
-var fSq = nSq(exp.slice(0, 2)), tSq = nSq(exp.slice(2, 4));
-if (hintStage === 0) {
-hintStage = 1;
-hintSq = fSq;
-selSq = fSq;
-document.getElementById('ls-hint-btn').textContent = '🏹 Hint 2: Show Arrow';
-setCoachState('neutral', '💡 Hint 1: Focus on the highlighted piece on ' + sqN(fSq) + '—where should it go?');
-renderLessonBoard();
-} else {
-hintStage = 2;
-drawLessonArrow(fSq, tSq);
-}
-};
-window.retryLessonStep = function() {
-if (activeDrills.length) loadCurrentDrill();
-};
-window.advanceLessonStep = function() {
-if (drillIdx + 1 < activeDrills.length) {
-drillIdx++;
-loadCurrentDrill();
-} else {
-finishLessonOrExam();
-}
-};
-function finishLessonOrExam() {
-var sec = SECTIONS.at(activeSecIdx);
-var c = GM_COACHES[selectedCoachId] || GM_COACHES.magnus;
-if (isExamMode) {
-var passed = examScore >= 8;
-if (passed) { passedExams[sec.id] = true; saveProgress(); renderSectionTabs(); renderSkillTree(); }
-setCoachState(passed ? 'right' : 'wrong', passed
-? ('🏅 SECTION EXAM PASSED (' + examScore + '/10)! You earned the ' + sec.name + ' Mastery Crest!')
-: ('Exam Score: ' + examScore + '/10. You need 8/10 to earn the Section Crest—click Take Section Exam to try again!')
-);
-} else {
-completedLessons[activeLesson.id] = true;
-saveProgress();
-renderSectionTabs();
-renderSkillTree();
-setCoachState('right', '✅ Lesson Complete! ' + c.avatar + ' "' + c.right + '" Pick the next node in ' + sec.name + '!');
-}
-document.getElementById('ls-next-btn').style.display = 'none';
-}
-function renderLessonBoard() {
-var boardEl = document.getElementById('ls-board');
-boardEl.innerHTML = '';
-if (!boardSt) return;
-var flip = solverSide === 'b', files = 'abcdefgh';
-var targets = new Set(selSq !== null ? legalMoves(boardSt).filter(function(m) { return m.from === selSq; }).map(function(m) { return m.to; }) : new Array());
-for (var i = 0; i < 64; i++) {
-var idx = flip ? 63 - i : i, r = Math.floor(idx / 8), c = idx % 8, isLight = (r + c) % 2 === 0;
-var sq = document.createElement('div');
-sq.className = 'ls-sq ' + (isLight ? 'ls-l' : 'ls-d');
-if (selSq === idx) sq.classList.add('ls-sel');
-if (hintSq === idx) sq.classList.add('ls-hint-piece');
-if (lastMove.from === idx || lastMove.to === idx) sq.classList.add('ls-last');
-if (targets.has(idx)) sq.classList.add('ls-dot');
-if (i % 8 === 0) {
-var rk = document.createElement('span'); rk.className = 'ls-coord ls-rk';
-rk.style.color = isLight ? 'var(--board-dark)' : 'var(--board-light)'; rk.textContent = 8 - r; sq.appendChild(rk);
-}
-if (i >= 56) {
-var fl = document.createElement('span'); fl.className = 'ls-coord ls-fl';
-fl.style.color = isLight ? 'var(--board-dark)' : 'var(--board-light)'; fl.textContent = files.charAt(c); sq.appendChild(fl);
-}
-var p = boardSt.b[idx];
-if (p) sq.appendChild(document.createTextNode(UNI[p]));
-(function(realIdx) { sq.onclick = function() { onLessonSqClick(realIdx); }; })(idx);
-boardEl.appendChild(sq);
-}
-}
-function onLessonSqClick(idx) {
-var d = activeDrills.at(drillIdx);
-if (!d || moveStep >= d.moves.length || boardSt.turn !== solverSide) return;
-if (selSq !== null) {
-var allLegal = legalMoves(boardSt);
-var m = allLegal.find(function(x) { return x.from === selSq && x.to === idx && (!x.promo || x.promo.toLowerCase() === 'q'); });
-if (m) {
-var exp = d.moves.at(moveStep);
-var played = sqN(m.from) + sqN(m.to) + (m.promo ? m.promo.toLowerCase() : '');
-var prevSnapshot = { b: boardSt.b.slice(), turn: boardSt.turn, cas: boardSt.cas, ep: boardSt.ep };
-var sanStr = toSan(boardSt, m, allLegal);
-var nx = stepMove(boardSt, m);
-var isMate = inCheck(nx, nx.turn === 'w') && legalMoves(nx).length === 0;
-if (played === exp || isMate) {
-applyDrillUci(isMate ? played : exp);
-moveStep++;
-selSq = null;
-resetHintState();
-renderLessonBoard();
-if (isMate || moveStep >= d.moves.length) {
-if (isExamMode) examScore++;
-if (!stepWrongFlags.at(drillIdx)) {
-var dotEl = document.getElementById('ls-step-dots').children[drillIdx];
-if (dotEl) { dotEl.className = 'ls-step-dot done'; }
-}
-setCoachState('right', buildCoachWhyCorrect(prevSnapshot, m, sanStr, boardSt));
-document.getElementById('ls-next-btn').style.display = 'inline-block';
-} else {
-setCoachState('right', '✓ ' + sanStr + ' is right! Watch the reply and finish the combination...');
-setTimeout(function() { applyDrillUci(d.moves.at(moveStep)); moveStep++; renderLessonBoard(); }, 280);
-}
-return;
-} else {
-stepWrongFlags[drillIdx] = true;
-renderStepDots();
-selSq = null;
-renderLessonBoard();
-var wrongEl = document.getElementById('ls-board').children[solverSide === 'b' ? 63 - idx : idx];
-if (wrongEl) wrongEl.classList.add('ls-wrong');
-if (isExamMode) {
-setCoachState('wrong', 'Wrong! Missed this exam question—click Next Step ➔ to continue.');
-moveStep = d.moves.length;
-document.getElementById('ls-next-btn').style.display = 'inline-block';
-} else {
-setCoachPrompt(true);
-setTimeout(renderLessonBoard, 420);
-}
-return;
-}
-}
-}
-var pc = boardSt.b[idx];
-selSq = (pc && isW(pc) === (solverSide === 'w')) ? idx : null;
-renderLessonBoard();
-}
-document.getElementById('ls-sandbox-btn').textContent = sandboxMode ? '🔓 Sandbox: On' : '🔒 Sandbox: Off';
-renderCoachHeader();
-renderSectionTabs();
-renderSkillTree();
-updateHeaderStats();
-fetch('puzzles(2).json')
-.then(function(r) { return r.json(); })
-.then(function(data) {
-puzzlePool = Array.isArray(data) ? data : new Array();
-updateHeaderStats();
-launchLessonNode('foundations_t0_0');
-})
-.catch(function() {
-if ((window.IMMORTAL_GAMES_LIBRARY || new Array()).length) {
-selectLessonSection(5);
-launchLessonNode('mc_0');
-}
-});
-})();
-</script>
+
+        var tierDiv = document.createElement('div');
+        tierDiv.className = 'ls-tier';
+
+        var lblDiv = document.createElement('div');
+        lblDiv.className = 'ls-tier-lbl';
+        lblDiv.textContent = tierLabels.at(t);
+        tierDiv.appendChild(lblDiv);
+
+        var gridDiv = document.createElement('div');
+        gridDiv.className = 'ls-nodes';
+
+        tierNodes.forEach(function(n) {
+          var globalIdx = nodes.indexOf(n);
+          var isDone = !!completedLessons[n.id];
+          var unlocked = sandboxMode || globalIdx === 0 || !!completedLessons[nodes.at(globalIdx - 1).id] || t === 0;
+          var isAct = activeLesson && activeLesson.id === n.id && !isExamMode;
+
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'ls-node' + (isDone ? ' done' : '') + (isAct ? ' active' : '') + (!unlocked ? ' locked' : '');
+          if (unlocked) {
+            btn.onclick = function() { window.launchLessonNode(n.id); };
+          } else {
+            btn.disabled = true;
+          }
+
+          var topRow = document.createElement('div');
+          topRow.className = 'ls-node-top';
+          var iconSp = document.createElement('span');
+          iconSp.textContent = isDone ? '✅' : (unlocked ? '▶' : '🔒');
+          var badgeSp = document.createElement('span');
+          badgeSp.style.color = '#7fffd4';
+          badgeSp.textContent = n.gmGame ? 'GM' : '5 Drills';
+          topRow.appendChild(iconSp);
+          topRow.appendChild(badgeSp);
+
+          var nameDiv = document.createElement('div');
+          nameDiv.className = 'ls-node-name';
+          nameDiv.textContent = n.name;
+
+          var subDiv = document.createElement('div');
+          subDiv.style.cssText = 'font-size:10.5px;color:#9aa0a6;margin-top:3px;';
+          subDiv.textContent = n.sub;
+
+          btn.appendChild(topRow);
+          btn.appendChild(nameDiv);
+          btn.appendChild(subDiv);
+          gridDiv.appendChild(btn);
+        });
+
+        tierDiv.appendChild(gridDiv);
+        bodyEl.appendChild(tierDiv);
+      }
+
+      document.getElementById('ls-exam-title').textContent = '🎓 ' + sec.name + ' Mastery Final Exam';
+      document.getElementById('ls-exam-desc').textContent = passedExams[sec.id]
+        ? '🏅 Passed! Retake anytime to sharpen your tournament vision.'
+        : 'Score 8/10 across mixed drills from ' + sec.name + ' to earn your Section Crest!';
+    }
+
+    function pickDrillsForNode(node, count) {
+      if (node.gmGame) return buildGmDrills(node.gmGame);
+      var matches = puzzlePool.filter(function(p) {
+        var r = p.rating || 1200;
+        var th = Array.isArray(p.themes) ? p.themes.join(',') : String(p.themes || '');
+        return r >= node.minR && r <= node.maxR && th.indexOf(node.tag) !== -1;
+      });
+      if (matches.length < count) {
+        matches = puzzlePool.filter(function(p) {
+          var th = Array.isArray(p.themes) ? p.themes.join(',') : String(p.themes || '');
+          return th.indexOf(node.tag) !== -1;
+        });
+      }
+      var picked = new Array(), used = new Set();
+      for (var tries = 0; tries < 80 && picked.length < count && matches.length > 0; tries++) {
+        var cand = matches.at(Math.floor(Math.random() * matches.length));
+        if (!used.has(cand.id) && validatePuzzleObj(cand)) {
+          used.add(cand.id);
+          picked.push(cand);
+        }
+      }
+      return picked;
+    }
+
+    window.launchLessonNode = function(nodeId) {
+      var sec = SECTIONS.at(activeSecIdx);
+      var node = buildSectionNodes(sec).find(function(n) { return n.id === nodeId; });
+      if (!node) return;
+      var drills = pickDrillsForNode(node, 5);
+      if (!drills.length) {
+        setCoachState('neutral', 'Still loading puzzle database—try again in 1 second!');
+        return;
+      }
+      isExamMode = false;
+      activeLesson = node;
+      activeDrills = drills;
+      stepWrongFlags = drills.map(function() { return false; });
+      drillIdx = 0;
+      renderSkillTree();
+      loadCurrentDrill();
+    };
+
+    window.startSectionExam = function() {
+      var sec = SECTIONS.at(activeSecIdx);
+      var nodes = buildSectionNodes(sec);
+      var examDrills = new Array();
+      for (var i = 0; i < 10; i++) {
+        var rndNode = nodes.at(Math.floor(Math.random() * nodes.length));
+        var d = pickDrillsForNode(rndNode, 1);
+        if (d.length) examDrills.push(d.at(0));
+      }
+      if (!examDrills.length) return;
+      isExamMode = true;
+      examScore = 0;
+      activeLesson = {
+        id: 'exam_' + sec.id,
+        name: sec.name + ' Mastery Exam',
+        lookFor: 'Solve at least 8 of 10 mixed tactical positions to earn the Section Crest!'
+      };
+      activeDrills = examDrills;
+      stepWrongFlags = examDrills.map(function() { return false; });
+      drillIdx = 0;
+      loadCurrentDrill();
+    };
+
+    function renderStepDots() {
+      var wrap = document.getElementById('ls-step-dots');
+      wrap.innerHTML = '';
+      for (var i = 0; i < activeDrills.length; i++) {
+        var dot = document.createElement('span');
+        dot.className = 'ls-step-dot';
+        if (stepWrongFlags.at(i)) dot.className += ' wrong';
+        else if (i < drillIdx) dot.className += ' done';
+        else if (i === drillIdx) dot.className += ' cur';
+        wrap.appendChild(dot);
+      }
+      document.getElementById('ls-step-badge').textContent = (isExamMode ? 'Question ' : 'Step ') + (drillIdx + 1) + '/' + activeDrills.length;
+    }
+
+    function resetHintState() {
+      hintStage = 0;
+      hintSq = -1;
+      document.getElementById('ls-arrow-svg').innerHTML = '';
+      document.getElementById('ls-hint-btn').textContent = '💡 Hint 1: Highlight Piece';
+    }
+
+    function loadCurrentDrill() {
+      var d = activeDrills.at(drillIdx);
+      if (!d) return;
+      document.getElementById('ls-lesson-title').textContent = (isExamMode ? '🎓 ' : '📖 ') + activeLesson.name;
+      document.getElementById('ls-lesson-meta').textContent = isExamMode
+        ? ('Score: ' + examScore + '/' + drillIdx + ' · Need 8/10 to pass')
+        : (activeLesson.sub || 'Interactive Tactical Drill');
+      renderStepDots();
+      document.getElementById('ls-next-btn').style.display = 'none';
+      selSq = null;
+      lastMove = { from: -1, to: -1 };
+      resetHintState();
+      boardSt = parseF(d.fen);
+
+      if (d.isDirectMove) {
+        solverSide = boardSt.turn;
+        moveStep = 1;
+        setCoachPrompt(false);
+        renderLessonBoard();
+      } else {
+        solverSide = boardSt.turn === 'w' ? 'b' : 'w';
+        moveStep = 0;
+        setCoachPrompt(false);
+        renderLessonBoard();
+        setTimeout(function() {
+          applyDrillUci(d.moves.at(0));
+          moveStep = 1;
+          renderLessonBoard();
+        }, 280);
+      }
+    }
+    function applyDrillUci(uci) {
+      var ms = legalMoves(boardSt);
+      var fSq = nSq(uci.slice(0, 2)), tSq = nSq(uci.slice(2, 4)), pr = uci.charAt(4) || null;
+      var m = ms.find(function(x) { return x.from === fSq && x.to === tSq && (!pr || (x.promo && x.promo.toLowerCase() === pr)); });
+      if (!m) return;
+      boardSt = stepMove(boardSt, m);
+      lastMove = { from: m.from, to: m.to };
+    }
+
+    function drawLessonArrow(fromSq, toSq) {
+      var svg = document.getElementById('ls-arrow-svg');
+      svg.innerHTML = '';
+      if (fromSq < 0 || toSq < 0) return;
+      var flip = solverSide === 'b';
+      var fIdx = flip ? 63 - fromSq : fromSq, tIdx = flip ? 63 - toSq : toSq;
+      var x1 = (fIdx % 8) * 100 + 50, y1 = Math.floor(fIdx / 8) * 100 + 50;
+      var x2 = (tIdx % 8) * 100 + 50, y2 = Math.floor(tIdx / 8) * 100 + 50;
+      var ang = Math.atan2(y2 - y1, x2 - x1);
+      var tx = x2 - Math.cos(ang) * 26, ty = y2 - Math.sin(ang) * 26;
+      var h1x = x2 - Math.cos(ang - 0.5) * 40, h1y = y2 - Math.sin(ang - 0.5) * 40;
+      var h2x = x2 - Math.cos(ang + 0.5) * 40, h2y = y2 - Math.sin(ang + 0.5) * 40;
+      var ns = 'http://w3.org';
+
+      var line = document.createElementNS(ns, 'line');
+      line.setAttribute('x1', x1); line.setAttribute('y1', y1);
+      line.setAttribute('x2', tx); line.setAttribute('y2', ty);
+      line.setAttribute('stroke', 'rgba(127,255,212,0.88)');
+      line.setAttribute('stroke-width', '16');
+      line.setAttribute('stroke-linecap', 'round');
+
+      var head = document.createElementNS(ns, 'polygon');
+      head.setAttribute('points', x2 + ',' + y2 + ' ' + h1x + ',' + h1y + ' ' + h2x + ',' + h2y);
+      head.setAttribute('fill', 'rgba(127,255,212,0.95)');
+
+      svg.appendChild(line);
+      svg.appendChild(head);
+    }
+
+    window.showLessonHint = function() {
+      var d = activeDrills.at(drillIdx);
+      if (!d || moveStep >= d.moves.length) return;
+      var exp = d.moves.at(moveStep);
+      var fSq = nSq(exp.slice(0, 2)), tSq = nSq(exp.slice(2, 4));
+      if (hintStage === 0) {
+        hintStage = 1;
+        hintSq = fSq;
+        selSq = fSq;
+        document.getElementById('ls-hint-btn').textContent = '🏹 Hint 2: Show Arrow';
+        setCoachState('neutral', '💡 <strong>Hint 1:</strong> Focus on the highlighted piece on <strong>' + sqN(fSq) + '</strong>—where should it go?');
+        renderLessonBoard();
+      } else {
+        hintStage = 2;
+        drawLessonArrow(fSq, tSq);
+      }
+    };
+
+    window.retryLessonStep = function() {
+      if (activeDrills.length) loadCurrentDrill();
+    };
+
+    window.advanceLessonStep = function() {
+      if (drillIdx + 1 < activeDrills.length) {
+        drillIdx++;
+        loadCurrentDrill();
+      } else {
+        finishLessonOrExam();
+      }
+    };
+
+    function finishLessonOrExam() {
+      var sec = SECTIONS.at(activeSecIdx);
+      var c = GM_COACHES[selectedCoachId] || GM_COACHES.magnus;
+      if (isExamMode) {
+        var passed = examScore >= 8;
+        if (passed) { passedExams[sec.id] = true; saveProgress(); renderSectionTabs(); renderSkillTree(); }
+        setCoachState(passed ? 'right' : 'wrong', passed
+          ? ('🏅 <strong>SECTION EXAM PASSED (' + examScore + '/10)!</strong> You earned the ' + sec.name + ' Mastery Crest!')
+          : ('<strong>Exam Score: ' + examScore + '/10.</strong> You need 8/10 to earn the Section Crest—click Take Section Exam to try again!')
+        );
+      } else {
+        completedLessons[activeLesson.id] = true;
+        saveProgress();
+        renderSectionTabs();
+        renderSkillTree();
+        setCoachState('right', '✅ <strong>Lesson Complete!</strong> ' + c.avatar + ' <em>"' + c.right + '"</em> Pick the next node in ' + sec.name + '!');
+      }
+      document.getElementById('ls-next-btn').style.display = 'none';
+    }
+
+    function renderLessonBoard() {
+      var boardEl = document.getElementById('ls-board');
+      boardEl.innerHTML = '';
+      if (!boardSt) return;
+      var flip = solverSide === 'b', files = 'abcdefgh';
+      var targets = new Set(selSq !== null ? legalMoves(boardSt).filter(function(m) { return m.from === selSq; }).map(function(m) { return m.to; }) : new Array());
+      for (var i = 0; i < 64; i++) {
+        var idx = flip ? 63 - i : i, r = Math.floor(idx / 8), c = idx % 8, isLight = (r + c) % 2 === 0;
+        var sq = document.createElement('div');
+        sq.className = 'ls-sq ' + (isLight ? 'ls-l' : 'ls-d');
+        if (selSq === idx) sq.classList.add('ls-sel');
+        if (hintSq === idx) sq.classList.add('ls-hint-piece');
+        if (lastMove.from === idx || lastMove.to === idx) sq.classList.add('ls-last');
+        if (targets.has(idx)) sq.classList.add('ls-dot');
+        if (i % 8 === 0) {
+          var rk = document.createElement('span'); rk.className = 'ls-coord ls-rk';
+          rk.style.color = isLight ? 'var(--board-dark)' : 'var(--board-light)'; rk.textContent = 8 - r; sq.appendChild(rk);
+        }
+        if (i >= 56) {
+          var fl = document.createElement('span'); fl.className = 'ls-coord ls-fl';
+          fl.style.color = isLight ? 'var(--board-dark)' : 'var(--board-light)'; fl.textContent = files.charAt(c); sq.appendChild(fl);
+        }
+        var p = boardSt.b[idx];
+        if (p) sq.appendChild(document.createTextNode(UNI[p]));
+        (function(realIdx) { sq.onclick = function() { onLessonSqClick(realIdx); }; })(idx);
+        boardEl.appendChild(sq);
+      }
+    }
+
+    function onLessonSqClick(idx) {
+      var d = activeDrills.at(drillIdx);
+      if (!d || moveStep >= d.moves.length || boardSt.turn !== solverSide) return;
+      if (selSq !== null) {
+        var allLegal = legalMoves(boardSt);
+        var m = allLegal.find(function(x) { return x.from === selSq && x.to === idx && (!x.promo || x.promo.toLowerCase() === 'q'); });
+        if (m) {
+          var exp = d.moves.at(moveStep);
+          var played = sqN(m.from) + sqN(m.to) + (m.promo ? m.promo.toLowerCase() : '');
+          var prevSnapshot = { b: boardSt.b.slice(), turn: boardSt.turn, cas: boardSt.cas, ep: boardSt.ep };
+          var sanStr = toSan(boardSt, m, allLegal);
+          var nx = stepMove(boardSt, m);
+          var isMate = inCheck(nx, nx.turn === 'w') && legalMoves(nx).length === 0;
+          if (played === exp || isMate) {
+            applyDrillUci(isMate ? played : exp);
+            moveStep++;
+            selSq = null;
+            resetHintState();
+            renderLessonBoard();
+            if (isMate || moveStep >= d.moves.length) {
+              if (isExamMode) examScore++;
+              if (!stepWrongFlags.at(drillIdx)) {
+                var dotEl = document.getElementById('ls-step-dots').children[drillIdx];
+                if (dotEl) dotEl.className = 'ls-step-dot done';
+              }
+              setCoachState('right', buildCoachWhyCorrect(prevSnapshot, m, sanStr, boardSt));
+              document.getElementById('ls-next-btn').style.display = 'inline-block';
+            } else {
+              setCoachState('right', '✓ <strong>' + sanStr + '</strong> is right! Watch the reply and finish the combination...');
+              setTimeout(function() { applyDrillUci(d.moves.at(moveStep)); moveStep++; renderLessonBoard(); }, 280);
+            }
+            return;
+          } else {
+            stepWrongFlags[drillIdx] = true;
+            renderStepDots();
+            selSq = null;
+            renderLessonBoard();
+            var wrongEl = document.getElementById('ls-board').children[solverSide === 'b' ? 63 - idx : idx];
+            if (wrongEl) wrongEl.classList.add('ls-wrong');
+            if (isExamMode) {
+              setCoachState('wrong', '<strong>Wrong!</strong> Missed this exam question—click Next Step ➔ to continue.');
+              moveStep = d.moves.length;
+              document.getElementById('ls-next-btn').style.display = 'inline-block';
+            } else {
+              setCoachPrompt(true);
+              setTimeout(renderLessonBoard, 420);
+            }
+            return;
+          }
+        }
+      }
+      var pc = boardSt.b[idx];
+      selSq = (pc && isW(pc) === (solverSide === 'w')) ? idx : null;
+      renderLessonBoard();
+    }
+
+    document.getElementById('ls-sandbox-btn').textContent = sandboxMode ? '🔓 Sandbox: On' : '🔒 Sandbox: Off';
+    renderCoachHeader();
+    renderSectionTabs();
+    renderSkillTree();
+    updateHeaderStats();
+
+    fetch('puzzles(2).json')
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        puzzlePool = Array.isArray(data) ? data : new Array();
+        updateHeaderStats();
+        launchLessonNode('foundations_t0_0');
+      })
+      .catch(function() {
+        if ((window.IMMORTAL_GAMES_LIBRARY || new Array()).length) {
+          selectLessonSection(5);
+          launchLessonNode('mc_0');
+        }
+      });
+  })();
+  </script>
 </body>
 </html>
