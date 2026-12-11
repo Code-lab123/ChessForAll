@@ -1038,11 +1038,47 @@
       refreshMyHeaderCard();
       playTone(resultStr === 'win' ? 587 : 220, 0.25, 'triangle');
 
-      var lastSan = (Array.isArray(moveList) && moveList.length) ? moveList[moveList.length - 1] : '';
+           var lastSan = (Array.isArray(moveList) && moveList.length) ? moveList[moveList.length - 1] : '';
       var prefixTag = resultStr === 'win' ? '🏆 YOU WIN! ' : (resultStr === 'loss' ? '💀 YOU LOSE — ' : '½ DRAW — ');
       document.getElementById('onlineStatusBox').innerHTML = '<strong>' + prefixTag + escapeHtml(reasonText) + '</strong> (' + (delta >= 0 ? '+' : '') + delta + ' Elo → ' + newElo + ')';
       showOnlineGameOverModal(resultStr, reasonText, delta, myElo, newElo, lastSan);
+
+      var arenaCode = new URLSearchParams(window.location.search).get('arena');
+      if (arenaCode && finishedRoom) {
+        reportResultToArena(arenaCode.toUpperCase(), finishedRoom, me.key, resultStr);
+      }
     }
+
+    async function reportResultToArena(arenaCode, roomCode, myKey, resultStr) {
+      try {
+        var ar = await fetchLiveRoomDirect(arenaCode);
+        if (ar && Array.isArray(ar.matches)) {
+          var m = ar.matches.find(function(x) { return x.roomCode === roomCode; });
+          if (m && !m.result) {
+            var resVal = 'draw';
+            if (resultStr === 'win') resVal = (m.whiteKey === myKey) ? 'white' : 'black';
+            else if (resultStr === 'loss') resVal = (m.whiteKey === myKey) ? 'black' : 'white';
+            m.result = resVal;
+            m.finishedAt = Date.now();
+            if (window.ClubDB && window.ClubDB.ready) {
+              await window.ClubDB.saveRoom(arenaCode, Object.assign({}, ar, { updatedAt: Date.now() }));
+            }
+          }
+        }
+      } catch (e) {}
+      var card = document.getElementById('onlineGameOverCard');
+      if (card) {
+        var backBtn = document.createElement('a');
+        backBtn.href = 'Arena.html?code=' + encodeURIComponent(arenaCode);
+        backBtn.textContent = '🏟️ Return to Tournament (' + arenaCode + ')';
+        backBtn.style.cssText = 'display:block; margin-top:10px; text-align:center; padding:10px; background:#ffd54f; color:#121216; border-radius:9px; font-weight:900; font-size:13px; text-decoration:none;';
+        card.appendChild(backBtn);
+      }
+      setTimeout(function() {
+        window.location.href = 'Arena.html?code=' + encodeURIComponent(arenaCode);
+      }, 3500);
+    }
+
 
     window.resignOnlineGame = function() {
       if (gameActive) finishOnlineGame('loss', 'You resigned.', true);
@@ -1152,8 +1188,11 @@
       }
 
       // Only hit Postgres REST when creating, joining, ending, or offering draw (NOT on every move)
-      var isMoveOnly = patch && patch.lastMoveObj && !patch.status && !patch.guestKey && !patch.drawOfferBy;
+           // Hit Postgres REST on lifecycle events, or on tournament matches so spectators can watch live
+      var isArenaMatch = Boolean(new URLSearchParams(window.location.search).get('arena'));
+      var isMoveOnly = patch && patch.lastMoveObj && !patch.status && !patch.guestKey && !patch.drawOfferBy && !isArenaMatch;
       if (!isMoveOnly && window.ClubDB && window.ClubDB.ready) {
+
         try { return await window.ClubDB.saveRoom(code, nextRoom); } catch (e) {}
       }
       return true;
@@ -1635,14 +1674,21 @@ renderLobbyChips('');
 renderBoard();
 previewClock();
 (function autoJoinChallengeRoom() {
-var params = new URLSearchParams(window.location.search);
-var roomParam = params.get('room');
-if (roomParam) {
-var inp = document.getElementById('roomCodeInp');
-if (inp) inp.value = roomParam.toUpperCase();
-window.joinOrHostRoom(roomParam);
-}
+  var params = new URLSearchParams(window.location.search);
+  var tcParam = params.get('tc');
+  var tcSel = document.getElementById('timeControlSelect');
+  if (tcParam && tcSel) {
+    tcSel.value = tcParam;
+    previewClock();
+  }
+  var roomParam = params.get('room');
+  if (roomParam) {
+    var inp = document.getElementById('roomCodeInp');
+    if (inp) inp.value = roomParam.toUpperCase();
+    window.joinOrHostRoom(roomParam);
+  }
 })();
+
 })();
       </script>
 </body>
