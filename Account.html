@@ -475,7 +475,7 @@
             <div style="font-size:11px; color:#aaa; text-transform:uppercase;">🤖 Peak Bot Elo</div>
             <div id="peakBotStat" style="font-size:20px; font-weight:900; color:#7fffd4; margin-top:2px;">1000</div>
           </div>
-          <div style="background:#16161b; border:1px solid #2b2b36; border-radius:8px; padding:10px;">
+                   <div style="background:#16161b; border:1px solid #2b2b36; border-radius:8px; padding:10px;">
             <div style="font-size:11px; color:#aaa; text-transform:uppercase;">👑 Highest Bot Defeated</div>
             <div id="bestBotDefeated" style="font-size:16px; font-weight:900; color:#a8e6cf; margin-top:5px;">—</div>
           </div>
@@ -484,7 +484,35 @@
 
       <div class="account-card">
         <h2 class="section-heading">
+          <span>🎓 Academy Crests &amp; 🏟️ Tournament Medals</span>
+          <a href="Lessons.html" class="btn-secondary" style="text-decoration:none;">Open Academy ↗</a>
+        </h2>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(125px, 1fr)); gap:10px; text-align:center; margin-bottom:12px;">
+          <div style="background:#16161b; border:1px solid #2b2b36; border-radius:8px; padding:10px;">
+            <div style="font-size:10.5px; color:#aaa; text-transform:uppercase;">🎓 Lessons Mastered</div>
+            <div id="accLessonsCount" style="font-size:20px; font-weight:900; color:#7fffd4; margin-top:2px;">0</div>
+          </div>
+          <div style="background:#16161b; border:1px solid #2b2b36; border-radius:8px; padding:10px;">
+            <div style="font-size:10.5px; color:#aaa; text-transform:uppercase;">🏅 Mastery Crests</div>
+            <div id="accCrestsCount" style="font-size:20px; font-weight:900; color:#ffd54f; margin-top:2px;">0 / 6</div>
+          </div>
+          <div style="background:#16161b; border:1px solid #2b2b36; border-radius:8px; padding:10px;">
+            <div style="font-size:10.5px; color:#aaa; text-transform:uppercase;">🥇 Gold Medals</div>
+            <div id="accGoldMedals" style="font-size:20px; font-weight:900; color:#ffd54f; margin-top:2px;">0</div>
+          </div>
+          <div style="background:#16161b; border:1px solid #2b2b36; border-radius:8px; padding:10px;">
+            <div style="font-size:10.5px; color:#aaa; text-transform:uppercase;">🥈 Silver / 🥉 Bronze</div>
+            <div id="accSilverBronze" style="font-size:20px; font-weight:900; color:#e0e0e0; margin-top:2px;">0 / 0</div>
+          </div>
+        </div>
+        <div id="accCrestsShelf" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px;"></div>
+        <div id="accMedalsHistory" style="font-size:12px; color:#b0b5c0;"></div>
+      </div>
+
+      <div class="account-card">
+        <h2 class="section-heading">
           <span>♟️ Recent Game History</span>
+
           <span style="font-size:11px; color:#aaa; font-weight:600;">Click Review for PGN &amp; replay</span>
         </h2>
         <div class="history-list" id="gameHistoryList"></div>
@@ -912,7 +940,23 @@
         { id: 'pm_solver1', cat: 'Puzzle Studio', icon: '🧩', name: 'Community Solver', desc: 'Solve a custom puzzle created by a club member', check: function(s) { return s.pmSolved >= 1; } },
         { id: 'pm_solver10', cat: 'Puzzle Studio', icon: '🎓', name: 'Club Critic', desc: 'Solve 10 custom community puzzles', check: function(s) { return s.pmSolved >= 10; } },
         { id: 'pm_popular', cat: 'Puzzle Studio', icon: '🌟', name: 'Crowd Favorite', desc: 'Earn 5+ net upvotes across your published puzzles', check: function(s) { return s.pmNetVotes >= 5; } },
+ // --- Academy & Mastery Crests ---
+        { id: 'ls_first', cat: 'Academy & Mastery Crests', icon: '🌱', name: 'First Lesson', desc: 'Master your first interactive lesson', check: function(s) { return s.lessonsDoneCount >= 1; } },
+        { id: 'ls_10', cat: 'Academy & Mastery Crests', icon: '📘', name: 'Club Scholar', desc: 'Master 10 interactive lessons', check: function(s) { return s.lessonsDoneCount >= 10; } },
+        { id: 'ls_50', cat: 'Academy & Mastery Crests', icon: '🎓', name: 'Academy Honor Roll', desc: 'Master 50 interactive lessons', check: function(s) { return s.lessonsDoneCount >= 50; } },
+        { id: 'ls_150', cat: 'Academy & Mastery Crests', icon: '🏛️', name: 'Grandmaster Curriculum', desc: 'Master 150 interactive lessons', check: function(s) { return s.lessonsDoneCount >= 150; } },
+        { id: 'crest_found', cat: 'Academy & Mastery Crests', icon: '🏅', name: 'Foundations Crest', desc: 'Pass the Foundations Mastery Exam (8/10+)', check: function(s) { return !!s.examsMap.foundations; } },
+        { id: 'crest_tact', cat: 'Academy & Mastery Crests', icon: '⚔️', name: 'Tactical Weapons Crest', desc: 'Pass the Tactical Weapons Exam (8/10+)', check: function(s) { return !!s.examsMap.tactics; } },
+        { id: 'crest_3', cat: 'Academy & Mastery Crests', icon: '🔥', name: 'Triple Crest Holder', desc: 'Earn at least 3 Section Mastery Crests', check: function(s) { return s.crestsCount >= 3; } },
+        { id: 'crest_all6', cat: 'Academy & Mastery Crests', icon: '👑', name: 'Academy Valedictorian', desc: 'Earn all 6 Section Mastery Crests', check: function(s) { return s.crestsCount >= 6; } },
 
+        // --- Tournaments & Arenas ---
+        { id: 'tr_play1', cat: 'Tournaments & Arenas', icon: '🏟️', name: 'Arena Contender', desc: 'Compete in your first club tournament', check: function(s) { return s.tourneysPlayed >= 1; } },
+        { id: 'tr_play5', cat: 'Tournaments & Arenas', icon: '🛡️', name: 'Iron Competitor', desc: 'Compete in 5 club tournaments', check: function(s) { return s.tourneysPlayed >= 5; } },
+        { id: 'tr_podium', cat: 'Tournaments & Arenas', icon: '🥉', name: 'Podium Finisher', desc: 'Earn a Gold, Silver, or Bronze tournament medal', check: function(s) { return (s.goldMedals + s.silverMedals + s.bronzeMedals) >= 1; } },
+        { id: 'tr_silver', cat: 'Tournaments & Arenas', icon: '🥈', name: 'Finalist', desc: 'Earn a Silver (2nd Place) tournament medal', check: function(s) { return s.silverMedals >= 1; } },
+        { id: 'tr_gold1', cat: 'Tournaments & Arenas', icon: '🥇', name: 'Tournament Champion', desc: 'Win 1st Place Gold in a tournament', check: function(s) { return s.goldMedals >= 1; } },
+        { id: 'tr_gold3', cat: 'Tournaments & Arenas', icon: '🏆', name: 'Club Dynasty', desc: 'Win 3 Gold tournament medals', check: function(s) { return s.goldMedals >= 3; } },
         // --- Social & Club ---
         { id: 'loyal_member', cat: 'Social & Club', icon: '🛡️', name: 'Verified Member', desc: 'Create a club account', check: function() { return true; } },
         { id: 'social_butterfly', cat: 'Social & Club', icon: '🤝', name: 'Club Social', desc: 'Add at least 1 friend', check: function(s) { return s.friendCount >= 1; } },
@@ -1709,8 +1753,62 @@
           }
         }
 
+                var uKeyLow = (curName || 'guest').trim().toLowerCase();
+        var localLs = {}, localEx = {};
+        try { localLs = JSON.parse(localStorage.getItem('cfaLessonsDone_' + uKeyLow) || '{}'); } catch (e) {}
+        try { localEx = JSON.parse(localStorage.getItem('cfaExamsDone_' + uKeyLow) || '{}'); } catch (e) {}
+        var mergedLs = Object.assign({}, user.lessonsDone || {}, localLs);
+        var mergedEx = Object.assign({}, user.examsDone || {}, localEx);
+        var lessonsDoneCount = Object.keys(mergedLs).filter(function(k) { return mergedLs[k]; }).length;
+        var crestsCount = Object.keys(mergedEx).filter(function(k) { return mergedEx[k]; }).length;
+
+        var tm = user.tournamentMedals || {};
+        var goldMedals = Number(tm.gold) || 0;
+        var silverMedals = Number(tm.silver) || 0;
+        var bronzeMedals = Number(tm.bronze) || 0;
+        var tourneysPlayed = Math.max(Number(tm.played) || 0, goldMedals + silverMedals + bronzeMedals);
+
+        if (document.getElementById('accLessonsCount')) document.getElementById('accLessonsCount').textContent = lessonsDoneCount;
+        if (document.getElementById('accCrestsCount')) document.getElementById('accCrestsCount').textContent = crestsCount + ' / 6';
+        if (document.getElementById('accGoldMedals')) document.getElementById('accGoldMedals').textContent = goldMedals;
+        if (document.getElementById('accSilverBronze')) document.getElementById('accSilverBronze').textContent = silverMedals + ' / ' + bronzeMedals;
+
+        var shelfEl = document.getElementById('accCrestsShelf');
+        if (shelfEl) {
+          var CREST_LIST = new Array(
+            { id: 'foundations', label: '🌱 Foundations' },
+            { id: 'tactics', label: '⚔️ Tactical Weapons' },
+            { id: 'attacking', label: '🔥 Attacking & Mates' },
+            { id: 'combinations', label: '🧠 Master Combos' },
+            { id: 'endgames', label: '👑 Endgame Mastery' },
+            { id: 'masterclasses', label: '🏛️ GM Masterclasses' }
+          );
+          shelfEl.innerHTML = CREST_LIST.map(function(c) {
+            var earned = !!mergedEx[c.id];
+            return '<span style="padding:4px 9px;border-radius:999px;font-size:11px;font-weight:800;' +
+              (earned ? 'background:rgba(255,213,79,0.18);color:#ffd54f;border:1px solid #ffd54f;' : 'background:#16161b;color:#666;border:1px solid #2b2b36;') +
+              '">' + (earned ? '🏅 ' : '🔒 ') + c.label + '</span>';
+          }).join('');
+        }
+
+        var medHistEl = document.getElementById('accMedalsHistory');
+        if (medHistEl) {
+          var histArr = Array.isArray(tm.history) ? tm.history : new Array();
+          medHistEl.innerHTML = histArr.length
+            ? ('Recent Events: ' + histArr.slice(0, 4).map(function(h) { return '<strong>' + h.medal + ' ' + h.title + '</strong>'; }).join(' · '))
+            : 'Join or host an event in <a href="Arena.html" style="color:#7fffd4;">Tournaments</a> to earn Gold, Silver &amp; Bronze medals!';
+        }
+
         var statsObj = {
           elo: elo,
+          lessonsDoneCount: lessonsDoneCount,
+          crestsCount: crestsCount,
+          examsMap: mergedEx,
+          goldMedals: goldMedals,
+          silverMedals: silverMedals,
+          bronzeMedals: bronzeMedals,
+          tourneysPlayed: tourneysPlayed,
+
           onlineElo: onlineElo,
           botElo: botEloVal,
           solved: solved,
@@ -1744,7 +1842,9 @@
           bdCleared: bdCleared
         };
 
-        var sectionOrder = [
+                var sectionOrder = [
+          'Academy & Mastery Crests',
+          'Tournaments & Arenas',
           'Puzzles & Rush',
           'Daily Puzzles & Streaks',
           'Bot & Online Games',
