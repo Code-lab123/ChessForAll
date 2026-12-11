@@ -889,3 +889,95 @@ boardSnapshots.set(brd, curMap);
   }
   document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', boot) : boot();
 })();
+(function installUniversalAlertsAndLiveSync() {
+  if (window.__cfaUniversalAlertsInstalled) return;
+  window.__cfaUniversalAlertsInstalled = true;
+
+  var st = document.createElement('style');
+  st.textContent = '.cfa-nav-badge{margin-left:auto;background:#ff5252;color:#fff;font-size:10px;font-weight:900;padding:1px 6px;border-radius:999px;line-height:1.3;box-shadow:0 0 6px rgba(255,82,82,0.55);} .cfa-nav-badge.mint{background:#7fffd4;color:#16161b;box-shadow:0 0 6px rgba(127,255,212,0.5);}';
+  (document.head || document.documentElement).appendChild(st);
+
+  function setNavBadge(hrefPart, label, isMint) {
+    document.querySelectorAll('a[href*="' + hrefPart + '"]').forEach(function(a) {
+      var b = a.querySelector('.cfa-nav-badge');
+      if (!label) { if (b) b.remove(); return; }
+      if (!b) {
+        b = document.createElement('span');
+        a.style.display = a.style.display || 'flex';
+        a.style.alignItems = 'center';
+        a.appendChild(b);
+      }
+      b.className = 'cfa-nav-badge' + (isMint ? ' mint' : '');
+      b.textContent = label;
+    });
+  }
+
+  window.refreshCfaSidebarAlerts = function() {
+    var me = (localStorage.getItem('chessSiteCurrentUser') || '').trim().toLowerCase();
+    var db = {};
+    try { db = JSON.parse(localStorage.getItem('chessSiteUsersDB') || '{}'); } catch (e) {}
+    var u = me ? (db[me] || {}) : {};
+    var path = location.pathname.toLowerCase();
+
+    var reqCnt = Array.isArray(u.friendRequests) ? u.friendRequests.length : 0;
+    var unreadDms = me ? (parseInt(localStorage.getItem('cfaUnreadSocial_' + me) || '0', 10) || 0) : 0;
+    if (path.indexOf('friends.html') !== -1 && unreadDms > 0) { localStorage.setItem('cfaUnreadSocial_' + me, '0'); unreadDms = 0; }
+    var totSoc = reqCnt + unreadDms;
+    setNavBadge('Friends.html', totSoc > 0 ? (totSoc > 9 ? '9+' : String(totSoc)) : '', false);
+
+    var dueBd = (Array.isArray(u.blunderVault) ? u.blunderVault : []).filter(function(x) { return x && !x.mastered; }).length;
+    setNavBadge('Blunder-Dojo.html', dueBd > 0 ? (dueBd > 9 ? '9+' : String(dueBd)) : '', true);
+
+    var todayKey = new Date().toISOString().slice(0, 10);
+    var dailyDone = !!(u.dailySolved && u.dailySolved[todayKey]);
+    setNavBadge('Daily-Puzzle.html', dailyDone ? '' : 'NEW', true);
+
+    var liveCnt = parseInt(sessionStorage.getItem('cfaLiveRoomsPulse') || '0', 10) || 0;
+    setNavBadge('Watch.html', liveCnt > 0 ? 'LIVE' : '', false);
+
+    var newBadge = me && localStorage.getItem('cfaNewAch_' + me) === '1';
+    if (path.indexOf('account.html') !== -1 && newBadge) { localStorage.removeItem('cfaNewAch_' + me); newBadge = false; }
+    setNavBadge('Account.html', newBadge ? '!' : '', true);
+  };
+
+  function connectPulseSocket() {
+    var url = window.SUPABASE_URL || (window.ClubDB && window.ClubDB.url) || '';
+    var key = window.SUPABASE_ANON_KEY || (window.ClubDB && window.ClubDB.key) || '';
+    if (!url || !key) return;
+    var ws = new WebSocket(url.replace(/^http/, 'ws') + '/realtime/v1/websocket?apikey=' + encodeURIComponent(key) + '&vsn=1.0.0');
+    var hb = null;
+    ws.onopen = function() {
+      ws.send(JSON.stringify({ topic: 'realtime:club_social_pulse', event: 'phx_join', payload: { config: { broadcast: { self: false } } }, ref: '1' }));
+      hb = setInterval(function() { if (!document.hidden && ws.readyState === 1) ws.send(JSON.stringify({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(Date.now()) })); }, 25000);
+    };
+    ws.onmessage = function(ev) {
+      try {
+        var pkt = JSON.parse(ev.data || '{}');
+        if (pkt.event === 'broadcast' && pkt.payload && pkt.payload.event === 'social_ping') {
+          var d = pkt.payload.payload || {};
+          var me = (localStorage.getItem('chessSiteCurrentUser') || '').trim().toLowerCase();
+          if (d.type === 'new_user' && d.key && d.user) {
+            var db = JSON.parse(localStorage.getItem('chessSiteUsersDB') || '{}');
+            if (!db[d.key]) {
+              db[d.key] = Object.assign({ username: d.key }, d.user);
+              localStorage.setItem('chessSiteUsersDB', JSON.stringify(db));
+              var cur = localStorage.getItem('chessSiteCurrentUser');
+              if (cur && typeof window.renderUserBadge === 'function') window.renderUserBadge(cur);
+              window.dispatchEvent(new StorageEvent('storage', { key: 'chessSiteUsersDB' }));
+            }
+          } else if (me && Array.isArray(d.targets) && d.targets.map(function(x) { return String(x).toLowerCase(); }).indexOf(me) !== -1) {
+            if (location.pathname.toLowerCase().indexOf('friends.html') === -1) {
+              var curCnt = parseInt(localStorage.getItem('cfaUnreadSocial_' + me) || '0', 10) || 0;
+              localStorage.setItem('cfaUnreadSocial_' + me, String(curCnt + 1));
+            }
+            window.refreshCfaSidebarAlerts();
+          }
+        }
+      } catch (e) {}
+    };
+    ws.onclose = function() { if (hb) clearInterval(hb); };
+  }
+
+  setTimeout(function() { window.refreshCfaSidebarAlerts(); connectPulseSocket(); }, 500);
+  window.addEventListener('storage', window.refreshCfaSidebarAlerts);
+})();
