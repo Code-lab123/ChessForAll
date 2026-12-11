@@ -1,298 +1,147 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Game Review &amp; Analysis — Chess For All</title>
   <script>
   (function applySavedBoardAndPieceTheme() {
     var BOARD_THEMES = {
-      classic:  ['#f0d9b5', '#b58863'],
-      green:    ['#eeeed2', '#769656'],
-      blue:     ['#dee3e6', '#8ca2ad'],
-      purple:   ['#e8e0f5', '#7b61a8'],
-      midnight: ['#9aa0a6', '#3c4043'],
-      walnut:   ['#d7ba89', '#6f4e37'],
-      emerald:  ['#e3f5ee', '#2e8b6e'],
-      crimson:  ['#f5dede', '#a63a3a'],
-      ocean:    ['#d6eaf8', '#2874a6'],
-      coral:    ['#fdebd0', '#d35400'],
-      cyber:    ['#2b2b36', '#14141a'],
-      sand:     ['#faf0ca', '#c29b61']
+      classic: ['#f0d9b5', '#b58863'], green: ['#eeeed2', '#769656'], blue: ['#dee3e6', '#8ca2ad'],
+      purple: ['#e8e0f5', '#7b61a8'], midnight: ['#9aa0a6', '#3c4043'], walnut: ['#d7ba89', '#6f4e37'],
+      emerald: ['#e3f5ee', '#2e8b6e'], crimson: ['#f5dede', '#a63a3a'], ocean: ['#d6eaf8', '#2874a6'],
+      coral: ['#fdebd0', '#d35400'], cyber: ['#2b2b36', '#14141a'], sand: ['#faf0ca', '#c29b61'],
+      goldobsidian: ['#d4af37', '#1c1c24'], sakura: ['#fce4ec', '#ad1457'], arctic: ['#edf6f9', '#457b9d'],
+      matcha: ['#e9edc9', '#606c38'], volcanic: ['#4a4e69', '#22223b'], blueprint: ['#1d3557', '#0d1b2a']
     };
-
     var id = localStorage.getItem('chessSiteBoardTheme') || 'green';
     var cols = BOARD_THEMES[id] || BOARD_THEMES.green;
     document.documentElement.style.setProperty('--board-light', cols[0]);
     document.documentElement.style.setProperty('--board-dark', cols[1]);
-
-    if (!document.getElementById('account-board-piece-sync')) {
-      var st = document.createElement('style');
-      st.id = 'account-board-piece-sync';
-      st.textContent =
-        ':root { --board-light: ' + cols[0] + '; --board-dark: ' + cols[1] + '; }\n' +
-        '.light, .sq-light, .vr-l, .pm-l, [data-color="light"] { background-color: var(--board-light) !important; }\n' +
-        '.dark, .sq-dark, .vr-d, .pm-d, [data-color="dark"] { background-color: var(--board-dark) !important; }\n' +
-        '.piece-w, .white-piece, .vr-pw, .pm-pw { color: #ffffff !important; text-shadow: 0 1px 2px #000, 0 0 2px #000 !important; font-variant-emoji: text !important; }\n' +
-        '.piece-b, .black-piece, .vr-pb, .pm-pb { color: #151515 !important; font-variant-emoji: text !important; }\n' +
-        '.square, .sq, .vr-sq, .pm-sq, [data-square] { font-family: "Segoe UI Symbol", "Noto Sans Symbols", "DejaVu Sans", "Apple Symbols", sans-serif !important; font-variant-emoji: text !important; }';
-      (document.head || document.documentElement).appendChild(st);
-    }
   })();
-</script>
-
-  <meta charset="UTF-8">
-  <link href="Style.css" rel="stylesheet">
-
+  </script>
   <style>
     .ca-box {
-      width: 100%;
-      max-width: 1220px;
-      min-height: calc(100vh - 124px);
-      margin: 0 auto;
-      background: #1e1e24;
-      border: 1px solid #3c4043;
-      border-radius: 12px;
-      padding: 24px;
-      color: #ffffff;
-      font-family: system-ui, -apple-system, sans-serif;
-      display: flex;
-      gap: 20px;
-      justify-content: center;
-      align-items: center;
-      flex-wrap: wrap;
-      box-sizing: border-box;
+      width: 100%; max-width: 1180px; margin: 0 auto; background: #1e1e24;
+      border: 1px solid #3c4043; border-radius: 14px; padding: 18px;
+      color: #ffffff; font-family: system-ui, -apple-system, sans-serif;
+      display: grid; grid-template-columns: auto 1fr; gap: 20px; align-items: start; box-sizing: border-box;
+    }
+    .ca-stage { display: flex; gap: 10px; align-items: stretch; justify-content: center; }
+    .ca-board-col { display: flex; flex-direction: column; gap: 6px; width: min(84vw, 496px); }
+    .ca-pbar {
+      display: flex; justify-content: space-between; align-items: center;
+      background: #16161b; border: 1px solid #2e3039; border-radius: 8px;
+      padding: 6px 10px; font-size: 12px; font-weight: 800;
     }
     .ca-eval {
-      width: 26px;
-      height: 512px;
-      background: #2b2b36;
-      border: 1px solid #3c4043;
-      border-radius: 6px;
-      position: relative;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      flex-shrink: 0;
+      width: 24px; height: min(84vw, 496px); align-self: center;
+      background: #2b2b36; border: 1px solid #3c4043; border-radius: 6px;
+      position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; flex-shrink: 0;
     }
-    .ca-eval-w {
-      position: absolute;
-      bottom: 0; left: 0; right: 0;
-      height: 50%;
-      background: #f0f0f0;
-      transition: height 0.3s ease;
+    .ca-eval-w { position: absolute; bottom: 0; left: 0; right: 0; height: 50%; background: #f0f0f0; transition: height 0.25s ease; }
+    .ca-eval-txt { position: relative; z-index: 2; font-size: 9px; font-weight: 900; text-align: center; padding: 3px 0; font-family: monospace; }
+    .ca-board-wrap { position: relative; width: min(84vw, 496px); height: min(84vw, 496px); }
+    .ca-board {
+      width: 100%; height: 100%; display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr);
+      border: 2px solid #3c4043; border-radius: 8px; overflow: hidden; user-select: none; box-sizing: border-box;
     }
-    .ca-eval-txt {
-      position: relative;
-      z-index: 2;
-      font-size: 9px;
-      font-weight: 800;
-      text-align: center;
-      padding: 3px 0;
-      font-family: monospace;
-      background: transparent !important;
-    }
-      .ca-board {
-      width: 512px;
-      height: 512px;
-      display: grid;
-      grid-template-columns: repeat(8, 64px);
-      grid-template-rows: repeat(8, 64px);
-      border: 2px solid #3c4043;
-      border-radius: 8px;
-      overflow: hidden;
-      user-select: none;
-      flex-shrink: 0;
-    }
+    #ca-arrow-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 6; }
     .ca-sq {
-      width: 64px;
-      height: 64px;
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      font-size: 42px;
-      line-height: 1;
-      padding: 0 !important;
-      margin: 0 !important;
-      border: none !important;
+      position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
+      cursor: pointer; font-size: clamp(26px, 6.8vw, 42px); line-height: 1;
     }
     .ca-l { background: var(--board-light, #eeeed2) !important; }
     .ca-d { background: var(--board-dark, #769656) !important; }
     .ca-sel { background: #f5f682 !important; }
     .ca-last { background: #d6d96a !important; }
-    .ca-dot::after {
-      content: "";
-      width: 13px; height: 13px;
-      border-radius: 50%;
-      background: rgba(0,0,0,0.25);
-      position: absolute;
-    }
-    /* Overrides any global span background/border from Style.css */
-    .ca-pw, .ca-pb {
-      background: transparent !important;
-      border: none !important;
-      box-shadow: none !important;
-      padding: 0 !important;
-      margin: 0 !important;
-      line-height: 1 !important;
-      pointer-events: none;
-    }
-    .ca-pw { color: #ffffff !important; text-shadow: 0 1px 2px #000, 0 0 2px #000; }
-    .ca-pb { color: #181715 !important; text-shadow: none; }
-    .ca-bdg {
-      position: absolute; top: 1px; right: 1px;
-      font-size: 9px; font-weight: 900;
-      padding: 1px 4px; border-radius: 50%; color: #fff;
-      box-shadow: 0 1px 2px #000;
-    }
-    .ca-panel {
-      flex: 1;
-      min-width: 320px;
-      max-width: 560px;
-      background: #25252e;
-      border: 1px solid #3c4043;
-      border-radius: 10px;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .ca-prog {
-      display: none; background: #262421; border: 1px solid #81b64c;
-      border-radius: 5px; padding: 6px; text-align: center; font-size: 12px;
-    }
-    .ca-bar-bg {
-      width: 100%; height: 10px; background: #161512; border-radius: 99px;
-      overflow: hidden; margin-top: 4px; border: 1px solid #3c3a37;
-      display: block;
-    }
-    .ca-bar-fg {
-      height: 100%; width: 0%;
-      background: linear-gradient(90deg, #5d8c32, #81b64c, #a3d165);
-      transition: width 0.1s linear;
-      display: block;
-    }
-    .ca-card { background: #262421; border: 1px solid #3c3a37; border-radius: 5px; padding: 7px; }
-    .ca-acc-grid { display: grid; grid-template-columns: 1fr auto 1fr; gap: 6px; align-items: center; text-align: center; margin-bottom: 5px; }
-    .ca-acc-cell { background: #161512; border: 1px solid #3c3a37; border-radius: 4px; padding: 4px; }
-    .ca-acc-val { font-size: 16px; font-weight: 800; display: block; background: transparent !important; }
-    .ca-elo { display: inline-block; font-size: 10px; font-weight: 700; color: #81b64c; background: #312e2b !important; padding: 1px 6px; border-radius: 4px; }
-    .ca-counts { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 10px; font-size: 11px; border-top: 1px solid #3c3a37; padding-top: 5px; }
-    .ca-cline { display: flex; justify-content: space-between; background: transparent !important; }
-    .ca-cline span { background: transparent !important; }
-    .ca-note { border-left: 3px solid #7fffd4; font-size: 12.5px; padding: 8px 10px; }
-     .ca-moves { height: 135px; background: #16161b; border-color: #3c4043; }
-    .ca-chip { padding: 2px 5px; border-radius: 3px; cursor: pointer; background: transparent !important; }
-    .ca-chip:hover { background: #2b2926 !important; }
-    .ca-chip.cur { background: #3c3a37 !important; font-weight: 700; color: #fff; }
-    .ca-row { display: flex; gap: 5px; }
-    .ca-btn {
-      flex: 1; background: #2b2926; color: #fff; border: 1px solid #3c3a37;
-      padding: 6px 8px; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: 600;
-    }
-     .ca-btn { background: #2b2b36; border-color: #3c4043; padding: 9px 10px; border-radius: 6px; font-weight: 700; }
-    .ca-btn-go { background: #7fffd4; color: #16161b; border-color: #7fffd4; font-weight: 800; }
-    .ca-btn-go:hover { background: #64e6bc; color: #16161b; }
-    .ca-in {
-      width: 100%; background: #161512; color: #fff; border: 1px solid #3c3a37;
-      border-radius: 4px; padding: 6px 8px; font-family: monospace; font-size: 11px; box-sizing: border-box;
-    }
+    .ca-dot::after { content: ""; width: 24%; height: 24%; border-radius: 50%; background: rgba(0,0,0,0.25); position: absolute; }
+    .ca-coord { position: absolute; font-size: 9px; font-weight: 800; opacity: 0.78; pointer-events: none; }
+    .ca-rk { top: 2px; left: 3px; }
+    .ca-fl { bottom: 1px; right: 3px; }
+    .ca-bdg { position: absolute; top: 2px; right: 2px; font-size: 9px; font-weight: 900; padding: 1px 5px; border-radius: 999px; color: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.75); z-index: 4; }
+    .ca-panel { min-width: 0; background: #25252e; border: 1px solid #3c4043; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 9px; }
+    .ca-prog { display: none; background: #16161b; border: 1px solid #7fffd4; border-radius: 8px; padding: 8px; text-align: center; font-size: 12px; }
+    .ca-bar-bg { width: 100%; height: 8px; background: #111; border-radius: 99px; overflow: hidden; margin-top: 5px; display: block; }
+    .ca-bar-fg { height: 100%; width: 0%; background: linear-gradient(90deg, #00b4d8, #7fffd4); transition: width 0.1s linear; display: block; }
+    .ca-card { background: #16161b; border: 1px solid #2e3039; border-radius: 8px; padding: 9px; }
+    .ca-acc-grid { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; text-align: center; margin-bottom: 7px; }
+    .ca-acc-cell { background: #22222a; border: 1px solid #3c4043; border-radius: 6px; padding: 5px; }
+    .ca-acc-val { font-size: 17px; font-weight: 900; display: block; }
+    .ca-elo { display: inline-block; font-size: 10px; font-weight: 800; color: #7fffd4; background: #16161b; padding: 1px 6px; border-radius: 4px; margin-top: 2px; }
+    .ca-counts { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 12px; font-size: 11px; border-top: 1px solid #2e3039; padding-top: 6px; }
+    .ca-cline { display: flex; justify-content: space-between; }
+    .ca-coach { background: #16161b; border-left: 4px solid #7fffd4; border-radius: 8px; padding: 9px 11px; font-size: 12.5px; line-height: 1.4; }
+    .ca-moves { height: 150px; overflow-y: auto; background: #16161b; border: 1px solid #2e3039; border-radius: 8px; padding: 6px; font-size: 12px; }
+    .ca-mv-row { display: grid; grid-template-columns: 32px 1fr 1fr; align-items: center; padding: 2px 4px; border-radius: 4px; }
+    .ca-mv-row:nth-child(even) { background: rgba(255,255,255,0.025); }
+    .ca-chip { padding: 2px 6px; border-radius: 5px; cursor: pointer; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; }
+    .ca-chip:hover { background: #2b2b36; }
+    .ca-chip.cur { background: #7fffd4; color: #16161b; font-weight: 900; }
+    .ca-row { display: flex; gap: 6px; flex-wrap: wrap; }
+    .ca-btn { flex: 1; min-width: 62px; background: #2b2b36; color: #fff; border: 1px solid #3c4043; padding: 8px 9px; border-radius: 7px; cursor: pointer; font-size: 12px; font-weight: 700; font-family: inherit; }
+    .ca-btn:hover { background: #353542; }
+    .ca-btn-go { background: #7fffd4; color: #16161b; border-color: #7fffd4; font-weight: 900; }
+    .ca-btn-go:hover { background: #64e6bc; }
+    .ca-in { width: 100%; background: #16161b; color: #fff; border: 1px solid #3c4043; border-radius: 7px; padding: 8px 10px; font-family: monospace; font-size: 11.5px; box-sizing: border-box; }
     .c-brilliant { background: #1baca6 !important; } .c-great { background: #5c8bb0 !important; } .c-best { background: #96bc4b !important; }
-    .c-good { background: #a3b899 !important; } .c-book { background: #a88865 !important; } .c-inaccuracy { background: #f7c631 !important; color: #161512; }
+    .c-good { background: #769656 !important; } .c-book { background: #a88865 !important; } .c-inaccuracy { background: #f7c631 !important; color: #161612; }
     .c-mistake { background: #e58f2a !important; } .c-blunder { background: #ca3431 !important; }
+    @media (max-width: 900px) {
+      body { padding: 70px 10px 88px 10px !important; }
+      .ca-box { grid-template-columns: 1fr; padding: 12px; gap: 14px; }
+      .ca-eval { width: 18px; }
+    }
   </style>
 </head>
-<body style="margin:0; padding:88px 24px 36px 88px; background:#16161b; color:#ffffff; font-family:system-ui,-apple-system,sans-serif; min-height:100vh; box-sizing:border-box;">
-
+<body style="margin:0; padding:74px 20px 28px 84px; background:#16161b; color:#ffffff; font-family:system-ui,-apple-system,sans-serif; min-height:100vh; box-sizing:border-box;">
   <script src="auth.js"></script>
+  <script src="sidebar.js"></script>
 
   <section class="ca-box">
-    <section class="ca-eval">
-      <span class="ca-eval-w" id="ca-ew"></span>
-      <span class="ca-eval-txt" id="ca-et" style="color:#fff;">0.0</span>
-      <span class="ca-eval-txt" id="ca-eb" style="color:#161512;">0.0</span>
-    </section>
+    <div class="ca-stage">
+      <div class="ca-eval">
+        <span class="ca-eval-w" id="ca-ew"></span>
+        <span class="ca-eval-txt" id="ca-et" style="color:#fff;">0.0</span>
+        <span class="ca-eval-txt" id="ca-eb" style="color:#161512;">0.0</span>
+      </div>
 
-    <section class="ca-board" id="ca-board">
-      <span class="ca-sq ca-l" id="sq0" onclick="caClick(0)"><span class="ca-pb">♜</span></span>
-      <span class="ca-sq ca-d" id="sq1" onclick="caClick(1)"><span class="ca-pb">♞</span></span>
-      <span class="ca-sq ca-l" id="sq2" onclick="caClick(2)"><span class="ca-pb">♝</span></span>
-      <span class="ca-sq ca-d" id="sq3" onclick="caClick(3)"><span class="ca-pb">♛</span></span>
-      <span class="ca-sq ca-l" id="sq4" onclick="caClick(4)"><span class="ca-pb">♚</span></span>
-      <span class="ca-sq ca-d" id="sq5" onclick="caClick(5)"><span class="ca-pb">♝</span></span>
-      <span class="ca-sq ca-l" id="sq6" onclick="caClick(6)"><span class="ca-pb">♞</span></span>
-      <span class="ca-sq ca-d" id="sq7" onclick="caClick(7)"><span class="ca-pb">♜</span></span>
-      <span class="ca-sq ca-d" id="sq8" onclick="caClick(8)"><span class="ca-pb">♟</span></span>
-      <span class="ca-sq ca-l" id="sq9" onclick="caClick(9)"><span class="ca-pb">♟</span></span>
-      <span class="ca-sq ca-d" id="sq10" onclick="caClick(10)"><span class="ca-pb">♟</span></span>
-      <span class="ca-sq ca-l" id="sq11" onclick="caClick(11)"><span class="ca-pb">♟</span></span>
-      <span class="ca-sq ca-d" id="sq12" onclick="caClick(12)"><span class="ca-pb">♟</span></span>
-      <span class="ca-sq ca-l" id="sq13" onclick="caClick(13)"><span class="ca-pb">♟</span></span>
-      <span class="ca-sq ca-d" id="sq14" onclick="caClick(14)"><span class="ca-pb">♟</span></span>
-      <span class="ca-sq ca-l" id="sq15" onclick="caClick(15)"><span class="ca-pb">♟</span></span>
-      <span class="ca-sq ca-l" id="sq16" onclick="caClick(16)"></span>
-      <span class="ca-sq ca-d" id="sq17" onclick="caClick(17)"></span>
-      <span class="ca-sq ca-l" id="sq18" onclick="caClick(18)"></span>
-      <span class="ca-sq ca-d" id="sq19" onclick="caClick(19)"></span>
-      <span class="ca-sq ca-l" id="sq20" onclick="caClick(20)"></span>
-      <span class="ca-sq ca-d" id="sq21" onclick="caClick(21)"></span>
-      <span class="ca-sq ca-l" id="sq22" onclick="caClick(22)"></span>
-      <span class="ca-sq ca-d" id="sq23" onclick="caClick(23)"></span>
-      <span class="ca-sq ca-d" id="sq24" onclick="caClick(24)"></span>
-      <span class="ca-sq ca-l" id="sq25" onclick="caClick(25)"></span>
-      <span class="ca-sq ca-d" id="sq26" onclick="caClick(26)"></span>
-      <span class="ca-sq ca-l" id="sq27" onclick="caClick(27)"></span>
-      <span class="ca-sq ca-d" id="sq28" onclick="caClick(28)"></span>
-      <span class="ca-sq ca-l" id="sq29" onclick="caClick(29)"></span>
-      <span class="ca-sq ca-d" id="sq30" onclick="caClick(30)"></span>
-      <span class="ca-sq ca-l" id="sq31" onclick="caClick(31)"></span>
-      <span class="ca-sq ca-l" id="sq32" onclick="caClick(32)"></span>
-      <span class="ca-sq ca-d" id="sq33" onclick="caClick(33)"></span>
-      <span class="ca-sq ca-l" id="sq34" onclick="caClick(34)"></span>
-      <span class="ca-sq ca-d" id="sq35" onclick="caClick(35)"></span>
-      <span class="ca-sq ca-l" id="sq36" onclick="caClick(36)"></span>
-      <span class="ca-sq ca-d" id="sq37" onclick="caClick(37)"></span>
-      <span class="ca-sq ca-l" id="sq38" onclick="caClick(38)"></span>
-      <span class="ca-sq ca-d" id="sq39" onclick="caClick(39)"></span>
-      <span class="ca-sq ca-d" id="sq40" onclick="caClick(40)"></span>
-      <span class="ca-sq ca-l" id="sq41" onclick="caClick(41)"></span>
-      <span class="ca-sq ca-d" id="sq42" onclick="caClick(42)"></span>
-      <span class="ca-sq ca-l" id="sq43" onclick="caClick(43)"></span>
-      <span class="ca-sq ca-d" id="sq44" onclick="caClick(44)"></span>
-      <span class="ca-sq ca-l" id="sq45" onclick="caClick(45)"></span>
-      <span class="ca-sq ca-d" id="sq46" onclick="caClick(46)"></span>
-      <span class="ca-sq ca-l" id="sq47" onclick="caClick(47)"></span>
-      <span class="ca-sq ca-l" id="sq48" onclick="caClick(48)"><span class="ca-pw">♙</span></span>
-      <span class="ca-sq ca-d" id="sq49" onclick="caClick(49)"><span class="ca-pw">♙</span></span>
-      <span class="ca-sq ca-l" id="sq50" onclick="caClick(50)"><span class="ca-pw">♙</span></span>
-      <span class="ca-sq ca-d" id="sq51" onclick="caClick(51)"><span class="ca-pw">♙</span></span>
-      <span class="ca-sq ca-l" id="sq52" onclick="caClick(52)"><span class="ca-pw">♙</span></span>
-      <span class="ca-sq ca-d" id="sq53" onclick="caClick(53)"><span class="ca-pw">♙</span></span>
-      <span class="ca-sq ca-l" id="sq54" onclick="caClick(54)"><span class="ca-pw">♙</span></span>
-      <span class="ca-sq ca-d" id="sq55" onclick="caClick(55)"><span class="ca-pw">♙</span></span>
-      <span class="ca-sq ca-d" id="sq56" onclick="caClick(56)"><span class="ca-pw">♖</span></span>
-      <span class="ca-sq ca-l" id="sq57" onclick="caClick(57)"><span class="ca-pw">♘</span></span>
-      <span class="ca-sq ca-d" id="sq58" onclick="caClick(58)"><span class="ca-pw">♗</span></span>
-      <span class="ca-sq ca-l" id="sq59" onclick="caClick(59)"><span class="ca-pw">♕</span></span>
-      <span class="ca-sq ca-d" id="sq60" onclick="caClick(60)"><span class="ca-pw">♔</span></span>
-      <span class="ca-sq ca-l" id="sq61" onclick="caClick(61)"><span class="ca-pw">♗</span></span>
-      <span class="ca-sq ca-d" id="sq62" onclick="caClick(62)"><span class="ca-pw">♘</span></span>
-      <span class="ca-sq ca-l" id="sq63" onclick="caClick(63)"><span class="ca-pw">♖</span></span>
-    </section>
+      <div class="ca-board-col">
+        <div class="ca-pbar">
+          <span id="ca-top-lbl">♚ Black</span>
+          <span id="ca-top-stat" style="color:#aaa; font-size:11px;">Accuracy: --%</span>
+        </div>
 
-    <section class="ca-panel">
-      <section class="ca-prog" id="ca-prog">
+        <div class="ca-board-wrap">
+          <div class="ca-board" id="ca-board"></div>
+          <svg id="ca-arrow-svg" viewBox="0 0 800 800"></svg>
+        </div>
+
+        <div class="ca-pbar">
+          <span id="ca-bot-lbl">♔ White</span>
+          <span id="ca-bot-stat" style="color:#7fffd4; font-size:11px;">Accuracy: --%</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="ca-panel">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+        <span id="ca-opening-tag" style="font-size:11px; font-weight:800; color:#7fffd4; background:#16161b; border:1px solid #2e3039; padding:3px 9px; border-radius:999px;">📖 Starting Position</span>
+        <span id="ca-depth-tag" style="font-size:11px; font-weight:800; color:#ffd54f;">Engine: Depth 12 Fast-Prune</span>
+      </div>
+
+      <div class="ca-prog" id="ca-prog">
         <strong id="ca-plbl">Analyzing Game... 0%</strong>
         <span class="ca-bar-bg"><span class="ca-bar-fg" id="ca-pbar"></span></span>
-      </section>
+      </div>
 
-      <section class="ca-card">
-        <section class="ca-acc-grid">
-          <span class="ca-acc-cell"><small style="font-size:10px;">WHITE</small><span class="ca-acc-val" id="ca-wa">--%</span><span class="ca-elo" id="ca-we">Rating: ---</span></span>
-          <strong>VS</strong>
-          <span class="ca-acc-cell"><small style="font-size:10px;">BLACK</small><span class="ca-acc-val" id="ca-ba">--%</span><span class="ca-elo" id="ca-be">Rating: ---</span></span>
-        </section>
-        <section class="ca-counts">
+      <div class="ca-card">
+        <div class="ca-acc-grid">
+          <div class="ca-acc-cell"><small style="font-size:10px; color:#aaa;">WHITE</small><span class="ca-acc-val" id="ca-wa">--%</span><span class="ca-elo" id="ca-we">Rating: ---</span></div>
+          <strong style="color:#888;">VS</strong>
+          <div class="ca-acc-cell"><small style="font-size:10px; color:#aaa;">BLACK</small><span class="ca-acc-val" id="ca-ba">--%</span><span class="ca-elo" id="ca-be">Rating: ---</span></div>
+        </div>
+        <div class="ca-counts">
           <span class="ca-cline"><span><b style="color:#1baca6;">!!</b> Brilliant</span><span id="s-brilliant">0 / 0</span></span>
           <span class="ca-cline"><span><b style="color:#5c8bb0;">!</b> Great</span><span id="s-great">0 / 0</span></span>
           <span class="ca-cline"><span><b style="color:#96bc4b;">★</b> Best</span><span id="s-best">0 / 0</span></span>
@@ -301,37 +150,36 @@
           <span class="ca-cline"><span><b style="color:#e58f2a;">?</b> Mistake</span><span id="s-mistake">0 / 0</span></span>
           <span class="ca-cline"><span><b style="color:#ca3431;">??</b> Blunder</span><span id="s-blunder">0 / 0</span></span>
           <span class="ca-cline"><span><b>✓</b> Good</span><span id="s-good">0 / 0</span></span>
-        </section>
-      </section>
+        </div>
+      </div>
 
-      <section class="ca-note" id="ca-note">Click pieces on the board to build a game, or paste PGN / FEN below.</section>
-      <section class="ca-moves" id="ca-moves"></section>
+      <div class="ca-coach" id="ca-note">Click pieces on the board to play moves, or paste a PGN / FEN below to run a Depth-12 Game Review.</div>
+      <div class="ca-moves" id="ca-moves"></div>
 
-      <section class="ca-row">
-        <button type="button" class="ca-btn" onclick="caGo(0)">Start</button>
-        <button type="button" class="ca-btn" onclick="caGo(caIdx-1)">Prev</button>
-        <button type="button" class="ca-btn" onclick="caGo(caIdx+1)">Next</button>
-        <button type="button" class="ca-btn" onclick="caGo(caHist.length-1)">End</button>
-        <button type="button" class="ca-btn" onclick="caFlip=!caFlip;caDraw()">Flip</button>
-      </section>
+      <div class="ca-row">
+        <button type="button" class="ca-btn" onclick="caGo(0)">|◀</button>
+        <button type="button" class="ca-btn" onclick="caGo(caIdx-1)">◀ Prev</button>
+        <button type="button" class="ca-btn" onclick="caGo(caIdx+1)">Next ▶</button>
+        <button type="button" class="ca-btn" onclick="caGo(caHist.length-1)">▶|</button>
+        <button type="button" class="ca-btn" onclick="caJumpMistake()">⚠️ Key Moment</button>
+        <button type="button" class="ca-btn" onclick="caFlip=!caFlip;caDraw()">⇅ Flip</button>
+      </div>
 
-      <section class="ca-row">
-        <button type="button" class="ca-btn ca-btn-go" onclick="caReview()">★ Run Game Review</button>
-        <button type="button" class="ca-btn" onclick="caCopyPgn()">Copy PGN</button>
-        <button type="button" class="ca-btn" onclick="caReset()">Reset</button>
-      </section>
+      <div class="ca-row">
+        <button type="button" class="ca-btn ca-btn-go" onclick="caReview()">★ Run Depth-12 Review</button>
+        <button type="button" class="ca-btn" id="ca-dojo-btn" onclick="caSendToBlunderDojo()" style="border-color:#ffd54f; color:#ffd54f;">🥋 Send Blunders to Dojo</button>
+        <button type="button" class="ca-btn" onclick="caCopyPgn()">📋 PGN</button>
+        <button type="button" class="ca-btn" onclick="caReset()">↻ Reset</button>
+      </div>
 
-      <input type="text" class="ca-in" id="ca-txt" placeholder="Paste PGN (1. e4 e5 2. Nf3...) or FEN here...">
-      <section class="ca-row">
-        <button type="button" class="ca-btn ca-btn-go" onclick="caImport()">Load PGN / FEN</button>
-      </section>
-    </section>
+      <div class="ca-row">
+        <input type="text" class="ca-in" id="ca-txt" style="flex:1;" placeholder="Paste PGN (1. e4 e5 2. Nf3...) or FEN here...">
+        <button type="button" class="ca-btn ca-btn-go" style="flex:0 0 auto;" onclick="caImport()">Load</button>
+      </div>
+    </div>
   </section>
 
-  <br>
-  <hr>
-  <script src="sidebar.js"></script>
-  <p id="contact">If there is any errors or fixes that you would like to add, contact psmith@sageridge.org</p>
+  <p id="contact" style="text-align:center; color:#888; font-size:12px; margin-top:14px;">If there are any errors or fixes that you would like to add, contact psmith@sageridge.org</p>
 <script>
   var FEN0 = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
   var UNI = { K:'♔', Q:'♕', R:'♖', B:'♗', N:'♘', P:'♙', k:'♚', q:'♛', r:'♜', b:'♝', n:'♞', p:'♟' };
@@ -340,60 +188,67 @@
   var IDX8 = Array.from({ length: 8 }, function(_, i) { return i; });
 
   var PST = {
-    p:[0,0,0,0,0,0,0,0,50,50,50,50,50,50,50,50,10,10,20,30,30,20,10,10,5,5,10,25,25,10,5,5,0,0,0,20,20,0,0,0,5,-5,-10,0,0,-10,-5,5,5,10,10,-20,-20,10,10,5,0,0,0,0,0,0,0,0],
-    n:[-50,-40,-30,-30,-30,-30,-40,-50,-40,-20,0,0,0,0,-20,-40,-30,0,10,15,15,10,0,-30,-30,5,15,20,20,15,5,-30,-30,0,15,20,20,15,0,-30,-30,5,10,15,15,10,5,-30,-40,-20,0,5,5,0,-20,-40,-50,-40,-30,-30,-30,-30,-40,-50],
-    b:[-20,-10,-10,-10,-10,-10,-10,-20,-10,0,0,0,0,0,0,-10,-10,0,5,10,10,5,0,-10,-10,5,5,10,10,5,5,-10,-10,0,10,10,10,10,0,-10,-10,10,10,10,10,10,10,-10,-10,5,0,0,0,0,5,-10,-20,-10,-10,-10,-10,-10,-10,-20],
-    r:[0,0,0,0,0,0,0,0,5,10,10,10,10,10,10,5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,0,0,0,5,5,0,0,0],
-    q:[-20,-10,-10,-5,-5,-10,-10,-20,-10,0,0,0,0,0,-10,-10,0,5,5,5,5,0,-10,-5,0,5,5,5,5,0,-5,0,0,5,5,5,5,0,-5,-10,5,5,5,5,5,0,-10,-10,0,5,0,0,0,0,-10,-20,-10,-10,-5,-5,-10,-10,-20],
-    k:[-30,-40,-40,-50,-50,-40,-40,-30,-30,-40,-40,-50,-50,-40,-40,-30,-30,-40,-40,-50,-50,-40,-40,-30,-30,-40,-40,-50,-50,-40,-40,-30,-20,-30,-30,-40,-40,-30,-30,-20,-10,-20,-20,-20,-20,-20,-20,-10,20,20,0,0,0,0,20,20,20,30,10,0,0,10,30,20]
+    p: new Array(0,0,0,0,0,0,0,0,50,50,50,50,50,50,50,50,10,10,20,30,30,20,10,10,5,5,10,25,25,10,5,5,0,0,0,20,20,0,0,0,5,-5,-10,0,0,-10,-5,5,5,10,10,-20,-20,10,10,5,0,0,0,0,0,0,0,0),
+    n: new Array(-50,-40,-30,-30,-30,-30,-40,-50,-40,-20,0,0,0,0,-20,-40,-30,0,10,15,15,10,0,-30,-30,5,15,20,20,15,5,-30,-30,0,15,20,20,15,0,-30,-30,5,10,15,15,10,5,-30,-40,-20,0,5,5,0,-20,-40,-50,-40,-30,-30,-30,-30,-40,-50),
+    b: new Array(-20,-10,-10,-10,-10,-10,-10,-20,-10,0,0,0,0,0,0,-10,-10,0,5,10,10,5,0,-10,-10,5,5,10,10,5,5,-10,-10,0,10,10,10,10,0,-10,-10,10,10,10,10,10,10,-10,-10,5,0,0,0,0,5,-10,-20,-10,-10,-10,-10,-10,-10,-20),
+    r: new Array(0,0,0,0,0,0,0,0,5,10,10,10,10,10,10,5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,0,0,0,5,5,0,0,0),
+    q: new Array(-20,-10,-10,-5,-5,-10,-10,-20,-10,0,0,0,0,-10,-10,0,5,5,5,5,0,-10,-5,0,5,5,5,5,0,-5,0,0,5,5,5,5,0,-5,-10,5,5,5,5,5,0,-10,-10,0,5,0,0,0,0,-10,-20,-10,-10,-5,-5,-10,-10,-20),
+    k: new Array(-30,-40,-40,-50,-50,-40,-40,-30,-30,-40,-40,-50,-50,-40,-40,-30,-30,-40,-40,-50,-50,-40,-40,-30,-30,-40,-40,-50,-50,-40,-40,-30,-20,-30,-30,-40,-40,-30,-30,-20,-10,-20,-20,-20,-20,-20,-20,-10,20,20,0,0,0,0,20,20,20,30,10,0,0,10,30,20)
   };
   var EG_PST = {
-    p:[0,0,0,0,0,0,0,0,80,80,80,80,80,80,80,80,50,50,50,50,50,50,50,50,30,30,30,30,30,30,30,30,15,15,15,15,15,15,15,15,5,5,5,5,5,5,5,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    k:[-50,-30,-30,-30,-30,-30,-30,-50,-30,-10,0,0,0,0,-10,-30,-30,0,20,25,25,20,0,-30,-30,0,25,35,35,25,0,-30,-30,0,25,35,35,25,0,-30,-30,0,20,25,25,20,0,-30,-30,-10,0,0,0,0,-10,-30,-50,-30,-30,-30,-30,-30,-30,-50]
+    p: new Array(0,0,0,0,0,0,0,0,80,80,80,80,80,80,80,80,50,50,50,50,50,50,50,50,30,30,30,30,30,30,30,30,15,15,15,15,15,15,15,15,5,5,5,5,5,5,5,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0),
+    k: new Array(-50,-30,-30,-30,-30,-30,-30,-50,-30,-10,0,0,0,0,-10,-30,-30,0,20,25,25,20,0,-30,-30,0,25,35,35,25,0,-30,-30,0,25,35,35,25,0,-30,-30,0,20,25,25,20,0,-30,-30,-10,0,0,0,0,-10,-30,-50,-30,-30,-30,-30,-30,-30,-50)
   };
 
-  var BOOK = [
-    "e4","d4","c4","Nf3","g3","b3",
-    "e4 e5","e4 c5","e4 e6","e4 c6","e4 d5","e4 Nf6","e4 d6","e4 g6",
-    "e4 e5 Nf3","e4 e5 Nf3 Nc6","e4 e5 Nf3 Nf6","e4 e5 Bc4","e4 e5 f4",
-    "e4 e5 Nf3 Nc6 Bb5","e4 e5 Nf3 Nc6 Bc4","e4 e5 Nf3 Nc6 d4","e4 e5 Nf3 Nc6 Nc3",
-    "e4 e5 Nf3 Nc6 Bb5 a6","e4 e5 Nf3 Nc6 Bc4 Bc5","e4 e5 Nf3 Nc6 Bc4 Nf6",
-    "e4 c5 Nf3","e4 c5 Nf3 d6","e4 c5 Nf3 Nc6","e4 c5 Nf3 e6","e4 c5 c3",
-    "e4 e6 d4","e4 e6 d4 d5","e4 c6 d4","e4 c6 d4 d5","e4 d5 exd5",
-    "d4 d5","d4 Nf6","d4 f5","d4 e6","d4 d5 c4","d4 d5 Bf4","d4 d5 Nf3",
-    "d4 d5 c4 e6","d4 d5 c4 c6","d4 d5 c4 dxc4",
-    "d4 Nf6 c4","d4 Nf6 c4 g6","d4 Nf6 c4 e6","d4 Nf6 Nf3","d4 Nf6 Bf4",
-    "c4 e5","c4 Nf6","c4 c5","Nf3 d5","Nf3 Nf6"
-  ];
+  var OPENINGS_MAP = new Array(
+    { line: "e4 e5 Nf3 Nc6 Bb5", name: "C60 · Ruy Lopez" },
+    { line: "e4 e5 Nf3 Nc6 Bc4", name: "C50 · Italian Game" },
+    { line: "e4 e5 Nf3 Nc6 d4", name: "C44 · Scotch Game" },
+    { line: "e4 e5 Nf3 Nf6", name: "C42 · Petrov's Defense" },
+    { line: "e4 e5 f4", name: "C30 · King's Gambit" },
+    { line: "e4 c5 Nf3 d6 d4", name: "B50 · Open Sicilian" },
+    { line: "e4 c5 c3", name: "B22 · Alapin Sicilian" },
+    { line: "e4 c5", name: "B20 · Sicilian Defense" },
+    { line: "e4 e6 d4 d5", name: "C00 · French Defense" },
+    { line: "e4 c6 d4 d5", name: "B10 · Caro-Kann Defense" },
+    { line: "e4 d5", name: "B01 · Scandinavian Defense" },
+    { line: "e4 d6", name: "B07 · Pirc Defense" },
+    { line: "d4 d5 c4 e6", name: "D30 · Queen's Gambit Declined" },
+    { line: "d4 d5 c4 c6", name: "D10 · Slav Defense" },
+    { line: "d4 d5 c4", name: "D06 · Queen's Gambit" },
+    { line: "d4 d5 Bf4", name: "D02 · London System" },
+    { line: "d4 Nf6 c4 g6", name: "E60 · King's Indian Defense" },
+    { line: "d4 Nf6 c4 e6 Nc3 Bb4", name: "E20 · Nimzo-Indian Defense" },
+    { line: "c4", name: "A10 · English Opening" },
+    { line: "Nf3", name: "A04 · Réti Opening" },
+    { line: "e4", name: "B00 · King's Pawn Opening" },
+    { line: "d4", name: "A40 · Queen's Pawn Opening" }
+  );
 
-  var caHist = [{ fen: FEN0, san: '', from: -1, to: -1, cp: 20 }];
+  var BOOK = OPENINGS_MAP.map(function(o) { return o.line; }).concat(new Array("e4 e5", "e4 e6", "e4 c6", "e4 Nf6", "e4 g6", "d4 d5", "d4 Nf6", "d4 f5"));
+
+  var caHist = new Array({ fen: FEN0, san: '', from: -1, to: -1, cp: 20, bestMove: null });
   var caIdx = 0, caSel = null, caFlip = false;
   var PGN_W_ELO = 0, PGN_B_ELO = 0;
 
   function isW(p) { return p && p === p.toUpperCase(); }
-  function sqN(i) { return 'abcdefgh'[i % 8] + (8 - Math.floor(i / 8)); }
-  function nSq(s) { return (!s || s === '-') ? -1 : (8 - parseInt(s[1], 10)) * 8 + (s.charCodeAt(0) - 97); }
+  function sqN(i) { return 'abcdefgh'.charAt(i % 8) + (8 - Math.floor(i / 8)); }
+  function nSq(s) { return (!s || s === '-') ? -1 : (8 - parseInt(s.charAt(1), 10)) * 8 + (s.charCodeAt(0) - 97); }
   function onBoard(r, c) { return r >= 0 && r <= 7 && c >= 0 && c <= 7; }
-  function isNeg(n) { return n < 0; }
 
   function normalizeFen(fen) {
     var parts = fen.trim().replace(/^["']|["']$/g, '').split(/\s+/);
-    if (parts.length < 2) parts.push('w');
-    if (parts.length < 3) parts.push('-');
-    if (parts.length < 4) parts.push('-');
-    if (parts.length < 5) parts.push('0');
-    if (parts.length < 6) parts.push('1');
+    while (parts.length < 6) parts.push(parts.length === 1 ? 'w' : (parts.length < 4 ? '-' : (parts.length === 4 ? '0' : '1')));
     return parts.slice(0, 6).join(' ');
   }
 
   function isValidFen(fen) {
-    var parts = fen.trim().split(/\s+/);
-    var rows = parts[0].split('/');
+    var rows = fen.trim().split(/\s+/).at(0).split('/');
     if (rows.length !== 8) return false;
     for (var r = 0; r < 8; r++) {
       var count = 0;
-      for (var i = 0; i < rows[r].length; i++) {
-        var ch = rows[r][i];
+      for (var i = 0; i < rows.at(r).length; i++) {
+        var ch = rows.at(r).charAt(i);
         if (/[1-8]/.test(ch)) count += parseInt(ch, 10);
         else if (/[pnbrqkPNBRQK]/.test(ch)) count += 1;
         else return false;
@@ -404,15 +259,15 @@
   }
 
   function parseF(fen) {
-    var p = normalizeFen(fen).split(/\s+/), rows = p[0].split('/'), b = Array(64).fill(null);
+    var p = normalizeFen(fen).split(/\s+/), rows = p.at(0).split('/'), b = Array(64).fill(null);
     IDX8.forEach(function(r) {
       var c = 0;
-      (rows[r] || '').split('').forEach(function(ch) {
+      (rows.at(r) || '').split('').forEach(function(ch) {
         if (isNaN(ch)) { b[r * 8 + c] = ch; c++; }
         else { c += parseInt(ch, 10); }
       });
     });
-    return { b: b, turn: p[1] === 'b' ? 'b' : 'w', cas: p[2] || '-', ep: p[3] || '-' };
+    return { b: b, turn: p.at(1) === 'b' ? 'b' : 'w', cas: p.at(2) || '-', ep: p.at(3) || '-' };
   }
 
   function toF(st) {
@@ -420,7 +275,7 @@
       var row = '', e = 0;
       IDX8.forEach(function(c) {
         var p = st.b[r * 8 + c];
-        if (!p) { e++; }
+        if (!p) e++;
         else { if (e) { row += e; e = 0; } row += p; }
       });
       if (e) row += e;
@@ -428,40 +283,44 @@
     });
     return rows.join('/') + ' ' + st.turn + ' ' + st.cas + ' ' + st.ep + ' 0 1';
   }
+
+  var KNIGHT_D = new Array(new Array(-2,-1),new Array(-2,1),new Array(-1,-2),new Array(-1,2),new Array(1,-2),new Array(1,2),new Array(2,-1),new Array(2,1));
+  var ROOK_D = new Array(new Array(-1,0),new Array(1,0),new Array(0,-1),new Array(0,1));
+  var BISH_D = new Array(new Array(-1,-1),new Array(-1,1),new Array(1,-1),new Array(1,1));
+  var KING_D = ROOK_D.concat(BISH_D);
+
   function pseudo(st) {
-    var m = [], wt = st.turn === 'w', b = st.b;
-    IDX64.forEach(function(i) {
+    var m = new Array(), wt = st.turn === 'w', b = st.b;
+    for (var i = 0; i < 64; i++) {
       var p = b[i];
-      if (!p || isW(p) !== wt) return;
+      if (!p || isW(p) !== wt) continue;
       var r = Math.floor(i / 8), c = i % 8, t = p.toLowerCase();
       if (t === 'p') {
         var d = wt ? -1 : 1, sr = wt ? 6 : 1, pr = wt ? 0 : 7, f1 = (r + d) * 8 + c;
         if (onBoard(r + d, c) && !b[f1]) {
-          if (r + d === pr) ['q','r','b','n'].forEach(function(q) { m.push({ from:i, to:f1, promo: wt ? q.toUpperCase() : q }); });
-          else m.push({ from:i, to:f1 });
+          if (r + d === pr) { new Array('q','r','b','n').forEach(function(q) { m.push({ from:i, to:f1, promo: wt ? q.toUpperCase() : q }); }); }
+          else { m.push({ from:i, to:f1 }); }
           if (r === sr && !b[(r + d * 2) * 8 + c]) m.push({ from:i, to:(r + d * 2) * 8 + c });
         }
-        [-1, 1].forEach(function(dc) {
+        var ep = nSq(st.ep);
+        new Array(-1, 1).forEach(function(dc) {
           if (!onBoard(r + d, c + dc)) return;
-          var tg = (r + d) * 8 + c + dc, ep = nSq(st.ep);
+          var tg = (r + d) * 8 + c + dc;
           if ((b[tg] && isW(b[tg]) !== wt) || tg === ep) {
-            if (r + d === pr) ['q','r','b','n'].forEach(function(q) { m.push({ from:i, to:tg, promo: wt ? q.toUpperCase() : q }); });
-            else m.push({ from:i, to:tg, ep: tg === ep });
+            if (r + d === pr) { new Array('q','r','b','n').forEach(function(q) { m.push({ from:i, to:tg, promo: wt ? q.toUpperCase() : q }); }); }
+            else { m.push({ from:i, to:tg, ep: tg === ep }); }
           }
         });
       } else if (t === 'n') {
-        [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]].forEach(function(dd) {
-          var nr = r + dd[0], nc = c + dd[1];
+        for (var k = 0; k < 8; k++) {
+          var nr = r + KNIGHT_D[k][0], nc = c + KNIGHT_D[k][1];
           if (onBoard(nr, nc) && (!b[nr * 8 + nc] || isW(b[nr * 8 + nc]) !== wt)) m.push({ from:i, to:nr * 8 + nc });
-        });
+        }
       } else if (t === 'k') {
-        [-1, 0, 1].forEach(function(dr) {
-          [-1, 0, 1].forEach(function(dc) {
-            if (!dr && !dc) return;
-            var nr = r + dr, nc = c + dc;
-            if (onBoard(nr, nc) && (!b[nr * 8 + nc] || isW(b[nr * 8 + nc]) !== wt)) m.push({ from:i, to:nr * 8 + nc });
-          });
-        });
+        for (var k2 = 0; k2 < 8; k2++) {
+          var nr2 = r + KING_D[k2][0], nc2 = c + KING_D[k2][1];
+          if (onBoard(nr2, nc2) && (!b[nr2 * 8 + nc2] || isW(b[nr2 * 8 + nc2]) !== wt)) m.push({ from:i, to:nr2 * 8 + nc2 });
+        }
         if (wt && i === 60) {
           if (st.cas.indexOf('K') !== -1 && !b[61] && !b[62]) m.push({ from:60, to:62, cas:'K' });
           if (st.cas.indexOf('Q') !== -1 && !b[59] && !b[58] && !b[57]) m.push({ from:60, to:58, cas:'Q' });
@@ -470,20 +329,18 @@
           if (st.cas.indexOf('q') !== -1 && !b[3] && !b[2] && !b[1]) m.push({ from:4, to:2, cas:'q' });
         }
       } else {
-        var dirs = [];
-        if (t === 'r' || t === 'q') dirs.push([-1,0],[1,0],[0,-1],[0,1]);
-        if (t === 'b' || t === 'q') dirs.push([-1,-1],[-1,1],[1,-1],[1,1]);
-        dirs.forEach(function(dd) {
-          var nr = r + dd[0], nc = c + dd[1];
-          while (onBoard(nr, nc)) {
-            var tg = nr * 8 + nc;
-            if (!b[tg]) m.push({ from:i, to:tg });
-            else { if (isW(b[tg]) !== wt) m.push({ from:i, to:tg }); break; }
-            nr += dd[0]; nc += dd[1];
+        var dirs = t === 'r' ? ROOK_D : (t === 'b' ? BISH_D : KING_D);
+        for (var dIdx = 0; dIdx < dirs.length; dIdx++) {
+          var nr3 = r + dirs[dIdx][0], nc3 = c + dirs[dIdx][1];
+          while (onBoard(nr3, nc3)) {
+            var tg3 = nr3 * 8 + nc3;
+            if (!b[tg3]) m.push({ from:i, to:tg3 });
+            else { if (isW(b[tg3]) !== wt) m.push({ from:i, to:tg3 }); break; }
+            nr3 += dirs[dIdx][0]; nc3 += dirs[dIdx][1];
           }
-        });
+        }
       }
-    });
+    }
     return m;
   }
 
@@ -510,7 +367,32 @@
   function inCheck(st, wk) {
     var k = st.b.indexOf(wk ? 'K' : 'k');
     if (k === -1) return true;
-    return pseudo({ b: st.b, turn: wk ? 'b' : 'w', cas: st.cas, ep: st.ep }).some(function(m) { return m.to === k; });
+    var r = Math.floor(k / 8), c = k % 8, b = st.b;
+    var pDir = wk ? -1 : 1, oppP = wk ? 'p' : 'P';
+    if (onBoard(r + pDir, c - 1) && b[(r + pDir) * 8 + c - 1] === oppP) return true;
+    if (onBoard(r + pDir, c + 1) && b[(r + pDir) * 8 + c + 1] === oppP) return true;
+    var oppN = wk ? 'n' : 'N';
+    for (var i = 0; i < 8; i++) {
+      var kOff = KNIGHT_D.at(i);
+      var nr = r + kOff.at(0), nc = c + kOff.at(1);
+      if (onBoard(nr, nc) && b[nr * 8 + nc] === oppN) return true;
+    }
+    var oppK = wk ? 'k' : 'K', oppR = wk ? 'r' : 'R', oppB = wk ? 'b' : 'B', oppQ = wk ? 'q' : 'Q';
+    for (var d = 0; d < 8; d++) {
+      var dOff = KING_D.at(d);
+      var dr = dOff.at(0), dc = dOff.at(1), cr = r + dr, cc = c + dc, step = 1;
+      while (onBoard(cr, cc)) {
+        var pc = b[cr * 8 + cc];
+        if (pc) {
+          if (step === 1 && pc === oppK) return true;
+          if (d < 4 && (pc === oppR || pc === oppQ)) return true;
+          if (d >= 4 && (pc === oppB || pc === oppQ)) return true;
+          break;
+        }
+        cr += dr; cc += dc; step++;
+      }
+    }
+    return false;
   }
 
   function legalMoves(st) {
@@ -526,13 +408,13 @@
     if (m.cas === 'Q' || m.cas === 'q') return 'O-O-O';
     var p = st.b[m.from], t = p.toUpperCase(), cap = !!st.b[m.to] || m.ep, s = '';
     if (t === 'P') {
-      if (cap) s += 'abcdefgh'[m.from % 8] + 'x';
+      if (cap) s += 'abcdefgh'.charAt(m.from % 8) + 'x';
       s += sqN(m.to) + (m.promo ? '=' + m.promo.toUpperCase() : '');
     } else {
       s += t;
       var dup = all.filter(function(o) { return o.from !== m.from && o.to === m.to && st.b[o.from] === p; });
       if (dup.length) {
-        if (!dup.some(function(o) { return o.from % 8 === m.from % 8; })) s += 'abcdefgh'[m.from % 8];
+        if (!dup.some(function(o) { return o.from % 8 === m.from % 8; })) s += 'abcdefgh'.charAt(m.from % 8);
         else if (!dup.some(function(o) { return Math.floor(o.from / 8) === Math.floor(m.from / 8); })) s += (8 - Math.floor(m.from / 8));
         else s += sqN(m.from);
       }
@@ -543,14 +425,11 @@
     if (inCheck(nx, nx.turn === 'w')) s += legalMoves(nx).length === 0 ? '#' : '+';
     return s;
   }
-
   var ZOB = (function() {
     var seed = 1070372;
     function rnd() { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; return seed >>> 0; }
     var tbl = {};
-    'PNBRQKpnbrqk'.split('').forEach(function(p) {
-      tbl[p] = Array.from({ length: 64 }, rnd);
-    });
+    'PNBRQKpnbrqk'.split('').forEach(function(p) { tbl[p] = Array.from({ length: 64 }, rnd); });
     tbl.turn = rnd();
     return tbl;
   })();
@@ -565,139 +444,82 @@
   }
 
   var TT = new Map();
-  var KILLERS = Array.from({ length: 16 }, function() { return [null, null]; });
+  var KILLERS = Array.from({ length: 24 }, function() { return new Array(null, null); });
+  var HISTORY = new Int32Array(4096);
 
   function evalStatic(st) {
     var mg = 0, eg = 0, phase = 0, wb = 0, bb = 0;
-    var wPawns = Array(8).fill(0);
-    var bPawns = Array(8).fill(0);
-    var wPawnRows = [], bPawnRows = [];
-
+    var wPawns = new Int8Array(8), bPawns = new Int8Array(8);
     for (var i = 0; i < 64; i++) {
       var p = st.b[i];
       if (!p) continue;
       var w = isW(p), t = p.toLowerCase(), r = Math.floor(i / 8), col = i % 8;
-      if (t === 'p') {
-        if (w) { wPawns[col]++; wPawnRows.push({ r: r, c: col }); }
-        else { bPawns[col]++; bPawnRows.push({ r: r, c: col }); }
-      }
+      if (t === 'p') { if (w) wPawns[col]++; else bPawns[col]++; }
       else if (t === 'n') phase += 1;
       else if (t === 'b') { phase += 1; if (w) wb++; else bb++; }
       else if (t === 'r') phase += 2;
       else if (t === 'q') phase += 4;
-
       var idx = w ? i : (7 - r) * 8 + col;
-      var base = VAL[t];
-      var mgPst = PST[t] ? PST[t][idx] : 0;
-      var egPst = EG_PST[t] ? EG_PST[t][idx] : mgPst;
-
+      var base = VAL[t], mgPst = PST[t] ? PST[t][idx] : 0, egPst = EG_PST[t] ? EG_PST[t][idx] : mgPst;
       if (w) { mg += base + mgPst; eg += base + egPst; }
       else { mg -= (base + mgPst); eg -= (base + egPst); }
     }
-
     if (wb >= 2) { mg += 35; eg += 50; }
     if (bb >= 2) { mg -= 35; eg -= 50; }
-
     for (var c = 0; c < 8; c++) {
       if (wPawns[c] > 1) { mg -= 14 * (wPawns[c] - 1); eg -= 24 * (wPawns[c] - 1); }
       if (bPawns[c] > 1) { mg += 14 * (bPawns[c] - 1); eg += 24 * (bPawns[c] - 1); }
-      if (wPawns[c] > 0 && (c === 0 || wPawns[c-1] === 0) && (c === 7 || wPawns[c+1] === 0)) { mg -= 12; eg -= 18; }
-      if (bPawns[c] > 0 && (c === 0 || bPawns[c-1] === 0) && (c === 7 || bPawns[c+1] === 0)) { mg += 12; eg += 18; }
+      if (wPawns[c] > 0 && (c === 0 || wPawns[c - 1] === 0) && (c === 7 || wPawns[c + 1] === 0)) { mg -= 12; eg -= 18; }
+      if (bPawns[c] > 0 && (c === 0 || bPawns[c - 1] === 0) && (c === 7 || bPawns[c + 1] === 0)) { mg += 12; eg += 18; }
     }
-
-  var passBonus = new Array(0, 120, 75, 45, 25, 12, 5, 0);
-
-    for (var wi = 0; wi < wPawnRows.length; wi++) {
-      var wp = wPawnRows[wi];
-      var wPassed = !bPawnRows.some(function(bp) { return Math.abs(bp.c - wp.c) <= 1 && bp.r < wp.r; });
-      if (wPassed) { mg += Math.round(passBonus[wp.r] * 0.6); eg += Math.round(passBonus[wp.r] * 1.6); }
-    }
-    for (var bi = 0; bi < bPawnRows.length; bi++) {
-      var bp = bPawnRows[bi];
-      var bPassed = !wPawnRows.some(function(wp) { return Math.abs(wp.c - bp.c) <= 1 && wp.r > bp.r; });
-      if (bPassed) { mg -= Math.round(passBonus[7 - bp.r] * 0.6); eg -= Math.round(passBonus[7 - bp.r] * 1.6); }
-    }
-
-    if (phase <= 6 && Math.abs(eg) > 250) {
-      var wk = st.b.indexOf('K'), bk = st.b.indexOf('k');
-      if (wk !== -1 && bk !== -1) {
-        var wkr = Math.floor(wk / 8), wkc = wk % 8, bkr = Math.floor(bk / 8), bkc = bk % 8;
-        var dist = Math.abs(wkr - bkr) + Math.abs(wkc - bkc);
-        if (eg > 250) {
-          var bEdge = Math.abs(3.5 - bkr) + Math.abs(3.5 - bkc);
-          eg += Math.round(bEdge * 18 + (14 - dist) * 8);
-        } else {
-          var wEdge = Math.abs(3.5 - wkr) + Math.abs(3.5 - wkc);
-          eg -= Math.round(wEdge * 18 + (14 - dist) * 8);
-        }
-      }
-    }
-
     var pClamped = Math.min(24, phase);
     return Math.round((mg * pClamped + eg * (24 - pClamped)) / 24);
   }
+
   function matBalance(st) {
     var sc = 0;
     for (var i = 0; i < 64; i++) {
       var p = st.b[i];
-      if (!p) continue;
-      sc += isW(p) ? VAL[p.toLowerCase()] : -VAL[p.toLowerCase()];
+      if (p) sc += isW(p) ? VAL[p.toLowerCase()] : -VAL[p.toLowerCase()];
     }
     return sc;
   }
 
   function scoreMoveOrder(st, m, ply, ttMove) {
-    if (ttMove && m.from === ttMove.from && m.to === ttMove.to) return 100000;
-    var score = 0;
-    if (st.b[m.to]) {
-      score += 10000 + VAL[st.b[m.to].toLowerCase()] * 10 - VAL[st.b[m.from].toLowerCase()];
-    } else if (m.ep) {
-      score += 10500;
-    }
-    if (m.promo) score += 9000 + VAL[m.promo.toLowerCase()];
+    if (ttMove && m.from === ttMove.from && m.to === ttMove.to) return 200000;
+    if (st.b[m.to]) return 50000 + VAL[st.b[m.to].toLowerCase()] * 10 - VAL[st.b[m.from].toLowerCase()];
+    if (m.ep) return 50500;
+    if (m.promo) return 45000 + VAL[m.promo.toLowerCase()];
     if (KILLERS[ply]) {
-      if (KILLERS[ply][0] && KILLERS[ply][0].from === m.from && KILLERS[ply][0].to === m.to) score += 5000;
-      else if (KILLERS[ply][1] && KILLERS[ply][1].from === m.from && KILLERS[ply][1].to === m.to) score += 4000;
+      if (KILLERS[ply].at(0) && KILLERS[ply].at(0).from === m.from && KILLERS[ply].at(0).to === m.to) return 20000;
+      if (KILLERS[ply].at(1) && KILLERS[ply].at(1).from === m.from && KILLERS[ply].at(1).to === m.to) return 15000;
     }
-    return score;
+    return HISTORY[(m.from << 6) | m.to];
   }
 
   function quiesce(st, a, b, max, qd) {
     var stand = evalStatic(st);
     if (qd === 0) return stand;
-    if (max) {
-      if (stand >= b) return b;
-      if (stand > a) a = stand;
-    } else {
-      if (stand <= a) return a;
-      if (stand < b) b = stand;
-    }
-
+    if (max) { if (stand >= b) return b; if (stand > a) a = stand; }
+    else { if (stand <= a) return a; if (stand < b) b = stand; }
     var caps = legalMoves(st).filter(function(m) { return !!st.b[m.to] || m.ep || m.promo; });
     caps.sort(function(x, y) {
       var vx = (st.b[x.to] ? VAL[st.b[x.to].toLowerCase()] : 100) + (x.promo ? 800 : 0);
       var vy = (st.b[y.to] ? VAL[st.b[y.to].toLowerCase()] : 100) + (y.promo ? 800 : 0);
       return vy - vx;
     });
-
     var best = stand;
     for (var i = 0; i < caps.length; i++) {
       var v = quiesce(stepMove(st, caps[i]), a, b, !max, qd - 1);
-      if (max) {
-        if (v > best) best = v;
-        if (v > a) a = v;
-      } else {
-        if (v < best) best = v;
-        if (v < b) b = v;
-      }
+      if (max) { if (v > best) best = v; if (v > a) a = v; }
+      else { if (v < best) best = v; if (v < b) b = v; }
       if (b <= a) break;
     }
     return best;
   }
 
-  function alphaBeta(st, d, ply, a, b, max, deadline) {
+  function alphaBeta(st, d, ply, a, b, max, deadline, allowNull) {
     if ((ply & 1) === 0 && performance.now() > deadline) return evalStatic(st);
-
     var h = hashPos(st);
     var ttEnt = TT.get(h);
     if (ttEnt && ttEnt.d >= d) {
@@ -705,198 +527,232 @@
       if (ttEnt.flag === -1 && ttEnt.val <= a) return a;
       if (ttEnt.flag === 1 && ttEnt.val >= b) return b;
     }
+    var checked = inCheck(st, max);
+    if (checked) d++;
+    if (d <= 0) return quiesce(st, a, b, max, 5);
+
+    if (allowNull && !checked && d >= 3 && ply > 0) {
+      var nonPawn = 0;
+      for (var k = 0; k < 64; k++) {
+        var pc = st.b[k];
+        if (pc && isW(pc) === max && pc.toLowerCase() !== 'p' && pc.toLowerCase() !== 'k') nonPawn++;
+      }
+      if (nonPawn >= 2) {
+        var nullSt = { b: st.b, turn: max ? 'b' : 'w', cas: st.cas, ep: '-' };
+        var nullScore = alphaBeta(nullSt, d - 3, ply + 1, a, b, !max, deadline, false);
+        if (max && nullScore >= b) return b;
+        if (!max && nullScore <= a) return a;
+      }
+    }
 
     var ms = legalMoves(st);
-    if (!ms.length) {
-      return inCheck(st, max) ? (max ? -25000 + ply : 25000 - ply) : 0;
-    }
-    if (d <= 0) return quiesce(st, a, b, max, 4);
+    if (!ms.length) return checked ? (max ? -25000 + ply : 25000 - ply) : 0;
 
     var ttMove = ttEnt ? ttEnt.best : null;
     ms.sort(function(x, y) { return scoreMoveOrder(st, y, ply, ttMove) - scoreMoveOrder(st, x, ply, ttMove); });
 
-    var origA = a, origB = b;
-    var best = max ? -99999 : 99999;
-    var bestM = ms[0];
-
+    var origA = a, origB = b, best = max ? -99999 : 99999, bestM = ms.at(0);
     for (var i = 0; i < ms.length; i++) {
       var m = ms[i];
-      var v = alphaBeta(stepMove(st, m), d - 1, ply + 1, a, b, !max, deadline);
-      if (max) {
-        if (v > best) { best = v; bestM = m; }
-        if (v > a) a = v;
+      var isTactical = !!st.b[m.to] || m.ep || m.promo;
+      var nx = stepMove(st, m);
+      var v;
+      if (i >= 4 && d >= 3 && !checked && !isTactical) {
+        v = alphaBeta(nx, d - 2, ply + 1, max ? a : b - 1, max ? a + 1 : b, !max, deadline, true);
+        if ((max && v > a) || (!max && v < b)) {
+          v = alphaBeta(nx, d - 1, ply + 1, a, b, !max, deadline, true);
+        }
       } else {
-        if (v < best) { best = v; bestM = m; }
-        if (v < b) b = v;
+        v = alphaBeta(nx, d - 1, ply + 1, a, b, !max, deadline, true);
       }
+      if (max) { if (v > best) { best = v; bestM = m; } if (v > a) a = v; }
+      else { if (v < best) { best = v; bestM = m; } if (v < b) b = v; }
       if (b <= a) {
-        if (!st.b[m.to] && !m.ep && KILLERS[ply]) {
-          KILLERS[ply][1] = KILLERS[ply][0];
+        if (!isTactical && KILLERS[ply]) {
+          KILLERS[ply][1] = KILLERS[ply].at(0);
           KILLERS[ply][0] = m;
+          HISTORY[(m.from << 6) | m.to] = Math.min(14000, HISTORY[(m.from << 6) | m.to] + d * d);
         }
         break;
       }
     }
-
-    if (TT.size > 40000) TT.clear();
-    var flag = best <= origA ? -1 : (best >= origB ? 1 : 0);
-    TT.set(h, { d: d, val: best, flag: flag, best: bestM });
+    if (TT.size > 90000) TT.clear();
+    TT.set(h, { d: d, val: best, flag: best <= origA ? -1 : (best >= origB ? 1 : 0), best: bestM });
     return best;
   }
 
-  function analyzePos(fen) {
+  function analyzePos(fen, budgetMs) {
     var st = parseF(fen), ms = legalMoves(st), max = st.turn === 'w';
     if (!ms.length) {
       var isMate = inCheck(st, max);
-      return { cp: isMate ? (max ? -25000 : 25000) : 0, secondCp: 0, mate: isMate ? 0 : null, best: null };
+      return { cp: isMate ? (max ? -25000 : 25000) : 0, secondCp: 0, mate: isMate ? 0 : null, best: null, bestMove: null, depthReached: 12 };
     }
+    var deadline = performance.now() + (budgetMs || 140);
+    var scored = ms.map(function(m) { return { m: m, san: toSan(st, m, ms), sc: 0 }; });
+    var reached = 1;
 
-    var pieceCount = st.b.filter(Boolean).length;
-    var maxDepth = pieceCount <= 8 ? 6 : (pieceCount <= 14 ? 5 : 4);
-    var deadline = performance.now() + 95;
-    var scored = ms.map(function(m) {
-      return { m: m, san: toSan(st, m, ms), sc: 0 };
-    });
-
-    for (var depth = 1; depth <= maxDepth; depth++) {
+    for (var depth = 1; depth <= 12; depth++) {
       if (depth > 2 && performance.now() > deadline) break;
       for (var i = 0; i < scored.length; i++) {
         if (depth > 2 && performance.now() > deadline) break;
-        scored[i].sc = alphaBeta(stepMove(st, scored[i].m), depth - 1, 1, -99999, 99999, !max, deadline);
+        scored[i].sc = alphaBeta(stepMove(st, scored[i].m), depth - 1, 1, -99999, 99999, !max, deadline, true);
       }
       scored.sort(function(x, y) { return max ? (y.sc - x.sc) : (x.sc - y.sc); });
+      reached = depth;
     }
 
-    var best = scored[0];
-    var second = scored.length > 1 ? scored[1] : scored[0];
-    var mateIn = null;
+    var best = scored.at(0), second = scored.length > 1 ? scored.at(1) : best, mateIn = null;
     if (Math.abs(best.sc) > 24000) {
       var plies = 25000 - Math.abs(best.sc);
-      var movesToMate = Math.max(1, Math.ceil(plies / 2));
-      mateIn = best.sc > 0 ? movesToMate : -movesToMate;
+      mateIn = best.sc > 0 ? Math.max(1, Math.ceil(plies / 2)) : -Math.max(1, Math.ceil(plies / 2));
     }
-
-    return { cp: best.sc, secondCp: second.sc, mate: mateIn, best: best.san };
+    return { cp: best.sc, secondCp: second.sc, mate: mateIn, best: best.san, bestMove: best.m, depthReached: reached };
   }
-
   function winPct(cp) {
     var cl = Math.max(-1000, Math.min(1000, cp));
     return 50 + 50 * (2 / (1 + Math.exp(-0.0042 * cl)) - 1);
   }
 
-   function moveAcc(wb, wa, prevMate, curMate, isMateDelivered) {
+  function moveAcc(wb, wa, prevMate, curMate, isMateDelivered) {
     if (isMateDelivered) return 100;
     var diff = Math.max(0, wb - wa);
-
-    // Penalize missing an available forced mate (Chess.com "Missed Win / Inaccuracy")
     if (prevMate !== null && prevMate > 0) {
-      if (curMate === null || curMate <= 0) diff = Math.max(diff, 14); // Dropped forced mate completely
-      else if (curMate >= prevMate) diff = Math.max(diff, 6);          // Delayed forced mate
+      if (curMate === null || curMate <= 0) diff = Math.max(diff, 14);
+      else if (curMate >= prevMate) diff = Math.max(diff, 6);
     }
-
     var acc = 103.1668 * Math.exp(-0.055 * diff) - 3.1669;
     return Math.max(0, Math.min(100, acc));
   }
 
-      function estElo(acc, moves, baseElo, counts) {
+  function estElo(acc, moves, baseElo, counts) {
     if (!moves || moves < 4) return '---';
     var blunders = (counts && counts.blunder) ? counts.blunder : 0;
     var mistakes = (counts && counts.mistake) ? counts.mistake : 0;
     var compMoves = Math.max(moves, 1);
-
-    // If PGN has an explicit [WhiteElo]/[BlackElo] header, anchor to it like Play-Bot
     if (baseElo > 0) {
       var expectedAcc = 32 + 64 * Math.pow(Math.min(2800, Math.max(100, baseElo)) / 2800, 0.58);
-      var accDiff = acc - expectedAcc;
-      var errorPenalty = ((blunders / compMoves) * 700) + ((mistakes / compMoves) * 220);
-      var rawAnchored = baseElo + (accDiff * 12) - errorPenalty;
-      var floor = Math.max(100, baseElo - 100);
-      return Math.max(floor, Math.min(3150, Math.round(rawAnchored / 10) * 10));
+      var rawAnchored = baseElo + ((acc - expectedAcc) * 12) - ((blunders / compMoves) * 700) - ((mistakes / compMoves) * 220);
+      return Math.max(Math.max(100, baseElo - 100), Math.min(3150, Math.round(rawAnchored / 10) * 10));
     }
-
-    // Otherwise compute an unanchored performance rating from accuracy & error rate
     var errRate = ((blunders * 2.2) + (mistakes * 1.0)) / compMoves;
     var perf = 350 + (Math.pow(Math.max(0, Math.min(100, acc)) / 100, 1.35) * 2350) - (errRate * 650);
     return Math.max(200, Math.min(3000, Math.round(perf / 10) * 10));
   }
 
+  function detectOpening(sans) {
+    var line = sans.join(' ');
+    for (var i = 0; i < OPENINGS_MAP.length; i++) {
+      if (line.indexOf(OPENINGS_MAP.at(i).line) === 0) return OPENINGS_MAP.at(i).name;
+    }
+    return sans.length ? 'Custom / Unorthodox Opening' : 'Starting Position';
+  }
+
+  function drawBestArrow(m) {
+    var svg = document.getElementById('ca-arrow-svg');
+    if (!svg) return;
+    if (!m || m.from === undefined || m.to === undefined) { svg.innerHTML = ''; return; }
+    var fIdx = caFlip ? 63 - m.from : m.from;
+    var tIdx = caFlip ? 63 - m.to : m.to;
+    var x1 = (fIdx % 8) * 100 + 50, y1 = Math.floor(fIdx / 8) * 100 + 50;
+    var x2 = (tIdx % 8) * 100 + 50, y2 = Math.floor(tIdx / 8) * 100 + 50;
+    var ang = Math.atan2(y2 - y1, x2 - x1);
+    var tx = x2 - Math.cos(ang) * 22, ty = y2 - Math.sin(ang) * 22;
+    var h1x = x2 - Math.cos(ang - 0.5) * 34, h1y = y2 - Math.sin(ang - 0.5) * 34;
+    var h2x = x2 - Math.cos(ang + 0.5) * 34, h2y = y2 - Math.sin(ang + 0.5) * 34;
+    svg.innerHTML =
+      '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + tx + '" y2="' + ty + '" stroke="rgba(127,255,212,0.85)" stroke-width="16" stroke-linecap="round"/>' +
+      '<polygon points="' + x2 + ',' + y2 + ' ' + h1x + ',' + h1y + ' ' + h2x + ',' + h2y + '" fill="rgba(127,255,212,0.95)"/>';
+  }
+
   function caDraw() {
-    var ent = caHist[caIdx], st = parseF(ent.fen);
-    var targets = new Set(caSel !== null ? legalMoves(st).filter(function(m) { return m.from === caSel; }).map(function(m) { return m.to; }) : []);
+    var ent = caHist.at(caIdx), st = parseF(ent.fen);
+    var boardEl = document.getElementById('ca-board');
+    var targets = new Set(caSel !== null ? legalMoves(st).filter(function(m) { return m.from === caSel; }).map(function(m) { return m.to; }) : new Array());
+    var files = 'abcdefgh';
 
-    IDX64.forEach(function(i) {
-      var sq = document.getElementById('sq' + i);
-      if (!sq) return;
+    var html = '';
+    for (var i = 0; i < 64; i++) {
       var idx = caFlip ? 63 - i : i, r = Math.floor(idx / 8), c = idx % 8;
-      sq.className = 'ca-sq ' + ((r + c) % 2 === 0 ? 'ca-l' : 'ca-d');
-      if (caSel === idx) sq.classList.add('ca-sel');
-      if (ent.from === idx || ent.to === idx) sq.classList.add('ca-last');
-      if (targets.has(idx)) sq.classList.add('ca-dot');
-      sq.onclick = function() { caClick(i); };
+      var isLight = (r + c) % 2 === 0;
+      var cls = 'ca-sq ' + (isLight ? 'ca-l' : 'ca-d');
+      if (caSel === idx) cls += ' ca-sel';
+      if (ent.from === idx || ent.to === idx) cls += ' ca-last';
+      if (targets.has(idx)) cls += ' ca-dot';
 
-      var html = '';
+      var coordHtml = '';
+      if (i % 8 === 0) coordHtml += '<span class="ca-coord ca-rk" style="color:' + (isLight ? 'var(--board-dark,#769656)' : 'var(--board-light,#eeeed2)') + '">' + (8 - r) + '</span>';
+      if (i >= 56) coordHtml += '<span class="ca-coord ca-fl" style="color:' + (isLight ? 'var(--board-dark,#769656)' : 'var(--board-light,#eeeed2)') + '">' + files.charAt(c) + '</span>';
+
       var p = st.b[idx];
-      if (p) html += '<span class="' + (isW(p) ? 'ca-pw' : 'ca-pb') + '">' + UNI[p] + '</span>';
-      if (ent.to === idx && ent.cls) html += '<span class="ca-bdg ' + ent.cls.css + '">' + ent.cls.sym + '</span>';
-      sq.innerHTML = html;
-    });
+      var pHtml = p ? UNI[p] : '';
+      var bdgHtml = (ent.to === idx && ent.cls) ? '<span class="ca-bdg ' + ent.cls.css + '">' + ent.cls.sym + '</span>' : '';
+      html += '<div class="' + cls + '" onclick="caClick(' + i + ')">' + coordHtml + pHtml + bdgHtml + '</div>';
+    }
+    boardEl.innerHTML = html;
+
+    var prevEnt = caIdx > 0 ? caHist.at(caIdx - 1) : null;
+    var showArrow = prevEnt && prevEnt.bestMove && (!ent.cls || ent.cls.k === 'inaccuracy' || ent.cls.k === 'mistake' || ent.cls.k === 'blunder');
+    drawBestArrow(showArrow ? prevEnt.bestMove : (caIdx === 0 ? ent.bestMove : null));
+
+    document.getElementById('ca-top-lbl').textContent = caFlip ? '♔ White' : '♚ Black';
+    document.getElementById('ca-bot-lbl').textContent = caFlip ? '♚ Black' : '♔ White';
 
     var cp = ent.cp || 0;
     document.getElementById('ca-ew').style.height = winPct(cp) + '%';
-    var neg = isNeg(cp);
-    var txt;
-    if (ent.mate !== undefined && ent.mate !== null) {
-      txt = (ent.mate < 0 ? '-M' : 'M') + Math.abs(ent.mate);
-    } else if (Math.abs(cp) > 15000) {
-      txt = neg ? '-M' : 'M';
-    } else {
-      txt = (!neg ? '+' : '') + (cp / 100).toFixed(1);
-    }
+    var neg = cp < 0;
+    var txt = (ent.mate !== undefined && ent.mate !== null)
+      ? ((ent.mate < 0 ? '-M' : 'M') + Math.abs(ent.mate))
+      : (Math.abs(cp) > 15000 ? (neg ? '-M' : 'M') : ((!neg ? '+' : '') + (cp / 100).toFixed(1)));
     document.getElementById('ca-et').textContent = neg ? txt : '';
     document.getElementById('ca-eb').textContent = !neg ? txt : '';
 
     var mv = document.getElementById('ca-moves');
-    mv.innerHTML = '';
-    var pgnParts = [];
-    caHist.forEach(function(item, i) {
-      if (i === 0) return;
-      if (i % 2 === 1) {
-        var numStr = Math.ceil(i / 2) + '.';
-        pgnParts.push(numStr);
-        var n = document.createElement('span');
-        n.style.color = '#888';
-        n.style.background = 'transparent';
-        n.textContent = numStr;
-        mv.appendChild(n);
-      }
-      pgnParts.push(item.san);
-      var ch = document.createElement('span');
-      ch.className = 'ca-chip ' + (i === caIdx ? 'cur' : '');
-      ch.textContent = item.san + (item.cls ? ' ' + item.cls.sym : '');
-      ch.onclick = function() { caGo(i); };
-      mv.appendChild(ch);
-    });
-    mv.scrollTop = mv.scrollHeight;
+    var mvHtml = '', pgnParts = new Array(), playedSans = new Array();
+    for (var j = 1; j < caHist.length; j += 2) {
+      var wIt = caHist.at(j), bIt = caHist.at(j + 1);
+      var num = Math.ceil(j / 2);
+      pgnParts.push(num + '.', wIt.san);
+      if (j <= caIdx) playedSans.push(wIt.san);
+      if (bIt) { pgnParts.push(bIt.san); if (j + 1 <= caIdx) playedSans.push(bIt.san); }
+      mvHtml += '<div class="ca-mv-row"><span style="color:#777;font-weight:700;">' + num + '.</span>' +
+        '<span class="ca-chip' + (j === caIdx ? ' cur' : '') + '" onclick="caGo(' + j + ')">' + wIt.san + (wIt.cls ? ' ' + wIt.cls.sym : '') + '</span>' +
+        (bIt ? '<span class="ca-chip' + (j + 1 === caIdx ? ' cur' : '') + '" onclick="caGo(' + (j + 1) + ')">' + bIt.san + (bIt.cls ? ' ' + bIt.cls.sym : '') + '</span>' : '<span></span>') +
+      '</div>';
+    }
+    mv.innerHTML = mvHtml;
+    document.getElementById('ca-opening-tag').textContent = '📖 ' + detectOpening(playedSans);
+    if (ent.depthReached) document.getElementById('ca-depth-tag').textContent = 'Depth ' + ent.depthReached + ' / 12';
     if (pgnParts.length && document.activeElement !== document.getElementById('ca-txt')) {
       document.getElementById('ca-txt').value = pgnParts.join(' ');
     }
 
     var nt = document.getElementById('ca-note');
-    if (caIdx === 0 && !ent.best) nt.innerHTML = 'Click pieces on the board to build a game, or paste PGN / FEN below.';
-    else if (caIdx === 0 && ent.best) nt.innerHTML = 'Starting / FEN position | Best move: <b>' + ent.best + '</b>';
-    else if (ent.cls) nt.innerHTML = '<b>' + ent.san + '</b> is <b>' + ent.cls.lbl + '</b>' + (ent.best && ent.best !== ent.san ? ' | Best: <b>' + ent.best + '</b>' : '');
-    else nt.innerHTML = 'Move played: <b>' + ent.san + '</b> (' + (st.turn === 'w' ? 'White' : 'Black') + ' to move)';
+    var borderCol = '#7fffd4';
+    if (ent.cls) {
+      if (ent.cls.k === 'blunder') borderCol = '#ca3431';
+      else if (ent.cls.k === 'mistake') borderCol = '#e58f2a';
+      else if (ent.cls.k === 'inaccuracy') borderCol = '#f7c631';
+      else if (ent.cls.k === 'brilliant') borderCol = '#1baca6';
+      nt.innerHTML = '<b>' + ent.san + '</b> is <b>' + ent.cls.lbl + '</b>' + (prevEnt && prevEnt.best && prevEnt.best !== ent.san ? ' · Best move was <b>' + prevEnt.best + '</b> (shown with mint arrow).' : ' — optimal choice!');
+    } else if (caIdx === 0 && ent.best) {
+      nt.innerHTML = 'Starting / FEN position · Top engine recommendation: <b>' + ent.best + '</b>';
+    } else if (caIdx > 0) {
+      nt.innerHTML = 'Move played: <b>' + ent.san + '</b> — click <b>★ Run Depth-12 Review</b> to evaluate every move.';
+    } else {
+      nt.innerHTML = 'Click pieces on the board to play moves, or paste a PGN / FEN below to run a Depth-12 Game Review.';
+    }
+    nt.style.borderLeftColor = borderCol;
   }
 
   function caClick(idx) {
     var realIdx = caFlip ? 63 - idx : idx;
-    var ent = caHist[caIdx], st = parseF(ent.fen), ms = legalMoves(st);
+    var ent = caHist.at(caIdx), st = parseF(ent.fen), ms = legalMoves(st);
     if (caSel !== null) {
       var m = ms.find(function(x) { return x.from === caSel && x.to === realIdx && (!x.promo || x.promo.toLowerCase() === 'q'); });
       if (m) {
         var san = toSan(st, m, ms), nx = stepMove(st, m);
         caHist = caHist.slice(0, caIdx + 1);
-        caHist.push({ fen: toF(nx), san: san, from: m.from, to: m.to, cp: evalStatic(nx) });
+        caHist.push({ fen: toF(nx), san: san, from: m.from, to: m.to, cp: evalStatic(nx), bestMove: null });
         caIdx = caHist.length - 1; caSel = null; caDraw(); return;
       }
     }
@@ -905,131 +761,121 @@
   }
   function caGo(i) { caIdx = Math.max(0, Math.min(caHist.length - 1, i)); caSel = null; caDraw(); }
 
+  function caJumpMistake() {
+    for (var offset = 1; offset < caHist.length; offset++) {
+      var idx = (caIdx + offset) % caHist.length;
+      var c = caHist.at(idx).cls;
+      if (c && (c.k === 'blunder' || c.k === 'mistake' || c.k === 'inaccuracy')) { caGo(idx); return; }
+    }
+    document.getElementById('ca-note').innerHTML = 'No inaccuracies, mistakes, or blunders found yet — run <b>★ Run Depth-12 Review</b> first!';
+  }
+
+  function caSendToBlunderDojo() {
+    var pushed = 0;
+    for (var i = 1; i < caHist.length; i++) {
+      var cur = caHist.at(i), prev = caHist.at(i - 1);
+      if (cur.cls && (cur.cls.k === 'blunder' || cur.cls.k === 'mistake') && prev.best) {
+        if (typeof window.recordClubBlunder === 'function') {
+          window.recordClubBlunder({ fen: prev.fen, playedSan: cur.san, bestSan: prev.best, cpLoss: 250, source: 'Game Review' });
+          pushed++;
+        }
+      }
+    }
+    var btn = document.getElementById('ca-dojo-btn');
+    if (btn) { btn.textContent = pushed ? ('✓ Sent ' + pushed + ' to Dojo!') : 'No Blunders Found'; setTimeout(function() { btn.textContent = '🥋 Send Blunders to Dojo'; }, 2200); }
+    if (typeof window.refreshCfaSidebarAlerts === 'function') window.refreshCfaSidebarAlerts();
+  }
+
   function caCopyPgn() {
     var box = document.getElementById('ca-txt');
     box.select();
     if (navigator.clipboard) navigator.clipboard.writeText(box.value);
-    else document.execCommand('copy');
-    document.getElementById('ca-note').innerHTML = '<b>PGN copied!</b> You can save or paste it anywhere.';
+    document.getElementById('ca-note').innerHTML = '<b>PGN copied to clipboard!</b>';
   }
 
   function clearStatsUI() {
-    document.getElementById('ca-wa').textContent = '--%';
-    document.getElementById('ca-ba').textContent = '--%';
-    document.getElementById('ca-we').textContent = 'Rating: ---';
-    document.getElementById('ca-be').textContent = 'Rating: ---';
-    ['brilliant','great','best','book','inaccuracy','mistake','blunder','good'].forEach(function(k) {
+    document.getElementById('ca-wa').textContent = '--%'; document.getElementById('ca-ba').textContent = '--%';
+    document.getElementById('ca-we').textContent = 'Rating: ---'; document.getElementById('ca-be').textContent = 'Rating: ---';
+    document.getElementById('ca-top-stat').textContent = 'Accuracy: --%'; document.getElementById('ca-bot-stat').textContent = 'Accuracy: --%';
+    new Array('brilliant','great','best','book','inaccuracy','mistake','blunder','good').forEach(function(k) {
       document.getElementById('s-' + k).textContent = '0 / 0';
     });
   }
 
   function caReset() {
-    caHist = [{ fen: FEN0, san: '', from: -1, to: -1, cp: 20 }];
+    caHist = new Array({ fen: FEN0, san: '', from: -1, to: -1, cp: 20, bestMove: null });
     caIdx = 0; caSel = null; PGN_W_ELO = 0; PGN_B_ELO = 0;
     document.getElementById('ca-txt').value = '';
-    clearStatsUI();
-    caDraw();
+    clearStatsUI(); caDraw();
   }
 
-   function caReview() {
+  function caReview() {
     if (caHist.length <= 1) {
-      var res0 = analyzePos(caHist[0].fen);
-      caHist[0].cp = res0.cp;
-      caHist[0].mate = res0.mate;
-      caHist[0].best = res0.best;
-      caDraw();
-      return;
+      var res0 = analyzePos(caHist.at(0).fen, 450);
+      Object.assign(caHist.at(0), res0); caDraw(); return;
     }
     var box = document.getElementById('ca-prog'), bar = document.getElementById('ca-pbar'), lbl = document.getElementById('ca-plbl');
     box.style.display = 'block'; bar.style.width = '0%';
-    var step = 0, tot = caHist.length, wNum = 0, wDen = 0, bNum = 0, bDen = 0, line = [];
+    var step = 0, tot = caHist.length, wNum = 0, wDen = 0, bNum = 0, bDen = 0, line = new Array();
     var cnt = { w:{brilliant:0,great:0,best:0,book:0,inaccuracy:0,mistake:0,blunder:0,good:0}, b:{brilliant:0,great:0,best:0,book:0,inaccuracy:0,mistake:0,blunder:0,good:0} };
 
     function tick() {
       var pct = Math.min(100, Math.round((step / tot) * 100));
-      bar.style.width = pct + '%'; lbl.textContent = 'Analyzing Game... ' + pct + '%';
+      bar.style.width = pct + '%'; lbl.textContent = 'Depth-12 Fast-Pruning Review... ' + pct + '%';
       if (step < tot) {
-        var res = analyzePos(caHist[step].fen);
-        caHist[step].cp = res.cp;
-        caHist[step].secondCp = res.secondCp;
-        caHist[step].mate = res.mate;
-        caHist[step].best = res.best;
-
+        var res = analyzePos(caHist.at(step).fen, 130);
+        Object.assign(caHist.at(step), res);
         if (step > 0) {
-          line.push(caHist[step].san);
-          var w = step % 2 === 1, sd = w ? 'w' : 'b';
-          var prev = caHist[step - 1];
+          line.push(caHist.at(step).san);
+          var w = step % 2 === 1, sd = w ? 'w' : 'b', prev = caHist.at(step - 1);
           var wb = w ? winPct(prev.cp) : 100 - winPct(prev.cp);
           var wa2 = w ? winPct(res.cp) : 100 - winPct(res.cp);
           var secondWin = w ? winPct(prev.secondCp) : 100 - winPct(prev.secondCp);
+          var epl = Math.max(0, (wb - wa2) / 100), gap = Math.max(0, (wb - secondWin) / 100);
+          var acc = moveAcc(wb, wa2, w ? prev.mate : (prev.mate !== null ? -prev.mate : null), w ? res.mate : (res.mate !== null ? -res.mate : null), caHist.at(step).san.slice(-1) === '#');
+          var weight = 0.6 + Math.min(1.4, gap * 4.5);
+          if (w) { wNum += acc * weight; wDen += weight; } else { bNum += acc * weight; bDen += weight; }
 
-          var epl = Math.max(0, (wb - wa2) / 100);
-          var onlyMoveEplGap = Math.max(0, (wb - secondWin) / 100);
-
-          var wMatePrev = w ? prev.mate : (prev.mate !== null ? -prev.mate : null);
-          var wMateCur  = w ? res.mate  : (res.mate  !== null ? -res.mate  : null);
-          var delivered = caHist[step].san.slice(-1) === '#';
-          var acc = moveAcc(wb, wa2, wMatePrev, wMateCur, delivered);
-
-          var weight = 0.6 + Math.min(1.4, onlyMoveEplGap * 4.5);
-          if (w) { wNum += acc * weight; wDen += weight; }
-          else { bNum += acc * weight; bDen += weight; }
-
-          var matBefore = matBalance(parseF(prev.fen));
-          var matAfter = matBalance(parseF(caHist[step].fen));
-          var myMatChange = w ? (matAfter - matBefore) : (matBefore - matAfter);
-          var isSacrifice = (myMatChange <= -100);
-
-          var cls;
-          if (BOOK.indexOf(line.join(' ')) !== -1) {
-            cls = { k:'book', lbl:'Book Move', sym:'📖', css:'c-book' };
-          } else if (isSacrifice && epl <= 0.02 && wb >= 45 && wb <= 88) {
-            cls = { k:'brilliant', lbl:'Brilliant!!', sym:'!!', css:'c-brilliant' };
-          } else if (prev.best === caHist[step].san && epl <= 0.015 && onlyMoveEplGap >= 0.14) {
-            cls = { k:'great', lbl:'Great Move!', sym:'!', css:'c-great' };
-          } else if (prev.best === caHist[step].san || epl <= 0.008) {
-            cls = { k:'best', lbl:'Best Move', sym:'★', css:'c-best' };
-          } else if (epl <= 0.025) {
-            cls = { k:'good', lbl:'Excellent Move', sym:'✓', css:'c-good' };
-          } else if (epl <= 0.055) {
-            cls = { k:'good', lbl:'Good Move', sym:'✓', css:'c-good' };
-          } else if (epl <= 0.10) {
-            cls = { k:'inaccuracy', lbl:'Inaccuracy', sym:'?!', css:'c-inaccuracy' };
-          } else if (epl <= 0.20) {
-            cls = { k:'mistake', lbl:'Mistake', sym:'?', css:'c-mistake' };
-          } else {
-            cls = { k:'blunder', lbl:'Blunder', sym:'??', css:'c-blunder' };
-          }
-          caHist[step].cls = cls; cnt[sd][cls.k]++;
+          var matDiff = matBalance(parseF(caHist.at(step).fen)) - matBalance(parseF(prev.fen));
+          var isSac = (w ? matDiff : -matDiff) <= -100;
+          var cls = BOOK.indexOf(line.join(' ')) !== -1 ? { k:'book', lbl:'Book Move', sym:'📖', css:'c-book' }
+            : (isSac && epl <= 0.02 && wb >= 45 && wb <= 88) ? { k:'brilliant', lbl:'Brilliant!!', sym:'!!', css:'c-brilliant' }
+            : (prev.best === caHist.at(step).san && epl <= 0.015 && gap >= 0.14) ? { k:'great', lbl:'Great Move!', sym:'!', css:'c-great' }
+            : (prev.best === caHist.at(step).san || epl <= 0.008) ? { k:'best', lbl:'Best Move', sym:'★', css:'c-best' }
+            : (epl <= 0.055) ? { k:'good', lbl:'Good Move', sym:'✓', css:'c-good' }
+            : (epl <= 0.10) ? { k:'inaccuracy', lbl:'Inaccuracy', sym:'?!', css:'c-inaccuracy' }
+            : (epl <= 0.20) ? { k:'mistake', lbl:'Mistake', sym:'?', css:'c-mistake' }
+            : { k:'blunder', lbl:'Blunder', sym:'??', css:'c-blunder' };
+          caHist.at(step).cls = cls; cnt[sd][cls.k]++;
         }
-        step++;
-        setTimeout(tick, 12);
+        step++; setTimeout(tick, 8);
       } else {
-        bar.style.width = '100%'; lbl.textContent = 'Analysis Complete! 100%';
-        var aw = wDen ? (wNum / wDen) : 0;
-        var ab = bDen ? (bNum / bDen) : 0;
+        bar.style.width = '100%'; lbl.textContent = 'Review Complete! 100%';
+        var aw = wDen ? (wNum / wDen) : 0, ab = bDen ? (bNum / bDen) : 0;
+        var wTot = Object.values(cnt.w).reduce(function(a, b) { return a + b; }, 0);
+        var bTot = Object.values(cnt.b).reduce(function(a, b) { return a + b; }, 0);
         document.getElementById('ca-wa').textContent = aw.toFixed(1) + '%';
         document.getElementById('ca-ba').textContent = ab.toFixed(1) + '%';
-               document.getElementById('ca-we').textContent = 'Rating: ' + estElo(aw, cnt.w.brilliant + cnt.w.great + cnt.w.best + cnt.w.book + cnt.w.good + cnt.w.inaccuracy + cnt.w.mistake + cnt.w.blunder, PGN_W_ELO || PGN_B_ELO, cnt.w);
-        document.getElementById('ca-be').textContent = 'Rating: ' + estElo(ab, cnt.b.brilliant + cnt.b.great + cnt.b.best + cnt.b.book + cnt.b.good + cnt.b.inaccuracy + cnt.b.mistake + cnt.b.blunder, PGN_B_ELO || PGN_W_ELO, cnt.b);
-
-        ['brilliant','great','best','book','inaccuracy','mistake','blunder','good'].forEach(function(k) {
+        document.getElementById('ca-we').textContent = 'Rating: ' + estElo(aw, wTot, PGN_W_ELO || PGN_B_ELO, cnt.w);
+        document.getElementById('ca-be').textContent = 'Rating: ' + estElo(ab, bTot, PGN_B_ELO || PGN_W_ELO, cnt.b);
+        document.getElementById('ca-top-stat').textContent = 'Accuracy: ' + (caFlip ? aw : ab).toFixed(1) + '%';
+        document.getElementById('ca-bot-stat').textContent = 'Accuracy: ' + (caFlip ? ab : aw).toFixed(1) + '%';
+        new Array('brilliant','great','best','book','inaccuracy','mistake','blunder','good').forEach(function(k) {
           document.getElementById('s-' + k).textContent = cnt.w[k] + ' / ' + cnt.b[k];
         });
-        setTimeout(function() { box.style.display = 'none'; }, 400);
+        setTimeout(function() { box.style.display = 'none'; }, 350);
         caDraw();
       }
     }
     tick();
   }
 
-
   function stripNested(str, openCh, closeCh) {
     var out = '', depth = 0;
     for (var i = 0; i < str.length; i++) {
-      if (str[i] === openCh) depth++;
-      else if (str[i] === closeCh) { if (depth > 0) depth--; }
-      else if (depth === 0) out += str[i];
+      if (str.charAt(i) === openCh) depth++;
+      else if (str.charAt(i) === closeCh) { if (depth > 0) depth--; }
+      else if (depth === 0) out += str.charAt(i);
     }
     return out;
   }
@@ -1038,84 +884,36 @@
     var raw = document.getElementById('ca-txt').value.trim();
     if (!raw) return;
     clearStatsUI();
-
-    var wm = raw.match(/\[WhiteElo\s+"(\d+)"\]/i);
-    var bm = raw.match(/\[BlackElo\s+"(\d+)"\]/i);
-    var fm = raw.match(/\[FEN\s+"([^"]+)"\]/i);
-    PGN_W_ELO = wm ? parseInt(wm[1], 10) : 0;
-    PGN_B_ELO = bm ? parseInt(bm[1], 10) : 0;
-
+    var wm = raw.match(new RegExp('\\[WhiteElo\\s+"(\\d+)"\\]', 'i'));
+    var bm = raw.match(new RegExp('\\[BlackElo\\s+"(\\d+)"\\]', 'i'));
+    var fm = raw.match(new RegExp('\\[FEN\\s+"([^"]+)"\\]', 'i'));
+    PGN_W_ELO = wm ? parseInt(wm.at(1), 10) : 0; PGN_B_ELO = bm ? parseInt(bm.at(1), 10) : 0;
     if (!fm && raw.indexOf('[') === -1 && isValidFen(raw)) {
       var cleanFen = normalizeFen(raw);
-      caHist = [{ fen: cleanFen, san: '', from: -1, to: -1, cp: 0 }];
-      caIdx = 0;
-      var res = analyzePos(cleanFen);
-      caHist[0].cp = res.cp;
-      caHist[0].mate = res.mate;
-      caHist[0].best = res.best;
-      caDraw();
-      return;
+      caHist = new Array({ fen: cleanFen, san: '', from: -1, to: -1, cp: 0, bestMove: null });
+      caIdx = 0; Object.assign(caHist.at(0), analyzePos(cleanFen, 450)); caDraw(); return;
     }
-
-    var startFen = fm ? normalizeFen(fm[1]) : FEN0;
-
-    var clean = raw.replace(/\[[^\]]*\]/g, ' ');
-    clean = stripNested(clean, '{', '}');
-    clean = stripNested(clean, '(', ')');
-    clean = clean
-      .replace(/\$\d+/g, ' ')
-      .replace(/\d+\.+(\.\.)?/g, ' ')
-      .replace(/\.\.\./g, ' ')
-      .replace(/\b(1-0|0-1|1\/2-1\/2|\*)\b/g, ' ');
-
-    var toks = clean.trim().split(/\s+/).filter(Boolean);
-    var st = parseF(startFen);
-    var nh = [{ fen: startFen, san: '', from: -1, to: -1, cp: evalStatic(st) }];
-    var badMove = null;
-
+    var startFen = fm ? normalizeFen(fm.at(1)) : FEN0;
+    var clean = stripNested(stripNested(stripNested(raw, '[', ']'), '{', '}'), '(', ')')
+      .replace(/\$\d+/g, ' ').replace(/\d+\.+(\.\.)?/g, ' ').replace(/\.\.\./g, ' ').replace(/\b(1-0|0-1|1\/2-1\/2|\*)\b/g, ' ');
+    var toks = clean.trim().split(/\s+/).filter(Boolean), st = parseF(startFen);
+    var nh = new Array({ fen: startFen, san: '', from: -1, to: -1, cp: evalStatic(st), bestMove: null }), badMove = null;
     for (var i = 0; i < toks.length; i++) {
-      var cl = toks[i].replace(/[+#!?]/g, '').replace(/0-0-0/g, 'O-O-O').replace(/0-0/g, 'O-O');
+      var cl = toks.at(i).replace(/[+#!?]/g, '').replace(/0-0-0/g, 'O-O-O').replace(/0-0/g, 'O-O');
       if (!cl) continue;
-      var ms = legalMoves(st);
-      var m = null;
-
+      var ms = legalMoves(st), m = null;
       if (/^[a-h][1-8][a-h][1-8][qrbn]?$/i.test(cl)) {
-        var fSq = nSq(cl.slice(0, 2));
-        var tSq = nSq(cl.slice(2, 4));
-        var pr = cl[4] ? cl[4].toLowerCase() : null;
-        m = ms.find(function(x) {
-          return x.from === fSq && x.to === tSq && (!pr || (x.promo && x.promo.toLowerCase() === pr));
-        });
+        var fSq = nSq(cl.slice(0, 2)), tSq = nSq(cl.slice(2, 4)), pr = cl.charAt(4) ? cl.charAt(4).toLowerCase() : null;
+        m = ms.find(function(x) { return x.from === fSq && x.to === tSq && (!pr || (x.promo && x.promo.toLowerCase() === pr)); });
       }
-
-      if (!m) {
-        m = ms.find(function(x) {
-          return toSan(st, x, ms).replace(/[+#!?]/g, '') === cl;
-        });
-      }
-
-      if (!m) {
-        badMove = toks[i];
-        break;
-      }
-      var san = toSan(st, m, ms);
-      st = stepMove(st, m);
-      nh.push({ fen: toF(st), san: san, from: m.from, to: m.to, cp: 0 });
+      if (!m) m = ms.find(function(x) { return toSan(st, x, ms).replace(/[+#!?]/g, '') === cl; });
+      if (!m) { badMove = toks.at(i); break; }
+      var san = toSan(st, m, ms); st = stepMove(st, m);
+      nh.push({ fen: toF(st), san: san, from: m.from, to: m.to, cp: 0, bestMove: null });
     }
-
-    if (nh.length === 1 && badMove) {
-      document.getElementById('ca-note').innerHTML = '<b style="color:#ca3431;">Error:</b> Could not parse move <b>' + badMove + '</b>.';
-      return;
-    }
-
-    caHist = nh;
-    caIdx = nh.length - 1;
-    caDraw();
-    if (badMove) {
-      document.getElementById('ca-note').innerHTML = 'Loaded ' + (nh.length - 1) + ' moves (stopped at unrecognized token: <b>' + badMove + '</b>).';
-    } else if (nh.length > 1) {
-      caReview();
-    }
+    if (nh.length === 1 && badMove) { document.getElementById('ca-note').innerHTML = '<b style="color:#ca3431;">Error:</b> Could not parse move <b>' + badMove + '</b>.'; return; }
+    caHist = nh; caIdx = nh.length - 1; caDraw();
+    if (nh.length > 1) caReview();
   }
 
   document.addEventListener('keydown', function(e) {
@@ -1124,16 +922,9 @@
     else if (e.key === 'ArrowRight') caGo(caIdx + 1);
   });
   var pendingPgn = localStorage.getItem('chessPendingAnalysisPgn');
-  if (pendingPgn) {
-    localStorage.removeItem('chessPendingAnalysisPgn');
-    document.getElementById('ca-txt').value = pendingPgn;
-    caImport();
-  }
-
+  if (pendingPgn) { localStorage.removeItem('chessPendingAnalysisPgn'); document.getElementById('ca-txt').value = pendingPgn; caImport(); }
   caDraw();
   window.addEventListener('load', caDraw);
 </script>
-
-
 </body>
 </html>
