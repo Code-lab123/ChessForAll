@@ -354,9 +354,38 @@
         }
         return grid;
       }
-      if (Array.isArray(data.bd) && data.bd.length === 8) return data.bd;
+           if (Array.isArray(data.bd) && data.bd.length === 8) return data.bd;
       var fen = data.fen || (typeof data === 'string' ? data : '');
+      if (!fen && Array.isArray(data.moves) && data.moves.length) {
+        var b = makeStartBoard();
+        data.moves.forEach(function(str) {
+          var s = String(str || '').replace(/[+#?!]/g, '').trim();
+          if (s === 'O-O') {
+            var r1 = b[7][4] === 'K' ? 7 : 0;
+            b[r1][6] = b[r1][4]; b[r1][4] = ''; b[r1][5] = b[r1][7]; b[r1][7] = '';
+            return;
+          }
+          if (s === 'O-O-O') {
+            var r2 = b[7][4] === 'K' ? 7 : 0;
+            b[r2][2] = b[r2][4]; b[r2][4] = ''; b[r2][3] = b[r2][0]; b[r2][0] = '';
+            return;
+          }
+          if (s.length >= 5 && (s.charAt(2) === '-' || s.charAt(2) === 'x')) {
+            var fc = 'abcdefgh'.indexOf(s.charAt(0)), fr = 8 - parseInt(s.charAt(1), 10);
+            var tc = 'abcdefgh'.indexOf(s.charAt(3)), tr = 8 - parseInt(s.charAt(4), 10);
+            if (fc >= 0 && fr >= 0 && fr < 8 && tc >= 0 && tr >= 0 && tr < 8 && b[fr][fc]) {
+              var pc = b[fr][fc];
+              if (pc === 'P' && tr === 0) pc = 'Q';
+              if (pc === 'p' && tr === 7) pc = 'q';
+              b[tr][tc] = pc; b[fr][fc] = '';
+            }
+          }
+        });
+        return b;
+      }
       if (!fen) return makeStartBoard();
+
+
       var rows = fen.split(' ')[0].split('/');
       if (rows.length !== 8) return makeStartBoard();
       var bd = [];
@@ -661,14 +690,19 @@
       return { url: String(url).replace(/\/+$/, ''), key: String(key) };
     }
 
+        var arenaRoomTitles = {};
+
     function normalizeLiveRoom(code, raw) {
       if (!raw || typeof raw !== 'object') return null;
       var c = String(code || raw.code || raw.room_code || '').trim();
-      if (!c || c.indexOf('file_') === 0 || c.indexOf('queue_') === 0) return null;
-      var w = raw.whiteName || raw.white_user || raw.white || 'Club White';
-      var b = raw.blackName || raw.black_user || raw.black || '';
+      var lowC = c.toLowerCase();
+      if (!c || lowC.indexOf('file_') === 0 || lowC.indexOf('queue-') === 0 || lowC.indexOf('queue_') === 0 || lowC.indexOf('arena-') === 0 || c === 'GLOBAL_MATCH_QUEUE') return null;
+      var w = raw.whiteName || raw.hostName || raw.white_user || raw.white || 'Club White';
+      var b = raw.blackName || raw.guestName || raw.black_user || raw.black || '';
       var mvs = Array.isArray(raw.moveLog) ? raw.moveLog : (Array.isArray(raw.moves) ? raw.moves : []);
-      var varLabel = raw.variant ? raw.variant.toUpperCase() : 'LIVE';
+      var varLabel = arenaRoomTitles[c] ? ('🏟️ ' + arenaRoomTitles[c]) : (raw.variant ? raw.variant.toUpperCase() : 'LIVE');
+
+
       return {
         code: c,
         white: w,
@@ -759,12 +793,24 @@
       try {
         var res = await fetch(creds.url + '/rest/v1/live_rooms?updated_at=gte.' + encodeURIComponent(cutoffIso) + '&select=code,data&order=updated_at.desc&limit=25', { headers: hdrs });
         if (!res.ok) return;
-        var rows = await res.json();
+                var rows = await res.json();
+        arenaRoomTitles = {};
+        rows.forEach(function(row) {
+          if (row && String(row.code || '').toUpperCase().indexOf('ARENA-') === 0 && row.data && Array.isArray(row.data.matches)) {
+            row.data.matches.forEach(function(m) {
+              if (m && m.roomCode && !m.result) {
+                arenaRoomTitles[m.roomCode] = (row.data.title || 'Tournament') + ' · R' + (m.round || 1);
+              }
+            });
+          }
+        });
         var list = [];
         rows.forEach(function(row) {
           var norm = normalizeLiveRoom(row.code, row.data);
-          if (norm && norm.status !== 'finished') list.push(norm);
+          if (norm && norm.status !== 'finished' && norm.status !== 'ended' && norm.status !== 'expired') list.push(norm);
         });
+
+
         list.sort(function(a, b) { return (b.hasOpponent ? 1 : 0) - (a.hasOpponent ? 1 : 0) || b.updatedAt - a.updatedAt; });
         activeClubRooms = list;
         if (activeClubRooms.length && (!selectedRoomCode || !activeClubRooms.some(function(r) { return r.code === selectedRoomCode; }))) {
@@ -907,12 +953,18 @@
       }
     };
 
-    if (BUILTIN_IMMORTALS.length) {
+        var urlRoom = new URLSearchParams(window.location.search).get('room');
+    if (urlRoom) {
+      selectedRoomCode = urlRoom.toUpperCase();
+      window.switchWatchTab('club');
+    } else if (BUILTIN_IMMORTALS.length) {
       var initialIdx = Math.floor(Math.random() * BUILTIN_IMMORTALS.length);
       loadGameObject(BUILTIN_IMMORTALS[initialIdx], '🎬 Immortal Masterpiece');
     } else {
       renderBoardMatrix(makeStartBoard(), null, null);
     }
+
+
   })();
   </script>
 </body>
