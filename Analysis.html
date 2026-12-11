@@ -708,9 +708,10 @@
     }
     boardEl.innerHTML = html;
 
-    var prevEnt = caIdx > 0 ? caHist.at(caIdx - 1) : null;
-    var showArrow = prevEnt && prevEnt.bestMove && (!ent.cls || ent.cls.k === 'inaccuracy' || ent.cls.k === 'mistake' || ent.cls.k === 'blunder');
-    drawBestArrow(showArrow ? prevEnt.bestMove : (caIdx === 0 ? ent.bestMove : null));
+        var prevEnt = caIdx > 0 ? caHist.at(caIdx - 1) : null;
+    var arrowMove = (caIdx === 0) ? ent.bestMove : (prevEnt ? prevEnt.bestMove : null);
+    drawBestArrow(arrowMove);
+
 
     document.getElementById('ca-top-lbl').textContent = caFlip ? '♔ White' : '♚ Black';
     document.getElementById('ca-bot-lbl').textContent = caFlip ? '♚ Black' : '♔ White';
@@ -829,7 +830,7 @@
 
   function caReview() {
     if (caHist.length <= 1) {
-      var res0 = analyzePos(caHist.at(0).fen, 450);
+      var res0 = analyzePos(caHist.at(0).fen, 130);
       Object.assign(caHist.at(0), res0); caDraw(); return;
     }
     var box = document.getElementById('ca-prog'), bar = document.getElementById('ca-pbar'), lbl = document.getElementById('ca-plbl');
@@ -906,11 +907,12 @@
     var bm = raw.match(new RegExp('\\[BlackElo\\s+"(\\d+)"\\]', 'i'));
     var fm = raw.match(new RegExp('\\[FEN\\s+"([^"]+)"\\]', 'i'));
     PGN_W_ELO = wm ? parseInt(wm.at(1), 10) : 0; PGN_B_ELO = bm ? parseInt(bm.at(1), 10) : 0;
-    if (!fm && raw.indexOf('[') === -1 && isValidFen(raw)) {
+        if (!fm && raw.indexOf('[') === -1 && isValidFen(raw)) {
       var cleanFen = normalizeFen(raw);
       caHist = new Array({ fen: cleanFen, san: '', from: -1, to: -1, cp: 0, bestMove: null });
-      caIdx = 0; Object.assign(caHist.at(0), analyzePos(cleanFen, 450)); caDraw(); return;
+      caIdx = 0; caReview(); return;
     }
+
     var startFen = fm ? normalizeFen(fm.at(1)) : FEN0;
     var clean = stripNested(stripNested(stripNested(raw, '[', ']'), '{', '}'), '(', ')')
       .replace(/\$\d+/g, ' ').replace(/\d+\.+(\.\.)?/g, ' ').replace(/\.\.\./g, ' ').replace(/\b(1-0|0-1|1\/2-1\/2|\*)\b/g, ' ');
