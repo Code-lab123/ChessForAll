@@ -273,7 +273,7 @@
         { href: 'Analysis.html', icon: '🔍', label: 'Analysis' }
       )
     },
-    {
+        {
       icon: '🌐',
       label: 'Community',
       items: new Array(
@@ -282,8 +282,9 @@
         { href: 'Watch.html', icon: '🎬', label: 'Watch Games' }
       )
     },
-      { href: 'Arena.html', icon: '🏟️', label: 'Tournaments' },
+    { href: 'Arena.html', icon: '🏟️', label: 'Tournaments' },
     { href: 'Account.html', icon: '👤', label: 'Account' },
+
     {
       icon: '⋯',
       label: 'More',
@@ -981,7 +982,7 @@ boardSnapshots.set(brd, curMap);
     setNavBadge('daily-puzzle.html', dailyDone ? '' : 'NEW', true);
 
 
-    v    var liveCnt = parseInt(sessionStorage.getItem('cfaLiveRoomsPulse') || '0', 10) || 0;
+   var liveCnt = parseInt(sessionStorage.getItem('cfaLiveRoomsPulse') || '0', 10) || 0;
     setNavBadge('watch.html', liveCnt > 0 ? 'LIVE' : '', false);
 
     var arenaCnt = parseInt(sessionStorage.getItem('cfaLiveArenasPulse') || '0', 10) || 0;
