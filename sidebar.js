@@ -1481,7 +1481,7 @@ boardSnapshots.set(brd, curMap);
   if (window.__cfaProBoardErgoInstalled) return;
   window.__cfaProBoardErgoInstalled = true;
 
-  var BOARD_SEL = '#onlineBoard, #tbl, #puzBoard, #rushBoard, #tr-board, #ca-board, #ls-board, #theaterBoard, .pm-board, .vr-board, #board';
+  var BOARD_SEL = '#onlineBoard, #tbl, #puzBoard, #rushBoard, #dailyBoard, #dp-board, #tr-board, #ca-board, #ls-board, #theaterBoard, #cfaOpBoard, .pm-board, .vr-board, #board';
   var PREMOVE_BOARDS = '#onlineBoard, #tbl, .vr-board';
   var SVG_NS = new Array('http:', '', 'www.w3.org', '2000', 'svg').join('/');
 
@@ -1496,6 +1496,19 @@ boardSnapshots.set(brd, curMap);
   var boardOverlays = new WeakMap();
   var premoveState = new WeakMap();
   var boardPieceSnapshots = new WeakMap();
+  var isSyntheticEvent = false;
+
+  function triggerCell(cell) {
+    if (!cell) return;
+    isSyntheticEvent = true;
+    try {
+      cell.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0 }));
+      cell.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true, button: 0 }));
+      cell.click();
+    } finally {
+      isSyntheticEvent = false;
+    }
+  }
 
   function getBoardCells(brd) {
     if (!brd) return new Array();
@@ -1670,12 +1683,13 @@ boardSnapshots.set(brd, curMap);
   var suppressNextClick = false;
 
   document.addEventListener('contextmenu', function(e) {
-    if (e.target && e.target.closest && e.target.closest(BOARD_SEL)) {
+    if (rightDrag || (e.target && e.target.closest && e.target.closest(BOARD_SEL))) {
       e.preventDefault();
     }
   }, true);
 
   document.addEventListener('click', function(e) {
+    if (isSyntheticEvent) return;
     if (suppressNextClick) {
       suppressNextClick = false;
       e.stopImmediatePropagation();
@@ -1683,7 +1697,8 @@ boardSnapshots.set(brd, curMap);
     }
   }, true);
 
-  document.addEventListener('mousedown', function(e) {
+  document.addEventListener('pointerdown', function(e) {
+    if (isSyntheticEvent) return;
     var brd = e.target && e.target.closest ? e.target.closest(BOARD_SEL) : null;
     if (!brd) return;
     var hit = findCellAtPoint(brd, e.clientX, e.clientY);
@@ -1692,7 +1707,8 @@ boardSnapshots.set(brd, curMap);
     if (e.button === 2) {
       e.preventDefault();
       clearPremove(brd);
-      rightDrag = { brd: brd, fromIdx: hit.idx, colorObj: getErgoColor(e) };
+      rightDrag = { brd: brd, fromIdx: hit.idx, colorObj: getErgoColor(e), pointerId: e.pointerId };
+      try { brd.setPointerCapture(e.pointerId); } catch (err) {}
       return;
     }
 
@@ -1722,13 +1738,14 @@ boardSnapshots.set(brd, curMap);
         renderPremoveHighlight(brd);
       }
       suppressNextClick = true;
-      setTimeout(function() { suppressNextClick = false; }, 80);
+      setTimeout(function() { suppressNextClick = false; }, 90);
     }
 
     var pieceTxt = getCellPieceText(hit.el);
     if (!/[♔♕♖♗♘♙♚♛♜♝♞♟]/.test(pieceTxt)) return;
 
     e.preventDefault();
+    try { brd.setPointerCapture(e.pointerId); } catch (err) {}
     var visualNode = hit.el.querySelector('.cfa-svg-wrap') || hit.el.querySelector('span') || hit.el;
     dragState = {
       brd: brd,
@@ -1739,18 +1756,19 @@ boardSnapshots.set(brd, curMap);
       moved: false,
       ghost: null,
       visualNode: visualNode,
+      pointerId: e.pointerId,
       isPremoveDrag: Boolean(canPremove && !myTurn && ownPiece)
     };
   }, true);
 
-  document.addEventListener('mousemove', function(e) {
+  document.addEventListener('pointermove', function(e) {
     if (!dragState) return;
     var dx = e.clientX - dragState.startX;
     var dy = e.clientY - dragState.startY;
     if (!dragState.moved) {
       if (Math.hypot(dx, dy) < 6) return;
       dragState.moved = true;
-      if (!dragState.isPremoveDrag) dragState.fromEl.click();
+      if (!dragState.isPremoveDrag) triggerCell(dragState.fromEl);
 
       var rect = dragState.fromEl.getBoundingClientRect();
       var ghost = document.createElement('div');
@@ -1776,42 +1794,48 @@ boardSnapshots.set(brd, curMap);
     }
   }, true);
 
-  document.addEventListener('mouseup', function(e) {
-    if (rightDrag && e.button === 2) {
-      var rHit = findCellAtPoint(rightDrag.brd, e.clientX, e.clientY);
-      if (rHit) {
-        var ov = getOverlay(rightDrag.brd);
-        if (rHit.idx === rightDrag.fromIdx) {
-          if (ov.marks.get(rHit.idx) === rightDrag.colorObj.sq) ov.marks.delete(rHit.idx);
-          else ov.marks.set(rHit.idx, rightDrag.colorObj.sq);
-        } else {
-          var existIdx = ov.arrows.findIndex(function(a) { return a.from === rightDrag.fromIdx && a.to === rHit.idx; });
-          if (existIdx !== -1) ov.arrows.splice(existIdx, 1);
-          else ov.arrows.push({ from: rightDrag.fromIdx, to: rHit.idx, color: rightDrag.colorObj.fill });
-        }
-        renderErgoOverlay(rightDrag.brd);
-      }
+  document.addEventListener('pointerup', function(e) {
+    if (isSyntheticEvent) return;
+    if (rightDrag) {
+      var rBrd = rightDrag.brd;
+      var rFrom = rightDrag.fromIdx;
+      var rCol = rightDrag.colorObj;
+      try { rBrd.releasePointerCapture(rightDrag.pointerId); } catch (err) {}
       rightDrag = null;
+      var rHit = findCellAtPoint(rBrd, e.clientX, e.clientY);
+      if (rHit) {
+        var ov = getOverlay(rBrd);
+        if (rHit.idx === rFrom) {
+          if (ov.marks.get(rHit.idx) === rCol.sq) ov.marks.delete(rHit.idx);
+          else ov.marks.set(rHit.idx, rCol.sq);
+        } else {
+          var existIdx = ov.arrows.findIndex(function(a) { return a.from === rFrom && a.to === rHit.idx; });
+          if (existIdx !== -1) ov.arrows.splice(existIdx, 1);
+          else ov.arrows.push({ from: rFrom, to: rHit.idx, color: rCol.fill });
+        }
+        renderErgoOverlay(rBrd);
+      }
       return;
     }
 
     if (!dragState) return;
     var st = dragState;
     dragState = null;
+    try { st.brd.releasePointerCapture(st.pointerId); } catch (err) {}
 
     if (st.ghost) st.ghost.remove();
     if (st.visualNode && st.visualNode !== st.fromEl) st.visualNode.style.opacity = '';
 
     if (st.moved) {
       suppressNextClick = true;
-      setTimeout(function() { suppressNextClick = false; }, 80);
+      setTimeout(function() { suppressNextClick = false; }, 90);
       var dropHit = findCellAtPoint(st.brd, e.clientX, e.clientY);
       if (dropHit && dropHit.idx !== st.fromIdx) {
         if (st.isPremoveDrag) {
           premoveState.set(st.brd, { selIdx: null, fromIdx: st.fromIdx, toIdx: dropHit.idx });
           renderPremoveHighlight(st.brd);
         } else {
-          dropHit.el.click();
+          triggerCell(dropHit.el);
         }
       }
     }
@@ -1839,8 +1863,8 @@ boardSnapshots.set(brd, curMap);
           var fCell = cells[pm.fromIdx], tCell = cells[pm.toIdx];
           if (fCell && tCell && isOwnPieceOnBoard(brd, fCell)) {
             setTimeout(function() {
-              fCell.click();
-              setTimeout(function() { tCell.click(); }, 30);
+              triggerCell(fCell);
+              setTimeout(function() { triggerCell(tCell); }, 30);
             }, 40);
           }
         }
@@ -1848,4 +1872,5 @@ boardSnapshots.set(brd, curMap);
     });
   }, 110);
 })();
+
 
