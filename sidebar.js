@@ -1592,28 +1592,47 @@ boardSnapshots.set(brd, curMap);
       old.style.backgroundColor = col;
     });
 
-    while (ov.svg.firstChild) ov.svg.removeChild(ov.svg.firstChild);
-    ov.arrows.forEach(function(a) {
-      var x1 = (a.from % 8) * 100 + 50, y1 = Math.floor(a.from / 8) * 100 + 50;
-      var x2 = (a.to % 8) * 100 + 50, y2 = Math.floor(a.to / 8) * 100 + 50;
-      var ang = Math.atan2(y2 - y1, x2 - x1);
-      var sx = x1 + Math.cos(ang) * 18, sy = y1 + Math.sin(ang) * 18;
+       while (ov.svg.firstChild) ov.svg.removeChild(ov.svg.firstChild);
+    var allArrows = ov.arrows.slice();
+    if (ov.previewArrow) allArrows.push(ov.previewArrow);
+
+    allArrows.forEach(function(a) {
+      if (a.from === a.to) return;
+      var c1 = a.from % 8, r1 = Math.floor(a.from / 8);
+      var c2 = a.to % 8, r2 = Math.floor(a.to / 8);
+      var x1 = c1 * 100 + 50, y1 = r1 * 100 + 50;
+      var x2 = c2 * 100 + 50, y2 = r2 * 100 + 50;
+      var dc = Math.abs(c2 - c1), dr = Math.abs(r2 - r1);
+      var isKnight = (dc === 1 && dr === 2) || (dc === 2 && dr === 1);
+
+      var bx = x1, by = y1;
+      if (isKnight) {
+        if (dr === 2) { bx = x1; by = y2; }
+        else { bx = x2; by = y1; }
+      }
+
+      var ang = Math.atan2(y2 - by, x2 - bx);
+      var sx = x1 + (isKnight ? 0 : Math.cos(ang) * 18);
+      var sy = y1 + (isKnight ? 0 : Math.sin(ang) * 18);
       var tx = x2 - Math.cos(ang) * 28, ty = y2 - Math.sin(ang) * 28;
       var h1x = x2 - Math.cos(ang - 0.52) * 44, h1y = y2 - Math.sin(ang - 0.52) * 44;
       var h2x = x2 - Math.cos(ang + 0.52) * 44, h2y = y2 - Math.sin(ang + 0.52) * 44;
 
-      var line = document.createElementNS(SVG_NS, 'line');
-      line.setAttribute('x1', sx); line.setAttribute('y1', sy);
-      line.setAttribute('x2', tx); line.setAttribute('y2', ty);
-      line.setAttribute('stroke', a.color);
-      line.setAttribute('stroke-width', '18');
-      line.setAttribute('stroke-linecap', 'round');
+      var path = document.createElementNS(SVG_NS, 'polyline');
+      path.setAttribute('points', isKnight ? (sx + ',' + sy + ' ' + bx + ',' + by + ' ' + tx + ',' + ty) : (sx + ',' + sy + ' ' + tx + ',' + ty));
+      path.setAttribute('fill', 'none');
+      path.setAttribute('stroke', a.color);
+      path.setAttribute('stroke-width', '18');
+      path.setAttribute('stroke-linecap', 'round');
+      path.setAttribute('stroke-linejoin', 'round');
+      if (a.preview) path.setAttribute('opacity', '0.65');
 
       var head = document.createElementNS(SVG_NS, 'polygon');
       head.setAttribute('points', x2 + ',' + y2 + ' ' + h1x + ',' + h1y + ' ' + h2x + ',' + h2y);
       head.setAttribute('fill', a.color);
+      if (a.preview) head.setAttribute('opacity', '0.65');
 
-      ov.svg.appendChild(line);
+      ov.svg.appendChild(path);
       ov.svg.appendChild(head);
     });
   }
@@ -1791,11 +1810,18 @@ boardSnapshots.set(brd, curMap);
     };
   }, true);
 
-  document.addEventListener('pointermove', function(e) {
+   document.addEventListener('pointermove', function(e) {
     if (arrowDrag) {
-      arrowDrag.moved = true;
+      var curHit = findCellAtPoint(arrowDrag.brd, e.clientX, e.clientY);
+      if (curHit && curHit.idx !== arrowDrag.fromIdx) {
+        arrowDrag.moved = true;
+        var ovP = getOverlay(arrowDrag.brd);
+        ovP.previewArrow = { from: arrowDrag.fromIdx, to: curHit.idx, color: arrowDrag.colorObj.fill, preview: true };
+        renderErgoOverlay(arrowDrag.brd);
+      }
       return;
     }
+
     if (!dragState) return;
     var dx = e.clientX - dragState.startX;
     var dy = e.clientY - dragState.startY;
