@@ -1122,35 +1122,58 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
   }
   document.addEventListener('click', onAnyUserAction, true);
   document.addEventListener('keydown', onAnyUserAction, true);
-  function renderUserBadge(username) {
+    function renderUserBadge(username) {
     var old = document.getElementById('chessUserBadge');
     if (old) old.remove();
     if (!username) return;
 
     var st = getDisplayStreakState();
+    var collapsed = localStorage.getItem('chessBadgeCollapsed') === '1';
 
     var badge = document.createElement('div');
     badge.id = 'chessUserBadge';
-    badge.style.cssText = 'position:fixed; top:12px; right:16px; background:#1e1e24; border:1px solid #3c4043; border-radius:16px; padding:8px 14px; display:flex; flex-direction:column; align-items:stretch; gap:6px; font-family:system-ui,-apple-system,sans-serif; font-size:13px; color:#fff; z-index:9998; box-shadow:0 4px 12px rgba(0,0,0,0.45);';
-
-    var topRow = document.createElement('div');
-    topRow.style.cssText = 'display:flex; align-items:center; justify-content:space-between; gap:8px; background:transparent !important; border:none !important; padding:0 !important; margin:0 !important;';
+    badge.style.cssText = 'position:fixed; top:12px; right:14px; background:#1e1e24; border:1px solid #3c4043; border-radius:' + (collapsed ? '999px' : '16px') + '; padding:' + (collapsed ? '5px 10px' : '8px 14px') + '; display:flex; flex-direction:column; align-items:stretch; gap:6px; font-family:system-ui,-apple-system,sans-serif; font-size:13px; color:#fff; z-index:9998; box-shadow:0 4px 12px rgba(0,0,0,0.45); transition:all 0.15s ease;';
 
     var db = getUsers() || {};
     var uRec = db[String(username || '').toLowerCase()] || {};
     var av = String(uRec.avatar || '').trim();
-    var avatarHtml = '';
-    if (av && (av.indexOf('data:image') === 0 || av.indexOf('http') === 0 || av.indexOf('/') === 0 || av.indexOf('.') !== -1)) {
-      avatarHtml = '<img src="' + av.replace(/"/g, '&quot;') + '" alt="" style="width:22px; height:22px; border-radius:50%; object-fit:cover; border:1px solid #7fffd4; vertical-align:middle;">';
-    } else if (av) {
-      avatarHtml = '<span style="font-size:16px; line-height:1; background:transparent !important; border:none !important; padding:0 !important;">' + av + '</span>';
-    } else {
-      avatarHtml = '<span style="color:#7fffd4; background:transparent !important; border:none !important; padding:0 !important;">♚</span>';
+    var isImg = av && (av.indexOf('data:image') === 0 || av.indexOf('http') === 0 || av.indexOf('/') === 0 || av.indexOf('.') !== -1);
+    var avatarHtml = isImg
+      ? '<img src="' + av.replace(/"/g, '&quot;') + '" alt="" style="width:22px; height:22px; border-radius:50%; object-fit:cover; border:1px solid #7fffd4; vertical-align:middle;">'
+      : '<span style="font-size:16px; line-height:1; color:#7fffd4;">' + (av || '♚') + '</span>';
+
+    var toggleBtn = document.createElement('button');
+    toggleBtn.type = 'button';
+    toggleBtn.textContent = collapsed ? '▾' : '▴';
+    toggleBtn.title = collapsed ? 'Expand account pill' : 'Minimize account pill';
+    toggleBtn.style.cssText = 'background:#2b2b36; border:1px solid #3c4043; color:#7fffd4; border-radius:999px; width:22px; height:22px; padding:0; font-size:11px; font-weight:900; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0;';
+    toggleBtn.onclick = function(e) {
+      e.stopPropagation();
+      localStorage.setItem('chessBadgeCollapsed', collapsed ? '0' : '1');
+      renderUserBadge(username);
+    };
+
+    if (collapsed) {
+      var miniRow = document.createElement('div');
+      miniRow.style.cssText = 'display:flex; align-items:center; gap:7px;';
+      var miniLink = document.createElement('a');
+      miniLink.href = 'Account.html';
+      miniLink.title = username + ' — Open Account';
+      miniLink.style.cssText = 'text-decoration:none; color:#ffd54f; font-weight:800; font-size:12px; display:inline-flex; align-items:center; gap:5px;';
+      miniLink.innerHTML = avatarHtml + '<span>🔥' + st.days + '</span>';
+      miniRow.appendChild(miniLink);
+      miniRow.appendChild(toggleBtn);
+      badge.appendChild(miniRow);
+      document.body.appendChild(badge);
+      return;
     }
+
+    var topRow = document.createElement('div');
+    topRow.style.cssText = 'display:flex; align-items:center; justify-content:space-between; gap:8px;';
 
     var link = document.createElement('a');
     link.href = 'Account.html';
-    link.style.cssText = 'text-decoration:none; color:#fff; font-weight:700; display:inline-flex; align-items:center; gap:7px; background:transparent !important; border:none !important; padding:0 !important;';
+    link.style.cssText = 'text-decoration:none; color:#fff; font-weight:700; display:inline-flex; align-items:center; gap:7px;';
     link.innerHTML = avatarHtml + '<span>' + username + '</span>';
 
     var saveBtn = document.createElement('button');
@@ -1175,6 +1198,7 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
     topRow.appendChild(link);
     topRow.appendChild(saveBtn);
     topRow.appendChild(outBtn);
+    topRow.appendChild(toggleBtn);
 
     var streakRow = document.createElement('div');
     streakRow.title = 'Daily Activity Streak — click or play each day to power up your flame (50+ days unlocks Pink Flame!)';
@@ -1188,26 +1212,22 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
     var fireSpan = document.createElement('span');
     fireSpan.id = 'chessStreakFire';
     fireSpan.textContent = '🔥';
-    fireSpan.style.cssText = 'background:transparent !important; border:none !important; padding:0 !important; margin:0 !important;';
 
     var numSpan = document.createElement('span');
     numSpan.id = 'chessStreakNum';
-    numSpan.style.cssText = 'background:transparent !important; border:none !important; padding:0 !important; margin:0 !important;';
 
     streakRow.appendChild(fireSpan);
     streakRow.appendChild(numSpan);
 
     badge.appendChild(topRow);
     badge.appendChild(streakRow);
-        var syncRow = document.createElement('div');
+    var syncRow = document.createElement('div');
     syncRow.style.cssText = 'font-size:10px; color:#aaa; text-align:center; background:#16161b; border-radius:6px; padding:2px 6px;';
     var uCnt = Object.keys(db).filter(function(k) { return isValidUserRecord(k, db[k]); }).length;
-        syncRow.textContent = (window._lastSupaErr ? ('⚠️ ' + window._lastSupaErr + ' (' + SUPABASE_URL + ')') : ('☁️ ' + uCnt + ' club users'));
-
+    syncRow.textContent = (window._lastSupaErr ? ('⚠️ ' + window._lastSupaErr) : ('☁️ ' + uCnt + ' club users'));
     badge.appendChild(syncRow);
 
     document.body.appendChild(badge);
-
     updateStreakBadgeUI(st.days);
   }
 
