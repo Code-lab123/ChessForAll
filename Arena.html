@@ -506,12 +506,41 @@
       await saveAndBroadcastArena(activeArena);
     };
 
+        function awardTournamentMedals(ar) {
+      if (!ar || ar.medalsAwarded || !window.ChessAuth || !window.ChessAuth.getUsers) return;
+      ar.medalsAwarded = true;
+      recalculateStandings(ar);
+      var sorted = ar.players.slice().sort(function(a, b) {
+        return (b.pts - a.pts) || (b.wins - a.wins) || (b.elo - a.elo);
+      });
+      var db = window.ChessAuth.getUsers() || {};
+      var changed = false;
+      sorted.forEach(function(p, idx) {
+        var u = db[p.key];
+        if (!u) return;
+        u.tournamentMedals = u.tournamentMedals || { gold: 0, silver: 0, bronze: 0, played: 0, history: new Array() };
+        u.tournamentMedals.played = (u.tournamentMedals.played || 0) + 1;
+        var medalIcon = '#' + (idx + 1);
+        if (idx === 0) { u.tournamentMedals.gold = (u.tournamentMedals.gold || 0) + 1; medalIcon = '🥇 1st'; }
+        else if (idx === 1) { u.tournamentMedals.silver = (u.tournamentMedals.silver || 0) + 1; medalIcon = '🥈 2nd'; }
+        else if (idx === 2) { u.tournamentMedals.bronze = (u.tournamentMedals.bronze || 0) + 1; medalIcon = '🥉 3rd'; }
+        u.tournamentMedals.history = u.tournamentMedals.history || new Array();
+        u.tournamentMedals.history.unshift({ title: ar.title, medal: medalIcon, date: Date.now() });
+        u.tournamentMedals.history = u.tournamentMedals.history.slice(0, 15);
+        u.lastUpdated = Date.now();
+        changed = true;
+      });
+      if (changed && window.ChessAuth.saveUsers) window.ChessAuth.saveUsers(db);
+    }
+
     window.organizerEndTournament = async function() {
       if (!activeArena || activeArena.hostKey !== getMe().key) return;
       activeArena.status = 'ended';
+      awardTournamentMedals(activeArena);
       await saveAndBroadcastArena(activeArena);
       refreshOpenArenas();
     };
+
 
     window.announceArenaToClub = function() {
       if (!activeArena) return;
