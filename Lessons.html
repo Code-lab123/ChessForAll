@@ -86,9 +86,11 @@
 
     .ls-dots { display: flex; gap: 6px; margin-bottom: 10px; }
     .ls-step-dot { flex: 1; height: 7px; border-radius: 99px; background: #2a2d3a; transition: background 0.2s ease; }
-    .ls-step-dot.done { background: #4caf50; }
+        .ls-step-dot.done { background: #4caf50; }
+    .ls-step-dot.hinted { background: #ffb300; }
     .ls-step-dot.wrong { background: #ef5350; }
     .ls-step-dot.cur { background: #ffd54f; box-shadow: 0 0 8px rgba(255,213,79,0.5); }
+
 
     .ls-coach-card {
       background: #14151c; border: 1px solid #2e3240; border-left: 4px solid #7fffd4;
@@ -618,8 +620,10 @@ isMasterclass: true
 
     var activeLesson = null;
     var activeDrills = new Array();
-    var drillIdx = 0;
+        var drillIdx = 0;
     var stepWrongFlags = new Array();
+    var stepHintedFlags = new Array();
+
     var isExamMode = false;
     var examScore = 0;
     var boardSt = null;
@@ -854,8 +858,11 @@ isMasterclass: true
       isExamMode = false;
       activeLesson = node;
       activeDrills = drills;
-      stepWrongFlags = drills.map(function() { return false; });
+            stepWrongFlags = activeDrills.map(function() { return false; });
+      stepHintedFlags = activeDrills.map(function() { return false; });
+      stepHintedFlags = activeDrills.map(function() { return false; });
       drillIdx = 0;
+
       renderSkillTree();
       loadCurrentDrill();
     };
@@ -883,13 +890,14 @@ isMasterclass: true
       loadCurrentDrill();
     };
 
-    function renderStepDots() {
+       function renderStepDots() {
       var wrap = document.getElementById('ls-step-dots');
       wrap.innerHTML = '';
       for (var i = 0; i < activeDrills.length; i++) {
         var dot = document.createElement('span');
         dot.className = 'ls-step-dot';
         if (stepWrongFlags.at(i)) dot.className += ' wrong';
+        else if (stepHintedFlags.at(i) && i <= drillIdx) dot.className += ' hinted';
         else if (i < drillIdx) dot.className += ' done';
         else if (i === drillIdx) dot.className += ' cur';
         wrap.appendChild(dot);
@@ -973,7 +981,7 @@ isMasterclass: true
       svg.appendChild(head);
     }
 
-    window.showLessonHint = function() {
+        window.showLessonHint = function() {
       var d = activeDrills.at(drillIdx);
       if (!d || moveStep >= d.moves.length) return;
       var exp = d.moves.at(moveStep);
@@ -982,14 +990,20 @@ isMasterclass: true
         hintStage = 1;
         hintSq = fSq;
         selSq = fSq;
+        stepHintedFlags[drillIdx] = true;
+        renderStepDots();
         document.getElementById('ls-hint-btn').textContent = '🏹 Hint 2: Show Arrow';
-        setCoachState('neutral', '💡 <strong>Hint 1:</strong> Focus on the highlighted piece on <strong>' + sqN(fSq) + '</strong>—where should it go?');
+        setCoachState('neutral', '💡 <strong>Hint 1 (Yellow Step):</strong> Focus on the highlighted piece on <strong>' + sqN(fSq) + '</strong>—where should it go? (Using Hint 2 marks this step Red!)');
         renderLessonBoard();
       } else {
         hintStage = 2;
+        stepWrongFlags[drillIdx] = true;
+        renderStepDots();
         drawLessonArrow(fSq, tSq);
+        setCoachState('wrong', '<strong>Wrong! (2 Hints Used):</strong> The full move arrow is shown—this step is now marked <strong>Red</strong>.');
       }
     };
+
 
     window.retryLessonStep = function() {
       if (activeDrills.length) loadCurrentDrill();
@@ -1004,9 +1018,10 @@ isMasterclass: true
       }
     };
 
-    function finishLessonOrExam() {
+       function finishLessonOrExam() {
       var sec = SECTIONS.at(activeSecIdx);
       var c = GM_COACHES[selectedCoachId] || GM_COACHES.magnus;
+      var nextBtn = document.getElementById('ls-next-btn');
       if (isExamMode) {
         var passed = examScore >= 8;
         if (passed) { passedExams[sec.id] = true; saveProgress(); renderSectionTabs(); renderSkillTree(); }
@@ -1014,14 +1029,32 @@ isMasterclass: true
           ? ('🏅 <strong>SECTION EXAM PASSED (' + examScore + '/10)!</strong> You earned the ' + sec.name + ' Mastery Crest!')
           : ('<strong>Exam Score: ' + examScore + '/10.</strong> You need 8/10 to earn the Section Crest—click Take Section Exam to try again!')
         );
+        nextBtn.style.display = 'none';
       } else {
+        var missedCount = stepWrongFlags.filter(Boolean).length;
+        if (missedCount > 0) {
+          setCoachState('wrong',
+            '<strong>Not Complete Yet!</strong> You had <strong>' + missedCount + ' red ' + (missedCount === 1 ? 'step' : 'steps') +
+            '</strong>. Get all ' + activeDrills.length + '/' + activeDrills.length + ' steps right on the first try to master this lesson!'
+          );
+          nextBtn.textContent = '↺ Retry Lesson (0 Mistakes)';
+          nextBtn.onclick = function() {
+            nextBtn.textContent = 'Next Step ➔';
+            nextBtn.onclick = window.advanceLessonStep;
+            stepWrongFlags = activeDrills.map(function() { return false; });
+            drillIdx = 0;
+            loadCurrentDrill();
+          };
+          nextBtn.style.display = 'inline-block';
+          return;
+        }
         completedLessons[activeLesson.id] = true;
         saveProgress();
         renderSectionTabs();
         renderSkillTree();
-        setCoachState('right', '✅ <strong>Lesson Complete!</strong> ' + c.avatar + ' <em>"' + c.right + '"</em> Pick the next node in ' + sec.name + '!');
+        setCoachState('right', '✅ <strong>Lesson Mastered (' + activeDrills.length + '/' + activeDrills.length + ' Green)!</strong> ' + c.avatar + ' <em>"' + c.right + '"</em> Pick the next node in ' + sec.name + '!');
+        nextBtn.style.display = 'none';
       }
-      document.getElementById('ls-next-btn').style.display = 'none';
     }
 
     function renderLessonBoard() {
@@ -1072,12 +1105,13 @@ isMasterclass: true
             selSq = null;
             resetHintState();
             renderLessonBoard();
-            if (isMate || moveStep >= d.moves.length) {
-              if (isExamMode) examScore++;
-              if (!stepWrongFlags.at(drillIdx)) {
-                var dotEl = document.getElementById('ls-step-dots').children[drillIdx];
-                if (dotEl) dotEl.className = 'ls-step-dot done';
+                        if (isMate || moveStep >= d.moves.length) {
+              if (isExamMode && !stepWrongFlags.at(drillIdx)) examScore++;
+              var dotEl = document.getElementById('ls-step-dots').children[drillIdx];
+              if (dotEl && !stepWrongFlags.at(drillIdx)) {
+                dotEl.className = stepHintedFlags.at(drillIdx) ? 'ls-step-dot hinted' : 'ls-step-dot done';
               }
+
               setCoachState('right', buildCoachWhyCorrect(prevSnapshot, m, sanStr, boardSt));
               document.getElementById('ls-next-btn').style.display = 'inline-block';
             } else {
