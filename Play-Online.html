@@ -996,9 +996,11 @@
       clearInterval(pollRoomTimer);
       clearTimeout(searchTimer);
 
-      var finishedRoom = activeRoomCode;
+           var finishedRoom = activeRoomCode;
       activeRoomCode = null;
       activeQueueCode = null;
+      try { localStorage.removeItem('cfaActiveOnlineMatch'); } catch (e) {}
+
       renderBoard();
 
       var startBtn = document.getElementById('startOnlineBtn');
@@ -1280,9 +1282,9 @@
 
       // Only hit Postgres REST when creating, joining, ending, or offering draw (NOT on every move)
            // Hit Postgres REST on lifecycle events, or on tournament matches so spectators can watch live
-      var isArenaMatch = Boolean(new URLSearchParams(window.location.search).get('arena'));
-      var isMoveOnly = patch && patch.lastMoveObj && !patch.status && !patch.guestKey && !patch.drawOfferBy && !isArenaMatch;
-      if (!isMoveOnly && window.ClubDB && window.ClubDB.ready) {
+           // Save moves to Postgres so spectators and accidental tab-closers can rejoin mid-game
+      if (window.ClubDB && window.ClubDB.ready) {
+
 
         try { return await window.ClubDB.saveRoom(code, nextRoom); } catch (e) {}
       }
@@ -1456,8 +1458,21 @@
       startConnWatchdog();
       playTone(520, 0.12, 'sine');
 
-      if (roomCode) startRoomPolling(roomCode, baseSec);
+           if (roomCode) {
+        try {
+          localStorage.setItem('cfaActiveOnlineMatch', JSON.stringify({
+            roomCode: roomCode,
+            isWhite: isWhite,
+            oppProfile: opponentObj,
+            baseSec: baseSec,
+            incSec: incSec,
+            savedAt: Date.now()
+          }));
+        } catch (e) {}
+        startRoomPolling(roomCode, baseSec);
+      }
     }
+
 
     function startRoomPolling(code, baseSec) {
       clearInterval(pollRoomTimer);
@@ -1787,7 +1802,7 @@ renderLobbyChips('');
 })();
 renderBoard();
 previewClock();
-(function autoJoinChallengeRoom() {
+(async function autoJoinChallengeRoom() {
   var params = new URLSearchParams(window.location.search);
   var tcParam = params.get('tc');
   var tcSel = document.getElementById('timeControlSelect');
@@ -1800,7 +1815,53 @@ previewClock();
     var inp = document.getElementById('roomCodeInp');
     if (inp) inp.value = roomParam.toUpperCase();
     window.joinOrHostRoom(roomParam);
+    return;
   }
+
+  try {
+    var rawSaved = localStorage.getItem('cfaActiveOnlineMatch');
+    if (!rawSaved) return;
+    var saved = JSON.parse(rawSaved);
+    if (!saved || !saved.roomCode || (Date.now() - (saved.savedAt || 0) > 1800000)) {
+      localStorage.removeItem('cfaActiveOnlineMatch');
+      return;
+    }
+    var rm = await fetchLiveRoomDirect(saved.roomCode);
+    var me = getMyIdentity();
+    if (!rm || rm.status !== 'active' || (rm.hostKey !== me.key && rm.guestKey !== me.key)) {
+      localStorage.removeItem('cfaActiveOnlineMatch');
+      return;
+    }
+
+    incSec = saved.incSec || rm.incSec || 0;
+    beginMatchUI(saved.isWhite, saved.oppProfile, true, saved.roomCode, saved.baseSec || rm.baseSec || 600);
+
+    var files = 'abcdefgh';
+    var savedMoves = Array.isArray(rm.moves) ? rm.moves : [];
+    for (var i = 0; i < savedMoves.length; i++) {
+      var str = String(savedMoves[i] || '');
+      if (str === 'O-O') {
+        var r1 = (i % 2 === 0) ? 7 : 0;
+        executeMove(r1, 4, r1, 6, '');
+      } else if (str === 'O-O-O') {
+        var r2 = (i % 2 === 0) ? 7 : 0;
+        executeMove(r2, 4, r2, 2, '');
+      } else if (str.length >= 5) {
+        var fc = files.indexOf(str.charAt(0)), fr = 8 - parseInt(str.charAt(1), 10);
+        var tc = files.indexOf(str.charAt(3)), tr = 8 - parseInt(str.charAt(4), 10);
+        if (fc >= 0 && fr >= 0 && tc >= 0 && tr >= 0) executeMove(fr, fc, tr, tc, '');
+      }
+      turn = (turn === 'W') ? 'B' : 'W';
+    }
+    lastSyncedMoveCount = savedMoves.length;
+    if (typeof rm.wTimeSec === 'number' && typeof rm.bTimeSec === 'number') {
+      myTimeSec = saved.isWhite ? rm.wTimeSec : rm.bTimeSec;
+      oppTimeSec = saved.isWhite ? rm.bTimeSec : rm.wTimeSec;
+    }
+    updateClocksUI();
+    renderBoard();
+    document.getElementById('onlineStatusBox').textContent = '🔄 Reconnected to active match (' + saved.roomCode + ')!';
+  } catch (e) {}
 })();
 
 })();
