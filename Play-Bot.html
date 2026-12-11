@@ -2,12 +2,10 @@
 <html lang="en"> 
 
 <head>
-
-  <head>
-    <meta charset="UTF-8">
-     <link href="Style.css" rel="stylesheet">
-    <title>Chess Bot</title>
+  <meta charset="UTF-8">
+  <title>Play Bots — Chess For All</title>
 </head>
+
 
 </head>
 <body style="margin:0; padding:68px 24px 36px 88px; background:#16161b; color:#ffffff; font-family:system-ui,-apple-system,sans-serif; min-height:100vh; box-sizing:border-box;">
@@ -108,25 +106,67 @@
             "Go ahead, make your move. Try not to blunder on move 10."
         </div>
 
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
-            <div style="background: #2b2b36; border: 1px solid #3c4043; border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px;">
-                <label for="diff" style="font-size: 10px; color: #aaa; text-transform: uppercase; font-weight: 800;">Difficulty</label>
-                <select id="diff" style="padding: 6px 8px; border-radius: 6px; border: 1px solid #3c4043; background: #16161b; color: #fff; font-weight: 700; cursor: pointer; font-size: 13px;">
-                    <option value="200">Beginner (200)</option>
-                    <option value="800">Easy (800)</option>
-                    <option value="1200">Medium (1200)</option>
-                    <option value="1600" selected>Hard (1600)</option>
-                    <option value="3200">Unbeatable (3200)</option>
-                </select>
+                <div style="background: #2b2b36; border: 1px solid #3c4043; border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span style="font-size: 10px; color: #aaa; text-transform: uppercase; font-weight: 800; letter-spacing: 0.5px;">Select Bot Level</span>
+                <div style="display: flex; gap: 4px; align-items: center;">
+                    <span style="font-size: 10px; color: #aaa; text-transform: uppercase; font-weight: 800; margin-right: 4px;">Side:</span>
+                    <select id="pColor" onchange="changeColor()" style="padding: 4px 8px; border-radius: 6px; border: 1px solid #3c4043; background: #16161b; color: #7fffd4; font-weight: 800; cursor: pointer; font-size: 12px;">
+                        <option value="W" selected>♔ White</option>
+                        <option value="B">♚ Black</option>
+                    </select>
+                </div>
             </div>
-            <div style="background: #2b2b36; border: 1px solid #3c4043; border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px;">
-                <label for="pColor" style="font-size: 10px; color: #aaa; text-transform: uppercase; font-weight: 800;">Play As</label>
-                <select id="pColor" onchange="changeColor()" style="padding: 6px 8px; border-radius: 6px; border: 1px solid #3c4043; background: #16161b; color: #fff; font-weight: 700; cursor: pointer; font-size: 13px;">
-                    <option value="W" selected>White</option>
-                    <option value="B">Black</option>
-                </select>
-            </div>
+                        <select id="diff" style="display:none;">
+                <option value="200">Novice (200)</option>
+                <option value="500">Beginner (500)</option>
+                <option value="800">Casual (800)</option>
+                <option value="1000">Club (1000)</option>
+                <option value="1200">Intermediate (1200)</option>
+                <option value="1400">Advanced (1400)</option>
+                <option value="1600" selected>Master (1600)</option>
+                <option value="3200">Unbeatable (3200)</option>
+            </select>
+
+            <div id="botTierGrid" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;"></div>
         </div>
+        <script>
+        (function initCfaBotGrid() {
+            var tiers = [
+                { name: 'Novice', elo: '200', icon: '♙' },
+                { name: 'Beginner', elo: '500', icon: '♙' },
+                { name: 'Casual', elo: '800', icon: '♘' },
+                { name: 'Club', elo: '1000', icon: '♗' },
+                { name: 'Intermediate', elo: '1200', icon: '♖' },
+                { name: 'Advanced', elo: '1400', icon: '♖' },
+                { name: 'Master', elo: '1600', icon: '♕' },
+                { name: 'Unbeatable', elo: '3200', icon: '♔' }
+            ];
+            var grid = document.getElementById('botTierGrid'), sel = document.getElementById('diff');
+            window.pickBotTier = function(idx) {
+                if (sel.disabled) return;
+                sel.selectedIndex = idx;
+                Array.prototype.forEach.call(grid.children, function(b, i) {
+                    var act = (i === idx);
+                    b.style.background = act ? '#7fffd4' : '#16161b';
+                    b.style.color = act ? '#16161b' : '#ffffff';
+                    b.style.borderColor = act ? '#7fffd4' : '#3c4043';
+                });
+                var titleEl = document.querySelector('#botAvatar + div > div:first-child');
+                if (titleEl) titleEl.textContent = tiers[idx].name + ' (' + tiers[idx].elo + ')';
+            };
+            tiers.forEach(function(t, idx) {
+                var btn = document.createElement('button');
+                btn.type = 'button';
+                btn.style.cssText = 'padding: 7px 4px; border-radius: 6px; border: 1px solid #3c4043; background: #16161b; color: #fff; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; font-family: inherit; transition: 0.12s;';
+                btn.innerHTML = '<span style="font-size:15px;line-height:1;">' + t.icon + '</span><span style="font-size:11px;font-weight:800;">' + t.name + '</span><span style="font-size:10px;opacity:0.8;font-weight:700;">' + t.elo + '</span>';
+                btn.onclick = function() { window.pickBotTier(idx); };
+                grid.appendChild(btn);
+            });
+            window.pickBotTier(6);
+        })();
+        </script>
+
 
         <div id="pgnBox" style="background: #16161b; border: 1px solid #3c4043; border-radius: 8px; padding: 10px 12px; height: 74px; overflow-y: auto; text-align: left; font-size: 12px; color: #dcdcdc; line-height: 1.5; font-family: monospace;">Moves will appear here...</div>
 
@@ -1348,9 +1388,11 @@ td.style.cursor = 'pointer';
         var diffSetting = document.getElementById('diff').value;
         var is3200 = (diffSetting === "3200");
 
-           var maxDepth = is3200 ? 14 : (diffSetting === "1600" ? 5 : (diffSetting === "1200" ? 3 : 1));
-        var maxQDepth = is3200 ? 8 : (diffSetting === "1600" ? 6 : (diffSetting === "1200" ? 3 : 2));
-        var timeLimitMs = is3200 ? 2400 : (diffSetting === "1600" ? 350 : (diffSetting === "1200" ? 160 : 50));
+                  var dNum = parseInt(diffSetting, 10) || 1200;
+        var maxDepth = is3200 ? 14 : (dNum >= 1600 ? 5 : (dNum >= 1400 ? 4 : (dNum >= 1000 ? 3 : (dNum >= 800 ? 2 : 1))));
+        var maxQDepth = is3200 ? 8 : (dNum >= 1600 ? 6 : (dNum >= 1200 ? 4 : 2));
+        var timeLimitMs = is3200 ? 2400 : (dNum >= 1600 ? 350 : (dNum >= 1400 ? 240 : (dNum >= 1000 ? 150 : 60)));
+
 
 
         var startTime = Date.now();
@@ -2141,20 +2183,14 @@ var candScore = bestEvaluatedMoves.at(idx).score;
 var drop = isBotBlack ? (bestScore - candScore) : (candScore - bestScore);
 return drop <= maxDrop;
 }
-        if (is3200) {
-            targetIndex = 0;
-        } else if (diffSetting === "1600") {
-            if (roll > 65 && isWithinMargin(1, 75)) targetIndex = 1;
-            else if (roll > 88 && isWithinMargin(2, 95)) targetIndex = 2;
-        } else if (diffSetting === "1200") {
-            if (roll > 55 && isWithinMargin(1, 160)) targetIndex = 1;
-            else if (roll > 82 && isWithinMargin(2, 200)) targetIndex = 2;
-        } else if (diffSetting === "800") {
-            var maxCand = Math.min(3, bestEvaluatedMoves.length);
-            if (maxCand > 1 && roll > 45) {
-                targetIndex = Math.floor(Math.random() * maxCand);
-            }
-        }
+               if (is3200) { targetIndex = 0; }
+        else if (dNum >= 1600) { if (roll > 68 && isWithinMargin(1, 70)) targetIndex = 1; else if (roll > 90 && isWithinMargin(2, 95)) targetIndex = 2; }
+        else if (dNum >= 1400) { if (roll > 58 && isWithinMargin(1, 110)) targetIndex = 1; else if (roll > 84 && isWithinMargin(2, 145)) targetIndex = 2; }
+        else if (dNum >= 1200) { if (roll > 50 && isWithinMargin(1, 160)) targetIndex = 1; else if (roll > 78 && isWithinMargin(2, 200)) targetIndex = 2; }
+        else if (dNum >= 1000) { if (roll > 42 && isWithinMargin(1, 220)) targetIndex = 1; else if (roll > 70 && isWithinMargin(2, 280)) targetIndex = 2; }
+        else if (dNum >= 800) { var mc8 = Math.min(3, bestEvaluatedMoves.length); if (mc8 > 1 && roll > 40) targetIndex = Math.floor(Math.random() * mc8); }
+        else if (dNum >= 500) { var mc5 = Math.max(1, Math.ceil(bestEvaluatedMoves.length * 0.45)); if (roll > 25) targetIndex = Math.floor(Math.random() * mc5); }
+
 
                 if (diffSetting === "200" && bestEvaluatedMoves.length > 1) {
           var roll200 = Math.random();
@@ -3050,6 +3086,8 @@ document.getElementById('msg').innerText = "Your Turn (White)";
 
     function undo() {
       gameSavedToAccount = false;
+              if (turn === 'E' || (typeof gameResult !== 'undefined' && gameResult !== '' && gameResult !== '*')) return;
+
         var playerColor = document.getElementById('pColor').value;
         var minHistory = playerColor === 'W' ? 3 : 4;
 
@@ -3108,18 +3146,25 @@ document.getElementById('msg').innerText = "Your Turn (White)";
         renderMoveList(); endState(playerColor); draw();
     }
 
-    function updateActionBtn() {
+       function updateActionBtn() {
         var btn = document.getElementById('resignOrRestartBtn');
-        if (!btn) return;
+        var uBtn = document.getElementById('undoBtn');
         var isOver = (typeof gameResult !== 'undefined' && gameResult !== '' && gameResult !== '*');
+        if (uBtn) {
+            uBtn.disabled = isOver || moveHistory.length === 0;
+            uBtn.style.opacity = uBtn.disabled ? '0.45' : '1';
+            uBtn.style.cursor = uBtn.disabled ? 'not-allowed' : 'pointer';
+        }
+        if (!btn) return;
         if (isOver || moveHistory.length === 0) {
-            btn.innerText = 'Restart Game';
+            btn.innerText = '↻ Restart Game';
             btn.style.backgroundColor = '#007acc';
         } else {
-            btn.innerText = 'Resign';
+            btn.innerText = '🏳️ Resign';
             btn.style.backgroundColor = '#b71c1c';
         }
     }
+
 
     function handleResignOrRestart() {
         var isOver = (typeof gameResult !== 'undefined' && gameResult !== '' && gameResult !== '*');
