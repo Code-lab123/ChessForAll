@@ -955,10 +955,12 @@ isMasterclass: true
       lastMove = { from: m.from, to: m.to };
     }
 
-    function drawLessonArrow(fromSq, toSq) {
+       function drawLessonArrow(fromSq, toSq) {
       var svg = document.getElementById('ls-arrow-svg');
-      svg.innerHTML = '';
+      if (!svg) return;
+      while (svg.firstChild) svg.removeChild(svg.firstChild);
       if (fromSq < 0 || toSq < 0) return;
+      svg.style.zIndex = '40';
       var flip = solverSide === 'b';
       var fIdx = flip ? 63 - fromSq : fromSq, tIdx = flip ? 63 - toSq : toSq;
       var x1 = (fIdx % 8) * 100 + 50, y1 = Math.floor(fIdx / 8) * 100 + 50;
@@ -967,22 +969,23 @@ isMasterclass: true
       var tx = x2 - Math.cos(ang) * 26, ty = y2 - Math.sin(ang) * 26;
       var h1x = x2 - Math.cos(ang - 0.5) * 40, h1y = y2 - Math.sin(ang - 0.5) * 40;
       var h2x = x2 - Math.cos(ang + 0.5) * 40, h2y = y2 - Math.sin(ang + 0.5) * 40;
-      var ns = 'http://w3.org';
+      var ns = new Array('http:', '', 'www.w3.org', '2000', 'svg').join('/');
 
       var line = document.createElementNS(ns, 'line');
       line.setAttribute('x1', x1); line.setAttribute('y1', y1);
       line.setAttribute('x2', tx); line.setAttribute('y2', ty);
-      line.setAttribute('stroke', 'rgba(127,255,212,0.88)');
+      line.setAttribute('stroke', 'rgba(127,255,212,0.92)');
       line.setAttribute('stroke-width', '16');
       line.setAttribute('stroke-linecap', 'round');
 
       var head = document.createElementNS(ns, 'polygon');
       head.setAttribute('points', x2 + ',' + y2 + ' ' + h1x + ',' + h1y + ' ' + h2x + ',' + h2y);
-      head.setAttribute('fill', 'rgba(127,255,212,0.95)');
+      head.setAttribute('fill', 'rgba(127,255,212,0.98)');
 
       svg.appendChild(line);
       svg.appendChild(head);
     }
+
 
         window.showLessonHint = function() {
       var d = activeDrills.at(drillIdx);
