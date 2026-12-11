@@ -1483,14 +1483,14 @@ boardSnapshots.set(brd, curMap);
 
   var BOARD_SEL = '#onlineBoard, #tbl, #puzBoard, #rushBoard, #tr-board, #ca-board, #ls-board, #theaterBoard, .pm-board, .vr-board, #board';
   var PREMOVE_BOARDS = '#onlineBoard, #tbl, .vr-board';
-  var SVG_NS = 'http://w3.org';
+  var SVG_NS = new Array('http:', '', 'www.w3.org', '2000', 'svg').join('/');
 
   var st = document.createElement('style');
   st.textContent =
     '.cfa-ergo-ghost { position: fixed; pointer-events: none; z-index: 100050; transform: translate(-50%, -50%) scale(1.18); filter: drop-shadow(0 8px 16px rgba(0,0,0,0.65)); will-change: left, top; }' +
     '.cfa-ergo-hl { position: absolute; inset: 0; pointer-events: none; z-index: 18; }' +
     '.cfa-pm-hl { position: absolute; inset: 0; background: rgba(235, 64, 52, 0.62); pointer-events: none; z-index: 17; }' +
-    '.cfa-ergo-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 19; }';
+    '.cfa-ergo-svg { position: fixed; pointer-events: none; z-index: 100040; }';
   (document.head || document.documentElement).appendChild(st);
 
   var boardOverlays = new WeakMap();
@@ -1520,26 +1520,39 @@ boardSnapshots.set(brd, curMap);
 
   function getOverlay(brd) {
     var ov = boardOverlays.get(brd);
-    if (ov && ov.svg && ov.svg.parentNode === brd) return ov;
-    if (getComputedStyle(brd).position === 'static') brd.style.position = 'relative';
+    if (ov && ov.svg && ov.svg.parentNode) return ov;
     var svg = document.createElementNS(SVG_NS, 'svg');
     svg.setAttribute('class', 'cfa-ergo-svg');
     svg.setAttribute('viewBox', '0 0 800 800');
-    brd.appendChild(svg);
+    document.body.appendChild(svg);
     ov = { svg: svg, arrows: new Array(), marks: new Map() };
     boardOverlays.set(brd, ov);
     return ov;
   }
 
+  function syncOverlayRect(brd, ov) {
+    var r = brd.getBoundingClientRect();
+    if (r.width <= 0 || r.height <= 0) {
+      ov.svg.style.display = 'none';
+      return;
+    }
+    ov.svg.style.display = 'block';
+    ov.svg.style.left = r.left + 'px';
+    ov.svg.style.top = r.top + 'px';
+    ov.svg.style.width = r.width + 'px';
+    ov.svg.style.height = r.height + 'px';
+  }
+
   function getErgoColor(ev) {
-    if (ev.shiftKey) return { fill: 'rgba(76, 175, 80, 0.85)', sq: 'rgba(76, 175, 80, 0.48)' };
-    if (ev.altKey) return { fill: 'rgba(33, 150, 243, 0.85)', sq: 'rgba(33, 150, 243, 0.48)' };
-    if (ev.ctrlKey || ev.metaKey) return { fill: 'rgba(255, 213, 79, 0.88)', sq: 'rgba(255, 213, 79, 0.5)' };
-    return { fill: 'rgba(235, 97, 80, 0.88)', sq: 'rgba(235, 97, 80, 0.48)' };
+    if (ev.shiftKey) return { fill: 'rgba(76, 175, 80, 0.88)', sq: 'rgba(76, 175, 80, 0.5)' };
+    if (ev.altKey) return { fill: 'rgba(33, 150, 243, 0.88)', sq: 'rgba(33, 150, 243, 0.5)' };
+    if (ev.ctrlKey || ev.metaKey) return { fill: 'rgba(255, 213, 79, 0.9)', sq: 'rgba(255, 213, 79, 0.52)' };
+    return { fill: 'rgba(235, 97, 80, 0.9)', sq: 'rgba(235, 97, 80, 0.5)' };
   }
 
   function renderErgoOverlay(brd) {
     var ov = getOverlay(brd);
+    syncOverlayRect(brd, ov);
     var cells = getBoardCells(brd);
     cells.forEach(function(cell, idx) {
       var old = cell.querySelector('.cfa-ergo-hl');
@@ -1607,10 +1620,8 @@ boardSnapshots.set(brd, curMap);
 
   function isMyTurnNow(brd) {
     if (brd.id === 'onlineBoard') {
-      var myClk = document.getElementById('myClock');
       var oppClk = document.getElementById('oppClock');
       if (oppClk && oppClk.classList.contains('active')) return false;
-      if (myClk && myClk.classList.contains('active')) return true;
       return true;
     }
     if (brd.id === 'tbl') {
@@ -1810,7 +1821,6 @@ boardSnapshots.set(brd, curMap);
     document.querySelectorAll(BOARD_SEL).forEach(function(brd) {
       var ov = boardOverlays.get(brd);
       if (ov && (ov.arrows.length || ov.marks.size)) {
-        if (!ov.svg.parentNode) brd.appendChild(ov.svg);
         renderErgoOverlay(brd);
       }
       if (!brd.matches || !brd.matches(PREMOVE_BOARDS)) return;
