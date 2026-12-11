@@ -1803,6 +1803,12 @@ renderLobbyChips('');
 renderBoard();
 previewClock();
 (async function autoJoinChallengeRoom() {
+  var waits = 0;
+  while ((!window.ClubDB || !window.ClubDB.ready) && waits < 20) {
+    await new Promise(function(res) { setTimeout(res, 100); });
+    waits++;
+  }
+
   var params = new URLSearchParams(window.location.search);
   var tcParam = params.get('tc');
   var tcSel = document.getElementById('timeControlSelect');
@@ -1828,13 +1834,19 @@ previewClock();
     }
     var rm = await fetchLiveRoomDirect(saved.roomCode);
     var me = getMyIdentity();
-    if (!rm || rm.status !== 'active' || (rm.hostKey !== me.key && rm.guestKey !== me.key)) {
+    var validRole = (rm && rm.status === 'active') &&
+      (rm.hostKey === me.key || rm.guestKey === me.key || (saved.myKey && (rm.hostKey === saved.myKey || rm.guestKey === saved.myKey)));
+    if (!validRole) {
       localStorage.removeItem('cfaActiveOnlineMatch');
       return;
     }
 
+    var realOpp = saved.isWhite
+      ? { name: rm.guestName || saved.oppProfile.name, elo: rm.guestElo || 1000, avatar: rm.guestAvatar || '♚' }
+      : { name: rm.hostName || saved.oppProfile.name, elo: rm.hostElo || 1000, avatar: rm.hostAvatar || '♚' };
+
     incSec = saved.incSec || rm.incSec || 0;
-    beginMatchUI(saved.isWhite, saved.oppProfile, true, saved.roomCode, saved.baseSec || rm.baseSec || 600);
+    beginMatchUI(saved.isWhite, realOpp, true, saved.roomCode, saved.baseSec || rm.baseSec || 600);
 
     var files = 'abcdefgh';
     var savedMoves = Array.isArray(rm.moves) ? rm.moves : [];
@@ -1860,9 +1872,10 @@ previewClock();
     }
     updateClocksUI();
     renderBoard();
-    document.getElementById('onlineStatusBox').textContent = '🔄 Reconnected to active match (' + saved.roomCode + ')!';
+    document.getElementById('onlineStatusBox').textContent = '🔄 Reconnected to active match vs ' + realOpp.name + ' (' + saved.roomCode + ')!';
   } catch (e) {}
 })();
+
 
 })();
       </script>
