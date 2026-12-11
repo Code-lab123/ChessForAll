@@ -1050,4 +1050,341 @@ boardSnapshots.set(brd, curMap);
   setTimeout(window.refreshCfaSidebarAlerts, 1800);
   window.addEventListener('storage', window.refreshCfaSidebarAlerts);
 })();
+(function initOpeningVisualPopups() {
+  if (window.__cfaOpeningPopupsInstalled) return;
+  window.__cfaOpeningPopupsInstalled = true;
+
+  function bootOpeningPopups() {
+    var wrap = document.querySelector('.opening-wrapper');
+    if (!wrap) return;
+
+    var st = document.createElement('style');
+    st.textContent =
+      '.cfa-op-clickable { cursor: pointer !important; position: relative; transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease !important; }' +
+      '.cfa-op-clickable:hover { border-color: #7fffd4 !important; background: rgba(127,255,212,0.08) !important; }' +
+      '.cfa-op-eye { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 800; color: #7fffd4; background: rgba(127,255,212,0.12); border: 1px solid rgba(127,255,212,0.35); border-radius: 999px; padding: 2px 8px; margin-left: auto; flex-shrink: 0; }' +
+      '#cfaOpModal { position: fixed; inset: 0; background: rgba(0,0,0,0.78); z-index: 100010; display: none; align-items: center; justify-content: center; padding: 14px; font-family: system-ui, -apple-system, sans-serif; }' +
+      '#cfaOpCard { background: #1a1c24; border: 1.5px solid #7fffd4; border-radius: 16px; padding: 14px; width: min(92vw, 350px); color: #fff; box-shadow: 0 20px 50px rgba(0,0,0,0.85); box-sizing: border-box; }' +
+      '#cfaOpBoardWrap { position: relative; width: min(82vw, 300px); height: min(82vw, 300px); margin: 10px auto; }' +
+      '#cfaOpBoard { width: 100%; height: 100%; display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); border: 2px solid #3c4043; border-radius: 8px; overflow: hidden; user-select: none; }' +
+      '#cfaOpArrow { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }' +
+      '.cfa-op-sq { display: flex; align-items: center; justify-content: center; font-size: clamp(20px, 5.8vw, 28px); line-height: 1; position: relative; }' +
+      '.cfa-op-btn { flex: 1; background: #252836; color: #fff; border: 1px solid #3c4043; border-radius: 9px; padding: 9px 12px; font-size: 13px; font-weight: 800; cursor: pointer; font-family: inherit; }' +
+      '.cfa-op-btn:hover:not(:disabled) { border-color: #7fffd4; background: #303446; }' +
+      '.cfa-op-btn:disabled { opacity: 0.4; cursor: default; }';
+    (document.head || document.documentElement).appendChild(st);
+
+    var GLYPHS = { K:'♔', Q:'♕', R:'♖', B:'♗', N:'♘', P:'♙', k:'♚', q:'♛', r:'♜', b:'♝', n:'♞', p:'♟' };
+
+    function startBd() {
+      return new Array(
+        new Array('r','n','b','q','k','b','n','r'),
+        new Array('p','p','p','p','p','p','p','p'),
+        new Array('','','','','','','',''),
+        new Array('','','','','','','',''),
+        new Array('','','','','','','',''),
+        new Array('','','','','','','',''),
+        new Array('P','P','P','P','P','P','P','P'),
+        new Array('R','N','B','Q','K','B','N','R')
+      );
+    }
+
+    function cloneBd(b) { return b.map(function(r) { return r.slice(); }); }
+    function isW(p) { return p && p === p.toUpperCase(); }
+
+    function canReach(b, fr, fc, tr, tc) {
+      var p = b[fr][fc];
+      if (!p) return false;
+      var t = p.toUpperCase(), dr = tr - fr, dc = tc - fc, adr = Math.abs(dr), adc = Math.abs(dc);
+      if (t === 'P') {
+        var dir = isW(p) ? -1 : 1;
+        if (dc === 0 && !b[tr][tc]) {
+          if (dr === dir) return true;
+          if (dr === 2 * dir && ((isW(p) && fr === 6) || (!isW(p) && fr === 1)) && !b[fr + dir][fc]) return true;
+        }
+        return adc === 1 && dr === dir && !!b[tr][tc];
+      }
+      if (t === 'N') return (adr === 2 && adc === 1) || (adr === 1 && adc === 2);
+      if (t === 'K') return adr <= 1 && adc <= 1;
+      if (t === 'B' || t === 'R' || t === 'Q') {
+        if (t === 'B' && adr !== adc) return false;
+        if (t === 'R' && dr !== 0 && dc !== 0) return false;
+        if (t === 'Q' && adr !== adc && dr !== 0 && dc !== 0) return false;
+        var sr = dr === 0 ? 0 : (dr > 0 ? 1 : -1), sc = dc === 0 ? 0 : (dc > 0 ? 1 : -1);
+        var r = fr + sr, c = fc + sc;
+        while (r !== tr || c !== tc) {
+          if (b[r][c]) return false;
+          r += sr; c += sc;
+        }
+        return true;
+      }
+      return false;
+    }
+
+    function applySan(b, rawSan, whiteTurn) {
+      var clean = String(rawSan || '').replace(/[+#?!]/g, '').trim();
+      var nb = cloneBd(b);
+      if (clean === 'O-O' || clean === '0-0') {
+        var row = whiteTurn ? 7 : 0;
+        nb[row][6] = whiteTurn ? 'K' : 'k'; nb[row][5] = whiteTurn ? 'R' : 'r';
+        nb[row][4] = ''; nb[row][7] = '';
+        return { bd: nb, from: { r: row, c: 4 }, to: { r: row, c: 6 } };
+      }
+      if (clean === 'O-O-O' || clean === '0-0-0') {
+        var row2 = whiteTurn ? 7 : 0;
+        nb[row2][2] = whiteTurn ? 'K' : 'k'; nb[row2][3] = whiteTurn ? 'R' : 'r';
+        nb[row2][4] = ''; nb[row2][0] = '';
+        return { bd: nb, from: { r: row2, c: 4 }, to: { r: row2, c: 2 } };
+      }
+      var promo = '';
+      if (clean.indexOf('=') !== -1) {
+        var pts = clean.split('=');
+        promo = pts[1].charAt(0);
+        clean = pts[0];
+      }
+      var isCap = clean.indexOf('x') !== -1;
+      var sq = clean.slice(-2);
+      var tc = 'abcdefgh'.indexOf(sq.charAt(0)), tr = 8 - parseInt(sq.charAt(1), 10);
+      if (tc < 0 || isNaN(tr) || tr < 0 || tr > 7) return null;
+      var pref = clean.slice(0, -2).replace('x', '');
+      var pt = 'P', hint = pref;
+      if (pref.length > 0 && 'KQRBN'.indexOf(pref.charAt(0)) !== -1) { pt = pref.charAt(0); hint = pref.slice(1); }
+      for (var r = 0; r < 8; r++) {
+        for (var c = 0; c < 8; c++) {
+          var p = b[r][c];
+          if (!p || isW(p) !== whiteTurn || p.toUpperCase() !== pt) continue;
+          if (pt === 'P' && !isCap && c !== tc) continue;
+          if (pt === 'P' && isCap && c === tc) continue;
+          if (hint.length === 1) {
+            if ('abcdefgh'.indexOf(hint) !== -1 && c !== 'abcdefgh'.indexOf(hint)) continue;
+            if ('12345678'.indexOf(hint) !== -1 && r !== (8 - parseInt(hint, 10))) continue;
+          } else if (hint.length === 2) {
+            if (c !== 'abcdefgh'.indexOf(hint.charAt(0)) || r !== (8 - parseInt(hint.charAt(1), 10))) continue;
+          }
+          var isEp = (pt === 'P' && isCap && Math.abs(tc - c) === 1 && ((whiteTurn && tr - r === -1) || (!whiteTurn && tr - r === 1)) && !b[tr][tc]);
+          if (canReach(b, r, c, tr, tc) || isEp) {
+            if (isEp) nb[r][tc] = '';
+            nb[tr][tc] = promo ? (whiteTurn ? promo.toUpperCase() : promo.toLowerCase()) : p;
+            nb[r][c] = '';
+            return { bd: nb, from: { r: r, c: c }, to: { r: tr, c: tc } };
+          }
+        }
+      }
+      return null;
+    }
+    function extractSanTokens(str) {
+      var clean = String(str || '').replace(/(\d+)\.\.\./g, ' $1... ').replace(/(\d+)\./g, ' $1. ');
+      var raw = clean.split(/\s+/);
+      var out = new Array();
+      var tokRx = new RegExp('^(O-O-O|O-O|0-0-0|0-0|[KQRBN]?[a-h]?[1-8]?x?[a-h][1-8](?:=[KQRBN])?[+#?!]*)$');
+      raw.forEach(function(t) {
+        if (!t) return;
+        if (new RegExp('^\\d+\\.\\.\\.$').test(t)) { out.push({ type: 'num', num: parseInt(t, 10), isBlack: true }); return; }
+        if (new RegExp('^\\d+\\.$').test(t)) { out.push({ type: 'num', num: parseInt(t, 10), isBlack: false }); return; }
+        if (tokRx.test(t)) out.push({ type: 'san', san: t });
+      });
+      return out;
+    }
+
+    var coreMoves = new Array();
+    wrap.querySelectorAll('ol.move-list .move-badge').forEach(function(b) {
+      extractSanTokens(b.textContent).forEach(function(tk) {
+        if (tk.type === 'san') coreMoves.push(tk.san);
+      });
+    });
+
+    function buildSequenceForText(textStr) {
+      var tokens = extractSanTokens(textStr);
+      if (!tokens.length) return { moves: coreMoves.slice(), startPly: Math.min(1, coreMoves.length) };
+      var firstNum = tokens.find(function(x) { return x.type === 'num'; });
+      var firstSanIdx = tokens.findIndex(function(x) { return x.type === 'san'; });
+      if (firstSanIdx === -1) return { moves: coreMoves.slice(), startPly: Math.min(1, coreMoves.length) };
+
+      var branchPly = 0;
+      if (firstNum) {
+        branchPly = (firstNum.num - 1) * 2 + (firstNum.isBlack ? 1 : 0);
+      } else {
+        var firstSanClean = tokens.at(firstSanIdx).san.replace(/[+#?!]/g, '');
+        var foundIdx = coreMoves.findIndex(function(m) { return m.replace(/[+#?!]/g, '') === firstSanClean; });
+        branchPly = foundIdx >= 0 ? foundIdx : 0;
+      }
+
+      var prefix = coreMoves.slice(0, Math.min(branchPly, coreMoves.length));
+      var branchMoves = tokens.filter(function(x) { return x.type === 'san'; }).map(function(x) { return x.san; });
+      var merged = prefix.concat(branchMoves);
+      return { moves: merged, startPly: Math.min(prefix.length + 1, merged.length) };
+    }
+
+    function buildFrames(movesArr) {
+      var frames = new Array({ bd: startBd(), san: 'Start', from: null, to: null });
+      var cur = startBd();
+      for (var i = 0; i < movesArr.length; i++) {
+        var step = applySan(cur, movesArr.at(i), i % 2 === 0);
+        if (!step) break;
+        cur = step.bd;
+        frames.push({ bd: cur, san: movesArr.at(i), from: step.from, to: step.to });
+      }
+      return frames;
+    }
+
+    var modal = document.createElement('div');
+    modal.id = 'cfaOpModal';
+    var card = document.createElement('div');
+    card.id = 'cfaOpCard';
+
+    var hdr = document.createElement('div');
+    hdr.style.cssText = 'display:flex;justify-content:space-between;align-items:flex-start;gap:8px;';
+    var titleBox = document.createElement('div');
+    var titleEl = document.createElement('div');
+    titleEl.style.cssText = 'font-size:14.5px;font-weight:900;color:#7fffd4;line-height:1.25;';
+    var subEl = document.createElement('div');
+    subEl.style.cssText = 'font-size:11.5px;color:#ffd54f;font-weight:800;margin-top:2px;';
+    titleBox.appendChild(titleEl);
+    titleBox.appendChild(subEl);
+
+    var closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.textContent = '✕';
+    closeBtn.style.cssText = 'background:#252836;color:#fff;border:1px solid #3c4043;border-radius:8px;padding:4px 9px;font-size:13px;font-weight:900;cursor:pointer;flex-shrink:0;';
+    hdr.appendChild(titleBox);
+    hdr.appendChild(closeBtn);
+
+    var boardWrap = document.createElement('div');
+    boardWrap.id = 'cfaOpBoardWrap';
+    var boardEl = document.createElement('div');
+    boardEl.id = 'cfaOpBoard';
+    var arrowSvg = document.createElementNS('http://w3.org', 'svg');
+    arrowSvg.id = 'cfaOpArrow';
+    arrowSvg.setAttribute('viewBox', '0 0 800 800');
+    boardWrap.appendChild(boardEl);
+    boardWrap.appendChild(arrowSvg);
+
+    var noteEl = document.createElement('div');
+    noteEl.style.cssText = 'font-size:12px;color:#d4d8e2;line-height:1.4;background:#14151c;border:1px solid #2e3240;border-radius:9px;padding:8px 10px;margin-bottom:10px;max-height:76px;overflow-y:auto;';
+
+    var btnRow = document.createElement('div');
+    btnRow.style.cssText = 'display:flex;gap:8px;';
+    var prevBtn = document.createElement('button');
+    prevBtn.type = 'button';
+    prevBtn.className = 'cfa-op-btn';
+    prevBtn.textContent = '◀ Prev';
+    var nextBtn = document.createElement('button');
+    nextBtn.type = 'button';
+    nextBtn.className = 'cfa-op-btn';
+    nextBtn.textContent = 'Next ▶';
+    btnRow.appendChild(prevBtn);
+    btnRow.appendChild(nextBtn);
+
+    card.appendChild(hdr);
+    card.appendChild(boardWrap);
+    card.appendChild(noteEl);
+    card.appendChild(btnRow);
+    modal.appendChild(card);
+    document.body.appendChild(modal);
+
+    var curFrames = new Array();
+    var curIdx = 0;
+
+    function drawOpArrow(fromSq, toSq) {
+      arrowSvg.innerHTML = '';
+      if (!fromSq || !toSq) return;
+      var x1 = fromSq.c * 100 + 50, y1 = fromSq.r * 100 + 50;
+      var x2 = toSq.c * 100 + 50, y2 = toSq.r * 100 + 50;
+      var ang = Math.atan2(y2 - y1, x2 - x1);
+      var tx = x2 - Math.cos(ang) * 26, ty = y2 - Math.sin(ang) * 26;
+      var h1x = x2 - Math.cos(ang - 0.5) * 40, h1y = y2 - Math.sin(ang - 0.5) * 40;
+      var h2x = x2 - Math.cos(ang + 0.5) * 40, h2y = y2 - Math.sin(ang + 0.5) * 40;
+      var ns = 'http://w3.org';
+      var line = document.createElementNS(ns, 'line');
+      line.setAttribute('x1', x1); line.setAttribute('y1', y1);
+      line.setAttribute('x2', tx); line.setAttribute('y2', ty);
+      line.setAttribute('stroke', 'rgba(127,255,212,0.88)');
+      line.setAttribute('stroke-width', '16');
+      line.setAttribute('stroke-linecap', 'round');
+      var head = document.createElementNS(ns, 'polygon');
+      head.setAttribute('points', x2 + ',' + y2 + ' ' + h1x + ',' + h1y + ' ' + h2x + ',' + h2y);
+      head.setAttribute('fill', 'rgba(127,255,212,0.95)');
+      arrowSvg.appendChild(line);
+      arrowSvg.appendChild(head);
+    }
+
+    function renderOpPopup() {
+      var f = curFrames.at(curIdx);
+      if (!f) return;
+      var lCol = getComputedStyle(document.documentElement).getPropertyValue('--board-light').trim() || '#eeeed2';
+      var dCol = getComputedStyle(document.documentElement).getPropertyValue('--board-dark').trim() || '#769656';
+      boardEl.innerHTML = '';
+      for (var r = 0; r < 8; r++) {
+        for (var c = 0; c < 8; c++) {
+          var sq = document.createElement('div');
+          sq.className = 'cfa-op-sq';
+          sq.style.backgroundColor = ((r + c) % 2 === 0) ? lCol : dCol;
+          if (f.from && ((f.from.r === r && f.from.c === c) || (f.to && f.to.r === r && f.to.c === c))) {
+            sq.style.boxShadow = 'inset 0 0 0 3px rgba(255,213,79,0.85)';
+          }
+          var p = f.bd[r][c];
+          if (p) sq.appendChild(document.createTextNode(GLYPHS[p] || ''));
+          boardEl.appendChild(sq);
+        }
+      }
+      drawOpArrow(f.from, f.to);
+      var mvNum = curIdx === 0 ? 'Start Position' : ('Move ' + Math.ceil(curIdx / 2) + (curIdx % 2 === 1 ? '. ' : '... ') + f.san);
+      subEl.textContent = mvNum + '  (Step ' + curIdx + ' / ' + (curFrames.length - 1) + ')';
+      prevBtn.disabled = curIdx <= 0;
+      nextBtn.disabled = curIdx >= curFrames.length - 1;
+    }
+
+    function openOpPopup(title, desc, movesArr, startPly) {
+      curFrames = buildFrames(movesArr);
+      curIdx = Math.max(0, Math.min(curFrames.length - 1, startPly || 0));
+      titleEl.textContent = title;
+      noteEl.textContent = desc;
+      modal.style.display = 'flex';
+      renderOpPopup();
+    }
+
+    prevBtn.onclick = function() { if (curIdx > 0) { curIdx--; renderOpPopup(); } };
+    nextBtn.onclick = function() { if (curIdx < curFrames.length - 1) { curIdx++; renderOpPopup(); } };
+    closeBtn.onclick = function() { modal.style.display = 'none'; };
+    modal.onclick = function(e) { if (e.target === modal) modal.style.display = 'none'; };
+    document.addEventListener('keydown', function(e) { if (e.key === 'Escape' && modal.style.display === 'flex') modal.style.display = 'none'; });
+
+    wrap.querySelectorAll('ol.move-list li').forEach(function(li, idx) {
+      li.classList.add('cfa-op-clickable');
+      var badge = li.querySelector('.move-badge');
+      var eye = document.createElement('span');
+      eye.className = 'cfa-op-eye';
+      eye.textContent = '👁️ View';
+      li.appendChild(eye);
+      li.onclick = function() {
+        var mvTxt = badge ? badge.textContent.trim() : ('Move ' + (idx + 1));
+        var descTxt = li.textContent.replace(mvTxt, '').replace('👁️ View', '').trim();
+        openOpPopup('Main Line · ' + mvTxt, descTxt, coreMoves, (idx + 1) * 2);
+      };
+    });
+
+    wrap.querySelectorAll('ul.card-list li').forEach(function(li) {
+      if (li.closest('.obj-card')) return;
+      var strong = li.querySelector('strong');
+      var heading = strong ? strong.textContent.trim() : 'Variation';
+      var seq = buildSequenceForText(heading + ' ' + li.textContent);
+      if (!seq.moves.length) return;
+      li.classList.add('cfa-op-clickable');
+      if (strong) {
+        var eye = document.createElement('span');
+        eye.className = 'cfa-op-eye';
+        eye.style.float = 'right';
+        eye.textContent = '👁️ View Moves';
+        strong.appendChild(eye);
+      }
+      li.onclick = function() {
+        var descTxt = li.textContent.replace(heading, '').replace('👁️ View Moves', '').trim();
+        openOpPopup(heading, descTxt, seq.moves, seq.startPly);
+      };
+    });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootOpeningPopups);
+  else bootOpeningPopups();
+})();
 
