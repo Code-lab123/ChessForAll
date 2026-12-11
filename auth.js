@@ -1122,6 +1122,7 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
   }
   document.addEventListener('click', onAnyUserAction, true);
   document.addEventListener('keydown', onAnyUserAction, true);
+  window.renderUserBadge = renderUserBadge;
     function renderUserBadge(username) {
     var old = document.getElementById('chessUserBadge');
     if (old) old.remove();
@@ -1434,6 +1435,14 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
         }, rawU);
         db[key] = newAcct;
         await safeSetLocalDB(db);
+                if (typeof window.broadcastClubPulse === 'function') {
+          window.broadcastClubPulse({
+            type: 'new_user',
+            key: key,
+            user: { displayName: rawU, elo: 1100, onlineElo: 1000, botElo: 1000, avatar: '♚', solved: 0, attempts: 0 }
+          });
+        }
+
         startSession(rawU);
         loadUserStatsIntoWidget(rawU);
         overlay.remove();
@@ -1576,5 +1585,29 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
       document.body.appendChild(badge);
     });
   }
+    var _pulseWs = null, _pulseQueue = [];
+  window.broadcastClubPulse = function(payloadObj) {
+    if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return;
+    var msg = JSON.stringify({
+      topic: 'realtime:club_social_pulse',
+      event: 'broadcast',
+      payload: { type: 'broadcast', event: 'social_ping', payload: Object.assign({ ts: Date.now() }, payloadObj) },
+      ref: String(Date.now())
+    });
+    if (_pulseWs && _pulseWs.readyState === 1) { _pulseWs.send(msg); return; }
+    _pulseQueue.push(msg);
+    if (_pulseWs) return;
+    _pulseWs = new WebSocket(SUPABASE_URL.replace(/^http/, 'ws') + '/realtime/v1/websocket?apikey=' + encodeURIComponent(SUPABASE_ANON_KEY) + '&vsn=1.0.0');
+    _pulseWs.onopen = function() {
+      _pulseWs.send(JSON.stringify({ topic: 'realtime:club_social_pulse', event: 'phx_join', payload: { config: { broadcast: { self: false } } }, ref: '1' }));
+      while (_pulseQueue.length) _pulseWs.send(_pulseQueue.shift());
+      setInterval(function() {
+        if (!document.hidden && _pulseWs && _pulseWs.readyState === 1) {
+          _pulseWs.send(JSON.stringify({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(Date.now()) }));
+        }
+      }, 25000);
+    };
+  };
+
 })();
 
