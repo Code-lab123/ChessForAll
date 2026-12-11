@@ -425,41 +425,45 @@
     if (inCheck(nx, nx.turn === 'w')) s += legalMoves(nx).length === 0 ? '#' : '+';
     return s;
   }
-  var ZOB = (function() {
+   var ZOB = (function() {
     var seed = 1070372;
     function rnd() { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; return seed >>> 0; }
     var tbl = {};
-    'PNBRQKpnbrqk'.split('').forEach(function(p) { tbl[p] = Array.from({ length: 64 }, rnd); });
+    'PNBRQKpnbrqk'.split('').forEach(function(p) { tbl[p] = Uint32Array.from({ length: 64 }, rnd); });
     tbl.turn = rnd();
     return tbl;
   })();
 
   function hashPos(st) {
-    var h = st.turn === 'w' ? ZOB.turn : 0;
-    for (var i = 0; i < 64; i++) {
-      var p = st.b[i];
-      if (p) h ^= ZOB[p][i];
-    }
+    var h = st.turn === 'w' ? ZOB.turn : 0, b = st.b;
+    for (var i = 0; i < 64; i++) { var p = b[i]; if (p) h ^= ZOB[p][i]; }
     return h >>> 0;
   }
 
-  var TT = new Map();
+  var TT_SIZE = 65536, TT_MASK = TT_SIZE - 1;
+  var TT_KEY = new Uint32Array(TT_SIZE);
+  var TT_VAL = new Int32Array(TT_SIZE);
+  var TT_DEPTH = new Int8Array(TT_SIZE);
+  var TT_FLAG = new Int8Array(TT_SIZE);
+  var TT_FROM = new Int8Array(TT_SIZE);
+  var TT_TO = new Int8Array(TT_SIZE);
+
   var KILLERS = Array.from({ length: 24 }, function() { return new Array(null, null); });
   var HISTORY = new Int32Array(4096);
 
   function evalStatic(st) {
-    var mg = 0, eg = 0, phase = 0, wb = 0, bb = 0;
+    var mg = 0, eg = 0, phase = 0, wb = 0, bb = 0, b = st.b;
     var wPawns = new Int8Array(8), bPawns = new Int8Array(8);
     for (var i = 0; i < 64; i++) {
-      var p = st.b[i];
+      var p = b[i];
       if (!p) continue;
-      var w = isW(p), t = p.toLowerCase(), r = Math.floor(i / 8), col = i % 8;
+      var w = p <= 'Z', t = p.toLowerCase(), r = i >> 3, col = i & 7;
       if (t === 'p') { if (w) wPawns[col]++; else bPawns[col]++; }
       else if (t === 'n') phase += 1;
       else if (t === 'b') { phase += 1; if (w) wb++; else bb++; }
       else if (t === 'r') phase += 2;
       else if (t === 'q') phase += 4;
-      var idx = w ? i : (7 - r) * 8 + col;
+      var idx = w ? i : ((7 - r) << 3) | col;
       var base = VAL[t], mgPst = PST[t] ? PST[t][idx] : 0, egPst = EG_PST[t] ? EG_PST[t][idx] : mgPst;
       if (w) { mg += base + mgPst; eg += base + egPst; }
       else { mg -= (base + mgPst); eg -= (base + egPst); }
@@ -472,34 +476,33 @@
       if (wPawns[c] > 0 && (c === 0 || wPawns[c - 1] === 0) && (c === 7 || wPawns[c + 1] === 0)) { mg -= 12; eg -= 18; }
       if (bPawns[c] > 0 && (c === 0 || bPawns[c - 1] === 0) && (c === 7 || bPawns[c + 1] === 0)) { mg += 12; eg += 18; }
     }
-    var pClamped = Math.min(24, phase);
-    return Math.round((mg * pClamped + eg * (24 - pClamped)) / 24);
+    var pClamped = phase > 24 ? 24 : phase;
+    return ((mg * pClamped + eg * (24 - pClamped)) / 24) | 0;
   }
 
   function matBalance(st) {
-    var sc = 0;
-    for (var i = 0; i < 64; i++) {
-      var p = st.b[i];
-      if (p) sc += isW(p) ? VAL[p.toLowerCase()] : -VAL[p.toLowerCase()];
-    }
+    var sc = 0, b = st.b;
+    for (var i = 0; i < 64; i++) { var p = b[i]; if (p) sc += (p <= 'Z') ? VAL[p.toLowerCase()] : -VAL[p.toLowerCase()]; }
     return sc;
   }
 
-  function scoreMoveOrder(st, m, ply, ttMove) {
-    if (ttMove && m.from === ttMove.from && m.to === ttMove.to) return 200000;
-    if (st.b[m.to]) return 50000 + VAL[st.b[m.to].toLowerCase()] * 10 - VAL[st.b[m.from].toLowerCase()];
-    if (m.ep) return 50500;
-    if (m.promo) return 45000 + VAL[m.promo.toLowerCase()];
-    if (KILLERS[ply]) {
-      if (KILLERS[ply].at(0) && KILLERS[ply].at(0).from === m.from && KILLERS[ply].at(0).to === m.to) return 20000;
-      if (KILLERS[ply].at(1) && KILLERS[ply].at(1).from === m.from && KILLERS[ply].at(1).to === m.to) return 15000;
+  function scoreMoveOrder(st, m, ply, ttFrom, ttTo) {
+    if (m.from === ttFrom && m.to === ttTo) return 250000;
+    var cap = st.b[m.to];
+    if (cap) return 60000 + VAL[cap.toLowerCase()] * 10 - VAL[st.b[m.from].toLowerCase()];
+    if (m.ep) return 60500;
+    if (m.promo) return 55000 + VAL[m.promo.toLowerCase()];
+    var kp = KILLERS[ply];
+    if (kp) {
+      if (kp[0] && kp[0].from === m.from && kp[0].to === m.to) return 25000;
+      if (kp[1] && kp[1].from === m.from && kp[1].to === m.to) return 20000;
     }
     return HISTORY[(m.from << 6) | m.to];
   }
 
   function quiesce(st, a, b, max, qd) {
     var stand = evalStatic(st);
-    if (qd === 0) return stand;
+    if (qd <= 0) return stand;
     if (max) { if (stand >= b) return b; if (stand > a) a = stand; }
     else { if (stand <= a) return a; if (stand < b) b = stand; }
     var caps = legalMoves(st).filter(function(m) { return !!st.b[m.to] || m.ep || m.promo; });
@@ -520,26 +523,36 @@
 
   function alphaBeta(st, d, ply, a, b, max, deadline, allowNull) {
     if ((ply & 1) === 0 && performance.now() > deadline) return evalStatic(st);
-    var h = hashPos(st);
-    var ttEnt = TT.get(h);
-    if (ttEnt && ttEnt.d >= d) {
-      if (ttEnt.flag === 0) return ttEnt.val;
-      if (ttEnt.flag === -1 && ttEnt.val <= a) return a;
-      if (ttEnt.flag === 1 && ttEnt.val >= b) return b;
+    var h = hashPos(st), slot = h & TT_MASK;
+    var ttFrom = -1, ttTo = -1;
+    if (TT_KEY[slot] === h && TT_FLAG[slot] !== 0) {
+      ttFrom = TT_FROM[slot]; ttTo = TT_TO[slot];
+      if (TT_DEPTH[slot] >= d) {
+        var tv = TT_VAL[slot], tf = TT_FLAG[slot];
+        if (tf === 1) return tv;
+        if (tf === 2 && tv <= a) return a;
+        if (tf === 3 && tv >= b) return b;
+      }
     }
     var checked = inCheck(st, max);
     if (checked) d++;
     if (d <= 0) return quiesce(st, a, b, max, 5);
 
+    if (!checked && d <= 2 && ply > 0) {
+      var staticSc = evalStatic(st);
+      var margin = d * 140;
+      if (max && staticSc + margin <= a) return quiesce(st, a, b, max, 3);
+      if (!max && staticSc - margin >= b) return quiesce(st, a, b, max, 3);
+    }
+
     if (allowNull && !checked && d >= 3 && ply > 0) {
-      var nonPawn = 0;
+      var nonPawn = 0, bd = st.b;
       for (var k = 0; k < 64; k++) {
-        var pc = st.b[k];
-        if (pc && isW(pc) === max && pc.toLowerCase() !== 'p' && pc.toLowerCase() !== 'k') nonPawn++;
+        var pc = bd[k];
+        if (pc && (pc <= 'Z') === max && pc.toLowerCase() !== 'p' && pc.toLowerCase() !== 'k') nonPawn++;
       }
       if (nonPawn >= 2) {
-        var nullSt = { b: st.b, turn: max ? 'b' : 'w', cas: st.cas, ep: '-' };
-        var nullScore = alphaBeta(nullSt, d - 3, ply + 1, a, b, !max, deadline, false);
+        var nullScore = alphaBeta({ b: bd, turn: max ? 'b' : 'w', cas: st.cas, ep: '-' }, d - 3, ply + 1, a, b, !max, deadline, false);
         if (max && nullScore >= b) return b;
         if (!max && nullScore <= a) return a;
       }
@@ -547,21 +560,15 @@
 
     var ms = legalMoves(st);
     if (!ms.length) return checked ? (max ? -25000 + ply : 25000 - ply) : 0;
+    ms.sort(function(x, y) { return scoreMoveOrder(st, y, ply, ttFrom, ttTo) - scoreMoveOrder(st, x, ply, ttFrom, ttTo); });
 
-    var ttMove = ttEnt ? ttEnt.best : null;
-    ms.sort(function(x, y) { return scoreMoveOrder(st, y, ply, ttMove) - scoreMoveOrder(st, x, ply, ttMove); });
-
-    var origA = a, origB = b, best = max ? -99999 : 99999, bestM = ms.at(0);
+    var origA = a, origB = b, best = max ? -99999 : 99999, bestM = ms[0];
     for (var i = 0; i < ms.length; i++) {
-      var m = ms[i];
-      var isTactical = !!st.b[m.to] || m.ep || m.promo;
-      var nx = stepMove(st, m);
-      var v;
-      if (i >= 4 && d >= 3 && !checked && !isTactical) {
-        v = alphaBeta(nx, d - 2, ply + 1, max ? a : b - 1, max ? a + 1 : b, !max, deadline, true);
-        if ((max && v > a) || (!max && v < b)) {
-          v = alphaBeta(nx, d - 1, ply + 1, a, b, !max, deadline, true);
-        }
+      var m = ms[i], isTactical = !!st.b[m.to] || m.ep || m.promo, nx = stepMove(st, m), v;
+      if (i >= 3 && d >= 3 && !checked && !isTactical) {
+        var red = i >= 8 ? 3 : 2;
+        v = alphaBeta(nx, d - red, ply + 1, max ? a : b - 1, max ? a + 1 : b, !max, deadline, true);
+        if ((max && v > a) || (!max && v < b)) v = alphaBeta(nx, d - 1, ply + 1, a, b, !max, deadline, true);
       } else {
         v = alphaBeta(nx, d - 1, ply + 1, a, b, !max, deadline, true);
       }
@@ -569,15 +576,15 @@
       else { if (v < best) { best = v; bestM = m; } if (v < b) b = v; }
       if (b <= a) {
         if (!isTactical && KILLERS[ply]) {
-          KILLERS[ply][1] = KILLERS[ply].at(0);
-          KILLERS[ply][0] = m;
-          HISTORY[(m.from << 6) | m.to] = Math.min(14000, HISTORY[(m.from << 6) | m.to] + d * d);
+          KILLERS[ply][1] = KILLERS[ply][0]; KILLERS[ply][0] = m;
+          HISTORY[(m.from << 6) | m.to] = Math.min(18000, HISTORY[(m.from << 6) | m.to] + d * d);
         }
         break;
       }
     }
-    if (TT.size > 90000) TT.clear();
-    TT.set(h, { d: d, val: best, flag: best <= origA ? -1 : (best >= origB ? 1 : 0), best: bestM });
+    TT_KEY[slot] = h; TT_VAL[slot] = best; TT_DEPTH[slot] = d;
+    TT_FLAG[slot] = best <= origA ? 2 : (best >= origB ? 3 : 1);
+    TT_FROM[slot] = bestM.from; TT_TO[slot] = bestM.to;
     return best;
   }
 
@@ -587,27 +594,38 @@
       var isMate = inCheck(st, max);
       return { cp: isMate ? (max ? -25000 : 25000) : 0, secondCp: 0, mate: isMate ? 0 : null, best: null, bestMove: null, depthReached: 12 };
     }
-    var deadline = performance.now() + (budgetMs || 140);
+    var deadline = performance.now() + (budgetMs || 180);
     var scored = ms.map(function(m) { return { m: m, san: toSan(st, m, ms), sc: 0 }; });
-    var reached = 1;
+    var reached = 1, lastBest = 0;
 
     for (var depth = 1; depth <= 12; depth++) {
       if (depth > 2 && performance.now() > deadline) break;
+      var asp = depth >= 4 ? 35 : 99999;
+      var a = depth >= 4 ? lastBest - asp : -99999;
+      var b = depth >= 4 ? lastBest + asp : 99999;
       for (var i = 0; i < scored.length; i++) {
         if (depth > 2 && performance.now() > deadline) break;
-        scored[i].sc = alphaBeta(stepMove(st, scored[i].m), depth - 1, 1, -99999, 99999, !max, deadline, true);
+        var sc = alphaBeta(stepMove(st, scored[i].m), depth - 1, 1, a, b, !max, deadline, true);
+        if (depth >= 4 && (sc <= a || sc >= b) && performance.now() <= deadline) {
+          sc = alphaBeta(stepMove(st, scored[i].m), depth - 1, 1, -99999, 99999, !max, deadline, true);
+        }
+        scored[i].sc = sc;
+        if (max && sc > a) a = sc;
+        if (!max && sc < b) b = sc;
       }
       scored.sort(function(x, y) { return max ? (y.sc - x.sc) : (x.sc - y.sc); });
+      lastBest = scored[0].sc;
       reached = depth;
     }
 
-    var best = scored.at(0), second = scored.length > 1 ? scored.at(1) : best, mateIn = null;
+    var best = scored[0], second = scored.length > 1 ? scored[1] : best, mateIn = null;
     if (Math.abs(best.sc) > 24000) {
       var plies = 25000 - Math.abs(best.sc);
       mateIn = best.sc > 0 ? Math.max(1, Math.ceil(plies / 2)) : -Math.max(1, Math.ceil(plies / 2));
     }
     return { cp: best.sc, secondCp: second.sc, mate: mateIn, best: best.san, bestMove: best.m, depthReached: reached };
   }
+
   function winPct(cp) {
     var cl = Math.max(-1000, Math.min(1000, cp));
     return 50 + 50 * (2 / (1 + Math.exp(-0.0042 * cl)) - 1);
