@@ -296,12 +296,16 @@
 
         <!-- Right: Opponent, Controls, Move Log & Your Info -->
         <div class="side-col">
-          <div class="player-bar">
+                   <div class="player-bar">
             <div class="player-info">
               <span id="oppAvatarSlot" style="font-size:20px;">🏳️</span>
               <div>
-                <div id="oppName" style="font-weight:800; color:#fff;">Waiting...</div>
+                <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                  <span id="oppName" style="font-weight:800; color:#fff;">Waiting...</span>
+                  <span id="oppConnBadge" style="display:none; font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:999px; background:rgba(127,255,212,0.14); color:#7fffd4; border:1px solid rgba(127,255,212,0.35);">🟢 Connected</span>
+                </div>
                 <div id="oppRating" style="font-size:11px; color:#aaa;">Rating: —</div>
+
                 <div id="oppCaptured" style="font-size:12px; color:#ffd54f; min-height:14px;"></div>
               </div>
             </div>
@@ -338,12 +342,16 @@
             </div>
           </div>
 
-          <div class="player-bar">
+                    <div class="player-bar">
             <div class="player-info">
               <span id="myAvatarSlot" style="font-size:20px;">♚</span>
               <div>
-                <div id="myName" style="font-weight:800; color:#7fffd4;">Player</div>
+                <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                  <span id="myName" style="font-weight:800; color:#7fffd4;">Player</span>
+                  <span id="myConnBadge" style="font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:999px; background:rgba(127,255,212,0.14); color:#7fffd4; border:1px solid rgba(127,255,212,0.35);">🟢 Online</span>
+                </div>
                 <div id="myRating" style="font-size:11px; color:#aaa;">Rating: 1000</div>
+
                 <div id="myCaptured" style="font-size:12px; color:#7fffd4; min-height:14px;"></div>
               </div>
             </div>
@@ -981,6 +989,10 @@
       if (!gameActive) return;
       gameActive = false;
       clearInterval(clockTimer);
+            clearInterval(connWatchTimer);
+      setConnBadgeUI('oppConnBadge', 'hidden', '');
+      setConnBadgeUI('myConnBadge', 'ok', '🟢 Online');
+
       clearInterval(pollRoomTimer);
       clearTimeout(searchTimer);
 
@@ -1141,9 +1153,86 @@
      var liveRoomCache = {};
     var activeRoomWs = null;
     var activeRoomWsPing = null;
+    var connWatchTimer = null;
+    var oppLastPingAt = 0;
+    var oppDisconnectStartedAt = 0;
+
+    function setConnBadgeUI(elId, state, text) {
+      var el = document.getElementById(elId);
+      if (!el) return;
+      if (state === 'hidden') { el.style.display = 'none'; return; }
+      el.style.display = 'inline-block';
+      el.textContent = text;
+      if (state === 'ok') {
+        el.style.background = 'rgba(127,255,212,0.14)';
+        el.style.color = '#7fffd4';
+        el.style.borderColor = 'rgba(127,255,212,0.35)';
+      } else if (state === 'warn') {
+        el.style.background = 'rgba(255,213,79,0.16)';
+        el.style.color = '#ffd54f';
+        el.style.borderColor = 'rgba(255,213,79,0.4)';
+      } else {
+        el.style.background = 'rgba(255,107,107,0.18)';
+        el.style.color = '#ff6b6b';
+        el.style.borderColor = 'rgba(255,107,107,0.5)';
+      }
+    }
+
+    function sendRoomPresencePacket(evName) {
+      if (!activeRoomWs || activeRoomWs.readyState !== 1 || !activeRoomCode) return;
+      try {
+        activeRoomWs.send(JSON.stringify({
+          topic: 'realtime:chess_room_' + activeRoomCode,
+          event: 'broadcast',
+          payload: { type: 'broadcast', event: evName, payload: { by: getMyIdentity().key, ts: Date.now() } },
+          ref: String(Date.now())
+        }));
+      } catch (e) {}
+    }
+
+    function startConnWatchdog() {
+      clearInterval(connWatchTimer);
+      oppLastPingAt = Date.now();
+      oppDisconnectStartedAt = 0;
+      setConnBadgeUI('oppConnBadge', 'ok', '🟢 Connected');
+      setConnBadgeUI('myConnBadge', 'ok', '🟢 Connected');
+
+      connWatchTimer = setInterval(function() {
+        if (!gameActive || !isLiveHumanMatch) {
+          clearInterval(connWatchTimer);
+          setConnBadgeUI('oppConnBadge', 'hidden', '');
+          return;
+        }
+        var myWsOk = activeRoomWs && activeRoomWs.readyState === 1;
+        setConnBadgeUI('myConnBadge', myWsOk ? 'ok' : 'warn', myWsOk ? '🟢 Connected' : '🟡 Reconnecting...');
+
+        var now = Date.now();
+        var silentMs = now - oppLastPingAt;
+
+        if (oppDisconnectStartedAt > 0 || silentMs >= 10000) {
+          if (!oppDisconnectStartedAt) oppDisconnectStartedAt = now;
+          var elapsedSec = Math.floor((now - oppDisconnectStartedAt) / 1000);
+          var remSec = Math.max(0, 30 - elapsedSec);
+          setConnBadgeUI('oppConnBadge', 'bad', '🔴 Disconnected · Forfeit in ' + remSec + 's');
+          if (remSec <= 0) {
+            clearInterval(connWatchTimer);
+            finishOnlineGame('win', oppProfile.name + ' disconnected (30s forfeit).', true);
+          }
+        } else if (silentMs >= 6000) {
+          setConnBadgeUI('oppConnBadge', 'warn', '🟡 Unstable...');
+        } else {
+          setConnBadgeUI('oppConnBadge', 'ok', '🟢 Connected');
+        }
+      }, 1000);
+    }
+
+    window.addEventListener('pagehide', function() {
+      if (gameActive && activeRoomCode) sendRoomPresencePacket('conn_leave');
+    });
 
     function closeRoomSocket() {
       clearInterval(activeRoomWsPing);
+      clearInterval(connWatchTimer);
       if (activeRoomWs) {
         try { activeRoomWs.close(); } catch (e) {}
         activeRoomWs = null;
@@ -1273,17 +1362,39 @@
             payload: { config: { broadcast: { self: false, ack: false } } },
             ref: '1'
           }));
+                    sendRoomPresencePacket('conn_ping');
           activeRoomWsPing = setInterval(function() {
             if (ws.readyState === 1) {
               ws.send(JSON.stringify({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(Date.now()) }));
+              if (gameActive) sendRoomPresencePacket('conn_ping');
             }
-          }, 25000);
+          }, 4000);
         };
 
         ws.onmessage = function(ev) {
           try {
             var msg = JSON.parse(ev.data);
+            if (msg.event === 'broadcast' && msg.payload && msg.payload.event === 'conn_ping') {
+              var pData = msg.payload.payload;
+              if (pData && pData.by !== getMyIdentity().key) {
+                oppLastPingAt = Date.now();
+                oppDisconnectStartedAt = 0;
+                setConnBadgeUI('oppConnBadge', 'ok', '🟢 Connected');
+              }
+              return;
+            }
+            if (msg.event === 'broadcast' && msg.payload && msg.payload.event === 'conn_leave') {
+              var lData = msg.payload.payload;
+              if (lData && lData.by !== getMyIdentity().key && gameActive && !oppDisconnectStartedAt) {
+                oppDisconnectStartedAt = Date.now();
+                setConnBadgeUI('oppConnBadge', 'bad', '🔴 Disconnected · Forfeit in 30s');
+              }
+              return;
+            }
             if (msg.event === 'broadcast' && msg.payload && msg.payload.event === 'room_patch') {
+              oppLastPingAt = Date.now();
+              oppDisconnectStartedAt = 0;
+
               var data = msg.payload.payload;
               if (!data || data.by === getMyIdentity().key) return;
               var merged = Object.assign({}, liveRoomCache[code] || {}, data.patch);
@@ -1329,8 +1440,8 @@
         startBtn.onclick = window.startMatchmaking;
       }
 
-      document.getElementById('oppAvatarSlot').innerHTML = renderAvatarBadge(oppProfile.avatar, 28);
-      document.getElementById('oppName').textContent = oppProfile.name + ' 🟢';
+           document.getElementById('oppAvatarSlot').innerHTML = renderAvatarBadge(oppProfile.avatar, 28);
+      document.getElementById('oppName').textContent = oppProfile.name;
       document.getElementById('oppRating').textContent = 'Rating: ' + oppProfile.elo;
       document.getElementById('resignOnlineBtn').style.display = 'block';
       document.getElementById('drawOnlineBtn').style.display = 'block';
@@ -1340,6 +1451,7 @@
       updateClocksUI();
       renderBoard();
       startClockLoop();
+      startConnWatchdog();
       playTone(520, 0.12, 'sine');
 
       if (roomCode) startRoomPolling(roomCode, baseSec);
