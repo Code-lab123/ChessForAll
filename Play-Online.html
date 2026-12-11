@@ -1156,13 +1156,14 @@
     var connWatchTimer = null;
     var oppLastPingAt = 0;
     var oppDisconnectStartedAt = 0;
-
     function setConnBadgeUI(elId, state, text) {
       var el = document.getElementById(elId);
       if (!el) return;
       if (state === 'hidden') { el.style.display = 'none'; return; }
       el.style.display = 'inline-block';
+      el.style.whiteSpace = 'nowrap';
       el.textContent = text;
+
       if (state === 'ok') {
         el.style.background = 'rgba(127,255,212,0.14)';
         el.style.color = '#7fffd4';
@@ -1212,12 +1213,13 @@
         if (oppDisconnectStartedAt > 0 || silentMs >= 10000) {
           if (!oppDisconnectStartedAt) oppDisconnectStartedAt = now;
           var elapsedSec = Math.floor((now - oppDisconnectStartedAt) / 1000);
-          var remSec = Math.max(0, 30 - elapsedSec);
-          setConnBadgeUI('oppConnBadge', 'bad', '🔴 Disconnected · Forfeit in ' + remSec + 's');
+                    var remSec = Math.max(0, 30 - elapsedSec);
+          setConnBadgeUI('oppConnBadge', 'bad', '🔴 Disconnected (' + remSec + 's)');
           if (remSec <= 0) {
             clearInterval(connWatchTimer);
             finishOnlineGame('win', oppProfile.name + ' disconnected (30s forfeit).', true);
           }
+
         } else if (silentMs >= 6000) {
           setConnBadgeUI('oppConnBadge', 'warn', '🟡 Unstable...');
         } else {
@@ -1230,10 +1232,10 @@
       if (gameActive && activeRoomCode) sendRoomPresencePacket('conn_leave');
     });
 
-    function closeRoomSocket() {
+        function closeRoomSocket() {
       clearInterval(activeRoomWsPing);
-      clearInterval(connWatchTimer);
       if (activeRoomWs) {
+
         try { activeRoomWs.close(); } catch (e) {}
         activeRoomWs = null;
       }
@@ -1387,7 +1389,7 @@
               var lData = msg.payload.payload;
               if (lData && lData.by !== getMyIdentity().key && gameActive && !oppDisconnectStartedAt) {
                 oppDisconnectStartedAt = Date.now();
-                setConnBadgeUI('oppConnBadge', 'bad', '🔴 Disconnected · Forfeit in 30s');
+                setConnBadgeUI('oppConnBadge', 'bad', '🔴 Disconnected (30s)');
               }
               return;
             }
