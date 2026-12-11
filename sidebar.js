@@ -1867,6 +1867,7 @@ boardSnapshots.set(brd, curMap);
     if (arrowDrag) {
       var a = arrowDrag;
       arrowDrag = null;
+      getOverlay(a.brd).previewArrow = null;
       if (a.moved) {
         var rHit = findCellAtPoint(a.brd, e.clientX, e.clientY);
         if (rHit) {
