@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Interactive Lessons &amp; Skill Trees — Chess For All</title>
+  <style>
+    :root { --board-light: #eeeed2; --board-dark: #769656; }
+    html, body { background: #16161b; color: #ffffff; font-family: system-ui, -apple-system, sans-serif; margin: 0; padding: 0; min-height: 100vh; }
+    body { padding: 72px 18px 40px 84px; box-sizing: border-box; }
+    .ls-wrap { max-width: 1160px; margin: 0 auto; }
+    .ls-hero {
+      background: #1e1e24; border: 1px solid #3c4043; border-radius: 14px; padding: 14px 18px;
+      margin-bottom: 14px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .ls-tabs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-bottom: 14px; }
+    .ls-tab {
+      background: #1e1e24; border: 1px solid #3c4043; border-radius: 10px; padding: 9px 10px;
+      color: #c8cdd8; font-family: inherit; cursor: pointer; text-align: left; transition: all 0.15s ease;
+    }
+    .ls-tab:hover { border-color: #7fffd4; background: #26262f; }
+    .ls-tab.active { background: rgba(127,255,212,0.14); border-color: #7fffd4; color: #ffffff; }
+    .ls-tab-title { font-size: 12.5px; font-weight: 900; display: block; }
+    .ls-tab-sub { font-size: 10.5px; color: #9aa0a6; font-weight: 700; margin-top: 2px; display: block; }
+    .ls-tab.active .ls-tab-sub { color: #7fffd4; }
+
+    .ls-main { display: grid; grid-template-columns: 1.08fr 1fr; gap: 18px; align-items: start; }
+    .ls-tree-card, .ls-stage-card {
+      background: #1e1e24; border: 1px solid #3c4043; border-radius: 14px; padding: 16px; box-sizing: border-box;
+    }
+    .ls-tree-scroll { max-height: 610px; overflow-y: auto; padding-right: 4px; }
+    .ls-tier { margin-bottom: 18px; position: relative; }
+    .ls-tier-lbl {
+      font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.5px;
+      color: #ffd54f; margin-bottom: 10px; display: flex; align-items: center; gap: 8px;
+    }
+    .ls-tier-lbl::after { content: ""; flex: 1; height: 1px; background: #2e3039; }
+    .ls-nodes { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 9px; position: relative; }
+    .ls-node {
+      background: #16161b; border: 1.5px solid #3c4043; border-radius: 10px; padding: 10px;
+      cursor: pointer; text-align: left; color: #e8eaed; font-family: inherit; transition: all 0.15s ease; position: relative;
+    }
+    .ls-node:hover:not(.locked) { border-color: #7fffd4; transform: translateY(-1px); }
+    .ls-node.active { border-color: #7fffd4; background: rgba(127,255,212,0.12); box-shadow: 0 0 12px rgba(127,255,212,0.2); }
+    .ls-node.done { border-color: #4caf50; }
+    .ls-node.locked { opacity: 0.45; cursor: not-allowed; }
+    .ls-node-top { display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: 800; margin-bottom: 4px; }
+    .ls-node-name { font-size: 12.5px; font-weight: 800; line-height: 1.25; }
+
+    .ls-exam-banner {
+      margin-top: 8px; background: linear-gradient(135deg, rgba(255,213,79,0.14), rgba(127,255,212,0.1));
+      border: 1.5px solid #ffd54f; border-radius: 12px; padding: 12px 14px;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+    }
+    .ls-board-wrap { position: relative; width: min(86vw, 440px); height: min(86vw, 440px); margin: 8px auto; }
+    .ls-board {
+      width: 100%; height: 100%; display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr);
+      border: 2px solid #3c4043; border-radius: 8px; overflow: hidden; user-select: none; box-sizing: border-box;
+    }
+    #ls-arrow-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 6; }
+    .ls-sq {
+      position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
+      cursor: pointer; font-size: clamp(24px, 6.8vw, 38px); line-height: 1;
+    }
+    .ls-l { background: var(--board-light) !important; }
+    .ls-d { background: var(--board-dark) !important; }
+    .ls-sel { background: #f5f682 !important; }
+    .ls-last { background: #d6d96a !important; }
+    .ls-wrong { background: #ca3431 !important; }
+    .ls-dot::after { content: ""; width: 24%; height: 24%; border-radius: 50%; background: rgba(0,0,0,0.25); position: absolute; }
+    .ls-coord { position: absolute; font-size: 9px; font-weight: 800; opacity: 0.78; pointer-events: none; }
+    .ls-rk { top: 2px; left: 3px; }
+    .ls-fl { bottom: 1px; right: 3px; }
+    .ls-coach { background: #16161b; border-left: 4px solid #7fffd4; border-radius: 8px; padding: 9px 11px; font-size: 12.5px; line-height: 1.4; margin-bottom: 8px; }
+    .ls-dots { display: flex; gap: 6px; margin-bottom: 8px; }
+    .ls-step-dot { flex: 1; height: 6px; border-radius: 99px; background: #2b2b36; }
+    .ls-step-dot.done { background: #7fffd4; }
+    .ls-step-dot.cur { background: #ffd54f; }
+    .ls-btn {
+      background: #2b2b36; color: #fff; border: 1px solid #3c4043; padding: 8px 12px;
+      border-radius: 7px; cursor: pointer; font-size: 12px; font-weight: 800; font-family: inherit;
+    }
+    .ls-btn:hover { background: #363644; }
+    .ls-btn-mint { background: #7fffd4; color: #16161b; border-color: #7fffd4; font-weight: 900; }
+    .ls-btn-gold { background: #ffd54f; color: #16161b; border-color: #ffd54f; font-weight: 900; }
+
+    @media (max-width: 960px) {
+      body { padding: 68px 10px 88px 10px !important; }
+      .ls-tabs { grid-template-columns: repeat(2, 1fr); }
+      .ls-main { grid-template-columns: 1fr; }
+      .ls-tree-scroll { max-height: 330px; }
+    }
+  </style>
+</head>
+<body>
+  <script src="immortal-games.js"></script>
+  <script src="auth.js"></script>
+  <script src="sidebar.js"></script>
+
+  <div class="ls-wrap">
+    <div class="ls-hero">
+      <div>
+        <div style="font-size:18px;font-weight:900;color:#7fffd4;">🎓 ChessForAll Interactive Academy</div>
+        <div style="font-size:12px;color:#b0b5c0;" id="ls-overall-sub">Loading 380+ guided lessons &amp; section exams...</div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <span id="ls-xp-pill" style="background:#16161b;border:1px solid #3c4043;border-radius:999px;padding:5px 11px;font-size:12px;font-weight:800;color:#ffd54f;">🏅 0 Completed</span>
+        <button type="button" class="ls-btn" id="ls-sandbox-btn" onclick="toggleSandboxUnlock()">🔓 Sandbox: Off</button>
+      </div>
+    </div>
+
+    <div class="ls-tabs" id="ls-sec-tabs"></div>
+
+    <div class="ls-main">
+      <div class="ls-tree-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <strong style="font-size:15px;color:#fff;" id="ls-tree-title">Skill Tree</strong>
+          <span style="font-size:11px;color:#7fffd4;font-weight:800;" id="ls-tree-prog">0 / 0 ✓</span>
+        </div>
+        <div class="ls-tree-scroll" id="ls-tree-body"></div>
+        <div class="ls-exam-banner">
+          <div>
+            <div style="font-size:13px;font-weight:900;color:#ffd54f;" id="ls-exam-title">🎓 Section Mastery Exam</div>
+            <div style="font-size:11px;color:#d4d8e2;" id="ls-exam-desc">Pass 8/10 mixed drills to earn the Section Crest!</div>
+          </div>
+          <button type="button" class="ls-btn ls-btn-gold" onclick="startSectionExam()">Take Section Exam</button>
+        </div>
+      </div>
+
+      <div class="ls-stage-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+          <div>
+            <div style="font-size:15px;font-weight:900;color:#fff;" id="ls-lesson-title">Select a Lesson Node</div>
+            <div style="font-size:11.5px;color:#9aa0a6;" id="ls-lesson-meta">Click any node in the skill tree to begin</div>
+          </div>
+          <span id="ls-step-badge" style="background:#16161b;border:1px solid #3c4043;border-radius:999px;padding:3px 9px;font-size:11px;font-weight:800;color:#7fffd4;">Step 1/5</span>
+        </div>
+
+        <div class="ls-dots" id="ls-step-dots"></div>
+        <div class="ls-coach" id="ls-coach-box">Pick any lesson on the left skill tree—or switch between all 6 skill trees above!</div>
+
+        <div class="ls-board-wrap">
+          <div class="ls-board" id="ls-board"></div>
+          <svg id="ls-arrow-svg" viewBox="0 0 800 800"></svg>
+        </div>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:8px;">
+          <button type="button" class="ls-btn" onclick="showLessonHint()">💡 Show Hint Arrow</button>
+          <button type="button" class="ls-btn" onclick="retryLessonStep()">↺ Retry Step</button>
+          <button type="button" class="ls-btn ls-btn-mint" id="ls-next-btn" onclick="advanceLessonStep()" style="display:none;">Next Step ➔</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+  (function() {
+    var UNI = { K:'♔', Q:'♕', R:'♖', B:'♗', N:'♘', P:'♙', k:'♚', q:'♛', r:'♜', b:'♝', n:'♞', p:'♟' };
+    var SECTIONS = new Array(
+      {
+        id: 'foundations', icon: '🌱', name: '1. Foundations', range: '600–950',
+        desc: 'Core checkmates, hanging pieces, and basic forks',
+        topics: new Array(
+          { tag: 'mateIn1', title: 'Checkmate in 1', tip: 'Look for checks where the enemy king has zero escape squares and cannot capture your checking piece.' },
+          { tag: 'hangingPiece', title: 'Undefended Pieces', tip: 'Scan the board for enemy pieces with zero defenders before making any quiet move.' },
+          { tag: 'fork', title: 'Basic Double Attacks', tip: 'Attack two valuable enemy targets at the exact same time so your opponent can only save one.' },
+          { tag: 'pin', title: 'Pinning to the King', tip: 'Lock an enemy piece in front of their king so it is legally frozen.' },
+          { tag: 'backRankMate', title: 'Back-Rank Traps', tip: 'When pawns trap a castled king on the first rank, a rook or queen delivers instant mate.' },
+          { tag: 'promotion', title: 'Pawn Promotion', tip: 'Push passed pawns to the 8th rank to promote into a new Queen!' }
+        ),
+        tiers: new Array(
+          { label: 'Tier 1 · First Steps (600)', min: 400, max: 780 },
+          { label: 'Tier 2 · Board Vision (750)', min: 700, max: 880 },
+          { label: 'Tier 3 · Clean Captures (850)', min: 800, max: 960 },
+          { label: 'Tier 4 · Club Ready (950)', min: 900, max: 1050 }
+        )
+      },
+      {
+        id: 'tactics', icon: '⚔️', name: '2. Tactical Weapons', range: '950–1350',
+        desc: 'Knight forks, skewers, discovered attacks & Mate in 2',
+        topics: new Array(
+          { tag: 'fork', title: 'Knight Forks', tip: 'Knights jump over blockers to fork King + Queen or King + Rook simultaneously.' },
+          { tag: 'skewer', title: 'Deadly Skewers', tip: 'Attack a high-value piece (like the King or Queen) so when it moves, you win the piece behind it.' },
+          { tag: 'discoveredAttack', title: 'Discovered Attacks', tip: 'Move one piece out of the way to unleash a hidden bishop, rook, or queen behind it.' },
+          { tag: 'mateIn2', title: 'Forced Mate in 2', tip: 'Find a forcing first move (check or capture) that leaves the opponent helpless on move 2.' },
+          { tag: 'pin', title: 'Piling Up on Pins', tip: 'Once a piece is pinned, attack it a second time with a pawn or minor piece to win it.' },
+          { tag: 'trappedPiece', title: 'Trapping Pieces', tip: 'Cut off all retreat squares for an overextended enemy bishop, knight, or queen.' }
+        ),
+        tiers: new Array(
+          { label: 'Tier 1 · Sharp Eyes (1000)', min: 950, max: 1120 },
+          { label: 'Tier 2 · Combo Builder (1150)', min: 1080, max: 1240 },
+          { label: 'Tier 3 · Tactician (1250)', min: 1200, max: 1340 },
+          { label: 'Tier 4 · Weapon Master (1350)', min: 1300, max: 1450 }
+        )
+      },
+      {
+        id: 'attacking', icon: '🔥', name: '3. Attacking & Mates', range: '1300–1700',
+        desc: 'Sacrifices, deflection, attraction & smothered mates',
+        topics: new Array(
+          { tag: 'sacrifice', title: 'Tactical Sacrifices', tip: 'Give up material temporarily to rip open the enemy king shield or win back even more.' },
+          { tag: 'deflection', title: 'Deflection', tip: 'Force a key defending piece away from the square or piece it is protecting.' },
+          { tag: 'attraction', title: 'Decoy & Attraction', tip: 'Lure the enemy king or queen onto a fatal square where a fork or discovered check awaits.' },
+          { tag: 'smotheredMate', title: 'Smothered Mate', tip: 'Box the enemy king in with its own pieces so a single knight delivers checkmate.' },
+          { tag: 'backRankMate', title: 'Back-Rank Overloads', tip: 'Distract the back-rank defender with a decoy capture before invading with your rook.' },
+          { tag: 'crushing', title: 'Crushing Attacks', tip: 'Keep maximum momentum—every move should create a direct threat against the king.' }
+        ),
+        tiers: new Array(
+          { label: 'Tier 1 · Aggressor (1350)', min: 1300, max: 1460 },
+          { label: 'Tier 2 · Sacrificial (1480)', min: 1440, max: 1580 },
+          { label: 'Tier 3 · King Hunter (1600)', min: 1550, max: 1680 },
+          { label: 'Tier 4 · Attack Master (1700)', min: 1650, max: 1800 }
+        )
+      },
+      {
+        id: 'combinations', icon: '🧠', name: '4. Master Combos', range: '1650–2200',
+        desc: 'Clearance, interference, quiet moves & Mate in 3–4',
+        topics: new Array(
+          { tag: 'clearance', title: 'Clearance Sacrifices', tip: 'Vacate a crucial square or diagonal with tempo so another piece can occupy it.' },
+          { tag: 'interference', title: 'Interference', tip: 'Drop a piece between two enemy defenders to sever their coordination.' },
+          { tag: 'quietMove', title: 'Deadly Quiet Moves', tip: 'Not every winning move is a check—a calm move that cuts off escape can be unstoppable.' },
+          { tag: 'mateIn3', title: 'Mate in 3 Calculation', tip: 'Visualize 3 moves deep and verify every legal king defense.' },
+          { tag: 'mateIn4', title: 'Deep Mate in 4+', tip: 'Calculate forcing sequences all the way to checkmate.' },
+          { tag: 'middlegame', title: 'Complex Middlegames', tip: 'Combine multiple tactical motifs in crowded tournament positions.' }
+        ),
+        tiers: new Array(
+          { label: 'Tier 1 · Candidate Master (1700)', min: 1650, max: 1820 },
+          { label: 'Tier 2 · Deep Calculator (1850)', min: 1800, max: 1980 },
+          { label: 'Tier 3 · National Level (2000)', min: 1950, max: 2150 },
+          { label: 'Tier 4 · Grandmaster Prep (2200+)', min: 2100, max: 2900 }
+        )
+      },
+      {
+        id: 'endgames', icon: '👑', name: '5. Endgame Mastery', range: '1000–2200',
+        desc: 'Rook endgames, pawn races, zugzwang & precision',
+        topics: new Array(
+          { tag: 'pawnEndgame', title: 'King & Pawn Endgames', tip: 'Activate your king immediately and fight for key squares in front of your passed pawns.' },
+          { tag: 'rookEndgame', title: 'Rook Endgames', tip: 'Keep your rook active behind passed pawns and cut off the enemy king along files.' },
+          { tag: 'promotion', title: 'Promotion Races', tip: 'Count tempos carefully—promoting with check or controlling the queening square decides the race.' },
+          { tag: 'zugzwang', title: 'Zugzwang', tip: 'Put your opponent in a position where every legal move weakens their defense.' },
+          { tag: 'endgame', title: 'Minor Piece Endgames', tip: 'Coordinate bishop and knight with your king to target fixed enemy pawns.' },
+          { tag: 'crushing', title: 'Converting Wins', tip: 'Trade into a clean winning endgame when ahead in material without allowing counterplay.' }
+        ),
+    tiers: new Array(
+        { label: 'Tier 1 · Endgame Basics (1050)', min: 950, max: 1250 },
+        { label: 'Tier 2 · Rook & Pawn (1350)', min: 1250, max: 1550 },
+        { label: 'Tier 3 · Zugzwang & Tempo (1650)', min: 1550, max: 1850 },
+        { label: 'Tier 4 · Tablebase Precision (1950+)', min: 1850, max: 2900 }
+      )
+    },
+  {
+      id: 'masterclasses', icon: '🏛️', name: '6. GM Masterclasses', range: 'All Levels',
+      desc: '100+ Guess-the-Move lessons from famous GM games',
+      isMasterclass: true
+  }
+);
+        var activeSecIdx = 0;
+    var sandboxMode = localStorage.getItem('cfaLessonsSandbox') === '1';
+    var completedLessons = {};
+    var passedExams = {};
+    var puzzlePool = new Array();
+
+    function loadProgress() {
+      var u = (localStorage.getItem('chessSiteCurrentUser') || 'guest').trim().toLowerCase();
+      try { completedLessons = JSON.parse(localStorage.getItem('cfaLessonsDone_' + u) || '{}'); } catch (e) { completedLessons = {}; }
+      try { passedExams = JSON.parse(localStorage.getItem('cfaExamsDone_' + u) || '{}'); } catch (e) { passedExams = {}; }
+    }
+
+    function saveProgress() {
+      var u = (localStorage.getItem('chessSiteCurrentUser') || 'guest').trim().toLowerCase();
+      try {
+        localStorage.setItem('cfaLessonsDone_' + u, JSON.stringify(completedLessons));
+        localStorage.setItem('cfaExamsDone_' + u, JSON.stringify(passedExams));
+      } catch (e) {}
+      updateHeaderStats();
+    }
+    loadProgress();
+
+    function isW(p) { return p && p === p.toUpperCase(); }
+    function sqN(i) { return 'abcdefgh'.charAt(i % 8) + (8 - Math.floor(i / 8)); }
+    function nSq(s) { return (!s || s === '-') ? -1 : (8 - parseInt(s.charAt(1), 10)) * 8 + (s.charCodeAt(0) - 97); }
+    function onBoard(r, c) { return r >= 0 && r <= 7 && c >= 0 && c <= 7; }
+
+    function parseF(fen) {
+      var p = fen.trim().split(/\s+/), rows = p.at(0).split('/'), b = Array(64).fill(null);
+      for (var r = 0; r < 8; r++) {
+        var c = 0;
+        rows.at(r).split('').forEach(function(ch) {
+          if (isNaN(ch)) { b[r * 8 + c] = ch; c++; }
+          else { c += parseInt(ch, 10); }
+        });
+      }
+      return { b: b, turn: p.at(1) || 'w', cas: p.at(2) || '-', ep: p.at(3) || '-' };
+    }
+
+    function toF(st) {
+      var rows = new Array();
+      for (var r = 0; r < 8; r++) {
+        var row = '', e = 0;
+        for (var c = 0; c < 8; c++) {
+          var p = st.b[r * 8 + c];
+          if (!p) e++;
+          else { if (e) { row += e; e = 0; } row += p; }
+        }
+        if (e) row += e;
+        rows.push(row);
+      }
+      return rows.join('/') + ' ' + st.turn + ' ' + st.cas + ' ' + st.ep + ' 0 1';
+    }
+
+    var KNIGHT_D = new Array(new Array(-2,-1),new Array(-2,1),new Array(-1,-2),new Array(-1,2),new Array(1,-2),new Array(1,2),new Array(2,-1),new Array(2,1));
+    var ROOK_D = new Array(new Array(-1,0),new Array(1,0),new Array(0,-1),new Array(0,1));
+    var BISH_D = new Array(new Array(-1,-1),new Array(-1,1),new Array(1,-1),new Array(1,1));
+    var KING_D = ROOK_D.concat(BISH_D);
+
+    function pseudo(st) {
+      var m = new Array(), wt = st.turn === 'w', b = st.b;
+      for (var i = 0; i < 64; i++) {
+        var p = b[i];
+        if (!p || isW(p) !== wt) continue;
+        var r = Math.floor(i / 8), c = i % 8, t = p.toLowerCase();
+        if (t === 'p') {
+          var d = wt ? -1 : 1, sr = wt ? 6 : 1, pr = wt ? 0 : 7, f1 = (r + d) * 8 + c;
+          if (onBoard(r + d, c) && !b[f1]) {
+            if (r + d === pr) { new Array('q','r','b','n').forEach(function(q) { m.push({ from:i, to:f1, promo: wt ? q.toUpperCase() : q }); }); }
+            else { m.push({ from:i, to:f1 }); }
+            if (r === sr && !b[(r + d * 2) * 8 + c]) m.push({ from:i, to:(r + d * 2) * 8 + c });
+          }
+          var ep = nSq(st.ep);
+          new Array(-1, 1).forEach(function(dc) {
+            if (!onBoard(r + d, c + dc)) return;
+            var tg = (r + d) * 8 + c + dc;
+            if ((b[tg] && isW(b[tg]) !== wt) || tg === ep) {
+              if (r + d === pr) { new Array('q','r','b','n').forEach(function(q) { m.push({ from:i, to:tg, promo: wt ? q.toUpperCase() : q }); }); }
+              else { m.push({ from:i, to:tg, ep: tg === ep }); }
+            }
+          });
+        } else if (t === 'n') {
+          for (var k = 0; k < 8; k++) {
+            var kOff = KNIGHT_D.at(k);
+            var nr = r + kOff.at(0), nc = c + kOff.at(1);
+            if (onBoard(nr, nc) && (!b[nr * 8 + nc] || isW(b[nr * 8 + nc]) !== wt)) m.push({ from:i, to:nr * 8 + nc });
+          }
+        } else if (t === 'k') {
+          for (var k2 = 0; k2 < 8; k2++) {
+            var dOff = KING_D.at(k2);
+            var nr2 = r + dOff.at(0), nc2 = c + dOff.at(1);
+            if (onBoard(nr2, nc2) && (!b[nr2 * 8 + nc2] || isW(b[nr2 * 8 + nc2]) !== wt)) m.push({ from:i, to:nr2 * 8 + nc2 });
+          }
+          if (wt && i === 60) {
+            if (st.cas.indexOf('K') !== -1 && !b[61] && !b[62]) m.push({ from:60, to:62, cas:'K' });
+            if (st.cas.indexOf('Q') !== -1 && !b[59] && !b[58] && !b[57]) m.push({ from:60, to:58, cas:'Q' });
+          } else if (!wt && i === 4) {
+            if (st.cas.indexOf('k') !== -1 && !b[5] && !b[6]) m.push({ from:4, to:6, cas:'k' });
+            if (st.cas.indexOf('q') !== -1 && !b[3] && !b[2] && !b[1]) m.push({ from:4, to:2, cas:'q' });
+          }
+        } else {
+          var dirs = t === 'r' ? ROOK_D : (t === 'b' ? BISH_D : KING_D);
+          for (var di = 0; di < dirs.length; di++) {
+            var sOff = dirs.at(di);
+            var nr3 = r + sOff.at(0), nc3 = c + sOff.at(1);
+            while (onBoard(nr3, nc3)) {
+              var tg3 = nr3 * 8 + nc3;
+              if (!b[tg3]) m.push({ from:i, to:tg3 });
+              else { if (isW(b[tg3]) !== wt) m.push({ from:i, to:tg3 }); break; }
+              nr3 += sOff.at(0); nc3 += sOff.at(1);
+            }
+          }
+        }
+      }
+      return m;
+    }
+
+    function stepMove(st, m) {
+      var nx = { b: st.b.slice(), turn: st.turn === 'w' ? 'b' : 'w', cas: st.cas, ep: '-' };
+      var p = nx.b[m.from];
+      nx.b[m.from] = null; nx.b[m.to] = m.promo || p;
+      if (m.ep) nx.b[m.to + (st.turn === 'w' ? 8 : -8)] = null;
+      if (p && p.toLowerCase() === 'p' && Math.abs(m.to - m.from) === 16) nx.ep = sqN((m.from + m.to) / 2);
+      if (m.cas === 'K') { nx.b[61] = 'R'; nx.b[63] = null; }
+      if (m.cas === 'Q') { nx.b[59] = 'R'; nx.b[56] = null; }
+      if (m.cas === 'k') { nx.b[5] = 'r'; nx.b[7] = null; }
+      if (m.cas === 'q') { nx.b[3] = 'r'; nx.b[0] = null; }
+      if (p === 'K') nx.cas = nx.cas.replace(/[KQ]/g, '');
+      if (p === 'k') nx.cas = nx.cas.replace(/[kq]/g, '');
+      if (m.from === 63 || m.to === 63) nx.cas = nx.cas.replace('K','');
+      if (m.from === 56 || m.to === 56) nx.cas = nx.cas.replace('Q','');
+      if (m.from === 7 || m.to === 7) nx.cas = nx.cas.replace('k','');
+      if (m.from === 0 || m.to === 0) nx.cas = nx.cas.replace('q','');
+      if (!nx.cas) nx.cas = '-';
+      return nx;
+    }
+
+    function inCheck(st, wk) {
+      var k = st.b.indexOf(wk ? 'K' : 'k');
+      if (k === -1) return true;
+      return pseudo({ b: st.b, turn: wk ? 'b' : 'w', cas: st.cas, ep: st.ep }).some(function(m) { return m.to === k; });
+    }
+
+    function legalMoves(st) {
+      var wt = st.turn === 'w';
+      return pseudo(st).filter(function(m) {
+        if (m.cas && (inCheck(st, wt) || inCheck(stepMove(st, { from:m.from, to:(m.from + m.to) / 2 }), wt))) return false;
+        return !inCheck(stepMove(st, m), wt);
+      });
+    }
+
+    function toSan(st, m, all) {
+      if (m.cas === 'K' || m.cas === 'k') return 'O-O';
+      if (m.cas === 'Q' || m.cas === 'q') return 'O-O-O';
+      var p = st.b[m.from], t = p.toUpperCase(), cap = !!st.b[m.to] || m.ep, s = '';
+      if (t === 'P') {
+        if (cap) s += 'abcdefgh'.charAt(m.from % 8) + 'x';
+        s += sqN(m.to) + (m.promo ? '=' + m.promo.toUpperCase() : '');
+      } else {
+        s += t;
+        var dup = all.filter(function(o) { return o.from !== m.from && o.to === m.to && st.b[o.from] === p; });
+        if (dup.length) {
+          if (!dup.some(function(o) { return o.from % 8 === m.from % 8; })) s += 'abcdefgh'.charAt(m.from % 8);
+          else if (!dup.some(function(o) { return Math.floor(o.from / 8) === Math.floor(m.from / 8); })) s += (8 - Math.floor(m.from / 8));
+          else s += sqN(m.from);
+        }
+        if (cap) s += 'x';
+        s += sqN(m.to);
+      }
+      var nx = stepMove(st, m);
+      if (inCheck(nx, nx.turn === 'w')) s += legalMoves(nx).length === 0 ? '#' : '+';
+      return s;
+    }
+
+    function validatePuzzleObj(p) {
+      if (!p || !p.fen || !Array.isArray(p.moves) || p.moves.length < 2) return false;
+      var st = parseF(p.fen);
+      for (var i = 0; i < p.moves.length; i++) {
+        var u = p.moves.at(i);
+        var fSq = nSq(u.slice(0, 2)), tSq = nSq(u.slice(2, 4)), pr = u.charAt(4) || null;
+        var m = legalMoves(st).find(function(x) { return x.from === fSq && x.to === tSq && (!pr || (x.promo && x.promo.toLowerCase() === pr)); });
+        if (!m) return false;
+        st = stepMove(st, m);
+      }
+      return true;
+    }
+
+    function buildSectionNodes(sec) {
+      if (sec.isMasterclass) {
+        var gms = (window.IMMORTAL_GAMES_LIBRARY || new Array()).slice(0, 100);
+        return gms.map(function(g, idx) {
+          return {
+            id: 'mc_' + idx,
+            tierIdx: Math.floor(idx / 25),
+            name: g.title || ('Masterclass #' + (idx + 1)),
+            sub: (g.white || 'GM') + ' vs ' + (g.black || 'GM'),
+            tip: 'Play the critical turning-point moves from ' + (g.title || 'this historic game') + ' (' + (g.event || 'Master Archive') + ').',
+            gmGame: g
+          };
+        });
+      }
+      var list = new Array();
+      sec.tiers.forEach(function(tier, tIdx) {
+        sec.topics.forEach(function(top, topIdx) {
+          list.push({
+            id: sec.id + '_t' + tIdx + '_' + topIdx,
+            tierIdx: tIdx,
+            name: top.title,
+            sub: 'Level ' + (tIdx + 1) + ' · ~' + Math.round((tier.min + tier.max) / 2),
+            tip: top.tip,
+            tag: top.tag,
+            minR: tier.min,
+            maxR: tier.max
+          });
+        });
+      });
+      return list;
+    }
+
+    function buildGmDrills(g) {
+      var st = parseF('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1');
+      var drills = new Array();
+      var moves = g.moves || new Array();
+var notes = g.notes || {};
+var noteKeys = Object.keys(notes).map(Number).filter(function(n) { return n >= 6 && n < moves.length; });
+if (!noteKeys.length) {
+for (var k = 8; k < moves.length - 1; k += Math.max(4, Math.floor(moves.length / 5))) noteKeys.push(k);
+}
+var targetSet = new Set(noteKeys.slice(0, 5));
+for (var i = 0; i < moves.length; i++) {
+var rawSan = moves.at(i).replace(/[+#?!]/g, '');
+var ms = legalMoves(st);
+var m = ms.find(function(x) { return toSan(st, x, ms).replace(/[+#?!]/g, '') === rawSan; });
+if (!m) break;
+if (targetSet.has(i) && i > 0) {
+var prevFen = toF(st);
+var uci = sqN(m.from) + sqN(m.to) + (m.promo ? m.promo.toLowerCase() : '');
+drills.push({
+fen: prevFen,
+moves: new Array('0000', uci),
+isDirectMove: true,
+note: notes[i + 1] || ('Find the move played by ' + (i % 2 === 0 ? g.white : g.black) + ' in ' + g.title + '!')
+});
+}
+st = stepMove(st, m);
+}
+return drills;
+}
+        var activeLesson = null;
+    var activeDrills = new Array();
+    var drillIdx = 0;
+    var isExamMode = false;
+    var examScore = 0;
+    var boardSt = null;
+    var solverSide = 'w';
+    var moveStep = 0;
+    var selSq = null;
+    var hintSq = -1;
+    var lastMove = { from: -1, to: -1 };
+
+    function updateHeaderStats() {
+      var doneCount = Object.keys(completedLessons).length;
+      var examCount = Object.keys(passedExams).length;
+      document.getElementById('ls-xp-pill').textContent = '🏅 ' + doneCount + ' Lessons · ' + examCount + '/6 Exams';
+      var totalAll = SECTIONS.reduce(function(sum, s) { return sum + buildSectionNodes(s).length; }, 0);
+      document.getElementById('ls-overall-sub').textContent = totalAll + ' Interactive Lessons across 6 Skill Trees + 6 Mastery Final Exams';
+    }
+
+    window.toggleSandboxUnlock = function() {
+      sandboxMode = !sandboxMode;
+      localStorage.setItem('cfaLessonsSandbox', sandboxMode ? '1' : '0');
+      document.getElementById('ls-sandbox-btn').textContent = sandboxMode ? '🔓 Sandbox: On' : '🔒 Sandbox: Off';
+      renderSkillTree();
+    };
+
+    function renderSectionTabs() {
+      var wrap = document.getElementById('ls-sec-tabs');
+      wrap.innerHTML = SECTIONS.map(function(sec, idx) {
+        var nodes = buildSectionNodes(sec);
+        var done = nodes.filter(function(n) { return completedLessons[n.id]; }).length;
+        var crest = passedExams[sec.id] ? ' 🏅' : '';
+        return '<button type="button" class="ls-tab' + (idx === activeSecIdx ? ' active' : '') + '" onclick="selectLessonSection(' + idx + ')">' +
+          '<span class="ls-tab-title">' + sec.icon + ' ' + sec.name + crest + '</span>' +
+          '<span class="ls-tab-sub">' + done + '/' + nodes.length + ' · ' + sec.range + '</span>' +
+        '</button>';
+      }).join('');
+    }
+
+    window.selectLessonSection = function(idx) {
+      activeSecIdx = idx;
+      renderSectionTabs();
+      renderSkillTree();
+    };
+
+    function renderSkillTree() {
+      var sec = SECTIONS.at(activeSecIdx);
+      var nodes = buildSectionNodes(sec);
+      var doneCnt = nodes.filter(function(n) { return completedLessons[n.id]; }).length;
+      document.getElementById('ls-tree-title').textContent = sec.icon + ' ' + sec.name + ' Skill Tree';
+      document.getElementById('ls-tree-prog').textContent = doneCnt + ' / ' + nodes.length + ' ✓' + (passedExams[sec.id] ? ' · 🏅 Exam Passed' : '');
+
+      var tierLabels = sec.isMasterclass
+        ? new Array('Act I · Immortal Classics (1–25)', 'Act II · Romantic Sacrifices (26–50)', 'Act III · World Champions (51–75)', 'Act IV · Modern Masterpieces (76–100)')
+        : sec.tiers.map(function(t) { return t.label; });
+
+      var html = '';
+      for (var t = 0; t < tierLabels.length; t++) {
+        var tierNodes = nodes.filter(function(n) { return n.tierIdx === t; });
+        if (!tierNodes.length) continue;
+        html += '<div class="ls-tier"><div class="ls-tier-lbl">' + tierLabels.at(t) + '</div><div class="ls-nodes">';
+        tierNodes.forEach(function(n, nIdx) {
+          var globalIdx = nodes.indexOf(n);
+          var isDone = !!completedLessons[n.id];
+          var unlocked = sandboxMode || globalIdx === 0 || !!completedLessons[nodes.at(globalIdx - 1).id] || t === 0;
+          var isAct = activeLesson && activeLesson.id === n.id && !isExamMode;
+          var statusIcon = isDone ? '✅' : (unlocked ? '▶' : '🔒');
+          html += '<button type="button" class="ls-node' + (isDone ? ' done' : '') + (isAct ? ' active' : '') + (!unlocked ? ' locked' : '') + '" ' +
+            (unlocked ? ('onclick="launchLessonNode(\'' + n.id + '\')"') : 'disabled') + '>' +
+            '<div class="ls-node-top"><span>' + statusIcon + '</span><span style="color:#7fffd4;">' + (n.gmGame ? 'GM' : '5 Drills') + '</span></div>' +
+            '<div class="ls-node-name">' + n.name + '</div>' +
+            '<div style="font-size:10.5px;color:#9aa0a6;margin-top:3px;">' + n.sub + '</div>' +
+          '</button>';
+        });
+        html += '</div></div>';
+      }
+      document.getElementById('ls-tree-body').innerHTML = html;
+      document.getElementById('ls-exam-title').textContent = '🎓 ' + sec.name + ' Mastery Final Exam';
+      document.getElementById('ls-exam-desc').textContent = passedExams[sec.id]
+        ? '🏅 Passed! Retake anytime to sharpen your tournament vision.'
+        : 'Score 8/10 across mixed drills from ' + sec.name + ' to earn your Section Crest!';
+    }
+
+    function pickDrillsForNode(node, count) {
+      if (node.gmGame) return buildGmDrills(node.gmGame);
+      var matches = puzzlePool.filter(function(p) {
+        var r = p.rating || 1200;
+        var th = Array.isArray(p.themes) ? p.themes.join(',') : String(p.themes || '');
+        return r >= node.minR && r <= node.maxR && th.indexOf(node.tag) !== -1;
+      });
+      if (matches.length < count) {
+        matches = puzzlePool.filter(function(p) {
+          var th = Array.isArray(p.themes) ? p.themes.join(',') : String(p.themes || '');
+          return th.indexOf(node.tag) !== -1;
+        });
+      }
+      var picked = new Array(), used = new Set();
+      for (var tries = 0; tries < 80 && picked.length < count && matches.length > 0; tries++) {
+        var cand = matches.at(Math.floor(Math.random() * matches.length));
+        if (!used.has(cand.id) && validatePuzzleObj(cand)) {
+          used.add(cand.id);
+          picked.push(cand);
+        }
+      }
+      return picked;
+    }
+
+    window.launchLessonNode = function(nodeId) {
+      var sec = SECTIONS.at(activeSecIdx);
+      var node = buildSectionNodes(sec).find(function(n) { return n.id === nodeId; });
+      if (!node) return;
+      var drills = pickDrillsForNode(node, 5);
+      if (!drills.length) {
+        document.getElementById('ls-coach-box').textContent = 'Still loading puzzle database—try again in 1 second!';
+        return;
+      }
+      isExamMode = false;
+      activeLesson = node;
+      activeDrills = drills;
+      drillIdx = 0;
+      renderSkillTree();
+      loadCurrentDrill();
+    };
+
+    window.startSectionExam = function() {
+      var sec = SECTIONS.at(activeSecIdx);
+      var nodes = buildSectionNodes(sec);
+      var examDrills = new Array();
+      for (var i = 0; i < 10; i++) {
+        var rndNode = nodes.at(Math.floor(Math.random() * nodes.length));
+        var d = pickDrillsForNode(rndNode, 1);
+        if (d.length) examDrills.push(d.at(0));
+      }
+      if (!examDrills.length) return;
+      isExamMode = true;
+      examScore = 0;
+      activeLesson = { id: 'exam_' + sec.id, name: sec.name + ' Mastery Exam', tip: 'Solve at least 8 of 10 positions without hints to earn the Section Crest!' };
+      activeDrills = examDrills;
+      drillIdx = 0;
+      loadCurrentDrill();
+    };
+
+    function renderStepDots() {
+      var wrap = document.getElementById('ls-step-dots');
+      wrap.innerHTML = activeDrills.map(function(_, i) {
+        var cls = 'ls-step-dot' + (i < drillIdx ? ' done' : (i === drillIdx ? ' cur' : ''));
+        return '<span class="' + cls + '"></span>';
+      }).join('');
+      document.getElementById('ls-step-badge').textContent = (isExamMode ? 'Question ' : 'Step ') + (drillIdx + 1) + '/' + activeDrills.length;
+    }
+
+    function loadCurrentDrill() {
+      var d = activeDrills.at(drillIdx);
+      if (!d) return;
+      document.getElementById('ls-lesson-title').textContent = (isExamMode ? '🎓 ' : '📖 ') + activeLesson.name;
+      document.getElementById('ls-lesson-meta').textContent = isExamMode
+        ? ('Score: ' + examScore + '/' + drillIdx + ' · Need 8/10 to pass')
+        : (activeLesson.sub || 'Interactive Tactical Drill');
+      renderStepDots();
+
+      document.getElementById('ls-next-btn').style.display = 'none';
+      document.getElementById('ls-arrow-svg').innerHTML = '';
+      selSq = null; hintSq = -1; lastMove = { from: -1, to: -1 };
+      boardSt = parseF(d.fen);
+
+      if (d.isDirectMove) {
+        solverSide = boardSt.turn;
+        moveStep = 1;
+        document.getElementById('ls-coach-box').innerHTML = '<strong>Coach Note:</strong> ' + d.note;
+        renderLessonBoard();
+      } else {
+        solverSide = boardSt.turn === 'w' ? 'b' : 'w';
+        moveStep = 0;
+        document.getElementById('ls-coach-box').innerHTML = '<strong>Concept:</strong> ' + activeLesson.tip + '<br><span style="color:#7fffd4;font-weight:800;">' + (solverSide === 'w' ? '♔ White' : '♚ Black') + ' to move!</span>';
+        renderLessonBoard();
+        setTimeout(function() {
+          applyDrillUci(d.moves.at(0));
+          moveStep = 1;
+          renderLessonBoard();
+        }, 300);
+      }
+    }
+
+    function applyDrillUci(uci) {
+      var ms = legalMoves(boardSt);
+      var fSq = nSq(uci.slice(0, 2)), tSq = nSq(uci.slice(2, 4)), pr = uci.charAt(4) || null;
+      var m = ms.find(function(x) { return x.from === fSq && x.to === tSq && (!pr || (x.promo && x.promo.toLowerCase() === pr)); });
+      if (!m) return;
+      boardSt = stepMove(boardSt, m);
+      lastMove = { from: m.from, to: m.to };
+    }
+
+    function drawLessonArrow(fromSq, toSq) {
+      var svg = document.getElementById('ls-arrow-svg');
+      if (fromSq < 0 || toSq < 0) { svg.innerHTML = ''; return; }
+      var flip = solverSide === 'b';
+      var fIdx = flip ? 63 - fromSq : fromSq, tIdx = flip ? 63 - toSq : toSq;
+      var x1 = (fIdx % 8) * 100 + 50, y1 = Math.floor(fIdx / 8) * 100 + 50;
+      var x2 = (tIdx % 8) * 100 + 50, y2 = Math.floor(tIdx / 8) * 100 + 50;
+      var ang = Math.atan2(y2 - y1, x2 - x1);
+      var tx = x2 - Math.cos(ang) * 22, ty = y2 - Math.sin(ang) * 22;
+      var h1x = x2 - Math.cos(ang - 0.5) * 34, h1y = y2 - Math.sin(ang - 0.5) * 34;
+      var h2x = x2 - Math.cos(ang + 0.5) * 34, h2y = y2 - Math.sin(ang + 0.5) * 34;
+      svg.innerHTML = '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + tx + '" y2="' + ty + '" stroke="rgba(127,255,212,0.85)" stroke-width="16" stroke-linecap="round"/>' +
+'';
+}
+window.showLessonHint = function() {
+var d = activeDrills.at(drillIdx);
+if (!d || moveStep >= d.moves.length) return;
+var exp = d.moves.at(moveStep);
+drawLessonArrow(nSq(exp.slice(0, 2)), nSq(exp.slice(2, 4)));
+};
+window.retryLessonStep = function() {
+if (activeDrills.length) loadCurrentDrill();
+};
+window.advanceLessonStep = function() {
+if (drillIdx + 1 < activeDrills.length) {
+drillIdx++;
+loadCurrentDrill();
+} else {
+finishLessonOrExam();
+}
+};
+function finishLessonOrExam() {
+var sec = SECTIONS.at(activeSecIdx);
+if (isExamMode) {
+var passed = examScore >= 8;
+if (passed) { passedExams[sec.id] = true; saveProgress(); renderSectionTabs(); renderSkillTree(); }
+document.getElementById('ls-coach-box').innerHTML = passed
+? ('🏅 SECTION EXAM PASSED (' + examScore + '/10)! You earned the ' + sec.name + ' Mastery Crest!')
+: ('Exam Score: ' + examScore + '/10. You need 8/10 to earn the Section Crest—click Take Section Exam to try again!');
+} else {
+completedLessons[activeLesson.id] = true;
+saveProgress();
+renderSectionTabs();
+renderSkillTree();
+document.getElementById('ls-coach-box').innerHTML = '✅ Lesson Complete! Pick the next unlocked node in the ' + sec.name + ' skill tree!';
+}
+document.getElementById('ls-next-btn').style.display = 'none';
+}
+function renderLessonBoard() {
+var boardEl = document.getElementById('ls-board');
+boardEl.innerHTML = '';
+if (!boardSt) return;
+var flip = solverSide === 'b', files = 'abcdefgh';
+var targets = new Set(selSq !== null ? legalMoves(boardSt).filter(function(m) { return m.from === selSq; }).map(function(m) { return m.to; }) : new Array());
+for (var i = 0; i < 64; i++) {
+var idx = flip ? 63 - i : i, r = Math.floor(idx / 8), c = idx % 8, isLight = (r + c) % 2 === 0;
+var sq = document.createElement('div');
+sq.className = 'ls-sq ' + (isLight ? 'ls-l' : 'ls-d');
+if (selSq === idx) sq.classList.add('ls-sel');
+if (lastMove.from === idx || lastMove.to === idx) sq.classList.add('ls-last');
+if (targets.has(idx)) sq.classList.add('ls-dot');
+if (i % 8 === 0) {
+var rk = document.createElement('span'); rk.className = 'ls-coord ls-rk';
+rk.style.color = isLight ? 'var(--board-dark)' : 'var(--board-light)'; rk.textContent = 8 - r; sq.appendChild(rk);
+}
+if (i >= 56) {
+var fl = document.createElement('span'); fl.className = 'ls-coord ls-fl';
+fl.style.color = isLight ? 'var(--board-dark)' : 'var(--board-light)'; fl.textContent = files.charAt(c); sq.appendChild(fl);
+}
+var p = boardSt.b[idx];
+if (p) sq.appendChild(document.createTextNode(UNI[p]));
+(function(realIdx) { sq.onclick = function() { onLessonSqClick(realIdx); }; })(idx);
+boardEl.appendChild(sq);
+}
+}
+function onLessonSqClick(idx) {
+var d = activeDrills.at(drillIdx);
+if (!d || moveStep >= d.moves.length || boardSt.turn !== solverSide) return;
+if (selSq !== null) {
+var m = legalMoves(boardSt).find(function(x) { return x.from === selSq && x.to === idx && (!x.promo || x.promo.toLowerCase() === 'q'); });
+if (m) {
+var exp = d.moves.at(moveStep);
+var played = sqN(m.from) + sqN(m.to) + (m.promo ? m.promo.toLowerCase() : '');
+var nx = stepMove(boardSt, m);
+var isMate = inCheck(nx, nx.turn === 'w') && legalMoves(nx).length === 0;
+if (played === exp || isMate) {
+applyDrillUci(isMate ? played : exp);
+moveStep++; selSq = null; document.getElementById('ls-arrow-svg').innerHTML = '';
+renderLessonBoard();
+if (isMate || moveStep >= d.moves.length) {
+if (isExamMode) examScore++;
+document.getElementById('ls-coach-box').innerHTML = '✓ Spot on! Click Next Step ➔ to continue.';
+document.getElementById('ls-next-btn').style.display = 'inline-block';
+} else {
+setTimeout(function() { applyDrillUci(d.moves.at(moveStep)); moveStep++; renderLessonBoard(); }, 280);
+}
+return;
+} else {
+selSq = null; renderLessonBoard();
+var wrongEl = document.getElementById('ls-board').children[solverSide === 'b' ? 63 - idx : idx];
+if (wrongEl) wrongEl.classList.add('ls-wrong');
+if (isExamMode) {
+document.getElementById('ls-coach-box').innerHTML = '✗ Missed! Click Next Step ➔ for the next exam question.';
+moveStep = d.moves.length;
+document.getElementById('ls-next-btn').style.display = 'inline-block';
+} else {
+document.getElementById('ls-coach-box').innerHTML = 'Not quite! Look closely at the tactical motif—or tap 💡 Show Hint Arrow.';
+setTimeout(renderLessonBoard, 420);
+}
+return;
+}
+}
+}
+var pc = boardSt.b[idx];
+selSq = (pc && isW(pc) === (solverSide === 'w')) ? idx : null;
+renderLessonBoard();
+}
+document.getElementById('ls-sandbox-btn').textContent = sandboxMode ? '🔓 Sandbox: On' : '🔒 Sandbox: Off';
+renderSectionTabs();
+renderSkillTree();
+updateHeaderStats();
+fetch('puzzles(2).json')
+.then(function(r) { return r.json(); })
+.then(function(data) {
+puzzlePool = Array.isArray(data) ? data : new Array();
+updateHeaderStats();
+launchLessonNode('foundations_t0_0');
+})
+.catch(function() {
+if ((window.IMMORTAL_GAMES_LIBRARY || new Array()).length) {
+selectLessonSection(5);
+launchLessonNode('mc_0');
+}
+});
+})();
+</script>
+</body>
+</html>
