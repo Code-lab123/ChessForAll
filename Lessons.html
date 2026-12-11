@@ -351,21 +351,24 @@ isMasterclass: true
       return (localStorage.getItem('chessSiteCurrentUser') || 'guest').trim().toLowerCase();
     }
 
-    function syncLessonsToCloud(userKey) {
+       function syncLessonsToCloud(userKey) {
       if (!userKey || userKey === 'guest') return;
       try {
-        var db = JSON.parse(localStorage.getItem('chessSiteUsersDB') || '{}');
+        var db = (window.ChessAuth && window.ChessAuth.getUsers) ? window.ChessAuth.getUsers() : JSON.parse(localStorage.getItem('chessSiteUsersDB') || '{}');
         if (db[userKey]) {
           db[userKey].lessonsDone = completedLessons;
           db[userKey].examsDone = passedExams;
           db[userKey].lessonCoach = selectedCoachId;
-          localStorage.setItem('chessSiteUsersDB', JSON.stringify(db));
-        }
-        if (typeof window.syncCurrentUserToSupabase === 'function') {
-          window.syncCurrentUserToSupabase();
+          if (window.ChessAuth && typeof window.ChessAuth.saveUsers === 'function') {
+            window.ChessAuth.saveUsers(db);
+          } else {
+            localStorage.setItem('chessSiteUsersDB', JSON.stringify(db));
+          }
         }
       } catch (e) {}
     }
+
+
 
     function loadProgress() {
       var u = getCurrentUserKey();
@@ -1143,13 +1146,22 @@ isMasterclass: true
       renderLessonBoard();
     }
 
-    document.getElementById('ls-sandbox-btn').textContent = sandboxMode ? '🔓 Sandbox: On' : '🔒 Sandbox: Off';
+       document.getElementById('ls-sandbox-btn').textContent = sandboxMode ? '🔓 Sandbox: On' : '🔒 Sandbox: Off';
     renderCoachHeader();
     renderSectionTabs();
     renderSkillTree();
     updateHeaderStats();
 
+    setTimeout(function() {
+      loadProgress();
+      renderCoachHeader();
+      renderSectionTabs();
+      renderSkillTree();
+      updateHeaderStats();
+    }, 900);
+
     fetch('puzzles(2).json')
+
       .then(function(r) { return r.json(); })
       .then(function(data) {
         puzzlePool = Array.isArray(data) ? data : new Array();
