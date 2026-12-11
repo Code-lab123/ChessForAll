@@ -11,7 +11,7 @@
   if (!document.querySelector('link[rel="manifest"]')) {
     var mf = document.createElement('link');
     mf.rel = 'manifest';
-    mf.href = 'manifest.json';
+    mf.href = 'manifest.json';f
     head.appendChild(mf);
   }
   var metas = [
@@ -1019,7 +1019,21 @@ boardSnapshots.set(brd, curMap);
               if (cur && typeof window.renderUserBadge === 'function') window.renderUserBadge(cur);
               window.dispatchEvent(new StorageEvent('storage', { key: 'chessSiteUsersDB' }));
             }
+                    } else if (d.type === 'arena_live' && d.code) {
+            sessionStorage.setItem('cfaLiveArenasPulse', '1');
+            window.refreshCfaSidebarAlerts();
+            if (!document.getElementById('cfaArenaToast') && location.pathname.toLowerCase().indexOf('arena.html') === -1) {
+              var t = document.createElement('div');
+              t.id = 'cfaArenaToast';
+              t.style.cssText = 'position:fixed;bottom:18px;right:18px;z-index:99999;background:#1a1c24;border:1.5px solid #7fffd4;border-radius:12px;padding:11px 14px;color:#fff;font-family:system-ui,sans-serif;font-size:12.5px;box-shadow:0 10px 28px rgba(0,0,0,0.7);display:flex;align-items:center;gap:10px;';
+              t.innerHTML = '<span>🏟️ <strong>' + (d.host || 'Club') + '</strong> started <strong>' + (d.title || 'Tournament') + '</strong>!</span>' +
+                '<a href="Arena.html?code=' + encodeURIComponent(d.code) + '" style="background:#7fffd4;color:#121318;padding:5px 10px;border-radius:7px;font-weight:900;text-decoration:none;">Join</a>' +
+                '<button type="button" onclick="this.parentElement.remove()" style="background:none;border:none;color:#aaa;font-weight:900;cursor:pointer;">✕</button>';
+              document.body.appendChild(t);
+              setTimeout(function() { if (t.parentNode) t.remove(); }, 15000);
+            }
           } else if (me && Array.isArray(d.targets) && d.targets.map(function(x) { return String(x).toLowerCase(); }).indexOf(me) !== -1) {
+
             if (location.pathname.toLowerCase().indexOf('friends.html') === -1) {
               var curCnt = parseInt(localStorage.getItem('cfaUnreadSocial_' + me) || '0', 10) || 0;
               localStorage.setItem('cfaUnreadSocial_' + me, String(curCnt + 1));
