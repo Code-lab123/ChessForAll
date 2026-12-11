@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Live Tournaments &amp; Multi-Group Arenas — Chess For All</title>
+  <style>
+    :root { --board-light: #eeeed2; --board-dark: #769656; }
+    html, body { background: #121318; color: #ffffff; font-family: system-ui, -apple-system, sans-serif; margin: 0; padding: 0; min-height: 100vh; }
+    body { padding: 72px 18px 40px 84px; box-sizing: border-box; }
+    .ar-wrap { max-width: 1180px; margin: 0 auto; }
+    .ar-hero {
+      background: linear-gradient(135deg, #1b1d26 0%, #161820 100%);
+      border: 1px solid rgba(127,255,212,0.24); border-radius: 16px; padding: 15px 18px;
+      margin-bottom: 14px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+      box-shadow: 0 10px 26px rgba(0,0,0,0.38);
+    }
+    .ar-grid { display: grid; grid-template-columns: 1fr 1.35fr; gap: 18px; align-items: start; }
+    .ar-card {
+      background: #1a1c24; border: 1px solid #2e3240; border-radius: 16px; padding: 16px;
+      box-sizing: border-box; box-shadow: 0 10px 28px rgba(0,0,0,0.32); margin-bottom: 16px;
+    }
+    .ar-card h2 { margin: 0 0 10px 0; font-size: 16px; font-weight: 900; color: #7fffd4; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .ar-label { display: block; font-size: 11px; font-weight: 800; color: #9aa0a6; text-transform: uppercase; letter-spacing: 0.4px; margin: 8px 0 4px 0; }
+    .ar-inp, .ar-sel {
+      width: 100%; padding: 9px 11px; background: #14151c; color: #fff; border: 1px solid #353948;
+      border-radius: 9px; font-size: 13px; font-weight: 700; font-family: inherit; box-sizing: border-box; outline: none;
+    }
+    .ar-inp:focus, .ar-sel:focus { border-color: #7fffd4; }
+    .ar-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .ar-btn {
+      background: #252836; color: #fff; border: 1px solid #383c4e; padding: 9px 13px;
+      border-radius: 9px; cursor: pointer; font-size: 12.5px; font-weight: 800; font-family: inherit; transition: all 0.15s ease;
+    }
+    .ar-btn:hover { background: #303446; border-color: #7fffd4; }
+    .ar-btn-mint { background: #7fffd4; color: #121318; border-color: #7fffd4; font-weight: 900; }
+    .ar-btn-gold { background: #ffd54f; color: #121318; border-color: #ffd54f; font-weight: 900; }
+    .ar-btn-red { background: transparent; color: #ff6b6b; border-color: #ff6b6b; }
+
+    .ar-tourney-item {
+      background: #14151c; border: 1px solid #2e3240; border-radius: 12px; padding: 11px 12px;
+      margin-bottom: 9px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+    }
+    .ar-pill {
+      display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 900;
+      background: rgba(127,255,212,0.14); color: #7fffd4; border: 1px solid rgba(127,255,212,0.3);
+    }
+    .ar-pill.gold { background: rgba(255,213,79,0.15); color: #ffd54f; border-color: rgba(255,213,79,0.35); }
+    .ar-pill.live { background: rgba(239,83,80,0.18); color: #ff6b6b; border-color: rgba(239,83,80,0.4); }
+
+    .ar-tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+    .ar-tab {
+      background: #14151c; border: 1px solid #2e3240; color: #b0b5c0; border-radius: 8px;
+      padding: 6px 11px; font-size: 12px; font-weight: 800; cursor: pointer; font-family: inherit;
+    }
+    .ar-tab.active { background: rgba(127,255,212,0.16); border-color: #7fffd4; color: #fff; }
+
+    .ar-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    .ar-table th { text-align: left; color: #9aa0a6; font-size: 10.5px; text-transform: uppercase; padding: 6px 8px; border-bottom: 1px solid #2e3240; }
+    .ar-table td { padding: 8px; border-bottom: 1px solid #222530; }
+
+    .ar-match-card {
+      background: #14151c; border: 1px solid #2e3240; border-radius: 11px; padding: 10px 12px;
+      margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+    }
+    .ar-bracket { display: flex; gap: 14px; overflow-x: auto; padding-bottom: 8px; }
+    .ar-round-col { min-width: 195px; display: flex; flex-direction: column; gap: 10px; }
+    .ar-b-box { background: #14151c; border: 1px solid #353948; border-radius: 10px; padding: 8px 10px; font-size: 12px; }
+
+    .ar-watch-modal {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.82); z-index: 99999;
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .ar-watch-card {
+      background: #1a1c24; border: 2px solid #7fffd4; border-radius: 16px; padding: 16px;
+      width: min(94vw, 420px); box-shadow: 0 20px 50px rgba(0,0,0,0.85);
+    }
+    .ar-watch-board {
+      width: min(84vw, 360px); height: min(84vw, 360px); margin: 10px auto;
+      display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr);
+      border: 2px solid #3c4043; border-radius: 8px; overflow: hidden;
+    }
+    .ar-w-sq { display: flex; align-items: center; justify-content: center; font-size: clamp(20px, 6vw, 32px); line-height: 1; }
+
+    @media (max-width: 960px) {
+      body { padding: 68px 10px 88px 10px !important; }
+      .ar-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <script src="auth.js"></script>
+  <script src="sidebar.js"></script>
+
+  <div class="ar-wrap">
+    <div class="ar-hero">
+      <div>
+        <div style="font-size:19px;font-weight:900;color:#7fffd4;">🏟️ Club Tournaments &amp; Multi-Group Arenas</div>
+        <div style="font-size:12px;color:#b0b5c0;">Host multi-group events, auto-pair live matches &amp; spectate every board in real time</div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <input type="text" id="ar-join-inp" class="ar-inp" placeholder="ARENA-XXXX" style="width:130px;text-transform:uppercase;">
+        <button type="button" class="ar-btn ar-btn-mint" onclick="joinArenaByCode()">Join Code</button>
+      </div>
+    </div>
+    <div class="ar-grid">
+      <div>
+        <div class="ar-card">
+          <h2><span>🛠️ Create Multi-Group Tournament</span></h2>
+          <label class="ar-label">Tournament Title</label>
+          <input type="text" id="ar-title-inp" class="ar-inp" placeholder="e.g., Friday Club Championship">
+
+          <div class="ar-row">
+            <div>
+              <label class="ar-label">Tournament Format</label>
+              <select id="ar-fmt-sel" class="ar-sel">
+                <option value="arena">⚡ Continuous Arena (Auto-Pair)</option>
+                <option value="swiss">🏆 Swiss System (Rounds)</option>
+                <option value="knockout">🥊 Knockout Bracket</option>
+                <option value="roundrobin">🔄 Round Robin (All vs All)</option>
+              </select>
+            </div>
+            <div>
+              <label class="ar-label">Time Control</label>
+              <select id="ar-tc-sel" class="ar-sel">
+                <option value="180|0">🔥 3 + 0 Blitz</option>
+                <option value="180|2">🔥 3 + 2 Blitz</option>
+                <option value="300|0" selected>🔥 5 + 0 Blitz</option>
+                <option value="600|0">⏱️ 10 + 0 Rapid</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="ar-row">
+            <div>
+              <label class="ar-label">Duration / Rounds</label>
+              <select id="ar-len-sel" class="ar-sel">
+                <option value="3">3 Rounds / 15 Mins</option>
+                <option value="4" selected>4 Rounds / 20 Mins</option>
+                <option value="5">5 Rounds / 30 Mins</option>
+              </select>
+            </div>
+            <div>
+              <label class="ar-label">Your Group / Team Tag</label>
+              <input type="text" id="ar-my-group" class="ar-inp" placeholder="e.g., Group A / Varsity">
+            </div>
+          </div>
+
+          <button type="button" class="ar-btn ar-btn-mint" style="width:100%;margin-top:12px;" onclick="createNewTournament()">🚀 Launch Tournament Room</button>
+        </div>
+
+        <div class="ar-card">
+          <h2>
+            <span>📡 Live Active Tournaments</span>
+            <button type="button" class="ar-btn" style="padding:4px 9px;font-size:11px;" onclick="refreshOpenArenas()">↻ Refresh</button>
+          </h2>
+          <div id="ar-open-list" style="font-size:12.5px;color:#9aa0a6;">Scanning active club tournaments...</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="ar-card" id="ar-stage-empty">
+          <h2><span>🏆 Tournament Stage</span></h2>
+          <p style="font-size:13px;color:#b0b5c0;line-height:1.5;margin:0;">
+            Create a tournament on the left or click <strong>Join / Spectate</strong> on any active event to view live standings, group leaderboards, brackets, and watch live games!
+          </p>
+        </div>
+
+        <div class="ar-card" id="ar-stage-active" style="display:none;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+            <div>
+              <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+                <span class="ar-pill live" id="ar-st-badge">WAITING</span>
+                <span class="ar-pill gold" id="ar-st-code">ARENA-0000</span>
+                <span class="ar-pill" id="ar-st-fmt">Format</span>
+              </div>
+              <h2 style="margin:6px 0 2px 0;font-size:18px;color:#fff;" id="ar-st-title">Tournament</h2>
+              <div style="font-size:11.5px;color:#9aa0a6;" id="ar-st-meta">Host: —</div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-family:monospace;font-size:18px;font-weight:900;color:#ffd54f;" id="ar-st-timer">Round 0</div>
+              <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;justify-content:flex-end;">
+                <button type="button" class="ar-btn ar-btn-mint" id="ar-join-self-btn" onclick="joinCurrentArena()">+ Join Event</button>
+                <button type="button" class="ar-btn" onclick="copyArenaInvite()">📋 Copy Link</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="ar-host-bar" style="display:none;background:#14151c;border:1px solid #ffd54f;border-radius:11px;padding:10px 12px;margin-bottom:12px;">
+            <div style="font-size:11px;font-weight:900;color:#ffd54f;margin-bottom:7px;">👑 ORGANIZER CONTROLS</div>
+            <div style="display:flex;gap:7px;flex-wrap:wrap;">
+              <button type="button" class="ar-btn ar-btn-gold" id="ar-start-btn" onclick="organizerStartOrNextRound()">▶ Start Tournament</button>
+              <button type="button" class="ar-btn" onclick="announceArenaToClub()">📣 Announce to Club</button>
+              <button type="button" class="ar-btn ar-btn-red" onclick="organizerEndTournament()">⏹ End Event</button>
+            </div>
+          </div>
+
+          <div id="ar-my-match-banner" style="display:none;background:linear-gradient(135deg,rgba(127,255,212,0.18),rgba(255,213,79,0.12));border:1.5px solid #7fffd4;border-radius:12px;padding:11px 13px;margin-bottom:12px;"></div>
+
+          <div class="ar-tabs">
+            <button type="button" class="ar-tab active" data-tab="standings" onclick="switchArenaTab('standings')">🏅 Standings</button>
+            <button type="button" class="ar-tab" data-tab="groups" onclick="switchArenaTab('groups')">👥 Group Leaderboard</button>
+            <button type="button" class="ar-tab" data-tab="matches" onclick="switchArenaTab('matches')">👁️ Live Games &amp; Pairings</button>
+            <button type="button" class="ar-tab" data-tab="bracket" onclick="switchArenaTab('bracket')">🌲 Bracket / Matrix</button>
+          </div>
+
+          <div id="ar-tab-standings"></div>
+          <div id="ar-tab-groups" style="display:none;"></div>
+          <div id="ar-tab-matches" style="display:none;"></div>
+          <div id="ar-tab-bracket" style="display:none;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="ar-watch-modal" id="ar-watch-modal">
+    <div class="ar-watch-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <div>
+          <span class="ar-pill live">● LIVE SPECTATOR</span>
+          <div style="font-size:14px;font-weight:900;color:#fff;margin-top:4px;" id="ar-w-players">White vs Black</div>
+        </div>
+        <button type="button" class="ar-btn" style="padding:5px 10px;" onclick="closeWatchModal()">✕</button>
+      </div>
+      <div class="ar-watch-board" id="ar-watch-board"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:#b0b5c0;">
+        <span id="ar-w-status">Syncing live moves...</span>
+        <a id="ar-w-full-link" href="Watch.html" style="color:#7fffd4;font-weight:800;text-decoration:none;">Open in Watch Hub ➔</a>
+      </div>
+    </div>
+  </div>
+  <script>
+  (function() {
+    var activeArena = null;
+    var arenaWs = null;
+    var arenaHb = null;
+    var lastActivityAt = Date.now();
+    var currentTab = 'standings';
+
+    document.addEventListener('click', function() { lastActivityAt = Date.now(); }, { passive: true });
+    document.addEventListener('keydown', function() { lastActivityAt = Date.now(); }, { passive: true });
+
+    function isIdleOrHidden() {
+      return document.hidden || (Date.now() - lastActivityAt) > 900000;
+    }
+
+    function esc(s) {
+      return String(s || '').replace(/[&<>"']/g, function(c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+      });
+    }
+
+    function getMe() {
+      var auth = window.ChessAuth || {};
+      var u = (auth.getUser && auth.getUser()) || (auth.getCurrentAccount && auth.getCurrentAccount()) || null;
+      var name = (u && (u.displayName || u.username)) || localStorage.getItem('chessSiteCurrentUser') || ('Guest_' + Math.floor(100 + Math.random() * 899));
+      var key = ((u && u.username) || name).trim().toLowerCase();
+      var elo = (u && u.onlineElo) || parseInt(localStorage.getItem('clubOnlineEloPersistent') || '1000', 10);
+      var avatar = (u && u.avatar) || localStorage.getItem('clubUserAvatar') || '♚';
+      return { name: name, key: key, elo: elo, avatar: avatar };
+    }
+
+    function fmtLabel(fmt) {
+      return {
+        arena: '⚡ Continuous Arena',
+        swiss: '🏆 Swiss System',
+        knockout: '🥊 Knockout Bracket',
+        roundrobin: '🔄 Round Robin'
+      }[fmt] || '🏟️ Tournament';
+    }
+
+    function closeArenaWs() {
+      clearInterval(arenaHb);
+      if (arenaWs) { try { arenaWs.close(); } catch (e) {} arenaWs = null; }
+    }
+
+    function connectArenaWs(code) {
+      closeArenaWs();
+      if (!window.ClubDB || !window.ClubDB.ready || !code) return;
+      var wsUrl = window.ClubDB.url.replace(/^http/, 'ws') + '/realtime/v1/websocket?apikey=' + encodeURIComponent(window.ClubDB.key) + '&vsn=1.0.0';
+      var topic = 'realtime:arena_' + code;
+      var ws = new WebSocket(wsUrl);
+      arenaWs = ws;
+
+      ws.onopen = function() {
+        ws.send(JSON.stringify({ topic: topic, event: 'phx_join', payload: { config: { broadcast: { self: false, ack: false } } }, ref: '1' }));
+        arenaHb = setInterval(function() {
+          if (!isIdleOrHidden() && ws.readyState === 1) {
+            ws.send(JSON.stringify({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(Date.now()) }));
+          }
+        }, 25000);
+      };
+
+      ws.onmessage = function(ev) {
+        try {
+          var pkt = JSON.parse(ev.data || '{}');
+          if (pkt.event === 'broadcast' && pkt.payload && pkt.payload.event === 'arena_sync') {
+            var incoming = pkt.payload.payload && pkt.payload.payload.arena;
+            if (incoming && incoming.code === code) {
+              activeArena = incoming;
+              renderArenaStage();
+            }
+          }
+        } catch (e) {}
+      };
+    }
+
+    async function saveAndBroadcastArena(ar) {
+      if (!ar || !ar.code) return;
+      ar.updatedAt = Date.now();
+      activeArena = ar;
+      if (arenaWs && arenaWs.readyState === 1) {
+        try {
+          arenaWs.send(JSON.stringify({
+            topic: 'realtime:arena_' + ar.code,
+            event: 'broadcast',
+            payload: { type: 'broadcast', event: 'arena_sync', payload: { arena: ar } },
+            ref: String(Date.now())
+          }));
+        } catch (e) {}
+      }
+      if (window.ClubDB && window.ClubDB.ready) {
+        await window.ClubDB.saveRoom(ar.code, ar);
+      }
+      renderArenaStage();
+    }
+
+    window.refreshOpenArenas = async function() {
+      var listEl = document.getElementById('ar-open-list');
+      if (!window.ClubDB || !window.ClubDB.ready) {
+        listEl.textContent = 'Offline mode — connect to Supabase to browse live tournaments.';
+        return;
+      }
+      var rooms = await window.ClubDB.getOpenRooms('ARENA-');
+      var now = Date.now();
+      var valid = (rooms || []).filter(function(r) {
+        return r && r.code && r.status !== 'ended' && (now - (r.updatedAt || 0) < 7200000);
+      });
+      sessionStorage.setItem('cfaLiveArenasPulse', String(valid.length));
+      if (typeof window.refreshCfaSidebarAlerts === 'function') window.refreshCfaSidebarAlerts();
+
+      if (!valid.length) {
+        listEl.innerHTML = 'No active tournaments right now—launch one above to start!';
+        return;
+      }
+      listEl.innerHTML = valid.map(function(r) {
+        var pCnt = Array.isArray(r.players) ? r.players.length : 0;
+        return '<div class="ar-tourney-item">' +
+          '<div>' +
+            '<div style="font-weight:900;color:#fff;font-size:13.5px;">' + esc(r.title) + ' <span class="ar-pill gold">' + esc(r.code) + '</span></div>' +
+            '<div style="font-size:11px;color:#9aa0a6;margin-top:3px;">' + fmtLabel(r.format) + ' · ' + pCnt + ' Players · Host: ' + esc(r.hostName) + '</div>' +
+          '</div>' +
+          '<button type="button" class="ar-btn ar-btn-mint" onclick="openArenaRoom(\'' + esc(r.code) + '\')">Open / Watch</button>' +
+        '</div>';
+      }).join('');
+    };
+
+    window.createNewTournament = async function() {
+      var me = getMe();
+      var title = (document.getElementById('ar-title-inp').value || '').trim() || (me.name + "'s Club Tournament");
+      var format = document.getElementById('ar-fmt-sel').value;
+      var tc = document.getElementById('ar-tc-sel').value;
+      var lenVal = parseInt(document.getElementById('ar-len-sel').value, 10) || 4;
+      var myGroup = (document.getElementById('ar-my-group').value || '').trim() || 'Open Group';
+      var code = 'ARENA-' + Math.floor(1000 + Math.random() * 9000);
+
+      var ar = {
+        code: code,
+        title: title,
+        format: format,
+        tc: tc,
+        totalRounds: lenVal,
+        arenaMins: lenVal === 3 ? 15 : (lenVal === 4 ? 20 : 30),
+        round: 0,
+        status: 'waiting',
+        endsAt: 0,
+        hostKey: me.key,
+        hostName: me.name,
+        players: new Array({
+          key: me.key, name: me.name, elo: me.elo, avatar: me.avatar,
+          group: myGroup, pts: 0, wins: 0, draws: 0, losses: 0, streak: 0, eliminated: false
+        }),
+        matches: new Array(),
+        updatedAt: Date.now()
+      };
+      connectArenaWs(code);
+      await saveAndBroadcastArena(ar);
+      refreshOpenArenas();
+    };
+
+    window.openArenaRoom = async function(rawCode) {
+      var code = (rawCode || '').trim().toUpperCase();
+      if (!code || !window.ClubDB || !window.ClubDB.ready) return;
+      var rm = await window.ClubDB.getRoom(code);
+      if (!rm) { alert('Tournament ' + code + ' not found.'); return; }
+      activeArena = rm;
+      connectArenaWs(code);
+      renderArenaStage();
+    };
+
+    window.joinArenaByCode = function() {
+      var val = document.getElementById('ar-join-inp').value;
+      if (val) openArenaRoom(val);
+    };
+
+    window.joinCurrentArena = async function() {
+      if (!activeArena || activeArena.status === 'ended') return;
+      var me = getMe();
+      if (activeArena.players.some(function(p) { return p.key === me.key; })) return;
+      var grp = (document.getElementById('ar-my-group').value || '').trim() || prompt('Enter your Group / Team name (or leave blank for Open Group):', 'Open Group') || 'Open Group';
+      activeArena.players.push({
+        key: me.key, name: me.name, elo: me.elo, avatar: me.avatar,
+        group: grp.trim() || 'Open Group', pts: 0, wins: 0, draws: 0, losses: 0, streak: 0, eliminated: false
+      });
+      if (activeArena.format === 'arena' && activeArena.status === 'active') {
+        pairContinuousArena(activeArena);
+      }
+      await saveAndBroadcastArena(activeArena);
+    };
+
+    function createPairMatch(ar, pW, pB, roundNum) {
+      var roomCode = 'CLUB-' + Math.floor(1000 + Math.random() * 9000);
+      ar.matches.push({
+        id: 'm_' + Date.now() + '_' + Math.floor(Math.random() * 999),
+        round: roundNum,
+        roomCode: roomCode,
+        whiteKey: pW.key, whiteName: pW.name, whiteElo: pW.elo,
+        blackKey: pB.key, blackName: pB.name, blackElo: pB.elo,
+        result: null,
+        createdAt: Date.now()
+      });
+    }
+
+    function pairContinuousArena(ar) {
+      var busy = new Set();
+      ar.matches.forEach(function(m) {
+        if (!m.result) { busy.add(m.whiteKey); busy.add(m.blackKey); }
+      });
+      var free = ar.players.filter(function(p) { return !busy.has(p.key); });
+      for (var i = 0; i + 1 < free.length; i += 2) {
+        var flip = Math.random() < 0.5;
+        createPairMatch(ar, flip ? free.at(i) : free.at(i + 1), flip ? free.at(i + 1) : free.at(i), ar.round || 1);
+      }
+    }
+
+    function pairNextRound(ar) {
+      var nextR = (ar.round || 0) + 1;
+      ar.round = nextR;
+      var pool = ar.players.filter(function(p) { return !p.eliminated; }).slice();
+      pool.sort(function(a, b) { return (b.pts - a.pts) || (b.elo - a.elo); });
+
+      if (ar.format === 'roundrobin') {
+        var played = new Set();
+        ar.matches.forEach(function(m) {
+          played.add(m.whiteKey + '|' + m.blackKey);
+          played.add(m.blackKey + '|' + m.whiteKey);
+        });
+        var used = new Set();
+        for (var i = 0; i < pool.length; i++) {
+          if (used.has(pool.at(i).key)) continue;
+          for (var j = i + 1; j < pool.length; j++) {
+            if (used.has(pool.at(j).key)) continue;
+            if (!played.has(pool.at(i).key + '|' + pool.at(j).key)) {
+              used.add(pool.at(i).key); used.add(pool.at(j).key);
+              createPairMatch(ar, pool.at(i), pool.at(j), nextR);
+              break;
+            }
+          }
+        }
+        return;
+      }
+
+      for (var k = 0; k + 1 < pool.length; k += 2) {
+        var p1 = pool.at(k), p2 = pool.at(k + 1);
+        var swap = (nextR % 2 === 0);
+        createPairMatch(ar, swap ? p2 : p1, swap ? p1 : p2, nextR);
+      }
+      if (pool.length % 2 === 1) {
+        var byeP = pool.at(pool.length - 1);
+        byeP.pts += (ar.format === 'arena' ? 2 : 1);
+      }
+    }
+
+    window.organizerStartOrNextRound = async function() {
+      if (!activeArena) return;
+      var me = getMe();
+      if (activeArena.hostKey !== me.key) return;
+      if (activeArena.players.length < 2) { alert('Need at least 2 players to start!'); return; }
+
+      if (activeArena.status === 'waiting') {
+        activeArena.status = 'active';
+        activeArena.round = 1;
+        if (activeArena.format === 'arena') {
+          activeArena.endsAt = Date.now() + (activeArena.arenaMins * 60 * 1000);
+          pairContinuousArena(activeArena);
+        } else {
+          activeArena.round = 0;
+          pairNextRound(activeArena);
+        }
+      } else if (activeArena.format !== 'arena') {
+        pairNextRound(activeArena);
+      } else {
+        pairContinuousArena(activeArena);
+      }
+      await saveAndBroadcastArena(activeArena);
+    };
+
+    window.organizerEndTournament = async function() {
+      if (!activeArena || activeArena.hostKey !== getMe().key) return;
+      activeArena.status = 'ended';
+      await saveAndBroadcastArena(activeArena);
+      refreshOpenArenas();
+    };
+
+    window.announceArenaToClub = function() {
+      if (!activeArena) return;
+      if (typeof window.broadcastClubPulse === 'function') {
+        window.broadcastClubPulse({
+          type: 'arena_live',
+          code: activeArena.code,
+          title: activeArena.title,
+          host: activeArena.hostName
+        });
+      }
+      alert('📣 Live invite ping sent to online club members! Share code: ' + activeArena.code);
+    };
+
+    window.copyArenaInvite = function() {
+      if (!activeArena) return;
+      var url = location.origin + location.pathname + '?code=' + encodeURIComponent(activeArena.code);
+      if (navigator.clipboard) navigator.clipboard.writeText(url);
+      alert('📋 Invite link copied!\n' + url);
+    };
+
+    function recalculateStandings(ar) {
+      var map = {};
+      ar.players.forEach(function(p) {
+        p.pts = 0; p.wins = 0; p.draws = 0; p.losses = 0; p.streak = 0; p.eliminated = false;
+        map[p.key] = p;
+      });
+      var isArena = ar.format === 'arena';
+      var isKO = ar.format === 'knockout';
+      ar.matches.forEach(function(m) {
+        if (!m.result) return;
+        var w = map[m.whiteKey], b = map[m.blackKey];
+        if (!w || !b) return;
+        if (m.result === 'white') {
+          w.wins++; w.streak++;
+          w.pts += isArena ? (w.streak >= 3 ? 3 : 2) : 1;
+          b.losses++; b.streak = 0;
+          if (isKO) b.eliminated = true;
+        } else if (m.result === 'black') {
+          b.wins++; b.streak++;
+          b.pts += isArena ? (b.streak >= 3 ? 3 : 2) : 1;
+          w.losses++; w.streak = 0;
+          if (isKO) w.eliminated = true;
+        } else {
+          w.draws++; b.draws++;
+          w.streak = 0; b.streak = 0;
+          w.pts += isArena ? 1 : 0.5;
+          b.pts += isArena ? 1 : 0.5;
+        }
+      });
+    }
+
+    window.switchArenaTab = function(tabName) {
+      currentTab = tabName;
+      document.querySelectorAll('.ar-tab').forEach(function(btn) {
+        btn.classList.toggle('active', btn.getAttribute('data-tab') === tabName);
+      });
+      new Array('standings', 'groups', 'matches', 'bracket').forEach(function(t) {
+        var el = document.getElementById('ar-tab-' + t);
+        if (el) el.style.display = (t === tabName) ? 'block' : 'none';
+      });
+    };
+
+    function renderArenaStage() {
+      if (!activeArena) return;
+      recalculateStandings(activeArena);
+      document.getElementById('ar-stage-empty').style.display = 'none';
+      document.getElementById('ar-stage-active').style.display = 'block';
+
+      var me = getMe();
+      var isHost = activeArena.hostKey === me.key;
+      var joined = activeArena.players.some(function(p) { return p.key === me.key; });
+
+      document.getElementById('ar-st-badge').textContent = activeArena.status.toUpperCase();
+      document.getElementById('ar-st-code').textContent = activeArena.code;
+      document.getElementById('ar-st-fmt').textContent = fmtLabel(activeArena.format);
+      document.getElementById('ar-st-title').textContent = activeArena.title;
+      document.getElementById('ar-st-meta').textContent = 'Host: ' + activeArena.hostName + ' · ' + activeArena.players.length + ' Players · Time: ' + activeArena.tc.replace('|', '+');
+
+      var joinBtn = document.getElementById('ar-join-self-btn');
+      joinBtn.style.display = (joined || activeArena.status === 'ended') ? 'none' : 'inline-block';
+
+      var hostBar = document.getElementById('ar-host-bar');
+      hostBar.style.display = (isHost && activeArena.status !== 'ended') ? 'block' : 'none';
+      var startBtn = document.getElementById('ar-start-btn');
+      if (startBtn) {
+        startBtn.textContent = activeArena.status === 'waiting'
+          ? '▶ Start Tournament'
+          : (activeArena.format === 'arena' ? '⚡ Pair Idle Players' : '▶ Start Round ' + ((activeArena.round || 0) + 1));
+      }
+
+      var myActiveMatch = activeArena.matches.find(function(m) {
+        return !m.result && (m.whiteKey === me.key || m.blackKey === me.key);
+      });
+      var banner = document.getElementById('ar-my-match-banner');
+      if (myActiveMatch && activeArena.status === 'active') {
+        var oppName = myActiveMatch.whiteKey === me.key ? myActiveMatch.blackName : myActiveMatch.whiteName;
+        var myColor = myActiveMatch.whiteKey === me.key ? 'White ♔' : 'Black ♚';
+        var playUrl = 'Play-Online.html?room=' + encodeURIComponent(myActiveMatch.roomCode) + '&arena=' + encodeURIComponent(activeArena.code) + '&tc=' + encodeURIComponent(activeArena.tc);
+        banner.style.display = 'block';
+        banner.innerHTML =
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">' +
+            '<div><strong style="color:#7fffd4;font-size:13.5px;">⚔️ Your Round ' + myActiveMatch.round + ' Match is Ready!</strong>' +
+            '<div style="font-size:12px;color:#e8eaed;margin-top:2px;">Playing as <strong>' + myColor + '</strong> vs <strong>' + esc(oppName) + '</strong></div></div>' +
+            '<a href="' + playUrl + '" class="ar-btn ar-btn-mint" style="text-decoration:none;">▶ Enter Match Board</a>' +
+          '</div>';
+      } else {
+        banner.style.display = 'none';
+      }
+
+      var sorted = activeArena.players.slice().sort(function(a, b) {
+        return (b.pts - a.pts) || (b.wins - a.wins) || (b.elo - a.elo);
+      });
+
+      document.getElementById('ar-tab-standings').innerHTML =
+        '<table class="ar-table"><thead><tr><th>#</th><th>Player</th><th>Group</th><th>W-D-L</th><th>Pts</th></tr></thead><tbody>' +
+        sorted.map(function(p, idx) {
+          var medal = idx === 0 ? '🥇' : (idx === 1 ? '🥈' : (idx === 2 ? '🥉' : (idx + 1)));
+          var streakTag = (activeArena.format === 'arena' && p.streak >= 2) ? ' 🔥' : '';
+          var elimTag = p.eliminated ? ' <span style="color:#ff6b6b;font-size:10px;">(Out)</span>' : '';
+          return '<tr><td><strong>' + medal + '</strong></td><td><strong>' + esc(p.name) + '</strong>' + streakTag + elimTag + ' <span style="color:#888;font-size:11px;">(' + p.elo + ')</span></td>' +
+            '<td><span class="ar-pill">' + esc(p.group) + '</span></td>' +
+            '<td>' + p.wins + '-' + p.draws + '-' + p.losses + '</td>' +
+            '<td style="color:#ffd54f;font-weight:900;">' + p.pts + '</td></tr>';
+        }).join('') + '</tbody></table>';
+
+      var grpMap = {};
+      sorted.forEach(function(p) {
+        var g = p.group || 'Open Group';
+        if (!grpMap[g]) grpMap[g] = { name: g, pts: 0, members: 0, wins: 0 };
+        grpMap[g].pts += p.pts; grpMap[g].members++; grpMap[g].wins += p.wins;
+      });
+      var grpList = Object.keys(grpMap).map(function(k) { return grpMap[k]; }).sort(function(a, b) { return b.pts - a.pts; });
+      document.getElementById('ar-tab-groups').innerHTML =
+        '<table class="ar-table"><thead><tr><th>#</th><th>Group / Team</th><th>Players</th><th>Wins</th><th>Total Pts</th></tr></thead><tbody>' +
+        grpList.map(function(g, idx) {
+          return '<tr><td><strong>' + (idx + 1) + '</strong></td><td><strong>' + esc(g.name) + '</strong></td><td>' + g.members + '</td><td>' + g.wins + '</td><td style="color:#7fffd4;font-weight:900;">' + g.pts + '</td></tr>';
+        }).join('') + '</tbody></table>';
+      var matchHtml = activeArena.matches.length
+        ? activeArena.matches.slice().reverse().map(function(m) {
+            var resBadge = m.result
+              ? '<span class="ar-pill gold">' + (m.result === 'white' ? '1–0 White' : (m.result === 'black' ? '0–1 Black' : '½–½ Draw')) + '</span>'
+              : '<span class="ar-pill live">● LIVE</span>';
+            return '<div class="ar-match-card">' +
+              '<div>' +
+                '<div style="font-size:11px;color:#9aa0a6;font-weight:800;">Round ' + m.round + ' · Board ' + esc(m.roomCode) + ' ' + resBadge + '</div>' +
+                '<div style="font-size:13px;font-weight:900;color:#fff;margin-top:3px;">♔ ' + esc(m.whiteName) + ' vs ♚ ' + esc(m.blackName) + '</div>' +
+              '</div>' +
+              '<button type="button" class="ar-btn ar-btn-mint" onclick="openWatchModal(\'' + esc(m.roomCode) + '\',\'' + esc(m.whiteName) + '\',\'' + esc(m.blackName) + '\')">👁️ Watch Live</button>' +
+            '</div>';
+          }).join('')
+        : '<div style="font-size:12.5px;color:#9aa0a6;">No games paired yet. Click Start Tournament above!</div>';
+      document.getElementById('ar-tab-matches').innerHTML = matchHtml;
+
+      var roundsMap = {};
+      activeArena.matches.forEach(function(m) {
+        roundsMap[m.round] = roundsMap[m.round] || new Array();
+        roundsMap[m.round].push(m);
+      });
+      var rKeys = Object.keys(roundsMap).sort(function(a, b) { return Number(a) - Number(b); });
+      document.getElementById('ar-tab-bracket').innerHTML = rKeys.length
+        ? '<div class="ar-bracket">' + rKeys.map(function(rk) {
+            return '<div class="ar-round-col"><div style="font-size:11px;font-weight:900;color:#ffd54f;text-transform:uppercase;">Round ' + rk + '</div>' +
+              roundsMap[rk].map(function(m) {
+                var wBold = m.result === 'white' ? 'color:#7fffd4;font-weight:900;' : '';
+                var bBold = m.result === 'black' ? 'color:#7fffd4;font-weight:900;' : '';
+                return '<div class="ar-b-box">' +
+                  '<div style="' + wBold + '">♔ ' + esc(m.whiteName) + (m.result === 'white' ? ' ✓' : '') + '</div>' +
+                  '<div style="margin-top:4px;' + bBold + '">♚ ' + esc(m.blackName) + (m.result === 'black' ? ' ✓' : '') + '</div>' +
+                  '<div style="margin-top:6px;display:flex;justify-content:space-between;align-items:center;">' +
+                    '<span style="font-size:10px;color:#9aa0a6;">' + (m.result ? 'Finished' : 'In Progress') + '</span>' +
+                    '<button type="button" class="ar-btn" style="padding:2px 7px;font-size:10px;" onclick="openWatchModal(\'' + esc(m.roomCode) + '\',\'' + esc(m.whiteName) + '\',\'' + esc(m.blackName) + '\')">👁️ Watch</button>' +
+                  '</div>' +
+                '</div>';
+              }).join('') + '</div>';
+          }).join('') + '</div>'
+        : '<div style="font-size:12.5px;color:#9aa0a6;">Bracket & round pairings will appear here once Round 1 begins.</div>';
+    }
+
+    setInterval(function() {
+      if (!activeArena || activeArena.status !== 'active' || isIdleOrHidden()) return;
+      var timerEl = document.getElementById('ar-st-timer');
+      if (!timerEl) return;
+      if (activeArena.format === 'arena' && activeArena.endsAt) {
+        var rem = Math.max(0, Math.floor((activeArena.endsAt - Date.now()) / 1000));
+        var m = Math.floor(rem / 60), s = rem % 60;
+        timerEl.textContent = '⏱️ ' + m + ':' + (s < 10 ? '0' : '') + s;
+        if (rem === 0 && activeArena.hostKey === getMe().key) {
+          organizerEndTournament();
+        }
+      } else {
+        timerEl.textContent = 'Round ' + (activeArena.round || 1) + ' / ' + (activeArena.totalRounds || 4);
+      }
+    }, 1000);
+
+    var watchWs = null;
+    var watchBoardState = null;
+    var UNI_MAP = { K:'♔', Q:'♕', R:'♖', B:'♗', N:'♘', P:'♙', k:'♚', q:'♛', r:'♜', b:'♝', n:'♞', p:'♟' };
+
+    function makeFreshWatchBoard() {
+      return new Array(
+        new Array('r','n','b','q','k','b','n','r'),
+        new Array('p','p','p','p','p','p','p','p'),
+        new Array('','','','','','','',''),
+        new Array('','','','','','','',''),
+        new Array('','','','','','','',''),
+        new Array('','','','','','','',''),
+        new Array('P','P','P','P','P','P','P','P'),
+        new Array('R','N','B','Q','K','B','N','R')
+      );
+    }
+
+    function applyWatchMoveObj(mv) {
+      if (!mv || !watchBoardState) return;
+      var p = watchBoardState[mv.fr][mv.fc];
+      if (!p) return;
+      if ((p === 'K' || p === 'k') && Math.abs(mv.tc - mv.fc) === 2) {
+        if (mv.tc === 6) { watchBoardState[mv.tr][5] = watchBoardState[mv.tr][7]; watchBoardState[mv.tr][7] = ''; }
+        else if (mv.tc === 2) { watchBoardState[mv.tr][3] = watchBoardState[mv.tr][0]; watchBoardState[mv.tr][0] = ''; }
+      }
+      if (p === 'P' && mv.tr === 0) p = mv.promo || 'Q';
+      if (p === 'p' && mv.tr === 7) p = mv.promo || 'q';
+      watchBoardState[mv.tr][mv.tc] = p;
+      watchBoardState[mv.fr][mv.fc] = '';
+    }
+
+    function replayAlgebraicMoves(movesArr) {
+      watchBoardState = makeFreshWatchBoard();
+      if (!Array.isArray(movesArr)) return;
+      movesArr.forEach(function(str) {
+        if (str === 'O-O') {
+          var r1 = watchBoardState[7][4] === 'K' ? 7 : 0;
+          watchBoardState[r1][6] = watchBoardState[r1][4]; watchBoardState[r1][4] = '';
+          watchBoardState[r1][5] = watchBoardState[r1][7]; watchBoardState[r1][7] = '';
+          return;
+        }
+        if (str === 'O-O-O') {
+          var r2 = watchBoardState[7][4] === 'K' ? 7 : 0;
+          watchBoardState[r2][2] = watchBoardState[r2][4]; watchBoardState[r2][4] = '';
+          watchBoardState[r2][3] = watchBoardState[r2][0]; watchBoardState[r2][0] = '';
+          return;
+        }
+        var clean = String(str || '').replace(/[+#]/g, '');
+        if (clean.length >= 5) {
+          var fc = clean.charCodeAt(0) - 97, fr = 8 - parseInt(clean.charAt(1), 10);
+          var tc = clean.charCodeAt(3) - 97, tr = 8 - parseInt(clean.charAt(4), 10);
+          if (fr >= 0 && fr < 8 && fc >= 0 && fc < 8 && tr >= 0 && tr < 8 && tc >= 0 && tc < 8) {
+            applyWatchMoveObj({ fr: fr, fc: fc, tr: tr, tc: tc });
+          }
+        }
+      });
+    }
+
+    function renderWatchMiniBoard() {
+      var el = document.getElementById('ar-watch-board');
+      el.innerHTML = '';
+      for (var r = 0; r < 8; r++) {
+        for (var c = 0; c < 8; c++) {
+          var sq = document.createElement('div');
+          sq.className = 'ar-w-sq';
+          sq.style.backgroundColor = ((r + c) % 2 === 0) ? 'var(--board-light)' : 'var(--board-dark)';
+          var p = watchBoardState[r][c];
+          if (p) sq.textContent = UNI_MAP[p] || '';
+          el.appendChild(sq);
+        }
+      }
+    }
+
+    window.openWatchModal = async function(roomCode, wName, bName) {
+      document.getElementById('ar-watch-modal').style.display = 'flex';
+      document.getElementById('ar-w-players').textContent = '♔ ' + wName + ' vs ♚ ' + bName;
+      document.getElementById('ar-w-full-link').href = 'Watch.html?room=' + encodeURIComponent(roomCode);
+      document.getElementById('ar-w-status').textContent = 'Loading live position...';
+      watchBoardState = makeFreshWatchBoard();
+      renderWatchMiniBoard();
+
+      if (watchWs) { try { watchWs.close(); } catch (e) {} watchWs = null; }
+      if (!window.ClubDB || !window.ClubDB.ready) return;
+
+      var snap = await window.ClubDB.getRoom(roomCode);
+      if (snap && Array.isArray(snap.moves)) {
+        replayAlgebraicMoves(snap.moves);
+        renderWatchMiniBoard();
+        document.getElementById('ar-w-status').textContent = snap.status === 'ended'
+          ? ('Game Over: ' + (snap.reason || 'Finished'))
+          : ('Move ' + Math.ceil(snap.moves.length / 2) + ' · Live');
+      } else {
+        document.getElementById('ar-w-status').textContent = 'Waiting for opening move...';
+      }
+
+      var wsUrl = window.ClubDB.url.replace(/^http/, 'ws') + '/realtime/v1/websocket?apikey=' + encodeURIComponent(window.ClubDB.key) + '&vsn=1.0.0';
+      var ws = new WebSocket(wsUrl);
+      watchWs = ws;
+      ws.onopen = function() {
+        ws.send(JSON.stringify({ topic: 'realtime:chess_room_' + roomCode, event: 'phx_join', payload: { config: { broadcast: { self: false } } }, ref: '1' }));
+      };
+      ws.onmessage = function(ev) {
+        try {
+          var msg = JSON.parse(ev.data || '{}');
+          if (msg.event === 'broadcast' && msg.payload && msg.payload.event === 'room_patch') {
+            var patch = msg.payload.payload && msg.payload.payload.patch;
+            if (patch && Array.isArray(patch.moves)) {
+              replayAlgebraicMoves(patch.moves);
+              renderWatchMiniBoard();
+              document.getElementById('ar-w-status').textContent = 'Move ' + Math.ceil(patch.moves.length / 2) + ' · Live';
+            } else if (patch && patch.lastMoveObj) {
+              applyWatchMoveObj(patch.lastMoveObj);
+              renderWatchMiniBoard();
+            }
+            if (patch && patch.status === 'ended') {
+              document.getElementById('ar-w-status').textContent = 'Game Over: ' + (patch.reason || 'Finished');
+            }
+          }
+        } catch (e) {}
+      };
+    };
+
+    window.closeWatchModal = function() {
+      document.getElementById('ar-watch-modal').style.display = 'none';
+      if (watchWs) { try { watchWs.close(); } catch (e) {} watchWs = null; }
+    };
+
+    refreshOpenArenas();
+    var urlCode = new URLSearchParams(window.location.search).get('code');
+    if (urlCode) {
+      document.getElementById('ar-join-inp').value = urlCode.toUpperCase();
+      openArenaRoom(urlCode);
+    }
+  })();
+  </script>
+</body>
+</html>
