@@ -224,13 +224,14 @@
           '.chess-caret { font-size: 10px; opacity: 0.75; transition: transform 0.18s ease; padding: 0 !important; margin: 0 !important; }' +
     '.chess-more-wrap { position: relative !important; margin: 0 !important; padding: 0 !important; }' +
     '.chess-more-wrap:hover .chess-caret, .chess-more-wrap.open .chess-caret { transform: rotate(-90deg); color: #7fffd4; }' +
-    '.chess-more-dropdown {' +
+       '.chess-sidebar .chess-more-dropdown {' +
       'display: none; flex-direction: column; position: fixed !important; left: 60px; top: 0;' +
-      'min-width: 196px; background: #181920 !important; background-color: #181920 !important;' +
-      'border: 1px solid #3c4043 !important; border-left: 2px solid #7fffd4 !important;' +
+      'min-width: 204px; background: #1c1e26 !important; background-color: #1c1e26 !important;' +
+      'border: 1.5px solid #3c4043 !important; border-left: 3px solid #7fffd4 !important;' +
       'border-radius: 0 12px 12px 0 !important; padding: 6px 0 !important;' +
-      'box-shadow: 10px 12px 30px rgba(0, 0, 0, 0.78) !important; z-index: 10020 !important;' +
+      'box-shadow: 12px 14px 34px rgba(0, 0, 0, 0.92) !important; z-index: 10020 !important;' +
     '}' +
+
     '.chess-sidebar:hover .chess-more-dropdown { left: 220px; }' +
     '.chess-more-wrap:hover .chess-more-dropdown, .chess-more-wrap.open .chess-more-dropdown { display: flex; }' +
     '.chess-flyout-head {' +
