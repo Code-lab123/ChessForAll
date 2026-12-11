@@ -1172,7 +1172,7 @@ boardSnapshots.set(brd, curMap);
       }
       return null;
     }
-           function isSanToken(t) {
+              function isSanToken(t) {
       var s = String(t || '').replace(/[+#?!]+$/g, '');
       if (s === 'O-O' || s === 'O-O-O' || s === '0-0' || s === '0-0-0') return true;
       var eqIdx = s.indexOf('=');
@@ -1194,11 +1194,20 @@ boardSnapshots.set(brd, curMap);
     }
 
     function extractSanTokens(str) {
-      var clean = String(str || '').replace(/(\d+)\.\.\./g, ' $1... ').replace(/(\d+)\./g, ' $1. ');
+      var clean = String(str || '')
+        .replace(/[()[\]{},;:"“”]/g, ' ')
+        .replace(/(\d+)\s*\.\.\./g, ' $1... ')
+        .replace(/\.\.\.\s*([KQRBNOa-h0])/g, ' ... $1')
+        .replace(/(\d+)\.(?!\.)/g, ' $1. ')
+        .replace(/([a-h][1-8][+#?!]*)\.(?=\s|$)/g, '$1');
       var raw = clean.split(/\s+/);
       var out = new Array();
       raw.forEach(function(t) {
         if (!t) return;
+        if (t === '...') {
+          out.push({ type: 'dots' });
+          return;
+        }
         if (t.slice(-3) === '...' && !isNaN(parseInt(t.slice(0, -3), 10))) {
           out.push({ type: 'num', num: parseInt(t.slice(0, -3), 10), isBlack: true });
           return;
@@ -1219,26 +1228,60 @@ boardSnapshots.set(brd, curMap);
       });
     });
 
-    function buildSequenceForText(textStr) {
-      var tokens = extractSanTokens(textStr);
-      if (!tokens.length) return { moves: coreMoves.slice(), startPly: Math.min(1, coreMoves.length) };
-      var firstNum = tokens.find(function(x) { return x.type === 'num'; });
-      var firstSanIdx = tokens.findIndex(function(x) { return x.type === 'san'; });
-      if (firstSanIdx === -1) return { moves: coreMoves.slice(), startPly: Math.min(1, coreMoves.length) };
+    function testPlaySequence(movesArr) {
+      var cur = startBd();
+      var valid = new Array();
+      for (var i = 0; i < movesArr.length; i++) {
+        var step = applySan(cur, movesArr.at(i), i % 2 === 0);
+        if (!step) break;
+        cur = step.bd;
+        valid.push(movesArr.at(i));
+      }
+      return valid;
+    }
 
-      var branchPly = 0;
+    function buildSequenceForCard(headingStr, bodyStr) {
+      var headTokens = extractSanTokens(headingStr);
+      var tokens = headTokens.some(function(x) { return x.type === 'san'; }) ? headTokens : extractSanTokens(bodyStr);
+      var sanOnly = tokens.filter(function(x) { return x.type === 'san'; }).map(function(x) { return x.san; });
+      if (!sanOnly.length) return { moves: coreMoves.slice(), startPly: Math.min(2, coreMoves.length) };
+
+      var firstNum = tokens.find(function(x) { return x.type === 'num'; });
+      var hasLeadingDots = tokens.length > 0 && tokens.at(0).type === 'dots';
+      var firstSanClean = sanOnly.at(0).replace(/[+#?!]/g, '');
+
+      var candidatePlies = new Array();
       if (firstNum) {
-        branchPly = (firstNum.num - 1) * 2 + (firstNum.isBlack ? 1 : 0);
-      } else {
-        var firstSanClean = tokens.at(firstSanIdx).san.replace(/[+#?!]/g, '');
-        var foundIdx = coreMoves.findIndex(function(m) { return m.replace(/[+#?!]/g, '') === firstSanClean; });
-        branchPly = foundIdx >= 0 ? foundIdx : 0;
+        candidatePlies.push((firstNum.num - 1) * 2 + (firstNum.isBlack ? 1 : 0));
+      }
+      var exactIdx = coreMoves.findIndex(function(m) { return m.replace(/[+#?!]/g, '') === firstSanClean; });
+      if (exactIdx >= 0) candidatePlies.push(exactIdx);
+
+      for (var p = coreMoves.length; p >= 0; p--) {
+        if (hasLeadingDots && p % 2 === 0) continue;
+        if (candidatePlies.indexOf(p) === -1) candidatePlies.push(p);
       }
 
-      var prefix = coreMoves.slice(0, Math.min(branchPly, coreMoves.length));
-      var branchMoves = tokens.filter(function(x) { return x.type === 'san'; }).map(function(x) { return x.san; });
-      var merged = prefix.concat(branchMoves);
-      return { moves: merged, startPly: Math.min(prefix.length + 1, merged.length) };
+      var bestMerged = null;
+      var bestStartPly = 1;
+      for (var c = 0; c < candidatePlies.length; c++) {
+        var cut = Math.max(0, Math.min(candidatePlies.at(c), coreMoves.length));
+        var prefix = coreMoves.slice(0, cut);
+        var attempt = prefix.concat(sanOnly);
+        var valid = testPlaySequence(attempt);
+        if (valid.length >= prefix.length + 1) {
+          if (!bestMerged || valid.length > bestMerged.length) {
+            bestMerged = valid;
+            bestStartPly = Math.min(prefix.length + 1, valid.length);
+            if (valid.length === attempt.length) break;
+          }
+        }
+      }
+
+      if (bestMerged && bestMerged.length > 0) {
+        return { moves: bestMerged, startPly: bestStartPly };
+      }
+      return { moves: coreMoves.slice(), startPly: Math.min(2, coreMoves.length) };
     }
 
     function buildFrames(movesArr) {
@@ -1252,6 +1295,17 @@ boardSnapshots.set(brd, curMap);
       }
       return frames;
     }
+
+    var pageTitleLow = (document.title + ' ' + (wrap.querySelector('.openings') ? wrap.querySelector('.openings').textContent : '')).toLowerCase();
+    var isBlackOpening = pageTitleLow.indexOf('defense') !== -1 || pageTitleLow.indexOf('defence') !== -1 ||
+      pageTitleLow.indexOf('sicilian') !== -1 || pageTitleLow.indexOf('caro-kann') !== -1 ||
+      pageTitleLow.indexOf('indian') !== -1 || pageTitleLow.indexOf('benoni') !== -1 ||
+      pageTitleLow.indexOf('benko') !== -1 || pageTitleLow.indexOf('budapest') !== -1 ||
+      pageTitleLow.indexOf('scandinavian') !== -1 || pageTitleLow.indexOf('petrov') !== -1 ||
+      pageTitleLow.indexOf('philidor') !== -1 || pageTitleLow.indexOf('alekhine') !== -1 ||
+      pageTitleLow.indexOf('pirc') !== -1 || pageTitleLow.indexOf('slav') !== -1 ||
+      pageTitleLow.indexOf('grünfeld') !== -1 || pageTitleLow.indexOf('grunfeld') !== -1 ||
+      pageTitleLow.indexOf('schliemann') !== -1 || pageTitleLow.indexOf('2 knights') !== -1;
 
     var modal = document.createElement('div');
     modal.id = 'cfaOpModal';
@@ -1279,7 +1333,8 @@ boardSnapshots.set(brd, curMap);
     boardWrap.id = 'cfaOpBoardWrap';
     var boardEl = document.createElement('div');
     boardEl.id = 'cfaOpBoard';
-    var arrowSvg = document.createElementNS('http://w3.org', 'svg');
+    var svgNs = 'http://w3.org';
+    var arrowSvg = document.createElementNS(svgNs, 'svg');
     arrowSvg.id = 'cfaOpArrow';
     arrowSvg.setAttribute('viewBox', '0 0 800 800');
     boardWrap.appendChild(boardEl);
@@ -1314,22 +1369,28 @@ boardSnapshots.set(brd, curMap);
     function drawOpArrow(fromSq, toSq) {
       arrowSvg.innerHTML = '';
       if (!fromSq || !toSq) return;
-      var x1 = fromSq.c * 100 + 50, y1 = fromSq.r * 100 + 50;
-      var x2 = toSq.c * 100 + 50, y2 = toSq.r * 100 + 50;
+      var fc = isBlackOpening ? (7 - fromSq.c) : fromSq.c;
+      var fr = isBlackOpening ? (7 - fromSq.r) : fromSq.r;
+      var tc = isBlackOpening ? (7 - toSq.c) : toSq.c;
+      var tr = isBlackOpening ? (7 - toSq.r) : toSq.r;
+      var x1 = fc * 100 + 50, y1 = fr * 100 + 50;
+      var x2 = tc * 100 + 50, y2 = tr * 100 + 50;
       var ang = Math.atan2(y2 - y1, x2 - x1);
       var tx = x2 - Math.cos(ang) * 26, ty = y2 - Math.sin(ang) * 26;
       var h1x = x2 - Math.cos(ang - 0.5) * 40, h1y = y2 - Math.sin(ang - 0.5) * 40;
       var h2x = x2 - Math.cos(ang + 0.5) * 40, h2y = y2 - Math.sin(ang + 0.5) * 40;
-      var ns = 'http://w3.org';
-      var line = document.createElementNS(ns, 'line');
+
+      var line = document.createElementNS(svgNs, 'line');
       line.setAttribute('x1', x1); line.setAttribute('y1', y1);
       line.setAttribute('x2', tx); line.setAttribute('y2', ty);
       line.setAttribute('stroke', 'rgba(127,255,212,0.88)');
       line.setAttribute('stroke-width', '16');
       line.setAttribute('stroke-linecap', 'round');
-      var head = document.createElementNS(ns, 'polygon');
+
+      var head = document.createElementNS(svgNs, 'polygon');
       head.setAttribute('points', x2 + ',' + y2 + ' ' + h1x + ',' + h1y + ' ' + h2x + ',' + h2y);
       head.setAttribute('fill', 'rgba(127,255,212,0.95)');
+
       arrowSvg.appendChild(line);
       arrowSvg.appendChild(head);
     }
@@ -1340,8 +1401,10 @@ boardSnapshots.set(brd, curMap);
       var lCol = getComputedStyle(document.documentElement).getPropertyValue('--board-light').trim() || '#eeeed2';
       var dCol = getComputedStyle(document.documentElement).getPropertyValue('--board-dark').trim() || '#769656';
       boardEl.innerHTML = '';
-      for (var r = 0; r < 8; r++) {
-        for (var c = 0; c < 8; c++) {
+      for (var vr = 0; vr < 8; vr++) {
+        for (var vc = 0; vc < 8; vc++) {
+          var r = isBlackOpening ? (7 - vr) : vr;
+          var c = isBlackOpening ? (7 - vc) : vc;
           var sq = document.createElement('div');
           sq.className = 'cfa-op-sq';
           sq.style.backgroundColor = ((r + c) % 2 === 0) ? lCol : dCol;
@@ -1389,11 +1452,12 @@ boardSnapshots.set(brd, curMap);
       };
     });
 
-    wrap.querySelectorAll('ul.card-list li').forEach(function(li) {
+    wrap.querySelectorAll('ul.card-list li, ul.trap-list li').forEach(function(li) {
       if (li.closest('.obj-card')) return;
       var strong = li.querySelector('strong');
       var heading = strong ? strong.textContent.trim() : 'Variation';
-      var seq = buildSequenceForText(heading + ' ' + li.textContent);
+      var bodyOnly = li.textContent.replace(heading, '').trim();
+      var seq = buildSequenceForCard(heading, bodyOnly);
       if (!seq.moves.length) return;
       li.classList.add('cfa-op-clickable');
       if (strong) {
@@ -1413,4 +1477,3 @@ boardSnapshots.set(brd, curMap);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootOpeningPopups);
   else bootOpeningPopups();
 })();
-
