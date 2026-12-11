@@ -1481,16 +1481,21 @@ boardSnapshots.set(brd, curMap);
   if (window.__cfaProBoardErgoInstalled) return;
   window.__cfaProBoardErgoInstalled = true;
 
-  var BOARD_SEL = '#onlineBoard, #tbl, #puzBoard, #rushBoard, #tr-board, #ca-board, #ls-board, #theaterBoard, .pm-board, .vr-board';
+  var BOARD_SEL = '#onlineBoard, #tbl, #puzBoard, #rushBoard, #tr-board, #ca-board, #ls-board, #theaterBoard, .pm-board, .vr-board, #board';
+  var PREMOVE_BOARDS = '#onlineBoard, #tbl, .vr-board';
+  var SVG_NS = 'http://w3.org';
 
   var st = document.createElement('style');
   st.textContent =
     '.cfa-ergo-ghost { position: fixed; pointer-events: none; z-index: 100050; transform: translate(-50%, -50%) scale(1.18); filter: drop-shadow(0 8px 16px rgba(0,0,0,0.65)); will-change: left, top; }' +
     '.cfa-ergo-hl { position: absolute; inset: 0; pointer-events: none; z-index: 18; }' +
+    '.cfa-pm-hl { position: absolute; inset: 0; background: rgba(235, 64, 52, 0.62); pointer-events: none; z-index: 17; }' +
     '.cfa-ergo-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 19; }';
   (document.head || document.documentElement).appendChild(st);
 
   var boardOverlays = new WeakMap();
+  var premoveState = new WeakMap();
+  var boardPieceSnapshots = new WeakMap();
 
   function getBoardCells(brd) {
     if (!brd) return new Array();
@@ -1507,12 +1512,17 @@ boardSnapshots.set(brd, curMap);
     return all.slice(0, 64);
   }
 
+  function getCellPieceText(cell) {
+    if (!cell) return '';
+    var wrap = cell.querySelector('.cfa-svg-wrap');
+    return wrap ? (wrap.getAttribute('aria-label') || '') : (cell.textContent || '').trim();
+  }
+
   function getOverlay(brd) {
     var ov = boardOverlays.get(brd);
-    if (ov && ov.svg && ov.svg.parentNode) return ov;
+    if (ov && ov.svg && ov.svg.parentNode === brd) return ov;
     if (getComputedStyle(brd).position === 'static') brd.style.position = 'relative';
-    var ns = 'http://w3.org';
-    var svg = document.createElementNS(ns, 'svg');
+    var svg = document.createElementNS(SVG_NS, 'svg');
     svg.setAttribute('class', 'cfa-ergo-svg');
     svg.setAttribute('viewBox', '0 0 800 800');
     brd.appendChild(svg);
@@ -1522,10 +1532,10 @@ boardSnapshots.set(brd, curMap);
   }
 
   function getErgoColor(ev) {
-    if (ev.shiftKey) return { fill: 'rgba(76, 175, 80, 0.82)', sq: 'rgba(76, 175, 80, 0.48)' };
-    if (ev.altKey) return { fill: 'rgba(33, 150, 243, 0.82)', sq: 'rgba(33, 150, 243, 0.48)' };
-    if (ev.ctrlKey || ev.metaKey) return { fill: 'rgba(255, 213, 79, 0.85)', sq: 'rgba(255, 213, 79, 0.5)' };
-    return { fill: 'rgba(235, 97, 80, 0.85)', sq: 'rgba(235, 97, 80, 0.48)' };
+    if (ev.shiftKey) return { fill: 'rgba(76, 175, 80, 0.85)', sq: 'rgba(76, 175, 80, 0.48)' };
+    if (ev.altKey) return { fill: 'rgba(33, 150, 243, 0.85)', sq: 'rgba(33, 150, 243, 0.48)' };
+    if (ev.ctrlKey || ev.metaKey) return { fill: 'rgba(255, 213, 79, 0.88)', sq: 'rgba(255, 213, 79, 0.5)' };
+    return { fill: 'rgba(235, 97, 80, 0.88)', sq: 'rgba(235, 97, 80, 0.48)' };
   }
 
   function renderErgoOverlay(brd) {
@@ -1544,8 +1554,7 @@ boardSnapshots.set(brd, curMap);
       old.style.backgroundColor = col;
     });
 
-    ov.svg.innerHTML = '';
-    var ns = 'http://w3.org';
+    while (ov.svg.firstChild) ov.svg.removeChild(ov.svg.firstChild);
     ov.arrows.forEach(function(a) {
       var x1 = (a.from % 8) * 100 + 50, y1 = Math.floor(a.from / 8) * 100 + 50;
       var x2 = (a.to % 8) * 100 + 50, y2 = Math.floor(a.to / 8) * 100 + 50;
@@ -1555,14 +1564,14 @@ boardSnapshots.set(brd, curMap);
       var h1x = x2 - Math.cos(ang - 0.52) * 44, h1y = y2 - Math.sin(ang - 0.52) * 44;
       var h2x = x2 - Math.cos(ang + 0.52) * 44, h2y = y2 - Math.sin(ang + 0.52) * 44;
 
-      var line = document.createElementNS(ns, 'line');
+      var line = document.createElementNS(SVG_NS, 'line');
       line.setAttribute('x1', sx); line.setAttribute('y1', sy);
       line.setAttribute('x2', tx); line.setAttribute('y2', ty);
       line.setAttribute('stroke', a.color);
       line.setAttribute('stroke-width', '18');
       line.setAttribute('stroke-linecap', 'round');
 
-      var head = document.createElementNS(ns, 'polygon');
+      var head = document.createElementNS(SVG_NS, 'polygon');
       head.setAttribute('points', x2 + ',' + y2 + ' ' + h1x + ',' + h1y + ' ' + h2x + ',' + h2y);
       head.setAttribute('fill', a.color);
 
@@ -1580,44 +1589,35 @@ boardSnapshots.set(brd, curMap);
       renderErgoOverlay(brd);
     }
   }
-   var PREMOVE_BOARDS = '#onlineBoard, #tbl, .vr-board';
-  var premoveState = new WeakMap();
-  var boardPieceSnapshots = new WeakMap();
-  var dragState = null;
-  var rightDrag = null;
-  var suppressNextClick = false;
 
   function isOwnPieceOnBoard(brd, cellEl) {
-    if (!cellEl) return false;
-    var wrap = cellEl.querySelector('.cfa-svg-wrap');
-    var label = wrap ? (wrap.getAttribute('aria-label') || '') : (cellEl.textContent || '');
+    var label = getCellPieceText(cellEl);
     var hasWhite = /[♔♕♖♗♘♙]/.test(label);
     var hasBlack = /[♚♛♜♝♞♟]/.test(label);
     if (!hasWhite && !hasBlack) return false;
-
     var cells = getBoardCells(brd);
     var bottomWhiteScore = 0;
     for (var i = 48; i < Math.min(64, cells.length); i++) {
-      var w2 = cells[i].querySelector('.cfa-svg-wrap');
-      var lbl2 = w2 ? (w2.getAttribute('aria-label') || '') : (cells[i].textContent || '');
+      var lbl2 = getCellPieceText(cells[i]);
       if (/[♔♕♖♗♘♙]/.test(lbl2)) bottomWhiteScore++;
       if (/[♚♛♜♝♞♟]/.test(lbl2)) bottomWhiteScore--;
     }
-    var playerPlaysWhite = bottomWhiteScore >= 0;
-    return playerPlaysWhite ? hasWhite : hasBlack;
+    return (bottomWhiteScore >= 0) ? hasWhite : hasBlack;
   }
 
   function isMyTurnNow(brd) {
     if (brd.id === 'onlineBoard') {
       var myClk = document.getElementById('myClock');
-      if (myClk) return myClk.classList.contains('active');
+      var oppClk = document.getElementById('oppClock');
+      if (oppClk && oppClk.classList.contains('active')) return false;
+      if (myClk && myClk.classList.contains('active')) return true;
+      return true;
     }
     if (brd.id === 'tbl') {
-      var st = document.getElementById('statusText') || document.getElementById('botStatus');
-      if (st && /thinking/i.test(st.textContent || '')) return false;
+      var stEl = document.getElementById('statusText') || document.getElementById('botStatus');
+      if (stEl && /thinking/i.test(stEl.textContent || '')) return false;
     }
-    var pm = premoveState.get(brd);
-    return !(pm && pm.armed);
+    return true;
   }
 
   function renderPremoveHighlight(brd) {
@@ -1630,7 +1630,6 @@ boardSnapshots.set(brd, curMap);
       if (!old) {
         old = document.createElement('div');
         old.className = 'cfa-pm-hl';
-        old.style.cssText = 'position:absolute;inset:0;background:rgba(235,64,52,0.62);pointer-events:none;z-index:17;';
         if (getComputedStyle(cell).position === 'static') cell.style.position = 'relative';
         cell.appendChild(old);
       }
@@ -1655,6 +1654,10 @@ boardSnapshots.set(brd, curMap);
     return null;
   }
 
+  var dragState = null;
+  var rightDrag = null;
+  var suppressNextClick = false;
+
   document.addEventListener('contextmenu', function(e) {
     if (e.target && e.target.closest && e.target.closest(BOARD_SEL)) {
       e.preventDefault();
@@ -1669,13 +1672,14 @@ boardSnapshots.set(brd, curMap);
     }
   }, true);
 
-  document.addEventListener('pointerdown', function(e) {
+  document.addEventListener('mousedown', function(e) {
     var brd = e.target && e.target.closest ? e.target.closest(BOARD_SEL) : null;
     if (!brd) return;
     var hit = findCellAtPoint(brd, e.clientX, e.clientY);
     if (!hit) return;
 
     if (e.button === 2) {
+      e.preventDefault();
       clearPremove(brd);
       rightDrag = { brd: brd, fromIdx: hit.idx, colorObj: getErgoColor(e) };
       return;
@@ -1686,12 +1690,13 @@ boardSnapshots.set(brd, curMap);
 
     var canPremove = brd.matches && brd.matches(PREMOVE_BOARDS);
     var ownPiece = isOwnPieceOnBoard(brd, hit.el);
-    var pm = premoveState.get(brd);
+    var myTurn = isMyTurnNow(brd);
 
-    if (canPremove && !isMyTurnNow(brd)) {
+    if (canPremove && !myTurn) {
+      var pm = premoveState.get(brd);
       if (!pm || pm.selIdx === null) {
         if (ownPiece) {
-          premoveState.set(brd, { selIdx: hit.idx, fromIdx: null, toIdx: null, armed: true });
+          premoveState.set(brd, { selIdx: hit.idx, fromIdx: null, toIdx: null });
           renderPremoveHighlight(brd);
         } else {
           clearPremove(brd);
@@ -1699,20 +1704,21 @@ boardSnapshots.set(brd, curMap);
       } else if (pm.selIdx === hit.idx) {
         clearPremove(brd);
       } else if (ownPiece) {
-        premoveState.set(brd, { selIdx: hit.idx, fromIdx: null, toIdx: null, armed: true });
+        premoveState.set(brd, { selIdx: hit.idx, fromIdx: null, toIdx: null });
         renderPremoveHighlight(brd);
       } else {
-        premoveState.set(brd, { selIdx: null, fromIdx: pm.selIdx, toIdx: hit.idx, armed: true });
+        premoveState.set(brd, { selIdx: null, fromIdx: pm.selIdx, toIdx: hit.idx });
         renderPremoveHighlight(brd);
       }
       suppressNextClick = true;
-      setTimeout(function() { suppressNextClick = false; }, 60);
+      setTimeout(function() { suppressNextClick = false; }, 80);
     }
 
-    var pieceNode = hit.el.querySelector('.cfa-svg-wrap') || hit.el.querySelector('span');
-    var hasPiece = Boolean(pieceNode && (pieceNode.querySelector('svg') || /[♔♕♖♗♘♙♚♛♜♝♞♟]/.test(pieceNode.textContent || '')));
-    if (!hasPiece) return;
+    var pieceTxt = getCellPieceText(hit.el);
+    if (!/[♔♕♖♗♘♙♚♛♜♝♞♟]/.test(pieceTxt)) return;
 
+    e.preventDefault();
+    var visualNode = hit.el.querySelector('.cfa-svg-wrap') || hit.el.querySelector('span') || hit.el;
     dragState = {
       brd: brd,
       fromEl: hit.el,
@@ -1721,29 +1727,37 @@ boardSnapshots.set(brd, curMap);
       startY: e.clientY,
       moved: false,
       ghost: null,
-      pieceNode: pieceNode,
-      isPremoveDrag: Boolean(canPremove && !isMyTurnNow(brd) && ownPiece)
+      visualNode: visualNode,
+      isPremoveDrag: Boolean(canPremove && !myTurn && ownPiece)
     };
   }, true);
 
-  document.addEventListener('pointermove', function(e) {
+  document.addEventListener('mousemove', function(e) {
     if (!dragState) return;
     var dx = e.clientX - dragState.startX;
     var dy = e.clientY - dragState.startY;
     if (!dragState.moved) {
-      if (Math.hypot(dx, dy) < 7) return;
+      if (Math.hypot(dx, dy) < 6) return;
       dragState.moved = true;
       if (!dragState.isPremoveDrag) dragState.fromEl.click();
 
       var rect = dragState.fromEl.getBoundingClientRect();
-      var ghost = dragState.pieceNode.cloneNode(true);
-      ghost.classList.add('cfa-ergo-ghost');
-      ghost.style.width = Math.round(rect.width * 0.92) + 'px';
-      ghost.style.height = Math.round(rect.height * 0.92) + 'px';
+      var ghost = document.createElement('div');
+      ghost.className = 'cfa-ergo-ghost';
+      ghost.style.width = Math.round(rect.width * 0.9) + 'px';
+      ghost.style.height = Math.round(rect.height * 0.9) + 'px';
+      ghost.style.display = 'flex';
+      ghost.style.alignItems = 'center';
+      ghost.style.justifyContent = 'center';
       ghost.style.fontSize = Math.round(rect.width * 0.72) + 'px';
+      if (dragState.visualNode && dragState.visualNode !== dragState.fromEl) {
+        ghost.appendChild(dragState.visualNode.cloneNode(true));
+        dragState.visualNode.style.opacity = '0.25';
+      } else {
+        ghost.textContent = getCellPieceText(dragState.fromEl);
+      }
       document.body.appendChild(ghost);
       dragState.ghost = ghost;
-      dragState.pieceNode.style.opacity = '0.25';
     }
     if (dragState.ghost) {
       dragState.ghost.style.left = e.clientX + 'px';
@@ -1751,7 +1765,7 @@ boardSnapshots.set(brd, curMap);
     }
   }, true);
 
-  document.addEventListener('pointerup', function(e) {
+  document.addEventListener('mouseup', function(e) {
     if (rightDrag && e.button === 2) {
       var rHit = findCellAtPoint(rightDrag.brd, e.clientX, e.clientY);
       if (rHit) {
@@ -1775,15 +1789,15 @@ boardSnapshots.set(brd, curMap);
     dragState = null;
 
     if (st.ghost) st.ghost.remove();
-    if (st.pieceNode) st.pieceNode.style.opacity = '';
+    if (st.visualNode && st.visualNode !== st.fromEl) st.visualNode.style.opacity = '';
 
     if (st.moved) {
       suppressNextClick = true;
-      setTimeout(function() { suppressNextClick = false; }, 60);
+      setTimeout(function() { suppressNextClick = false; }, 80);
       var dropHit = findCellAtPoint(st.brd, e.clientX, e.clientY);
       if (dropHit && dropHit.idx !== st.fromIdx) {
         if (st.isPremoveDrag) {
-          premoveState.set(st.brd, { selIdx: null, fromIdx: st.fromIdx, toIdx: dropHit.idx, armed: true });
+          premoveState.set(st.brd, { selIdx: null, fromIdx: st.fromIdx, toIdx: dropHit.idx });
           renderPremoveHighlight(st.brd);
         } else {
           dropHit.el.click();
@@ -1802,10 +1816,7 @@ boardSnapshots.set(brd, curMap);
       if (!brd.matches || !brd.matches(PREMOVE_BOARDS)) return;
 
       var cells = getBoardCells(brd);
-      var snap = cells.map(function(c) {
-        var w = c.querySelector('.cfa-svg-wrap');
-        return w ? (w.getAttribute('aria-label') || '') : (c.textContent || '').trim();
-      }).join('|');
+      var snap = cells.map(getCellPieceText).join('|');
       var prevSnap = boardPieceSnapshots.get(brd);
       boardPieceSnapshots.set(brd, snap);
 
@@ -1819,8 +1830,8 @@ boardSnapshots.set(brd, curMap);
           if (fCell && tCell && isOwnPieceOnBoard(brd, fCell)) {
             setTimeout(function() {
               fCell.click();
-              setTimeout(function() { tCell.click(); }, 25);
-            }, 35);
+              setTimeout(function() { tCell.click(); }, 30);
+            }, 40);
           }
         }
       }
