@@ -1172,16 +1172,42 @@ boardSnapshots.set(brd, curMap);
       }
       return null;
     }
+           function isSanToken(t) {
+      var s = String(t || '').replace(/[+#?!]+$/g, '');
+      if (s === 'O-O' || s === 'O-O-O' || s === '0-0' || s === '0-0-0') return true;
+      var eqIdx = s.indexOf('=');
+      if (eqIdx !== -1) {
+        var promoCh = s.slice(eqIdx + 1);
+        if (promoCh.length !== 1 || 'KQRBN'.indexOf(promoCh) === -1) return false;
+        s = s.slice(0, eqIdx);
+      }
+      if (s.length < 2 || s.length > 6) return false;
+      var sq = s.slice(-2);
+      if ('abcdefgh'.indexOf(sq.charAt(0)) === -1 || '12345678'.indexOf(sq.charAt(1)) === -1) return false;
+      var pref = s.slice(0, -2).replace('x', '');
+      if (pref.length === 0) return true;
+      if ('KQRBNabcdefgh'.indexOf(pref.charAt(0)) === -1) return false;
+      for (var i = 1; i < pref.length; i++) {
+        if ('abcdefgh12345678'.indexOf(pref.charAt(i)) === -1) return false;
+      }
+      return true;
+    }
+
     function extractSanTokens(str) {
       var clean = String(str || '').replace(/(\d+)\.\.\./g, ' $1... ').replace(/(\d+)\./g, ' $1. ');
       var raw = clean.split(/\s+/);
       var out = new Array();
-      var tokRx = new RegExp('^(O-O-O|O-O|0-0-0|0-0|[KQRBN]?[a-h]?[1-8]?x?[a-h][1-8](?:=[KQRBN])?[+#?!]*)$');
       raw.forEach(function(t) {
         if (!t) return;
-        if (new RegExp('^\\d+\\.\\.\\.$').test(t)) { out.push({ type: 'num', num: parseInt(t, 10), isBlack: true }); return; }
-        if (new RegExp('^\\d+\\.$').test(t)) { out.push({ type: 'num', num: parseInt(t, 10), isBlack: false }); return; }
-        if (tokRx.test(t)) out.push({ type: 'san', san: t });
+        if (t.slice(-3) === '...' && !isNaN(parseInt(t.slice(0, -3), 10))) {
+          out.push({ type: 'num', num: parseInt(t.slice(0, -3), 10), isBlack: true });
+          return;
+        }
+        if (t.slice(-1) === '.' && !isNaN(parseInt(t.slice(0, -1), 10))) {
+          out.push({ type: 'num', num: parseInt(t.slice(0, -1), 10), isBlack: false });
+          return;
+        }
+        if (isSanToken(t)) out.push({ type: 'san', san: t });
       });
       return out;
     }
