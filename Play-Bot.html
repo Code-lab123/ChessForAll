@@ -107,7 +107,7 @@
         </div>
 
                 <div style="background: #2b2b36; border: 1px solid #3c4043; border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px;">
-            <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div id="botSelectorCard" style="display: flex; justify-content: space-between; align-items: center;">
                 <span style="font-size: 10px; color: #aaa; text-transform: uppercase; font-weight: 800; letter-spacing: 0.5px;">Select Bot Level</span>
                 <div style="display: flex; gap: 4px; align-items: center;">
                     <span style="font-size: 10px; color: #aaa; text-transform: uppercase; font-weight: 800; margin-right: 4px;">Side:</span>
@@ -144,7 +144,11 @@
             ];
             var grid = document.getElementById('botTierGrid'), sel = document.getElementById('diff');
             window.pickBotTier = function(idx) {
-                if (sel.disabled) return;
+                               if (sel.disabled) {
+                    if (typeof gameResult !== 'undefined' && gameResult !== '' && gameResult !== '*') rst();
+                    else return;
+                }
+
                 sel.selectedIndex = idx;
                 Array.prototype.forEach.call(grid.children, function(b, i) {
                     var act = (i === idx);
@@ -170,12 +174,13 @@
 
         <div id="pgnBox" style="background: #16161b; border: 1px solid #3c4043; border-radius: 8px; padding: 10px 12px; height: 74px; overflow-y: auto; text-align: left; font-size: 12px; color: #dcdcdc; line-height: 1.5; font-family: monospace;">Moves will appear here...</div>
 
-        <div style="display: flex; gap: 8px;">
+               <div id="actionBtnRow" style="display: none; gap: 8px;">
+
             <button id="undoBtn" onclick="undo()" style="flex: 1; padding: 11px; font-weight: 800; font-size: 13px; cursor: pointer; background-color: #2b2b36; color: #fff; border: 1px solid #3c4043; border-radius: 6px;">↩ Undo Move</button>
             <button id="resignOrRestartBtn" onclick="handleResignOrRestart()" style="flex: 1.3; padding: 11px; font-weight: 800; font-size: 13px; cursor: pointer; background-color: #007acc; color: #fff; border: none; border-radius: 6px;">↻ Restart Game</button>
         </div>
 
-        <div style="display: flex; gap: 8px;">
+         <div id="exportBtnRow" style="display: none; gap: 8px;">
             <button id="copyPgnBtn" onclick="copyExport('pgn')" style="flex: 1; padding: 8px; font-size: 12px; font-weight: 700; cursor: pointer; background: #2b2b36; color: #7fffd4; border: 1px solid #3c4043; border-radius: 6px;">Copy PGN</button>
             <button id="copyFenBtn" onclick="copyExport('fen')" style="flex: 1; padding: 8px; font-size: 12px; font-weight: 700; cursor: pointer; background: #2b2b36; color: #7fffd4; border: 1px solid #3c4043; border-radius: 6px;">Copy FEN</button>
             <button id="toggleRepBtn" onclick="toggleReport()" style="display: none; flex: 1; padding: 8px; font-size: 12px; font-weight: 800; cursor: pointer; background: #7fffd4; color: #16161b; border: none; border-radius: 6px;">📊 Report</button>
@@ -3146,22 +3151,26 @@ document.getElementById('msg').innerText = "Your Turn (White)";
         renderMoveList(); endState(playerColor); draw();
     }
 
-       function updateActionBtn() {
+           function updateActionBtn() {
         var btn = document.getElementById('resignOrRestartBtn');
         var uBtn = document.getElementById('undoBtn');
+        var selCard = document.getElementById('botSelectorCard');
+        var actRow = document.getElementById('actionBtnRow');
+        var expRow = document.getElementById('exportBtnRow');
         var isOver = (typeof gameResult !== 'undefined' && gameResult !== '' && gameResult !== '*');
+        var started = moveHistory.length > 0;
+
+        if (selCard) selCard.style.display = (!started || isOver) ? 'flex' : 'none';
+        if (actRow) actRow.style.display = started ? 'flex' : 'none';
+        if (expRow) expRow.style.display = started ? 'flex' : 'none';
+
         if (uBtn) {
-            uBtn.disabled = isOver || moveHistory.length === 0;
-            uBtn.style.opacity = uBtn.disabled ? '0.45' : '1';
-            uBtn.style.cursor = uBtn.disabled ? 'not-allowed' : 'pointer';
+            uBtn.style.display = isOver ? 'none' : 'block';
+            uBtn.disabled = isOver || !started;
         }
-        if (!btn) return;
-        if (isOver || moveHistory.length === 0) {
-            btn.innerText = '↻ Restart Game';
-            btn.style.backgroundColor = '#007acc';
-        } else {
-            btn.innerText = '🏳️ Resign';
-            btn.style.backgroundColor = '#b71c1c';
+        if (btn) {
+            btn.innerText = isOver ? '↻ Restart Game' : '🏳️ Resign';
+            btn.style.backgroundColor = isOver ? '#007acc' : '#b71c1c';
         }
     }
 
