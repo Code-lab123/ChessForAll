@@ -333,18 +333,24 @@
           </div>
         </div>
 
-        <div id="vr-online-controls" style="display:none; flex-direction:column; gap:10px;">
-          <div style="font-size:11px; font-weight:800; color:#aaa; text-transform:uppercase;">Online Variant Room</div>
-          <div class="vr-btn-row">
-            <<button type="button" class="vr-btn vr-btn-mint" id="vr-match-btn" onclick="findVariantMatch()">⚡ Find Match</button>
-<button type="button" class="vr-btn" onclick="createOnlineVariantRoom()">➕ Create Room</button>
+                <div id="vr-online-controls" style="display:none; flex-direction:column; gap:10px;">
+          <div id="vr-online-setup" style="display:flex; flex-direction:column; gap:10px;">
+            <div style="font-size:11px; font-weight:800; color:#aaa; text-transform:uppercase;">Online Variant Room</div>
+            <div class="vr-btn-row">
+              <button type="button" class="vr-btn vr-btn-mint" id="vr-match-btn" onclick="findVariantMatch()">⚡ Find Match</button>
+              <button type="button" class="vr-btn" onclick="createOnlineVariantRoom()">➕ Create Room</button>
+              <button type="button" class="vr-btn" id="vr-copy-room" onclick="copyOnlineVariantLink()" style="display:none;">🔗 Copy Invite</button>
+            </div>
+            <div class="vr-btn-row">
+              <input type="text" id="vr-room-input" class="vr-input" placeholder="ROOM CODE" maxlength="10" />
+              <button type="button" class="vr-btn" onclick="joinOnlineVariantRoom()">Join</button>
+            </div>
+          </div>
+          <div class="vr-btn-row" id="vr-game-actions" style="display:none;">
+            <button type="button" class="vr-btn" id="vr-draw-btn" onclick="handleVariantDrawBtn()">½ Offer Draw</button>
+            <button type="button" class="vr-btn" style="border-color:#ff7f7f; color:#ff7f7f;" onclick="resignOnlineVariantGame()">🏳️ Resign</button>
+          </div>
 
-            <button type="button" class="vr-btn" id="vr-copy-room" onclick="copyOnlineVariantLink()" style="display:none;">🔗 Copy Invite</button>
-          </div>
-          <div class="vr-btn-row">
-            <input type="text" id="vr-room-input" class="vr-input" placeholder="ROOM CODE" maxlength="10" />
-            <button type="button" class="vr-btn" onclick="joinOnlineVariantRoom()">Join</button>
-          </div>
           <div id="vr-room-info" style="font-size:12px; color:#7fffd4; font-weight:700;">Create a room or enter a friend's code to play live!</div>
 
           <div style="font-size:11px; font-weight:800; color:#ffd54f; text-transform:uppercase; margin-top:4px; display:flex; justify-content:space-between; align-items:center;">
@@ -905,6 +911,21 @@ return null;
         }
         updateGuideUI();
       }
+      var inActiveMatch = Boolean(room.whiteName && room.blackName && !room.result && !gameOver);
+      var setupEl = document.getElementById('vr-online-setup');
+      var actEl = document.getElementById('vr-game-actions');
+      var drawBtn = document.getElementById('vr-draw-btn');
+      if (setupEl) setupEl.style.display = inActiveMatch ? 'none' : 'flex';
+      if (actEl) actEl.style.display = inActiveMatch ? 'flex' : 'none';
+      if (drawBtn && inActiveMatch) {
+        var oppSide = (userSide === 'w') ? 'b' : 'w';
+        drawBtn.textContent = (room.drawOffer === oppSide) ? '✓ Accept Draw' : (room.drawOffer === userSide ? '⏳ Draw Offered' : '½ Offer Draw');
+      }
+      if (room.result && !gameOver) {
+        gameOver = true;
+        document.getElementById('vr-status').textContent = room.result.reason;
+        if (room.result.winner === userSide) recordVariantWin(activeVariant);
+      }
 
       if (room.ply > lastSyncedPly) {
         lastSyncedPly = room.ply;
@@ -1049,6 +1070,33 @@ return null;
       var btn = document.getElementById('vr-copy-room');
       btn.textContent = '✓ Link Copied!';
       setTimeout(function() { btn.textContent = '🔗 Copy Invite'; }, 1600);
+    }
+    async function handleVariantDrawBtn() {
+      if (gameOver || !onlineRoomCode) return;
+      var room = await fetchVariantRoomState(onlineRoomCode);
+      if (!room || room.result) return;
+      var oppSide = (userSide === 'w') ? 'b' : 'w';
+      if (room.drawOffer === oppSide) {
+        room.result = { winner: 'draw', reason: '🤝 Draw Agreed!' };
+        room.drawOffer = null;
+      } else {
+        room.drawOffer = (room.drawOffer === userSide) ? null : userSide;
+      }
+      room.updatedAt = Date.now();
+      await pushVariantRoomState(room);
+      applyOnlineRoomSnapshot(room);
+    }
+
+    async function resignOnlineVariantGame() {
+      if (gameOver || !onlineRoomCode) return;
+      var room = await fetchVariantRoomState(onlineRoomCode);
+      if (!room || room.result) return;
+      var winner = (userSide === 'w') ? 'b' : 'w';
+      var loserLabel = (userSide === 'w') ? 'White' : 'Black';
+      room.result = { winner: winner, reason: '🏳️ ' + loserLabel + ' Resigned! ' + (winner === 'w' ? 'White' : 'Black') + ' Wins!' };
+      room.updatedAt = Date.now();
+      await pushVariantRoomState(room);
+      applyOnlineRoomSnapshot(room);
     }
 
     function renderBoard(boomSq) {
@@ -1205,6 +1253,7 @@ return null;
         existing.moveLog = moveLog;
         existing.pos960Id = pos960Id;
         existing.last960Rank = last960Rank;
+        existing.drawOffer = null;
         existing.updatedAt = Date.now();
         await pushVariantRoomState(existing);
 
