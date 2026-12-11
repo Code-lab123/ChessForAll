@@ -11,7 +11,7 @@
   if (!document.querySelector('link[rel="manifest"]')) {
     var mf = document.createElement('link');
     mf.rel = 'manifest';
-    mf.href = 'manifest.json';f
+    mf.href = 'manifest.json';
     head.appendChild(mf);
   }
   var metas = [
