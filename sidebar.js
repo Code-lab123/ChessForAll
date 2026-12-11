@@ -282,6 +282,7 @@
         { href: 'Watch.html', icon: '🎬', label: 'Watch Games' }
       )
     },
+      { href: 'Arena.html', icon: '🏟️', label: 'Tournaments' },
     { href: 'Account.html', icon: '👤', label: 'Account' },
     {
       icon: '⋯',
@@ -980,8 +981,12 @@ boardSnapshots.set(brd, curMap);
     setNavBadge('daily-puzzle.html', dailyDone ? '' : 'NEW', true);
 
 
-    var liveCnt = parseInt(sessionStorage.getItem('cfaLiveRoomsPulse') || '0', 10) || 0;
+    v    var liveCnt = parseInt(sessionStorage.getItem('cfaLiveRoomsPulse') || '0', 10) || 0;
     setNavBadge('watch.html', liveCnt > 0 ? 'LIVE' : '', false);
+
+    var arenaCnt = parseInt(sessionStorage.getItem('cfaLiveArenasPulse') || '0', 10) || 0;
+    setNavBadge('arena.html', arenaCnt > 0 ? 'LIVE' : '', true);
+
 
     var newBadge = me && localStorage.getItem('cfaNewAch_' + me) === '1';
     if (path.indexOf('account.html') !== -1 && newBadge) { localStorage.removeItem('cfaNewAch_' + me); newBadge = false; }
