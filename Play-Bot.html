@@ -1187,7 +1187,8 @@ td.style.cursor = 'pointer';
 
                 document.getElementById('msg').innerText = "Bot thinking...";
                 draw();
-                setTimeout(bot, 40);
+                setTimeout(bot, getBotThinkDelay());
+
             } else {
                 sel = isW ? { r: r, c: c } : null;
                 moves = sel ? getLegal(r, c, bd, false, null) : [];
@@ -1389,6 +1390,10 @@ td.style.cursor = 'pointer';
             zobristLo.set([rand32()], i);
         }
     })();
+    function getBotThinkDelay() {
+        var ply = moveHistory.length;
+        return (ply <= 4 ? 500 : 650) + Math.floor(Math.random() * 450);
+    }
 
     function bot() {
         var diffSetting = document.getElementById('diff').value;
@@ -2311,7 +2316,8 @@ if (endState(nextColor)) { draw(); return; }
 turn = nextColor;
 document.getElementById('msg').innerText = "Bot thinking...";
 draw();
-setTimeout(bot, 40);
+setTimeout(bot, getBotThinkDelay());
+
 }
 function changeColor() {
 var choice = document.getElementById('pColor').value;
@@ -2321,7 +2327,8 @@ turn = 'W';
 document.getElementById('pColor').disabled = true;
 document.getElementById('diff').disabled = true;
 document.getElementById('msg').innerText = "Bot thinking...";
-setTimeout(bot, 150);
+setTimeout(bot, getBotThinkDelay());
+
 } else {
 turn = 'W';
 document.getElementById('msg').innerText = "Your Turn (White)";
