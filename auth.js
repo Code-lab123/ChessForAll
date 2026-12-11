@@ -301,7 +301,10 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
     USER_SCOPED_STORAGE_KEYS.forEach(function(k) {
       try { localStorage.removeItem(k); } catch (e) {}
     });
+    try { localStorage.removeItem('cfaLessonCoach'); } catch (e) {}
   }
+
+
   var _origRemoveItem = localStorage.removeItem.bind(localStorage);
   localStorage.removeItem = function(k) {
     if (k === SESSION_KEY) clearUserDeviceCache();
@@ -670,12 +673,30 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
       localStorage.setItem('clubRemovedBlunders', JSON.stringify(u.removedBlunders));
     }
 
-    if (u.unlockedAchievements) {
+       if (u.unlockedAchievements) {
       var curAch = {};
       try { curAch = JSON.parse(localStorage.getItem('clubUnlockedAchievements') || '{}'); } catch (e) {}
       localStorage.setItem('clubUnlockedAchievements', JSON.stringify(Object.assign({}, u.unlockedAchievements, curAch)));
     }
+
+    if (u.lessonsDone && typeof u.lessonsDone === 'object') {
+      var curLs = {};
+      try { curLs = JSON.parse(localStorage.getItem('cfaLessonsDone_' + key) || '{}'); } catch (e) {}
+      localStorage.setItem('cfaLessonsDone_' + key, JSON.stringify(Object.assign({}, u.lessonsDone, curLs)));
+    }
+
+    if (u.examsDone && typeof u.examsDone === 'object') {
+      var curEx = {};
+      try { curEx = JSON.parse(localStorage.getItem('cfaExamsDone_' + key) || '{}'); } catch (e) {}
+      localStorage.setItem('cfaExamsDone_' + key, JSON.stringify(Object.assign({}, u.examsDone, curEx)));
+    }
+
+    if (u.lessonCoach) {
+      localStorage.setItem('cfaLessonCoach', String(u.lessonCoach));
+    }
   }
+
+
 
     function saveWidgetStatsToUser() {
     var current = (localStorage.getItem(SESSION_KEY) || '').trim();
