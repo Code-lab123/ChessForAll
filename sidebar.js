@@ -894,19 +894,20 @@ boardSnapshots.set(brd, curMap);
   window.__cfaUniversalAlertsInstalled = true;
 
   var st = document.createElement('style');
-  st.textContent = '.cfa-nav-badge{margin-left:auto;background:#ff5252;color:#fff;font-size:10px;font-weight:900;padding:1px 6px;border-radius:999px;line-height:1.3;box-shadow:0 0 6px rgba(255,82,82,0.55);} .cfa-nav-badge.mint{background:#7fffd4;color:#16161b;box-shadow:0 0 6px rgba(127,255,212,0.5);}';
+  st.textContent =
+    '.chess-nav-link, .chess-sub-link { position: relative !important; }' +
+    '.chess-sidebar span.cfa-nav-badge { position: absolute !important; top: 5px; right: 7px; background: #ff5252 !important; background-color: #ff5252 !important; color: #fff !important; font-size: 10px !important; font-weight: 900 !important; min-width: 16px; height: 16px; padding: 0 4px !important; border-radius: 999px !important; display: inline-flex !important; align-items: center; justify-content: center; line-height: 1; box-shadow: 0 0 6px rgba(255,82,82,0.75) !important; z-index: 5; pointer-events: none; }' +
+    '.chess-sidebar span.cfa-nav-badge.mint { background: #7fffd4 !important; background-color: #7fffd4 !important; color: #16161b !important; box-shadow: 0 0 6px rgba(127,255,212,0.65) !important; }';
   (document.head || document.documentElement).appendChild(st);
 
   function setNavBadge(hrefPart, label, isMint) {
-    document.querySelectorAll('a[href*="' + hrefPart + '"]').forEach(function(a) {
+    var targetLow = hrefPart.toLowerCase();
+    document.querySelectorAll('.chess-sidebar a').forEach(function(a) {
+      var h = (a.getAttribute('href') || '').toLowerCase();
+      if (h.indexOf(targetLow) === -1) return;
       var b = a.querySelector('.cfa-nav-badge');
       if (!label) { if (b) b.remove(); return; }
-      if (!b) {
-        b = document.createElement('span');
-        a.style.display = a.style.display || 'flex';
-        a.style.alignItems = 'center';
-        a.appendChild(b);
-      }
+      if (!b) { b = document.createElement('span'); a.appendChild(b); }
       b.className = 'cfa-nav-badge' + (isMint ? ' mint' : '');
       b.textContent = label;
     });
@@ -923,25 +924,24 @@ boardSnapshots.set(brd, curMap);
     var unreadDms = me ? (parseInt(localStorage.getItem('cfaUnreadSocial_' + me) || '0', 10) || 0) : 0;
     if (path.indexOf('friends.html') !== -1 && unreadDms > 0) { localStorage.setItem('cfaUnreadSocial_' + me, '0'); unreadDms = 0; }
     var totSoc = reqCnt + unreadDms;
-    setNavBadge('Friends.html', totSoc > 0 ? (totSoc > 9 ? '9+' : String(totSoc)) : '', false);
+    setNavBadge('friends.html', totSoc > 0 ? (totSoc > 9 ? '9+' : String(totSoc)) : '', false);
 
-       var localVault = [];
+    var localVault = [];
     try { localVault = JSON.parse(localStorage.getItem('clubBlunderVault') || '[]'); } catch (e) {}
     var combinedVault = (Array.isArray(u.blunderVault) && u.blunderVault.length) ? u.blunderVault : (Array.isArray(localVault) ? localVault : []);
     var dueBd = combinedVault.filter(function(x) { return x && !x.mastered; }).length;
-    setNavBadge('Blunder-Dojo.html', dueBd > 0 ? (dueBd > 9 ? '9+' : String(dueBd)) : '', true);
-
+    setNavBadge('blunder-dojo.html', dueBd > 0 ? (dueBd > 9 ? '9+' : String(dueBd)) : '', true);
 
     var todayKey = new Date().toISOString().slice(0, 10);
     var dailyDone = !!(u.dailySolved && u.dailySolved[todayKey]);
-    setNavBadge('Daily-Puzzle.html', dailyDone ? '' : 'NEW', true);
+    setNavBadge('daily-puzzle.html', dailyDone ? '' : 'NEW', true);
 
     var liveCnt = parseInt(sessionStorage.getItem('cfaLiveRoomsPulse') || '0', 10) || 0;
-    setNavBadge('Watch.html', liveCnt > 0 ? 'LIVE' : '', false);
+    setNavBadge('watch.html', liveCnt > 0 ? 'LIVE' : '', false);
 
     var newBadge = me && localStorage.getItem('cfaNewAch_' + me) === '1';
     if (path.indexOf('account.html') !== -1 && newBadge) { localStorage.removeItem('cfaNewAch_' + me); newBadge = false; }
-    setNavBadge('Account.html', newBadge ? '!' : '', true);
+    setNavBadge('account.html', newBadge ? '!' : '', true);
   };
 
   function connectPulseSocket() {
@@ -982,7 +982,8 @@ boardSnapshots.set(brd, curMap);
     ws.onclose = function() { if (hb) clearInterval(hb); };
   }
 
-  setTimeout(function() { window.refreshCfaSidebarAlerts(); connectPulseSocket(); }, 500);
+  setTimeout(function() { window.refreshCfaSidebarAlerts(); connectPulseSocket(); }, 400);
   setTimeout(window.refreshCfaSidebarAlerts, 1800);
   window.addEventListener('storage', window.refreshCfaSidebarAlerts);
 })();
+
