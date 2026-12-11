@@ -918,11 +918,15 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
     document.body.appendChild(ov);
   }
 
-  setInterval(saveWidgetStatsToUser, 5000);
+   setInterval(saveWidgetStatsToUser, 5000);
   syncFromCloud();
   setInterval(function() {
-    if (!document.hidden) syncFromCloud();
-  }, 45000);
+    var lastAct = parseInt(localStorage.getItem(LAST_ACTIVE_KEY) || '0', 10);
+    if (!document.hidden && (!lastAct || (Date.now() - lastAct) < 900000)) {
+      syncFromCloud();
+    }
+  }, 300000);
+
 
   window.recordBotGame = function(gameData) {
     
