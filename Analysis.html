@@ -230,6 +230,8 @@
   var caHist = new Array({ fen: FEN0, san: '', from: -1, to: -1, cp: 20, bestMove: null });
   var caIdx = 0, caSel = null, caFlip = false;
   var PGN_W_ELO = 0, PGN_B_ELO = 0;
+  var caMainLine = null;
+  var caBranchIdx = -1;
 
   function isW(p) { return p && p === p.toUpperCase(); }
   function sqN(i) { return 'abcdefgh'.charAt(i % 8) + (8 - Math.floor(i / 8)); }
@@ -741,43 +743,64 @@
     mv.innerHTML = mvHtml;
     document.getElementById('ca-opening-tag').textContent = '📖 ' + detectOpening(playedSans);
     if (ent.depthReached) document.getElementById('ca-depth-tag').textContent = 'Depth ' + ent.depthReached + ' / 12';
-    if (pgnParts.length && document.activeElement !== document.getElementById('ca-txt')) {
+       var inVariation = caHist.some(function(x) { return x.isVariation; });
+    if (!inVariation && pgnParts.length && document.activeElement !== document.getElementById('ca-txt')) {
       document.getElementById('ca-txt').value = pgnParts.join(' ');
     }
 
     var nt = document.getElementById('ca-note');
     var borderCol = '#7fffd4';
-    if (ent.cls) {
+    var varBanner = inVariation
+      ? '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;padding-bottom:5px;border-bottom:1px solid #2e3039;">' +
+          '<span style="color:#ffd54f;font-weight:800;font-size:11px;">🌿 Exploring Side Variation (Main Line Saved)</span>' +
+          '<button type="button" onclick="caReturnMainLine()" style="background:#ffd54f;color:#16161b;border:none;border-radius:5px;padding:3px 8px;font-size:11px;font-weight:900;cursor:pointer;">↩ Back to Main Line</button>' +
+        '</div>'
+      : '';
+
+    if (ent.isVariation) {
+      borderCol = '#ffd54f';
+      nt.innerHTML = varBanner + 'Variation move <b>' + ent.san + '</b>' + (ent.best ? ' · Engine follow-up: <b>' + ent.best + '</b>' : '');
+    } else if (ent.cls) {
       if (ent.cls.k === 'blunder') borderCol = '#ca3431';
       else if (ent.cls.k === 'mistake') borderCol = '#e58f2a';
       else if (ent.cls.k === 'inaccuracy') borderCol = '#f7c631';
       else if (ent.cls.k === 'brilliant') borderCol = '#1baca6';
-      nt.innerHTML = '<b>' + ent.san + '</b> is <b>' + ent.cls.lbl + '</b>' + (prevEnt && prevEnt.best && prevEnt.best !== ent.san ? ' · Best move was <b>' + prevEnt.best + '</b> (shown with mint arrow).' : ' — optimal choice!');
+      nt.innerHTML = varBanner + '<b>' + ent.san + '</b> is <b>' + ent.cls.lbl + '</b>' + (prevEnt && prevEnt.best && prevEnt.best !== ent.san ? ' · Best move was <b>' + prevEnt.best + '</b> (shown with mint arrow).' : ' — optimal choice!');
     } else if (caIdx === 0 && ent.best) {
-      nt.innerHTML = 'Starting / FEN position · Top engine recommendation: <b>' + ent.best + '</b>';
+      nt.innerHTML = varBanner + 'Starting / FEN position · Top engine recommendation: <b>' + ent.best + '</b>';
     } else if (caIdx > 0) {
-      nt.innerHTML = 'Move played: <b>' + ent.san + '</b> — click <b>★ Run Depth-12 Review</b> to evaluate every move.';
+      nt.innerHTML = varBanner + 'Move played: <b>' + ent.san + '</b> — click <b>★ Run Depth-12 Review</b> to evaluate every move.';
     } else {
-      nt.innerHTML = 'Click pieces on the board to play moves, or paste a PGN / FEN below to run a Depth-12 Game Review.';
+      nt.innerHTML = varBanner + 'Click pieces on the board to play moves, or paste a PGN / FEN below to run a Depth-12 Game Review.';
     }
     nt.style.borderLeftColor = borderCol;
-  }
 
-  function caClick(idx) {
+
+    function caClick(idx) {
     var realIdx = caFlip ? 63 - idx : idx;
     var ent = caHist.at(caIdx), st = parseF(ent.fen), ms = legalMoves(st);
     if (caSel !== null) {
       var m = ms.find(function(x) { return x.from === caSel && x.to === realIdx && (!x.promo || x.promo.toLowerCase() === 'q'); });
       if (m) {
+        if (caMainLine && caBranchIdx === -1) caBranchIdx = caIdx;
         var san = toSan(st, m, ms), nx = stepMove(st, m);
+        var res = analyzePos(toF(nx), 110);
         caHist = caHist.slice(0, caIdx + 1);
-        caHist.push({ fen: toF(nx), san: san, from: m.from, to: m.to, cp: evalStatic(nx), bestMove: null });
+        caHist.push(Object.assign({ fen: toF(nx), san: san, from: m.from, to: m.to, isVariation: Boolean(caMainLine) }, res));
         caIdx = caHist.length - 1; caSel = null; caDraw(); return;
       }
     }
     caSel = (st.b[realIdx] && isW(st.b[realIdx]) === (st.turn === 'w')) ? realIdx : null;
     caDraw();
   }
+
+  function caReturnMainLine() {
+    if (!caMainLine) return;
+    caHist = caMainLine.map(function(x) { return Object.assign({}, x); });
+    caIdx = Math.max(0, Math.min(caHist.length - 1, caBranchIdx !== -1 ? caBranchIdx : caIdx));
+    caBranchIdx = -1; caSel = null; caDraw();
+  }
+
   function caGo(i) { caIdx = Math.max(0, Math.min(caHist.length - 1, i)); caSel = null; caDraw(); }
 
   function caJumpMistake() {
@@ -883,7 +906,12 @@
           document.getElementById('s-' + k).textContent = cnt.w[k] + ' / ' + cnt.b[k];
         });
         setTimeout(function() { box.style.display = 'none'; }, 350);
+        if (!caHist.some(function(x) { return x.isVariation; })) {
+  caMainLine = caHist.map(function(x) { return Object.assign({}, x); });
+}
+
         caDraw();
+        
       }
     }
     tick();
