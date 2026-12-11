@@ -750,14 +750,16 @@
         </div>
         <pre id="repPgnText" style="margin:0; font-size:11px; color:#dcdcdc; white-space:pre-wrap; max-height:85px; overflow-y:auto; font-family:monospace;"></pre>
       </div>
-      <div style="display:flex; gap:6px;">
+            <div style="display:flex; gap:6px; margin-bottom:8px;">
         <button type="button" onclick="stepReplay(-999)" style="flex:0.7; padding:7px; background:#2b2b36; color:#fff; border:1px solid #3c4043; border-radius:4px; cursor:pointer; font-weight:700;">|◀</button>
         <button type="button" onclick="stepReplay(-1)" style="flex:1; padding:7px; background:#2b2b36; color:#fff; border:1px solid #3c4043; border-radius:4px; cursor:pointer; font-weight:700;">◀ Prev</button>
         <button type="button" onclick="stepReplay(1)" style="flex:1; padding:7px; background:#2b2b36; color:#7fffd4; border:1px solid #3c4043; border-radius:4px; cursor:pointer; font-weight:700;">Next ▶</button>
         <button type="button" onclick="stepReplay(999)" style="flex:0.7; padding:7px; background:#2b2b36; color:#fff; border:1px solid #3c4043; border-radius:4px; cursor:pointer; font-weight:700;">▶|</button>
       </div>
+      <button type="button" onclick="sendReplayToAnalysis()" style="width:100%; padding:10px; background:#7fffd4; color:#16161b; border:none; border-radius:8px; font-size:13px; font-weight:900; cursor:pointer;">🔍 Analyze in Game Analysis</button>
     </div>
   </div>
+
 
   <script>
     window.onerror = function(msg, url, line) {
@@ -1044,10 +1046,20 @@
         return '[Event "Club Chess Match"]\n[Date "' + dStr + '"]\n[White "' + wName + '"]\n[Black "' + bName + '"]\n[Result "' + resTag + '"]\n\n' + pairs.join(' ') + ' ' + resTag;
       }
 
-      var replayFrames = Array.of();
+           var replayFrames = Array.of();
       var replayMoves = Array.of();
       var replayIdx = 0;
-      var syms = {'R':'♜','N':'♞','B':'♝','Q':'♛','K':'♚','P':'♟','r':'♜','n':'♞','b':'♝','q':'♛','k':'♚','p':'♟'};
+      var syms = {'R':'♖','N':'♘','B':'♗','Q':'♕','K':'♔','P':'♙','r':'♜','n':'♞','b':'♝','q':'♛','k':'♚','p':'♟'};
+
+      window.sendReplayToAnalysis = function() {
+        if (!currentReplayPgn) return;
+        try {
+          localStorage.setItem('cfaPendingAnalysisPgn', currentReplayPgn);
+          localStorage.setItem('clubAnalysisPgn', currentReplayPgn);
+        } catch (e) {}
+        window.location.href = 'Analysis.html?pgn=' + encodeURIComponent(currentReplayPgn);
+      };
+
 
       function fenToBoard(fen) {
         var firstPart = (fen || '8/8/8/8/8/8/8/8').split(' ').at(0);
