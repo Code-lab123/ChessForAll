@@ -221,17 +221,35 @@
     '}' +
     '.chess-nav-label span { padding: 0 !important; margin: 0 !important; }' +
     '.chess-sidebar:hover .chess-nav-label { opacity: 1; }' +
-    '.chess-caret { font-size: 10px; opacity: 0.75; transition: transform 0.18s ease; padding: 0 !important; margin: 0 !important; }' +
-    '.chess-more-wrap { margin: 0 !important; padding: 0 !important; }' +
-    '.chess-more-wrap:hover .chess-caret, .chess-more-wrap.open .chess-caret { transform: rotate(180deg); }' +
-    '.chess-more-dropdown { display: none; flex-direction: column; background-color: #111115 !important; border-left: 3px solid #2b2b36 !important; }' +
-    '.chess-sidebar:hover .chess-more-wrap:hover .chess-more-dropdown, .chess-sidebar:hover .chess-more-wrap.open .chess-more-dropdown { display: flex; }' +
-    '.chess-sub-link {' +
-      'display: flex !important; align-items: center !important; height: 38px !important; padding: 0 18px 0 26px !important; color: #bbb !important;' +
-      'background: transparent !important; border: none !important; text-decoration: none !important; font-size: 13px !important; font-weight: 600 !important; white-space: nowrap !important;' +
-      'transition: background-color 0.15s ease, color 0.15s ease !important;' +
+          '.chess-caret { font-size: 10px; opacity: 0.75; transition: transform 0.18s ease; padding: 0 !important; margin: 0 !important; }' +
+    '.chess-more-wrap { position: relative !important; margin: 0 !important; padding: 0 !important; }' +
+    '.chess-more-wrap:hover .chess-caret, .chess-more-wrap.open .chess-caret { transform: rotate(-90deg); color: #7fffd4; }' +
+    '.chess-more-dropdown {' +
+      'display: none; flex-direction: column; position: fixed !important; left: 60px; top: 0;' +
+      'min-width: 196px; background: #181920 !important; background-color: #181920 !important;' +
+      'border: 1px solid #3c4043 !important; border-left: 2px solid #7fffd4 !important;' +
+      'border-radius: 0 12px 12px 0 !important; padding: 6px 0 !important;' +
+      'box-shadow: 10px 12px 30px rgba(0, 0, 0, 0.78) !important; z-index: 10020 !important;' +
     '}' +
-    '.chess-sub-link:hover, .chess-sub-link.active { background-color: #252530 !important; color: #7fffd4 !important; }' +
+    '.chess-sidebar:hover .chess-more-dropdown { left: 220px; }' +
+    '.chess-more-wrap:hover .chess-more-dropdown, .chess-more-wrap.open .chess-more-dropdown { display: flex; }' +
+    '.chess-flyout-head {' +
+      'padding: 6px 16px 6px 16px !important; font-size: 10.5px !important; font-weight: 900 !important;' +
+      'letter-spacing: 0.7px; text-transform: uppercase; color: #7fffd4 !important;' +
+      'border-bottom: 1px solid #2b2b36 !important; margin-bottom: 4px !important; pointer-events: none;' +
+    '}' +
+    '.chess-sub-link {' +
+      'display: flex !important; align-items: center !important; height: 40px !important; padding: 0 16px !important; color: #e2e6f0 !important;' +
+      'background: transparent !important; border: none !important; text-decoration: none !important; font-size: 13.5px !important; font-weight: 700 !important; white-space: nowrap !important;' +
+      'transition: background-color 0.14s ease, color 0.14s ease !important;' +
+    '}' +
+    '.chess-sub-link:hover, .chess-sub-link.active { background-color: #2b2b36 !important; color: #7fffd4 !important; }' +
+    '@media (max-width: 680px) {' +
+      '.chess-more-dropdown { position: static !important; left: auto !important; min-width: 0 !important; border: none !important; border-left: 3px solid #2b2b36 !important; border-radius: 0 !important; box-shadow: none !important; background: #111115 !important; }' +
+      '.chess-flyout-head { display: none !important; }' +
+      '.chess-sub-link { padding-left: 26px !important; }' +
+    '}' +
+
     '.chess-sub-link span { padding: 0 !important; margin: 0 !important; }' +
     '.chess-sub-link .nav-icon { font-size: 15px; min-width: 20px; text-align: center; margin-right: 12px !important; padding: 0 !important; }' +
     '.chess-alert-dot {' +
@@ -313,12 +331,14 @@ var html = '';
           return currentPage.toLowerCase() === sub.href.toLowerCase();
         }) ? ' active' : '';
 
-        html += '<div class="chess-more-wrap">' +
+                html += '<div class="chess-more-wrap">' +
                   '<button type="button" class="chess-more-btn' + groupActive + '">' +
                     '<span class="nav-icon">' + item.icon + '</span>' +
-                    '<span class="chess-nav-label"><span>' + item.label + '</span><span class="chess-caret">▼</span></span>' +
+                    '<span class="chess-nav-label"><span>' + item.label + '</span><span class="chess-caret">▶</span></span>' +
                   '</button>' +
-                  '<div class="chess-more-dropdown">';
+                  '<div class="chess-more-dropdown">' +
+                    '<div class="chess-flyout-head">' + item.label + '</div>';
+
 
         for (var j = 0; j < item.items.length; j++) {
           var sub = item.items[j];
@@ -345,13 +365,44 @@ var html = '';
     nav.innerHTML = html;
     document.body.insertBefore(nav, document.body.firstChild);
 
-    var moreBtns = nav.querySelectorAll('.chess-more-btn');
-    for (var b = 0; b < moreBtns.length; b++) {
-      moreBtns[b].addEventListener('click', function(e) {
-        e.stopPropagation();
-        this.parentElement.classList.toggle('open');
-      });
+       function positionFlyout(wrapEl) {
+      if (window.innerWidth <= 680) return;
+      var drop = wrapEl.querySelector('.chess-more-dropdown');
+      if (!drop) return;
+      var r = wrapEl.getBoundingClientRect();
+      var sbRect = nav.getBoundingClientRect();
+      drop.style.left = Math.round(sbRect.right) + 'px';
+      var maxTop = window.innerHeight - (drop.offsetHeight || 220) - 10;
+      drop.style.top = Math.max(8, Math.min(Math.round(r.top), maxTop)) + 'px';
     }
+
+    var moreWraps = nav.querySelectorAll('.chess-more-wrap');
+    for (var w = 0; w < moreWraps.length; w++) {
+      (function(wrapEl) {
+        wrapEl.addEventListener('mouseenter', function() {
+          for (var x = 0; x < moreWraps.length; x++) {
+            if (moreWraps[x] !== wrapEl) moreWraps[x].classList.remove('open');
+          }
+          positionFlyout(wrapEl);
+        });
+        var btn = wrapEl.querySelector('.chess-more-btn');
+        if (btn) {
+          btn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            var willOpen = !wrapEl.classList.contains('open');
+            for (var x = 0; x < moreWraps.length; x++) moreWraps[x].classList.remove('open');
+            if (willOpen) {
+              wrapEl.classList.add('open');
+              positionFlyout(wrapEl);
+            }
+          });
+        }
+      })(moreWraps[w]);
+    }
+    document.addEventListener('click', function() {
+      for (var x = 0; x < moreWraps.length; x++) moreWraps[x].classList.remove('open');
+    });
+
 
        nav.addEventListener('mouseleave', function() {
       var openDrops = nav.querySelectorAll('.chess-more-wrap.open');
