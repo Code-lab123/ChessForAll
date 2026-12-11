@@ -730,7 +730,8 @@ boardSnapshots.set(brd, curMap);
   st.textContent =
     'button .cfa-svg-wrap, a .cfa-svg-wrap, h1 .cfa-svg-wrap, h2 .cfa-svg-wrap { width: 1.2em; height: 1.2em; vertical-align: -0.2em; }' +
     '.cfa-svg-piece{width:85%;height:85%;max-width:48px;max-height:48px;display:inline-block;vertical-align:middle;pointer-events:none;user-select:none;}' +
-       '.cfa-svg-w .cfa-f{fill:#f7f5f0;stroke:#1a1a20;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;} .cfa-svg-w .cfa-l{fill:none;stroke:#1a1a20;stroke-width:1.55;stroke-linecap:round;}' +
+         '.cfa-svg-w .cfa-f{fill:#f7f5f0;stroke:#1a1a20;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;} .cfa-svg-w .cfa-l,.cfa-svg-w .cfa-x{fill:none;stroke:#1a1a20;stroke-width:2.1;stroke-linecap:round;}' +
+
     '.cfa-svg-b .cfa-f{fill:#262630;stroke:#0d0d12;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;} .cfa-svg-b .cfa-l{fill:none;stroke:#e6e6f0;stroke-width:1.45;stroke-linecap:round;} .cfa-svg-b .cfa-x{fill:none;stroke:#111116;stroke-width:2.3;stroke-linecap:round;}';
   (document.head || document.documentElement).appendChild(st);
 
