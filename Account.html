@@ -644,12 +644,21 @@
         <div class="feedback-msg" id="privacySaveMsg"></div>
       </div>
     </div>
-
     <div id="sec-themes" class="acc-section">
+      <div class="account-card">
+        <h2 class="section-heading">
+          <span>🏷️ Earned Profile Title</span>
+          <span id="activeTitlePill" style="font-size:11px; font-weight:800; color:#ffd54f; background:#16161b; border:1px solid #3c4043; padding:3px 10px; border-radius:999px;">None Equipped</span>
+        </h2>
+        <p style="font-size:12px; color:#aaa; margin:0 0 12px 0;">Unlock exclusive titles through club achievements and equip one to display next to your name on the Leaderboard.</p>
+        <div id="titleSelectorGrid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(185px, 1fr)); gap:8px;"></div>
+      </div>
+
       <div class="account-card">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; border-bottom:1px solid #2b2b36; padding-bottom:12px; margin-bottom:14px;">
           <div>
             <h2 class="section-heading" style="margin:0;">🎨 Appearance &amp; Battle Studio</h2>
+
             <p style="font-size:12px; color:#aaa; margin:3px 0 0 0;">Customize board colors, piece styles, battle animations, and sound effects — syncs across every page.</p>
           </div>
           <span id="studioSaveTag" style="font-size:11.5px; font-weight:800; color:#7fffd4; background:rgba(127,255,212,0.12); border:1px solid rgba(127,255,212,0.35); border-radius:999px; padding:4px 10px;">✓ Auto-Saved</span>
@@ -1811,9 +1820,74 @@
             : 'Join or host an event in <a href="Arena.html" style="color:#7fffd4;">Tournaments</a> to earn Gold, Silver &amp; Bronze medals!';
         }
 
+               var variantWinsCount = Number(user.variantStats && user.variantStats.totalWins) || 0;
+        var maxStreakVal = Math.max(Number(user.bestStreak) || 0, Number(user.streak) || 0, parseInt(localStorage.getItem('clubDailyStreakCount') || '0', 10));
+        var isLegendUnlocked = (elo >= 1600 || onlineElo >= 1600) &&
+          crestsCount >= 3 &&
+          (goldMedals + silverMedals + bronzeMedals) >= 1 &&
+          (Number(user.rush3) || 0) >= 15;
+
+        var CLUB_TITLES = new Array(
+          { id: '', label: 'None', desc: 'No title badge displayed', unlocked: true },
+          { id: '⚡ RUSHER', label: '⚡ RUSHER', desc: 'Score 15+ in 3-Min Puzzle Rush', unlocked: (Number(user.rush3) || 0) >= 15 },
+          { id: '🧩 TACTICIAN', label: '🧩 TACTICIAN', desc: 'Reach 1500+ Puzzle Elo', unlocked: elo >= 1500 },
+          { id: '🎓 SCHOLAR', label: '🎓 SCHOLAR', desc: 'Earn 3+ Academy Mastery Crests', unlocked: crestsCount >= 3 },
+          { id: '👑 VALEDICTORIAN', label: '👑 VALEDICTORIAN', desc: 'Earn all 6 Academy Mastery Crests', unlocked: crestsCount >= 6 },
+          { id: '🥇 CHAMPION', label: '🥇 CHAMPION', desc: 'Win a Gold Tournament Medal', unlocked: goldMedals >= 1 },
+          { id: '🎲 MAVERICK', label: '🎲 MAVERICK', desc: 'Win 10+ Chess Variant games', unlocked: variantWinsCount >= 10 },
+          { id: '🔥 UNSTOPPABLE', label: '🔥 UNSTOPPABLE', desc: 'Reach a 50-Day Streak (Pink Flame)', unlocked: maxStreakVal >= 50 },
+          { id: '🏛️ GRANDMASTER', label: '🏛️ GRANDMASTER', desc: 'Reach 1800+ Online or Bot Elo', unlocked: (onlineElo >= 1800 || (Number(user.botElo) || 1000) >= 1800) },
+          { id: '💎 CHESSFORALL LEGEND', label: '💎 CHESSFORALL LEGEND', desc: '1600+ Elo, 3+ Crests, 15+ Rush & a Tournament Medal', unlocked: isLegendUnlocked }
+        );
+
+        var curEquipped = (typeof user.equippedTitle === 'string')
+          ? user.equippedTitle
+          : ((Number(user.rush3) || 0) >= 15 ? '⚡ RUSHER' : '');
+
+        var activePill = document.getElementById('activeTitlePill');
+        if (activePill) activePill.textContent = curEquipped ? ('Equipped: ' + curEquipped) : 'None Equipped';
+
+        var titleGrid = document.getElementById('titleSelectorGrid');
+        if (titleGrid) {
+          titleGrid.innerHTML = CLUB_TITLES.map(function(t) {
+            var isSel = (curEquipped === t.id);
+            var safeId = t.id.replace(/'/g, "\\'");
+            var bg = isSel ? 'rgba(127,255,212,0.14)' : (t.unlocked ? '#16161b' : '#121216');
+            var bdr = isSel ? '1.5px solid #7fffd4' : (t.unlocked ? '1px solid #3c4043' : '1px dashed #2b2b36');
+            var op = t.unlocked ? '1' : '0.48';
+            var clickAttr = t.unlocked ? ('onclick="equipProfileTitle(\'' + safeId + '\')"') : '';
+            var curStyle = t.unlocked ? 'pointer' : 'not-allowed';
+            return '<div ' + clickAttr + ' style="background:' + bg + '; border:' + bdr + '; border-radius:9px; padding:10px 12px; opacity:' + op + '; cursor:' + curStyle + '; transition:0.15s;">' +
+              '<div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">' +
+                '<strong style="font-size:12.5px; color:' + (isSel ? '#7fffd4' : (t.unlocked ? '#ffd54f' : '#888')) + ';">' + t.label + '</strong>' +
+                '<span style="font-size:10px; font-weight:800; color:' + (isSel ? '#7fffd4' : (t.unlocked ? '#aaa' : '#666')) + ';">' + (isSel ? '✓ ACTIVE' : (t.unlocked ? 'Equip' : '🔒 Locked')) + '</span>' +
+              '</div>' +
+              '<div style="font-size:11px; color:#9aa0ad; margin-top:4px;">' + t.desc + '</div>' +
+            '</div>';
+          }).join('');
+        }
+
+        window.equipProfileTitle = function(titleStr) {
+          var auth = window.ChessAuth || {};
+          var dbLocal = (auth.getUsers && auth.getUsers()) || {};
+          var me = (auth.getUser && auth.getUser()) || null;
+          var key = ((me && me.username) || curName || '').trim().toLowerCase();
+          if (key && dbLocal[key]) {
+            dbLocal[key].equippedTitle = titleStr;
+            dbLocal[key].lastUpdated = Date.now();
+            if (auth.saveUsers) auth.saveUsers(dbLocal);
+          }
+          if (me) me.equippedTitle = titleStr;
+          if (typeof window.broadcastClubPulse === 'function' && key) {
+            window.broadcastClubPulse({ type: 'social_ping', key: key, stats: { equippedTitle: titleStr } });
+          }
+          renderAccountAll();
+        };
+
         var statsObj = {
           elo: elo,
           lessonsDoneCount: lessonsDoneCount,
+
           crestsCount: crestsCount,
           examsMap: mergedEx,
           goldMedals: goldMedals,
