@@ -165,7 +165,11 @@
         </div>
       </div>
 
-            <div class="ca-coach" id="ca-note">Click pieces on the board to play moves, or paste a PGN / FEN below to run a Depth-12 Game Review.</div>
+                 <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <div class="ca-coach" id="ca-note" style="flex:1;">Click pieces on the board to play moves, or paste a PGN / FEN below to run a Depth-12 Game Review.</div>
+        <button type="button" class="ca-btn" onclick="caPracticeVsBot()" title="Play this exact board position against Club Bot" style="white-space:nowrap; border-color:#7fffd4; color:#7fffd4; flex-shrink:0;">⚔️ Practice vs. Bot</button>
+      </div>
+
       <canvas id="ca-spark" class="ca-spark" width="420" height="46" title="Click anywhere on the evaluation graph to jump to that move"></canvas>
       <div class="ca-moves" id="ca-moves"></div>
 
@@ -1050,6 +1054,13 @@
     if (e.key === 'ArrowLeft') caGo(caIdx - 1);
     else if (e.key === 'ArrowRight') caGo(caIdx + 1);
   });
+    window.caPracticeVsBot = function() {
+    var ent = caHist.at(caIdx);
+    if (!ent || !ent.fen) return;
+    window.location.href = 'Play-Bot.html?fen=' + encodeURIComponent(ent.fen);
+  };
+
+
   var pendingPgn = localStorage.getItem('chessPendingAnalysisPgn');
   if (pendingPgn) { localStorage.removeItem('chessPendingAnalysisPgn'); document.getElementById('ca-txt').value = pendingPgn; caImport(); }
   caDraw();
