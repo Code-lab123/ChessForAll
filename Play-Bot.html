@@ -122,8 +122,10 @@
             <div style="display: flex; justify-content: space-between; align-items: center;">
 
                 <span style="font-size: 10px; color: #aaa; text-transform: uppercase; font-weight: 800; letter-spacing: 0.5px;">Select Bot Level</span>
-                <div style="display: flex; gap: 4px; align-items: center;">
-                    <span style="font-size: 10px; color: #aaa; text-transform: uppercase; font-weight: 800; margin-right: 4px;">Side:</span>
+                <div style="display: flex; gap: 6px; align-items: center;">
+                    <button type="button" id="blunderRadarBtn" onclick="toggleBlunderRadar()" style="padding: 4px 8px; border-radius: 6px; border: 1px solid #3c4043; background: #16161b; color: #aaa; font-weight: 800; cursor: pointer; font-size: 11px;">🛡️ Blunder Radar: OFF</button>
+                    <span style="font-size: 10px; color: #aaa; text-transform: uppercase; font-weight: 800;">Side:</span>
+
                     <select id="pColor" onchange="changeColor()" style="padding: 4px 8px; border-radius: 6px; border: 1px solid #3c4043; background: #16161b; color: #7fffd4; font-weight: 800; cursor: pointer; font-size: 12px;">
                         <option value="W" selected>♔ White</option>
                         <option value="B">♚ Black</option>
@@ -1180,9 +1182,29 @@ td.style.cursor = 'pointer';
         if (sel === null) {
             if (isW) { sel = { r: r, c: c }; moves = getLegal(r, c, bd, false, null); draw(); }
         } else {
-            var m = moves.find(function(x) { return x.r === r && x.c === c; });
+                       var m = moves.find(function(x) { return x.r === r && x.c === c; });
             if (m) {
+                if (window.blunderRadarOn && !window._radarBypassOnce) {
+                  var mvPc = bd[sel.r][sel.c];
+                  var mvVal = vals[mvPc] || 0;
+                  var capVal = bd[r][c] ? (vals[bd[r][c]] || 0) : 0;
+                  if (mvVal >= 310 && mvVal > capVal + 100) {
+                    var oppCl = (playerColor === 'W') ? 'B' : 'W';
+                    var tmpTo = bd[r][c], tmpFrom = bd[sel.r][sel.c];
+                    bd[r][c] = tmpFrom; bd[sel.r][sel.c] = '';
+                    var leavesHanging = isSquareAttacked(r, c, oppCl, bd);
+                    bd[sel.r][sel.c] = tmpFrom; bd[r][c] = tmpTo;
+                    if (leavesHanging) {
+                      window._radarBypassOnce = true;
+                      var tb = document.getElementById('trashTalkBox');
+                      if (tb) tb.innerHTML = '<strong style="color:#ffd54f;">🛡️ Blunder Radar Warning:</strong> Moving your <b>' + syms[mvPc] + '</b> there leaves it undefended to capture! Click the destination square again if you still want to play it.';
+                      return;
+                    }
+                  }
+                }
+                window._radarBypassOnce = false;
                 document.getElementById('pColor').disabled = true;
+
                 document.getElementById('diff').disabled = true;
 
                 var movingPiece = bd[sel.r][sel.c];
@@ -3304,12 +3326,71 @@ document.getElementById('msg').innerText = "Your Turn (White)";
         updateActionBtn();
     }
 
+       window.blunderRadarOn = false;
+    window.toggleBlunderRadar = function() {
+      window.blunderRadarOn = !window.blunderRadarOn;
+      window._radarBypassOnce = false;
+      var btn = document.getElementById('blunderRadarBtn');
+      if (btn) {
+        btn.textContent = window.blunderRadarOn ? '🛡️ Blunder Radar: ON' : '🛡️ Blunder Radar: OFF';
+        btn.style.borderColor = window.blunderRadarOn ? '#ffd54f' : '#3c4043';
+        btn.style.color = window.blunderRadarOn ? '#ffd54f' : '#aaa';
+      }
+    };
+
+    function bootPlayBotWithOptionalFen() {
+      var fenParam = new URLSearchParams(window.location.search).get('fen');
+      if (fenParam) {
+        var parts = fenParam.trim().split(/\s+/);
+        var rows = (parts[0] || '').split('/');
+        if (rows.length === 8) {
+          var newBd = new Array();
+          for (var r = 0; r < 8; r++) {
+            var rowArr = new Array(), line = rows[r];
+            for (var i = 0; i < line.length; i++) {
+              var ch = line.charAt(i);
+              if (ch >= '1' && ch <= '8') {
+                for (var k = 0; k < parseInt(ch, 10); k++) rowArr.push('');
+              } else {
+                rowArr.push(ch);
+              }
+            }
+            if (rowArr.length === 8) newBd.push(rowArr);
+          }
+          if (newBd.length === 8) {
+            bd = newBd;
+            var sideChar = (parts[1] || 'w').toUpperCase();
+            turn = (sideChar === 'B') ? 'B' : 'W';
+            var pSel = document.getElementById('pColor');
+            if (pSel) pSel.value = turn;
+            var cas = parts[2] || '-';
+            hasMoved = {
+              W_K: cas.indexOf('K') === -1 && cas.indexOf('Q') === -1,
+              W_R8: cas.indexOf('K') === -1,
+              W_R1: cas.indexOf('Q') === -1,
+              B_K: cas.indexOf('k') === -1 && cas.indexOf('q') === -1,
+              B_R8: cas.indexOf('k') === -1,
+              B_R1: cas.indexOf('q') === -1
+            };
+            boardHistory = new Array();
+            evalHistory = new Array(0);
+            moveHistory = new Array();
+            saveState();
+            var tb = document.getElementById('trashTalkBox');
+            if (tb) tb.textContent = '"Custom position loaded from Game Analysis. Show me what you\'ve got!"';
+          }
+        }
+      }
+      draw();
+    }
+
     if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', draw);
+        document.addEventListener('DOMContentLoaded', bootPlayBotWithOptionalFen);
     } else {
-        draw();
+        bootPlayBotWithOptionalFen();
     }
 </script>
+
 
 <br>
   <hr>
