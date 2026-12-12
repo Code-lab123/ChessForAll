@@ -1468,9 +1468,43 @@
         if (bestByWin && bestByWin.name !== top.name) {
           insightHtml += '<div style="margin-top:4px; color:#7fffd4;"><strong>🏆 Highest Win Rate:</strong> ' + bestByWin.name + ' (' + Math.round((bestByWin.wins / bestByWin.total) * 100) + '% wins)</div>';
         }
-        if (weakLine) {
-          insightHtml += '<div style="margin-top:4px; color:#ffd54f;"><strong>📚 Needs Practice:</strong> ' + weakLine.name + ' (' + weakLine.losses + 'L / ' + weakLine.total + ' games) — review its traps in <a href="Openings.html" style="color:#7fffd4;">Openings</a>!</div>';
+              function getOpeningPageUrl(opName) {
+          var n = String(opName || '').toLowerCase();
+          if (n.indexOf('sicilian') !== -1) return 'Sicillian.html';
+          if (n.indexOf('two knights') !== -1) return '2Knights.html';
+          if (n.indexOf('ruy lopez') !== -1) return 'Ruy-Lopez.html';
+          if (n.indexOf('giuoco') !== -1 || n.indexOf('italian') !== -1) return 'Italian.html';
+          if (n.indexOf('scotch') !== -1) return 'Scotch.html';
+          if (n.indexOf('four knights') !== -1) return 'Four-Knights.html';
+          if (n.indexOf('petrov') !== -1) return 'Petrov.html';
+          if (n.indexOf('philidor') !== -1) return 'Philidor.html';
+          if (n.indexOf('king’s gambit') !== -1 || n.indexOf("king's gambit") !== -1) return 'Kings-Gambit.html';
+          if (n.indexOf('vienna') !== -1) return 'Vienna.html';
+          if (n.indexOf('french') !== -1) return 'French.html';
+          if (n.indexOf('caro-kann') !== -1) return 'Caro-Kann.html';
+          if (n.indexOf('scandinavian') !== -1) return 'Scandinavian.html';
+          if (n.indexOf('pirc') !== -1) return 'Pirc.html';
+          if (n.indexOf('modern') !== -1) return 'Modern.html';
+          if (n.indexOf('alekhine') !== -1) return 'Alekhine.html';
+          if (n.indexOf('london') !== -1) return 'London.html';
+          if (n.indexOf('slav') !== -1) return 'Slav.html';
+          if (n.indexOf("queen's gambit") !== -1) return 'Queens-Gambit.html';
+          if (n.indexOf("king's indian") !== -1) return 'Kings-Indian.html';
+          if (n.indexOf('nimzo-indian') !== -1) return 'Nimzo-Indian.html';
+          if (n.indexOf("queen's indian") !== -1 || n.indexOf('catalan') !== -1) return 'Catalan.html';
+          if (n.indexOf('benoni') !== -1) return 'Benoni.html';
+          if (n.indexOf('dutch') !== -1) return 'Dutch.html';
+          if (n.indexOf('english') !== -1) return 'English.html';
+          if (n.indexOf('réti') !== -1 || n.indexOf('reti') !== -1) return 'Reti.html';
+          if (n.indexOf('bird') !== -1) return 'Birds.html';
+          return 'Openings.html';
         }
+
+        if (weakLine) {
+          var targetOpUrl = getOpeningPageUrl(weakLine.name);
+          insightHtml += '<div style="margin-top:4px; color:#ffd54f;"><strong>📚 Needs Practice:</strong> ' + weakLine.name + ' (' + weakLine.losses + 'L / ' + weakLine.total + ' games) — <a href="' + targetOpUrl + '" style="color:#7fffd4; font-weight:800;">Open ' + weakLine.name + ' Guide ↗</a></div>';
+        }
+
         headBox.innerHTML = insightHtml;
 
 
