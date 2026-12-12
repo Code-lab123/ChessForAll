@@ -22,20 +22,21 @@
   </script>
   <style>
     body { margin: 0; padding: 72px 16px 48px 80px; background: #16161b; color: #fff; font-family: system-ui, -apple-system, sans-serif; box-sizing: border-box; }
-    .ge-wrap { max-width: 1020px; margin: 0 auto; background: #1e1e24; border: 1px solid #3c4043; border-radius: 14px; padding: 18px; display: grid; grid-template-columns: auto 1fr; gap: 20px; align-items: start; box-sizing: border-box; }
+    .ge-wrap { max-width: 1060px; margin: 0 auto; background: #1e1e24; border: 1px solid #3c4043; border-radius: 14px; padding: 18px; display: grid; grid-template-columns: auto 1fr; gap: 20px; align-items: start; box-sizing: border-box; }
     .ge-board-col { display: flex; flex-direction: column; gap: 6px; width: min(86vw, 460px); }
-    .ge-pbar { display: flex; justify-content: space-between; align-items: center; background: #16161b; border: 1px solid #2e3039; border-radius: 8px; padding: 6px 10px; font-size: 12px; font-weight: 800; }
+    .ge-pbar { display: flex; justify-content: space-between; align-items: center; background: #16161b; border: 1px solid #2e3039; border-radius: 8px; padding: 7px 11px; font-size: 12.5px; font-weight: 800; }
     .ge-board { width: min(86vw, 460px); height: min(86vw, 460px); display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); border: 2px solid #3c4043; border-radius: 8px; overflow: hidden; user-select: none; box-sizing: border-box; }
     .ge-sq { display: flex; align-items: center; justify-content: center; font-size: clamp(24px, 6.2vw, 38px); line-height: 1; position: relative; }
     .ge-l { background: var(--board-light, #eeeed2); }
     .ge-d { background: var(--board-dark, #769656); }
     .ge-last { background: #d6d96a !important; }
-    .ge-panel { background: #25252e; border: 1px solid #3c4043; border-radius: 12px; padding: 15px; display: flex; flex-direction: column; gap: 11px; min-width: 0; }
-    .ge-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+    .ge-panel { background: #25252e; border: 1px solid #3c4043; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 11px; min-width: 0; }
+    .ge-target-banner { background: linear-gradient(90deg, rgba(127,255,212,0.16), rgba(255,213,79,0.16)); border: 1.5px solid #7fffd4; border-radius: 10px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .ge-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; text-align: center; }
     .ge-stat { background: #16161b; border: 1px solid #2e3039; border-radius: 8px; padding: 8px 4px; }
     .ge-stat small { display: block; font-size: 10px; color: #aaa; text-transform: uppercase; }
-    .ge-stat strong { font-size: 18px; color: #7fffd4; font-weight: 900; }
-    .ge-moves { height: 96px; overflow-y: auto; background: #16161b; border: 1px solid #2e3039; border-radius: 8px; padding: 8px; font-family: monospace; font-size: 12px; line-height: 1.5; color: #dcdcdc; }
+    .ge-stat strong { font-size: 17px; color: #7fffd4; font-weight: 900; }
+    .ge-moves { height: 92px; overflow-y: auto; background: #16161b; border: 1px solid #2e3039; border-radius: 8px; padding: 8px; font-family: monospace; font-size: 12px; line-height: 1.55; color: #dcdcdc; }
     .ge-row { display: flex; gap: 6px; flex-wrap: wrap; }
     .ge-btn { flex: 1; padding: 9px 10px; background: #2b2b36; color: #fff; border: 1px solid #3c4043; border-radius: 7px; font-size: 12px; font-weight: 800; cursor: pointer; }
     .ge-btn:hover { border-color: #7fffd4; color: #7fffd4; }
@@ -43,11 +44,13 @@
     .ge-btn-go:hover { background: #64e6bc; color: #16161b; }
     .ge-slider-box { background: #16161b; border: 1px solid #3c4043; border-radius: 10px; padding: 12px; }
     .ge-slider { width: 100%; accent-color: #7fffd4; cursor: pointer; margin: 8px 0; }
-    .ge-reveal { display: none; background: #16161b; border: 1.5px solid #ffd54f; border-radius: 10px; padding: 12px; }
+    .ge-reveal { display: none; background: #16161b; border: 2px solid #ffd54f; border-radius: 12px; padding: 16px; box-shadow: 0 8px 26px rgba(0,0,0,0.55); }
+    .ge-gauge { position: relative; height: 14px; background: #25252e; border-radius: 999px; border: 1px solid #3c4043; margin: 14px 0 8px 0; }
+    .ge-pin { position: absolute; top: -5px; width: 4px; height: 22px; border-radius: 2px; transform: translateX(-50%); }
     @media (max-width: 860px) {
       body { padding: 66px 10px 84px 10px !important; }
       .ge-wrap { grid-template-columns: 1fr; padding: 12px; }
-      .ge-board-col, .ge-board { width: calc(100vw - 46px); height: auto; }
+      .ge-board-col, .ge-board { width: calc(100vw - 46px); }
       .ge-board { height: calc(100vw - 46px); }
     }
   </style>
@@ -59,12 +62,12 @@
 
   <div class="ge-wrap">
     <div class="ge-board-col">
-      <div class="ge-pbar">
+      <div class="ge-pbar" id="ge-top-bar">
         <span id="ge-top-lbl">♚ Mystery Black</span>
         <span id="ge-top-elo" style="color:#ffd54f;">Elo: ???</span>
       </div>
       <div class="ge-board" id="ge-board"></div>
-      <div class="ge-pbar">
+      <div class="ge-pbar" id="ge-bot-bar">
         <span id="ge-bot-lbl">♔ Mystery White</span>
         <span id="ge-bot-elo" style="color:#7fffd4;">Elo: ???</span>
       </div>
@@ -73,47 +76,90 @@
     <div class="ge-panel">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
         <h1 style="margin:0; font-size:20px; font-weight:900; color:#7fffd4;">🎭 Guess the Elo</h1>
-        <span id="ge-source-tag" style="font-size:11px; font-weight:800; color:#ffd54f; background:#16161b; border:1px solid #3c4043; padding:3px 9px; border-radius:999px;">Anonymous Match</span>
+        <span id="ge-source-tag" style="font-size:11px; font-weight:800; color:#ffd54f; background:#16161b; border:1px solid #3c4043; padding:3px 9px; border-radius:999px;">Auto-Playing</span>
+      </div>
+
+      <div class="ge-target-banner" id="ge-target-banner">
+        <div>
+          <div style="font-size:10px; font-weight:800; text-transform:uppercase; color:#aaa; letter-spacing:0.5px;">Target Player</div>
+          <div id="ge-target-side" style="font-size:15px; font-weight:900; color:#7fffd4;">🎯 Guess ♔ WHITE's Elo</div>
+        </div>
+        <button type="button" id="ge-play-btn" class="ge-btn" style="flex:0 0 auto; padding:6px 11px;" onclick="geToggleAutoPlay()">⏸ Pause</button>
       </div>
 
       <div class="ge-stats">
         <div class="ge-stat"><small>Score</small><strong id="ge-score">0</strong></div>
-        <div class="ge-stat"><small>Best Score</small><strong id="ge-best" style="color:#ffd54f;">0</strong></div>
+        <div class="ge-stat"><small>Best</small><strong id="ge-best" style="color:#ffd54f;">0</strong></div>
+        <div class="ge-stat"><small>Bullseyes</small><strong id="ge-bullseyes" style="color:#ffab40;">0</strong></div>
         <div class="ge-stat"><small>Rounds</small><strong id="ge-rounds" style="color:#fff;">0</strong></div>
       </div>
 
-      <div class="ge-moves" id="ge-moves">Step through the moves and guess the average rating!</div>
+      <div class="ge-moves" id="ge-moves">Watching game from Move 1...</div>
 
       <div class="ge-row">
-        <button type="button" class="ge-btn" onclick="geStep(-999)">|◀</button>
-        <button type="button" class="ge-btn" onclick="geStep(-1)">◀ Prev</button>
-        <button type="button" class="ge-btn" onclick="geStep(1)">Next ▶</button>
-        <button type="button" class="ge-btn" onclick="geStep(999)">▶|</button>
+        <button type="button" class="ge-btn" onclick="geManualStep(-999)">|◀</button>
+        <button type="button" class="ge-btn" onclick="geManualStep(-1)">◀ Prev</button>
+        <button type="button" class="ge-btn" onclick="geManualStep(1)">Next ▶</button>
+        <button type="button" class="ge-btn" onclick="geManualStep(999)">▶|</button>
         <button type="button" class="ge-btn" onclick="geFlip=!geFlip;geDraw()">⇅ Flip</button>
       </div>
 
       <div class="ge-slider-box" id="ge-guess-box">
         <div style="display:flex; justify-content:space-between; align-items:center;">
-          <span style="font-size:12px; font-weight:800; color:#ccc;">Your Elo Guess:</span>
-          <strong id="ge-guess-val" style="font-size:22px; color:#7fffd4; font-weight:900;">1200</strong>
+          <span id="ge-slider-lbl" style="font-size:12px; font-weight:800; color:#ccc;">Your Guess for ♔ White:</span>
+          <strong id="ge-guess-val" style="font-size:24px; color:#7fffd4; font-weight:900;">1200</strong>
         </div>
         <input type="range" id="ge-slider" class="ge-slider" min="300" max="2800" step="25" value="1200" oninput="document.getElementById('ge-guess-val').textContent=this.value">
         <div style="display:flex; justify-content:space-between; font-size:10px; color:#888; margin-bottom:10px;">
-          <span>300 (Beginner)</span><span>1200 (Club)</span><span>2000 (Master)</span><span>2800 (Super GM)</span>
+          <span>300</span><span>900</span><span>1500</span><span>2100</span><span>2800</span>
         </div>
-        <button type="button" class="ge-btn ge-btn-go" style="width:100%; padding:11px; font-size:13.5px;" onclick="geSubmitGuess()">🎯 Lock In Elo Guess</button>
+        <button type="button" class="ge-btn ge-btn-go" style="width:100%; padding:11px; font-size:14px;" onclick="geSubmitGuess()">🎯 Lock In Elo Guess</button>
       </div>
 
       <div class="ge-reveal" id="ge-reveal"></div>
     </div>
   </div>
-  <script>
+
+   <script>
   (function() {
     var UNI = { K:'♔', Q:'♕', R:'♖', B:'♗', N:'♘', P:'♙', k:'♚', q:'♛', r:'♜', b:'♝', n:'♞', p:'♟' };
     var START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
     var geFlip = false, geFrames = new Array(), geMoves = new Array(), geIdx = 0;
-    var curGame = null, gePool = new Array(), geScore = 0, geRounds = 0, geGuessed = false;
+    var curGame = null, gePool = new Array(), geScore = 0, geRounds = 0, geBullseyes = 0, geGuessed = false;
+    var geAutoTimer = null, gePlaying = true;
     var geBest = parseInt(localStorage.getItem('cfaGuessEloBest') || '0', 10);
+
+    function loadGePersistent() {
+      try {
+        var s = JSON.parse(localStorage.getItem('cfaGuessEloStats') || '{}');
+        geBullseyes = Number(s.bullseyes) || 0;
+        geBest = Math.max(geBest, Number(s.bestScore) || 0);
+      } catch (e) {}
+    }
+
+    function saveGePersistent(lastPts, lastDiff) {
+      try {
+        var s = JSON.parse(localStorage.getItem('cfaGuessEloStats') || '{}');
+        s.totalRounds = (Number(s.totalRounds) || 0) + 1;
+        s.totalPoints = (Number(s.totalPoints) || 0) + lastPts;
+        s.bestScore = Math.max(Number(s.bestScore) || 0, geScore, geBest);
+        if (lastDiff <= 75) s.bullseyes = (Number(s.bullseyes) || 0) + 1;
+        if (lastDiff <= 150) s.curCloseStreak = (Number(s.curCloseStreak) || 0) + 1;
+        else s.curCloseStreak = 0;
+        s.bestCloseStreak = Math.max(Number(s.bestCloseStreak) || 0, s.curCloseStreak);
+        if (lastDiff === 0) s.exactHits = (Number(s.exactHits) || 0) + 1;
+        localStorage.setItem('cfaGuessEloStats', JSON.stringify(s));
+
+        var auth = window.ChessAuth || {};
+        var db = (auth.getUsers && auth.getUsers()) || {};
+        var me = (auth.getUser && auth.getUser()) || null;
+        var key = ((me && me.username) || localStorage.getItem('chessSiteCurrentUser') || '').trim().toLowerCase();
+        if (key && db[key]) {
+          db[key].guessEloStats = s;
+          if (auth.saveUsers) auth.saveUsers(db);
+        }
+      } catch (e) {}
+    }
 
     function fenToBd(fen) {
       var rows = (fen || START).split(' ').at(0).split('/');
@@ -214,7 +260,8 @@
         if (!g || !g.pgn) return;
         var clean = g.pgn.replace(/\[[^\]]*\]/g, ' ').replace(/\d+\.+/g, ' ').replace(/\b(1-0|0-1|1\/2-1\/2|\*)\b/g, ' ').trim().split(/\s+/).filter(Boolean);
         if (clean.length >= 12) {
-          list.push({ title: g.title || 'GM Classic', white: g.white || 'Grandmaster', black: g.black || 'Grandmaster', elo: Number(g.elo) || 2650, source: 'GM Masterclass', moves: clean.slice(0, 36), fullMoves: clean });
+          var tSide = Math.random() < 0.5 ? 'W' : 'B';
+          list.push({ title: g.title || 'GM Classic', white: g.white || 'Grandmaster', black: g.black || 'Grandmaster', wElo: Number(g.elo) || 2650, bElo: Number(g.elo) || 2650, targetSide: tSide, source: 'GM Masterclass', moves: clean.slice(0, 38), fullMoves: clean });
         }
       });
 
@@ -227,14 +274,16 @@
             if (!bg || !Array.isArray(bg.moves) || bg.moves.length < 10) return;
             var uElo = Number(u.onlineElo || u.botElo || u.elo) || 1100;
             var oppElo = Number(bg.oppElo) || uElo;
-            var avgElo = Math.round((uElo + oppElo) / 2);
+            var pSide = (String(bg.playerColor || 'W').toUpperCase() === 'B') ? 'B' : 'W';
             list.push({
               title: 'Club Match (' + (bg.result || 'finished').toUpperCase() + ')',
-              white: bg.playerColor === 'B' ? (bg.botName || 'Club Bot') : (u.displayName || k),
-              black: bg.playerColor === 'B' ? (u.displayName || k) : (bg.botName || 'Club Bot'),
-              elo: avgElo,
+              white: pSide === 'B' ? (bg.botName || 'Club Bot') : (u.displayName || k),
+              black: pSide === 'B' ? (u.displayName || k) : (bg.botName || 'Club Bot'),
+              wElo: pSide === 'W' ? uElo : oppElo,
+              bElo: pSide === 'B' ? uElo : oppElo,
+              targetSide: pSide,
               source: 'Club Archive',
-              moves: bg.moves.slice(0, 36),
+              moves: bg.moves.slice(0, 38),
               fullMoves: bg.moves
             });
           });
@@ -242,11 +291,47 @@
       } catch (e) {}
 
       list.push(
-        { title: "Scholar's Blunder Showdown", white: 'Club Rookie', black: 'School Challenger', elo: 650, source: 'Club Archive', moves: new Array('e4','e5','Bc4','Nc6','Qh5','Nf6','Qxf7#'), fullMoves: new Array('e4','e5','Bc4','Nc6','Qh5','Nf6','Qxf7#') },
-        { title: 'Fried Liver Fireworks', white: 'Tactical Student', black: 'Aggressive Defender', elo: 1250, source: 'Club Archive', moves: new Array('e4','e5','Nf3','Nc6','Bc4','Nf6','Ng5','d5','exd5','Nxd5','Nxf7','Kxf7','Qf3+','Ke6','Nc3'), fullMoves: new Array('e4','e5','Nf3','Nc6','Bc4','Nf6','Ng5','d5','exd5','Nxd5','Nxf7','Kxf7','Qf3+','Ke6','Nc3') }
+        { title: "Scholar's Blunder Showdown", white: 'Club Rookie', black: 'School Challenger', wElo: 625, bElo: 675, targetSide: 'B', source: 'Club Archive', moves: new Array('e4','e5','Bc4','Nc6','Qh5','Nf6','Qxf7#'), fullMoves: new Array('e4','e5','Bc4','Nc6','Qh5','Nf6','Qxf7#') },
+        { title: 'Fried Liver Fireworks', white: 'Tactical Student', black: 'Aggressive Defender', wElo: 1325, bElo: 1200, targetSide: 'W', source: 'Club Archive', moves: new Array('e4','e5','Nf3','Nc6','Bc4','Nf6','Ng5','d5','exd5','Nxd5','Nxf7','Kxf7','Qf3+','Ke6','Nc3'), fullMoves: new Array('e4','e5','Nf3','Nc6','Bc4','Nf6','Ng5','d5','exd5','Nxd5','Nxf7','Kxf7','Qf3+','Ke6','Nc3') }
       );
       return list;
     }
+
+    function stopAutoPlay() {
+      gePlaying = false;
+      if (geAutoTimer) { clearInterval(geAutoTimer); geAutoTimer = null; }
+      var btn = document.getElementById('ge-play-btn');
+      if (btn) btn.textContent = '▶ Play';
+    }
+
+    function startAutoPlay() {
+      stopAutoPlay();
+      gePlaying = true;
+      var btn = document.getElementById('ge-play-btn');
+      if (btn) btn.textContent = '⏸ Pause';
+      geAutoTimer = setInterval(function() {
+        if (geIdx < geFrames.length - 1) {
+          geIdx++;
+          window.geDraw();
+        } else {
+          stopAutoPlay();
+        }
+      }, 650);
+    }
+
+    window.geToggleAutoPlay = function() {
+      if (gePlaying) stopAutoPlay();
+      else {
+        if (geIdx >= geFrames.length - 1) geIdx = 0;
+        startAutoPlay();
+      }
+    };
+
+    window.geManualStep = function(delta) {
+      stopAutoPlay();
+      geIdx = Math.max(0, Math.min(geFrames.length - 1, geIdx + delta));
+      window.geDraw();
+    };
 
     window.geDraw = function() {
       var brd = document.getElementById('ge-board');
@@ -263,8 +348,11 @@
       }
       brd.innerHTML = html;
 
-      document.getElementById('ge-top-lbl').textContent = geFlip ? ('♔ ' + (geGuessed ? curGame.white : 'Mystery White')) : ('♚ ' + (geGuessed ? curGame.black : 'Mystery Black'));
-      document.getElementById('ge-bot-lbl').textContent = geFlip ? ('♚ ' + (geGuessed ? curGame.black : 'Mystery Black')) : ('♔ ' + (geGuessed ? curGame.white : 'Mystery White'));
+      var isTargetW = (curGame && curGame.targetSide === 'W');
+      var wTag = isTargetW ? '🎯 TARGET: ' : '';
+      var bTag = !isTargetW ? '🎯 TARGET: ' : '';
+      document.getElementById('ge-top-lbl').textContent = geFlip ? (wTag + '♔ ' + (geGuessed ? curGame.white : 'White')) : (bTag + '♚ ' + (geGuessed ? curGame.black : 'Black'));
+      document.getElementById('ge-bot-lbl').textContent = geFlip ? (bTag + '♚ ' + (geGuessed ? curGame.black : 'Black')) : (wTag + '♔ ' + (geGuessed ? curGame.white : 'White'));
 
       var mvBox = document.getElementById('ge-moves');
       var lines = new Array();
@@ -276,56 +364,78 @@
       mvBox.innerHTML = lines.join(' &nbsp; ');
     };
 
-    window.geStep = function(delta) {
-      geIdx = Math.max(0, Math.min(geFrames.length - 1, geIdx + delta));
-      window.geDraw();
-    };
-
     window.geLoadNext = function() {
       if (!gePool.length) gePool = buildGamePool();
       curGame = gePool.at(Math.floor(Math.random() * gePool.length));
       geMoves = curGame.moves;
       geFrames = buildFrames(geMoves);
-      geIdx = Math.min(geFrames.length - 1, 14);
+      geIdx = 0;
       geGuessed = false;
+      geFlip = (curGame.targetSide === 'B');
+
+      var sideLabel = (curGame.targetSide === 'W') ? '♔ WHITE' : '♚ BLACK';
+      document.getElementById('ge-target-side').textContent = '🎯 Guess ' + sideLabel + "'s Elo";
+      document.getElementById('ge-slider-lbl').textContent = 'Your Guess for ' + sideLabel + ':';
       document.getElementById('ge-top-elo').textContent = 'Elo: ???';
       document.getElementById('ge-bot-elo').textContent = 'Elo: ???';
       document.getElementById('ge-source-tag').textContent = curGame.source + ' · ' + geMoves.length + ' plies';
       document.getElementById('ge-guess-box').style.display = 'block';
       document.getElementById('ge-reveal').style.display = 'none';
       window.geDraw();
+      startAutoPlay();
     };
 
     window.geSubmitGuess = function() {
       if (geGuessed || !curGame) return;
       geGuessed = true;
+      stopAutoPlay();
       var guess = parseInt(document.getElementById('ge-slider').value, 10) || 1200;
-      var actual = curGame.elo;
+      var actual = (curGame.targetSide === 'W') ? curGame.wElo : curGame.bElo;
       var diff = Math.abs(guess - actual);
       var pts = Math.max(0, Math.round(100 - (diff / 8)));
       geScore += pts;
       geRounds++;
+      if (diff <= 75) geBullseyes++;
       if (geScore > geBest) {
         geBest = geScore;
         localStorage.setItem('cfaGuessEloBest', String(geBest));
       }
+      saveGePersistent(pts, diff);
+
       document.getElementById('ge-score').textContent = geScore;
       document.getElementById('ge-best').textContent = geBest;
+      document.getElementById('ge-bullseyes').textContent = geBullseyes;
       document.getElementById('ge-rounds').textContent = geRounds;
-      document.getElementById('ge-top-elo').textContent = 'Actual: ' + actual;
-      document.getElementById('ge-bot-elo').textContent = 'Actual: ' + actual;
+      document.getElementById('ge-top-elo').textContent = 'Elo: ' + (geFlip ? curGame.wElo : curGame.bElo);
+      document.getElementById('ge-bot-elo').textContent = 'Elo: ' + (geFlip ? curGame.bElo : curGame.wElo);
       document.getElementById('ge-guess-box').style.display = 'none';
 
-      var verdict = diff <= 75 ? '🎯 BULLSEYE!' : (diff <= 200 ? '🔥 Super Close!' : (diff <= 400 ? '👍 Solid Read' : '😅 Tricky Game!'));
+      var guessPct = Math.max(2, Math.min(98, ((guess - 300) / 2500) * 100));
+      var actPct = Math.max(2, Math.min(98, ((actual - 300) / 2500) * 100));
+      var verdict = diff <= 75 ? '🎯 BULLSEYE!' : (diff <= 200 ? '🔥 SUPER CLOSE!' : (diff <= 400 ? '👍 SOLID READ' : '😅 TRICKY GAME!'));
+      var sideTxt = curGame.targetSide === 'W' ? '♔ White' : '♚ Black';
+
       var rev = document.getElementById('ge-reveal');
       rev.style.display = 'block';
       rev.innerHTML =
-        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">' +
-          '<strong style="font-size:15px;color:#ffd54f;">' + verdict + ' (+' + pts + ' pts)</strong>' +
-          '<span style="font-size:11px;color:#aaa;">Off by ' + diff + ' Elo</span>' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">' +
+          '<strong style="font-size:18px;color:#ffd54f;">' + verdict + '</strong>' +
+          '<span style="font-size:14px;font-weight:900;background:rgba(127,255,212,0.16);color:#7fffd4;border:1px solid #7fffd4;padding:3px 10px;border-radius:999px;">+' + pts + ' PTS</span>' +
         '</div>' +
-        '<div style="font-size:13px;font-weight:800;color:#fff;margin-bottom:4px;">' + curGame.title + ' <span style="color:#aaa;font-weight:600;">(' + curGame.white + ' vs ' + curGame.black + ')</span></div>' +
-        '<div style="font-size:12px;color:#7fffd4;margin-bottom:10px;">Your Guess: <strong>' + guess + '</strong> · Actual Rating: <strong>' + actual + '</strong></div>' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;text-align:center;margin-bottom:10px;">' +
+          '<div style="background:#25252e;border-radius:8px;padding:8px;"><div style="font-size:10px;color:#aaa;">YOUR GUESS</div><strong style="font-size:20px;color:#fff;">' + guess + '</strong></div>' +
+          '<div style="background:#25252e;border:1px solid #7fffd4;border-radius:8px;padding:8px;"><div style="font-size:10px;color:#7fffd4;">ACTUAL (' + sideTxt + ')</div><strong style="font-size:20px;color:#7fffd4;">' + actual + '</strong></div>' +
+          '<div style="background:#25252e;border-radius:8px;padding:8px;"><div style="font-size:10px;color:#aaa;">DIFFERENCE</div><strong style="font-size:20px;color:#ffd54f;">' + diff + '</strong></div>' +
+        '</div>' +
+        '<div class="ge-gauge">' +
+          '<div class="ge-pin" style="left:' + guessPct + '%;background:#fff;" title="Your Guess: ' + guess + '"></div>' +
+          '<div class="ge-pin" style="left:' + actPct + '%;background:#7fffd4;" title="Actual: ' + actual + '"></div>' +
+        '</div>' +
+        '<div style="display:flex;justify-content:space-between;font-size:10.5px;color:#9aa0ad;margin-bottom:10px;">' +
+          '<span>⬜ White Pin = Your Guess (' + guess + ')</span>' +
+          '<span>🟩 Mint Pin = Actual (' + actual + ')</span>' +
+        '</div>' +
+        '<div style="font-size:12.5px;color:#dcdcdc;margin-bottom:10px;"><strong>' + curGame.title + '</strong> · ' + curGame.white + ' (' + curGame.wElo + ') vs ' + curGame.black + ' (' + curGame.bElo + ')</div>' +
         '<div class="ge-row">' +
           '<button type="button" class="ge-btn" onclick="geSendToAnalysis()">🔍 Analyze Game</button>' +
           '<button type="button" class="ge-btn ge-btn-go" onclick="geLoadNext()">Next Round ▶</button>' +
@@ -343,9 +453,12 @@
       window.location.href = 'Analysis.html';
     };
 
+    loadGePersistent();
     document.getElementById('ge-best').textContent = geBest;
+    document.getElementById('ge-bullseyes').textContent = geBullseyes;
     geLoadNext();
   })();
   </script>
 </body>
 </html>
+
