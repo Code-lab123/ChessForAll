@@ -3338,7 +3338,7 @@ document.getElementById('msg').innerText = "Your Turn (White)";
       }
     };
 
-    function bootPlayBotWithOptionalFen() {
+        function bootPlayBotWithOptionalFen() {
       var fenParam = new URLSearchParams(window.location.search).get('fen');
       if (fenParam) {
         var parts = fenParam.trim().split(/\s+/);
@@ -3359,10 +3359,17 @@ document.getElementById('msg').innerText = "Your Turn (White)";
           }
           if (newBd.length === 8) {
             bd = newBd;
+            sel = null;
+            moves = new Array();
             var sideChar = (parts[1] || 'w').toUpperCase();
-            turn = (sideChar === 'B') ? 'B' : 'W';
+            var activeSide = (sideChar === 'B') ? 'B' : 'W';
             var pSel = document.getElementById('pColor');
-            if (pSel) pSel.value = turn;
+            if (pSel) {
+              pSel.disabled = false;
+              pSel.value = activeSide;
+              pSel.disabled = true;
+            }
+            turn = activeSide;
             var cas = parts[2] || '-';
             hasMoved = {
               W_K: cas.indexOf('K') === -1 && cas.indexOf('Q') === -1,
@@ -3372,7 +3379,9 @@ document.getElementById('msg').innerText = "Your Turn (White)";
               B_R8: cas.indexOf('k') === -1,
               B_R1: cas.indexOf('q') === -1
             };
-                       boardHistory = new Array();
+            epSquare = null;
+            lastMove = null;
+            boardHistory = new Array();
             evalHistory = new Array(0);
             moveHistory = new Array();
             gameResult = '*';
@@ -3380,7 +3389,6 @@ document.getElementById('msg').innerText = "Your Turn (White)";
             if (typeof window.pickBotTier === 'function') window.pickBotTier(6);
             var diffSel = document.getElementById('diff');
             if (diffSel) { diffSel.value = '1600'; diffSel.disabled = true; }
-            if (pSel) pSel.disabled = true;
             var msgEl = document.getElementById('msg');
             if (msgEl) msgEl.textContent = 'Your Turn (' + (turn === 'W' ? 'White' : 'Black') + ')';
             var tb = document.getElementById('trashTalkBox');
