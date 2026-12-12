@@ -304,14 +304,17 @@
     { href: 'Arena.html', icon: '🏟️', label: 'Tournaments' },
     { href: 'Account.html', icon: '👤', label: 'Account' },
 
-    {
-      icon: '⋯',
-      label: 'More',
-      items: new Array(
-        { href: 'History-of-Chess.html', icon: '🏛️', label: 'History of Chess' },
-        { href: 'Legal.html', icon: '⚖️', label: 'Terms & Privacy' }
-      )
-    }
+         {
+        label: 'More',
+        icon: '☰',
+        items: [
+          { href: 'Guess-Elo.html', icon: '🎭', label: 'Guess the Elo' },
+          { href: 'Insights.html', icon: '📊', label: 'Chess Insights' },
+          { href: 'History-of-Chess.html', icon: '📜', label: 'History of Chess' },
+          { href: 'Legal.html', icon: '⚖️', label: 'Privacy & Terms' }
+        ]
+      }
+
   );
 
   var currentPage = window.location.pathname.split('/').pop() || 'index.html';
