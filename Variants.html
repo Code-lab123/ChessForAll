@@ -1250,7 +1250,30 @@ return null;
       }
     }
 
+        function recordVariantWin(v) {
+      try {
+        var auth = window.ChessAuth || {};
+        var me = (auth.getUser && auth.getUser()) || (auth.getCurrentAccount && auth.getCurrentAccount()) || null;
+        var db = (auth.getUsers && auth.getUsers()) || {};
+        var key = ((me && me.username) || localStorage.getItem('chessSiteCurrentUser') || '').trim().toLowerCase();
+        if (!key || !db[key]) return;
+        var u = db[key];
+        u.variantStats = u.variantStats || { totalWins: 0, chess960Wins: 0, kothWins: 0, threecheckWins: 0, atomicWins: 0 };
+        u.variantStats.totalWins = (Number(u.variantStats.totalWins) || 0) + 1;
+        if (v === 'chess960') u.variantStats.chess960Wins = (Number(u.variantStats.chess960Wins) || 0) + 1;
+        else if (v === 'koth') u.variantStats.kothWins = (Number(u.variantStats.kothWins) || 0) + 1;
+        else if (v === 'threecheck') u.variantStats.threecheckWins = (Number(u.variantStats.threecheckWins) || 0) + 1;
+        else if (v === 'atomic') u.variantStats.atomicWins = (Number(u.variantStats.atomicWins) || 0) + 1;
+        u.lastUpdated = Date.now();
+        if (auth.saveUsers) auth.saveUsers(db);
+        if (typeof window.broadcastClubPulse === 'function') {
+          window.broadcastClubPulse({ type: 'lb_update', key: key, stats: { variantStats: u.variantStats } });
+        }
+      } catch (e) {}
+    }
+
     function updateMoveLogUI() {
+
       var box = document.getElementById('vr-moves');
       if (!moveLog.length) {
         box.textContent = 'Moves will appear here...';
