@@ -1454,9 +1454,25 @@
           return;
         }
 
-        var top = arr.at(0);
+             var top = arr.at(0);
         var topWinPct = Math.round((top.wins / top.total) * 100);
-        headBox.textContent = 'Your signature opening is the ' + top.name + ' (' + top.eco + '), played ' + top.total + ' time' + (top.total === 1 ? '' : 's') + ' with a ' + topWinPct + '% win rate — featuring ' + top.feat + '.';
+        var bestByWin = arr.slice().sort(function(a, b) {
+          var aw = a.wins / a.total, bw = b.wins / b.total;
+          return (bw - aw) || (b.total - a.total);
+        }).at(0);
+        var weakLine = arr.slice().filter(function(x) { return (x.losses / x.total) >= 0.4; }).sort(function(a, b) {
+          return (b.losses / b.total) - (a.losses / a.total);
+        }).at(0);
+
+        var insightHtml = '<div><strong>⭐ Signature Line:</strong> ' + top.name + ' (' + top.eco + ') — played ' + top.total + 'x (' + topWinPct + '% win rate).</div>';
+        if (bestByWin && bestByWin.name !== top.name) {
+          insightHtml += '<div style="margin-top:4px; color:#7fffd4;"><strong>🏆 Highest Win Rate:</strong> ' + bestByWin.name + ' (' + Math.round((bestByWin.wins / bestByWin.total) * 100) + '% wins)</div>';
+        }
+        if (weakLine) {
+          insightHtml += '<div style="margin-top:4px; color:#ffd54f;"><strong>📚 Needs Practice:</strong> ' + weakLine.name + ' (' + weakLine.losses + 'L / ' + weakLine.total + ' games) — review its traps in <a href="Openings.html" style="color:#7fffd4;">Openings</a>!</div>';
+        }
+        headBox.innerHTML = insightHtml;
+
 
         for (var j = 0; j < arr.length; j++) {
           var item = arr.at(j);
