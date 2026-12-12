@@ -446,11 +446,14 @@
     return tbl;
   })();
 
-  function hashPos(st) {
+    function hashPos(st) {
     var h = st.turn === 'w' ? ZOB.turn : 0, b = st.b;
     for (var i = 0; i < 64; i++) { var p = b[i]; if (p) h ^= ZOB[p][i]; }
+    for (var c = 0; c < st.cas.length; c++) h = ((h << 5) - h + st.cas.charCodeAt(c)) | 0;
+    if (st.ep && st.ep !== '-') h ^= (st.ep.charCodeAt(0) * 131 + st.ep.charCodeAt(1));
     return h >>> 0;
   }
+
 
   var TT_SIZE = 65536, TT_MASK = TT_SIZE - 1;
   var TT_KEY = new Uint32Array(TT_SIZE);
@@ -651,16 +654,28 @@
       var asp = depth >= 4 ? 35 : 99999;
       var a = depth >= 4 ? lastBest - asp : -99999;
       var b = depth >= 4 ? lastBest + asp : 99999;
-      for (var i = 0; i < scored.length; i++) {
+           for (var i = 0; i < scored.length; i++) {
         if (depth > 2 && performance.now() > deadline) break;
-        var sc = alphaBeta(stepMove(st, scored[i].m), depth - 1, 1, a, b, !max, deadline, true);
-        if (depth >= 4 && (sc <= a || sc >= b) && performance.now() <= deadline) {
-          sc = alphaBeta(stepMove(st, scored[i].m), depth - 1, 1, -99999, 99999, !max, deadline, true);
+        var nxSt = stepMove(st, scored[i].m);
+        var sc;
+        if (i === 0 || depth < 4) {
+          sc = alphaBeta(nxSt, depth - 1, 1, a, b, !max, deadline, true);
+          if (depth >= 4 && (sc <= a || sc >= b) && performance.now() <= deadline) {
+            sc = alphaBeta(nxSt, depth - 1, 1, -99999, 99999, !max, deadline, true);
+          }
+        } else {
+          sc = max
+            ? alphaBeta(nxSt, depth - 1, 1, a, a + 1, false, deadline, true)
+            : alphaBeta(nxSt, depth - 1, 1, b - 1, b, true, deadline, true);
+          if (((max && sc > a) || (!max && sc < b)) && performance.now() <= deadline) {
+            sc = alphaBeta(nxSt, depth - 1, 1, -99999, 99999, !max, deadline, true);
+          }
         }
         scored[i].sc = sc;
         if (max && sc > a) a = sc;
         if (!max && sc < b) b = sc;
       }
+
       scored.sort(function(x, y) { return max ? (y.sc - x.sc) : (x.sc - y.sc); });
       lastBest = scored[0].sc;
       reached = depth;
