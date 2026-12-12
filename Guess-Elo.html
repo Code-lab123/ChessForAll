@@ -124,7 +124,9 @@
   (function() {
     var UNI = { K:'♔', Q:'♕', R:'♖', B:'♗', N:'♘', P:'♙', k:'♚', q:'♛', r:'♜', b:'♝', n:'♞', p:'♟' };
     var START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
-    var geFlip = false, geFrames = new Array(), geMoves = new Array(), geIdx = 0;
+       window.geFlip = false;
+    var geFrames = new Array(), geMoves = new Array(), geIdx = 0;
+
     var curGame = null, gePool = new Array(), geScore = 0, geRounds = 0, geBullseyes = 0, geGuessed = false;
     var geAutoTimer = null, gePlaying = true;
     var geBest = parseInt(localStorage.getItem('cfaGuessEloBest') || '0', 10);
@@ -381,14 +383,18 @@ list.push(
       var fr = geFrames.at(geIdx);
       if (!brd || !fr) return;
       var html = '';
+           brd.innerHTML = '';
       for (var i = 0; i < 64; i++) {
-        var idx = geFlip ? 63 - i : i;
+        var idx = window.geFlip ? 63 - i : i;
         var r = Math.floor(idx / 8), c = idx % 8;
-        var cls = 'ge-sq ' + ((r + c) % 2 === 0 ? 'ge-l' : 'ge-d');
-        if (fr.from === idx || fr.to === idx) cls += ' ge-last';
+        var sq = document.createElement('div');
+        sq.className = 'ge-sq ' + ((r + c) % 2 === 0 ? 'ge-l' : 'ge-d');
+        if (fr.from === idx || fr.to === idx) sq.classList.add('ge-last');
         var p = fr.bd[r][c];
-        html += '<div class="' + cls + '">' + (p ? (UNI[p] || '') : '') + '</div>';
+        if (p) sq.textContent = UNI[p] || '';
+        brd.appendChild(sq);
       }
+
       brd.innerHTML = html;
 
       var isTargetW = (curGame && curGame.targetSide === 'W');
