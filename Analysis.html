@@ -171,8 +171,10 @@
         <button type="button" class="ca-btn" onclick="caPracticeVsBot()" title="Play this exact board position against Club Bot" style="white-space:nowrap; border-color:#7fffd4; color:#7fffd4; flex-shrink:0;">⚔️ Practice vs. Bot</button>
       </div>
 
-      <canvas id="ca-spark" class="ca-spark" width="420" height="46" title="Click anywhere on the evaluation graph to jump to that move"></canvas>
+         <canvas id="ca-spark" class="ca-spark" width="420" height="46" title="Click anywhere on the evaluation graph to jump to that move"></canvas>
+      <div id="ca-explorer" style="background:#16161b; border:1px solid #2e3039; border-radius:8px; padding:7px 9px; font-size:11.5px;"></div>
       <div class="ca-moves" id="ca-moves"></div>
+
 
 
 <div class="ca-row">
@@ -744,6 +746,71 @@
       '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + tx + '" y2="' + ty + '" stroke="rgba(127,255,212,0.85)" stroke-width="16" stroke-linecap="round"/>' +
       '<polygon points="' + x2 + ',' + y2 + ' ' + h1x + ',' + h1y + ' ' + h2x + ',' + h2y + '" fill="rgba(127,255,212,0.95)"/>';
   }
+  window.caPlaySanMove = function(sanStr) {
+    var ent = caHist.at(caIdx), st = parseF(ent.fen), ms = legalMoves(st);
+    var m = ms.find(function(x) { return toSan(st, x, ms).replace(/[+#?!]/g, '') === sanStr.replace(/[+#?!]/g, ''); });
+    if (!m) return;
+    if (caMainLine && caBranchIdx === -1) caBranchIdx = caIdx;
+    var san = toSan(st, m, ms), nx = stepMove(st, m);
+    var res = analyzePos(toF(nx), 110);
+    caHist = caHist.slice(0, caIdx + 1);
+    caHist.push(Object.assign({ fen: toF(nx), san: san, from: m.from, to: m.to, isVariation: Boolean(caMainLine) }, res));
+    caIdx = caHist.length - 1; caSel = null; caDraw();
+  };
+
+  function renderOpeningExplorer(playedSans) {
+    var box = document.getElementById('ca-explorer');
+    if (!box) return;
+    var prefix = playedSans.join(' ');
+    var nextMap = {};
+    OPENINGS_MAP.forEach(function(o) {
+      var parts = o.line.split(' ');
+      if (parts.length <= playedSans.length) return;
+      var ok = true;
+      for (var i = 0; i < playedSans.length; i++) {
+        if (parts.at(i) !== playedSans.at(i)) { ok = false; break; }
+      }
+      if (!ok) return;
+      var nxt = parts.at(playedSans.length);
+      if (!nextMap[nxt]) nextMap[nxt] = { san: nxt, label: o.name, count: 0 };
+      nextMap[nxt].count++;
+    });
+
+    var personalW = 0, personalD = 0, personalL = 0;
+    try {
+      var curU = localStorage.getItem('chessSiteCurrentUser') || '';
+      var db = JSON.parse(localStorage.getItem('chessSiteUsersDB') || '{}');
+      var u = db[curU.toLowerCase()];
+      if (u && Array.isArray(u.botGames)) {
+        u.botGames.forEach(function(g) {
+          if (!g || !Array.isArray(g.moves) || g.moves.length < playedSans.length) return;
+          var clean = g.moves.slice(0, playedSans.length).map(function(x) { return String(x || '').replace(/[+#?!]/g, ''); });
+          if (clean.join(' ') === playedSans.map(function(x) { return x.replace(/[+#?!]/g, ''); }).join(' ')) {
+            if (g.result === 'win') personalW++;
+            else if (g.result === 'draw') personalD++;
+            else personalL++;
+          }
+        });
+      }
+    } catch (e) {}
+
+    var cands = Object.keys(nextMap).map(function(k) { return nextMap[k]; }).sort(function(a, b) { return b.count - a.count; });
+    var pTot = personalW + personalD + personalL;
+    var pStatHtml = pTot ? ('<span style="color:#ffd54f;font-weight:800;">Your Record: ' + personalW + 'W-' + personalD + 'D-' + personalL + 'L</span>') : '<span style="color:#777;">Explorer Ready</span>';
+
+    if (!cands.length) {
+      box.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;"><span style="color:#9aa0ad;">📖 End of opening book tree</span>' + pStatHtml + '</div>';
+      return;
+    }
+    var chips = cands.slice(0, 5).map(function(c) {
+      return '<button type="button" onclick="caPlaySanMove(\'' + c.san + '\')" title="' + c.label + '" style="background:#25252e;color:#7fffd4;border:1px solid #3c4043;border-radius:6px;padding:3px 8px;font-size:11px;font-weight:800;cursor:pointer;">' + c.san + ' <span style="color:#888;font-weight:600;">(' + c.label.split('·').pop().trim() + ')</span></button>';
+    }).join(' ');
+    box.innerHTML =
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">' +
+        '<span style="font-weight:800;color:#aaa;text-transform:uppercase;font-size:10px;">📖 Opening Explorer Book Moves</span>' + pStatHtml +
+      '</div>' +
+      '<div style="display:flex;gap:5px;flex-wrap:wrap;">' + chips + '</div>';
+  }
 
   function caDraw() {
     var ent = caHist.at(caIdx), st = parseF(ent.fen);
@@ -802,7 +869,9 @@
       '</div>';
     }
     mv.innerHTML = mvHtml;
-    document.getElementById('ca-opening-tag').textContent = '📖 ' + detectOpening(playedSans);
+       document.getElementById('ca-opening-tag').textContent = '📖 ' + detectOpening(playedSans);
+    renderOpeningExplorer(playedSans);
+
        var dTag = document.getElementById('ca-depth-tag');
     if (ent.depthReached && dTag) dTag.textContent = 'Depth ' + ent.depthReached + ' / 12';
 
@@ -961,20 +1030,44 @@
     var step = 0, tot = caHist.length, wNum = 0, wDen = 0, bNum = 0, bDen = 0, line = new Array();
     var cnt = { w:{brilliant:0,great:0,best:0,book:0,inaccuracy:0,mistake:0,blunder:0,good:0}, b:{brilliant:0,great:0,best:0,book:0,inaccuracy:0,mistake:0,blunder:0,good:0} };
 
+       var caWorker = null;
+    try {
+      var wCode =
+        'var FEN0=' + JSON.stringify(FEN0) + ',VAL=' + JSON.stringify(VAL) + ',IDX8=[0,1,2,3,4,5,6,7];' +
+        'var PST=' + JSON.stringify(PST) + ',EG_PST=' + JSON.stringify(EG_PST) + ';' +
+        'var KNIGHT_D=[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]],ROOK_D=[[-1,0],[1,0],[0,-1],[0,1]],BISH_D=[[-1,-1],[-1,1],[1,-1],[1,1]],KING_D=ROOK_D.concat(BISH_D);' +
+        isW.toString() + ';' + sqN.toString() + ';' + nSq.toString() + ';' + onBoard.toString() + ';' +
+        normalizeFen.toString() + ';' + parseF.toString() + ';' + pseudo.toString() + ';' + stepMove.toString() + ';' +
+        inCheck.toString() + ';' + legalMoves.toString() + ';' + toSan.toString() + ';' +
+        'var ZOB=(function(){var s=1070372;function r(){s^=s<<13;s^=s>>>17;s^=s<<5;return s>>>0;}var t={};"PNBRQKpnbrqk".split("").forEach(function(p){t[p]=Uint32Array.from({length:64},r);});t.turn=r();return t;})();' +
+        hashPos.toString() + ';' +
+        'var TT_SIZE=65536,TT_MASK=65535,TT_KEY=new Uint32Array(TT_SIZE),TT_VAL=new Int32Array(TT_SIZE),TT_DEPTH=new Int8Array(TT_SIZE),TT_FLAG=new Int8Array(TT_SIZE),TT_FROM=new Int8Array(TT_SIZE),TT_TO=new Int8Array(TT_SIZE);' +
+        'var KILLERS=Array.from({length:24},function(){return [null,null];}),HISTORY=new Int32Array(4096);' +
+        evalStatic.toString() + ';' + scoreMoveOrder.toString() + ';' + quiesce.toString() + ';' + alphaBeta.toString() + ';' + analyzePos.toString() + ';' +
+        'self.onmessage=function(e){if(e.data.clear){TT_FLAG.fill(0);return;}var r=analyzePos(e.data.fen,e.data.budget);self.postMessage({id:e.data.id,res:r});};';
+      var blob = new Blob([wCode], { type: 'application/javascript' });
+      caWorker = new Worker(URL.createObjectURL(blob));
+    } catch (e) { caWorker = null; }
+
+    function runPosEngine(fen, budget, cb) {
+      if (!caWorker) { setTimeout(function() { cb(analyzePos(fen, budget)); }, 4); return; }
+      caWorker.onmessage = function(ev) { if (ev.data && ev.data.id === step) cb(ev.data.res); };
+      caWorker.onerror = function() { try { caWorker.terminate(); } catch (e) {} caWorker = null; cb(analyzePos(fen, budget)); };
+      caWorker.postMessage({ id: step, fen: fen, budget: budget });
+    }
+
     function tick() {
       var pct = Math.min(100, Math.round((step / tot) * 100));
-      bar.style.width = pct + '%'; lbl.textContent = 'Depth-16 Fast-Pruning Review... ' + pct + '%';
-
-                 if (step < tot) {
+      bar.style.width = pct + '%'; lbl.textContent = 'Depth-16 Background Review... ' + pct + '%';
+      if (step < tot) {
         var candLine = step > 0 ? line.concat(caHist.at(step).san).join(' ') : '';
         var isKnownBook = candLine && BOOK.indexOf(candLine) !== -1;
         var stCur = parseF(caHist.at(step).fen);
         var isSharpPos = inCheck(stCur, stCur.turn === 'w') || (step > 0 && caHist.at(step).san && (caHist.at(step).san.indexOf('x') !== -1 || caHist.at(step).san.indexOf('+') !== -1));
         var smartBudget = isKnownBook ? 35 : (isSharpPos ? 310 : 145);
-        var res = analyzePos(caHist.at(step).fen, smartBudget);
+        runPosEngine(caHist.at(step).fen, smartBudget, function(res) {
+          Object.assign(caHist.at(step), res);
 
-
-        Object.assign(caHist.at(step), res);
         if (step > 0) {
           line.push(caHist.at(step).san);
           var w = step % 2 === 1, sd = w ? 'w' : 'b', prev = caHist.at(step - 1);
@@ -999,6 +1092,12 @@
           caHist.at(step).cls = cls; cnt[sd][cls.k]++;
         }
         step++; setTimeout(tick, 8);
+                  step++; tick();
+        });
+      } else {
+        if (caWorker) { try { caWorker.terminate(); } catch (e) {} caWorker = null; }
+        bar.style.width = '100%'; lbl.textContent = 'Review Complete! 100%';
+
       } else {
         bar.style.width = '100%'; lbl.textContent = 'Review Complete! 100%';
         var aw = wDen ? (wNum / wDen) : 0, ab = bDen ? (bNum / bDen) : 0;
