@@ -812,23 +812,15 @@
       else if (ent.cls.k === 'inaccuracy') borderCol = '#f7c631';
       else if (ent.cls.k === 'brilliant') borderCol = '#1baca6';
       nt.innerHTML = varBanner + '<b>' + ent.san + '</b> is <b>' + ent.cls.lbl + '</b>' + (prevEnt && prevEnt.best && prevEnt.best !== ent.san ? ' · Best move was <b>' + prevEnt.best + '</b> (shown with mint arrow).' : ' — optimal choice!');
-    } else if (caIdx === 0 && ent.best) {
+       } else if (caIdx === 0 && ent.best) {
       nt.innerHTML = varBanner + 'Starting / FEN position · Top engine recommendation: <b>' + ent.best + '</b>';
-      function caReview() {
-    if (caHist.length <= 1) {
-      var res0 = analyzePos(caHist.at(0).fen, 130);
-      Object.assign(caHist.at(0), res0); caDraw(); return;
+    } else if (caIdx > 0) {
+      nt.innerHTML = varBanner + 'Move played: <b>' + ent.san + '</b> — click <b>★ Run Depth-16 Review</b> to evaluate every move.';
+    } else {
+      nt.innerHTML = varBanner + 'Click pieces on the board to play moves, or paste a PGN / FEN below to run a Depth-16 Game Review.';
     }
-    var box = document.getElementById('ca-prog'), bar = document.getElementById('ca-pbar'), lbl = document.getElementById('ca-plbl');
-    box.style.display = 'block'; bar.style.width = '0%';
-    var step = 0, tot = caHist.length, wNum = 0, wDen = 0, bNum = 0, bDen = 0, line = new Array();
-    var cnt = { w:{brilliant:0,great:0,best:0,book:0,inaccuracy:0,mistake:0,blunder:0,good:0}, b:{brilliant:0,great:0,best:0,book:0,inaccuracy:0,mistake:0,blunder:0,good:0} };
-
-    function tick() {
-      var pct = Math.min(100, Math.round((step / tot) * 100));
-      bar.style.width = pct + '%'; lbl.textContent = 'Depth-12 Fast-Pruning Review... ' + pct + '%';
-
     nt.style.borderLeftColor = borderCol;
+
     var spk = document.getElementById('ca-spark');
     if (spk && spk.getContext) {
       var ctx = spk.getContext('2d');
