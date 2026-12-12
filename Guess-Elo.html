@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Guess the Elo — Chess For All</title>
+  <script>
+  (function applySavedBoardAndPieceTheme() {
+    var BOARD_THEMES = {
+      classic: ['#f0d9b5', '#b58863'], green: ['#eeeed2', '#769656'], blue: ['#dee3e6', '#8ca2ad'],
+      purple: ['#e8e0f5', '#7b61a8'], midnight: ['#9aa0a6', '#3c4043'], walnut: ['#d7ba89', '#6f4e37'],
+      emerald: ['#e3f5ee', '#2e8b6e'], crimson: ['#f5dede', '#a63a3a'], ocean: ['#d6eaf8', '#2874a6'],
+      coral: ['#fdebd0', '#d35400'], cyber: ['#2b2b36', '#14141a'], sand: ['#faf0ca', '#c29b61'],
+      goldobsidian: ['#d4af37', '#1c1c24'], sakura: ['#fce4ec', '#ad1457'], arctic: ['#edf6f9', '#457b9d'],
+      matcha: ['#e9edc9', '#606c38'], volcanic: ['#4a4e69', '#22223b'], blueprint: ['#1d3557', '#0d1b2a']
+    };
+    var id = localStorage.getItem('chessSiteBoardTheme') || 'green';
+    var cols = BOARD_THEMES[id] || BOARD_THEMES.green;
+    document.documentElement.style.setProperty('--board-light', cols[0]);
+    document.documentElement.style.setProperty('--board-dark', cols[1]);
+  })();
+  </script>
+  <style>
+    body { margin: 0; padding: 72px 16px 48px 80px; background: #16161b; color: #fff; font-family: system-ui, -apple-system, sans-serif; box-sizing: border-box; }
+    .ge-wrap { max-width: 1020px; margin: 0 auto; background: #1e1e24; border: 1px solid #3c4043; border-radius: 14px; padding: 18px; display: grid; grid-template-columns: auto 1fr; gap: 20px; align-items: start; box-sizing: border-box; }
+    .ge-board-col { display: flex; flex-direction: column; gap: 6px; width: min(86vw, 460px); }
+    .ge-pbar { display: flex; justify-content: space-between; align-items: center; background: #16161b; border: 1px solid #2e3039; border-radius: 8px; padding: 6px 10px; font-size: 12px; font-weight: 800; }
+    .ge-board { width: min(86vw, 460px); height: min(86vw, 460px); display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); border: 2px solid #3c4043; border-radius: 8px; overflow: hidden; user-select: none; box-sizing: border-box; }
+    .ge-sq { display: flex; align-items: center; justify-content: center; font-size: clamp(24px, 6.2vw, 38px); line-height: 1; position: relative; }
+    .ge-l { background: var(--board-light, #eeeed2); }
+    .ge-d { background: var(--board-dark, #769656); }
+    .ge-last { background: #d6d96a !important; }
+    .ge-panel { background: #25252e; border: 1px solid #3c4043; border-radius: 12px; padding: 15px; display: flex; flex-direction: column; gap: 11px; min-width: 0; }
+    .ge-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+    .ge-stat { background: #16161b; border: 1px solid #2e3039; border-radius: 8px; padding: 8px 4px; }
+    .ge-stat small { display: block; font-size: 10px; color: #aaa; text-transform: uppercase; }
+    .ge-stat strong { font-size: 18px; color: #7fffd4; font-weight: 900; }
+    .ge-moves { height: 96px; overflow-y: auto; background: #16161b; border: 1px solid #2e3039; border-radius: 8px; padding: 8px; font-family: monospace; font-size: 12px; line-height: 1.5; color: #dcdcdc; }
+    .ge-row { display: flex; gap: 6px; flex-wrap: wrap; }
+    .ge-btn { flex: 1; padding: 9px 10px; background: #2b2b36; color: #fff; border: 1px solid #3c4043; border-radius: 7px; font-size: 12px; font-weight: 800; cursor: pointer; }
+    .ge-btn:hover { border-color: #7fffd4; color: #7fffd4; }
+    .ge-btn-go { background: #7fffd4; color: #16161b; border-color: #7fffd4; font-weight: 900; }
+    .ge-btn-go:hover { background: #64e6bc; color: #16161b; }
+    .ge-slider-box { background: #16161b; border: 1px solid #3c4043; border-radius: 10px; padding: 12px; }
+    .ge-slider { width: 100%; accent-color: #7fffd4; cursor: pointer; margin: 8px 0; }
+    .ge-reveal { display: none; background: #16161b; border: 1.5px solid #ffd54f; border-radius: 10px; padding: 12px; }
+    @media (max-width: 860px) {
+      body { padding: 66px 10px 84px 10px !important; }
+      .ge-wrap { grid-template-columns: 1fr; padding: 12px; }
+      .ge-board-col, .ge-board { width: calc(100vw - 46px); height: auto; }
+      .ge-board { height: calc(100vw - 46px); }
+    }
+  </style>
+</head>
+<body>
+  <script src="auth.js"></script>
+  <script src="sidebar.js"></script>
+  <script src="immortal-games.js"></script>
+
+  <div class="ge-wrap">
+    <div class="ge-board-col">
+      <div class="ge-pbar">
+        <span id="ge-top-lbl">♚ Mystery Black</span>
+        <span id="ge-top-elo" style="color:#ffd54f;">Elo: ???</span>
+      </div>
+      <div class="ge-board" id="ge-board"></div>
+      <div class="ge-pbar">
+        <span id="ge-bot-lbl">♔ Mystery White</span>
+        <span id="ge-bot-elo" style="color:#7fffd4;">Elo: ???</span>
+      </div>
+    </div>
+
+    <div class="ge-panel">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+        <h1 style="margin:0; font-size:20px; font-weight:900; color:#7fffd4;">🎭 Guess the Elo</h1>
+        <span id="ge-source-tag" style="font-size:11px; font-weight:800; color:#ffd54f; background:#16161b; border:1px solid #3c4043; padding:3px 9px; border-radius:999px;">Anonymous Match</span>
+      </div>
+
+      <div class="ge-stats">
+        <div class="ge-stat"><small>Score</small><strong id="ge-score">0</strong></div>
+        <div class="ge-stat"><small>Best Score</small><strong id="ge-best" style="color:#ffd54f;">0</strong></div>
+        <div class="ge-stat"><small>Rounds</small><strong id="ge-rounds" style="color:#fff;">0</strong></div>
+      </div>
+
+      <div class="ge-moves" id="ge-moves">Step through the moves and guess the average rating!</div>
+
+      <div class="ge-row">
+        <button type="button" class="ge-btn" onclick="geStep(-999)">|◀</button>
+        <button type="button" class="ge-btn" onclick="geStep(-1)">◀ Prev</button>
+        <button type="button" class="ge-btn" onclick="geStep(1)">Next ▶</button>
+        <button type="button" class="ge-btn" onclick="geStep(999)">▶|</button>
+        <button type="button" class="ge-btn" onclick="geFlip=!geFlip;geDraw()">⇅ Flip</button>
+      </div>
+
+      <div class="ge-slider-box" id="ge-guess-box">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-size:12px; font-weight:800; color:#ccc;">Your Elo Guess:</span>
+          <strong id="ge-guess-val" style="font-size:22px; color:#7fffd4; font-weight:900;">1200</strong>
+        </div>
+        <input type="range" id="ge-slider" class="ge-slider" min="300" max="2800" step="25" value="1200" oninput="document.getElementById('ge-guess-val').textContent=this.value">
+        <div style="display:flex; justify-content:space-between; font-size:10px; color:#888; margin-bottom:10px;">
+          <span>300 (Beginner)</span><span>1200 (Club)</span><span>2000 (Master)</span><span>2800 (Super GM)</span>
+        </div>
+        <button type="button" class="ge-btn ge-btn-go" style="width:100%; padding:11px; font-size:13.5px;" onclick="geSubmitGuess()">🎯 Lock In Elo Guess</button>
+      </div>
+
+      <div class="ge-reveal" id="ge-reveal"></div>
+    </div>
+  </div>
+  <script>
+  (function() {
+    var UNI = { K:'♔', Q:'♕', R:'♖', B:'♗', N:'♘', P:'♙', k:'♚', q:'♛', r:'♜', b:'♝', n:'♞', p:'♟' };
+    var START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+    var geFlip = false, geFrames = new Array(), geMoves = new Array(), geIdx = 0;
+    var curGame = null, gePool = new Array(), geScore = 0, geRounds = 0, geGuessed = false;
+    var geBest = parseInt(localStorage.getItem('cfaGuessEloBest') || '0', 10);
+
+    function fenToBd(fen) {
+      var rows = (fen || START).split(' ').at(0).split('/');
+      var bd = new Array();
+      for (var r = 0; r < 8; r++) {
+        var row = new Array(), line = rows.at(r) || '8';
+        for (var i = 0; i < line.length; i++) {
+          var ch = line.charAt(i);
+          if (ch >= '1' && ch <= '8') {
+            for (var k = 0; k < parseInt(ch, 10); k++) row.push('');
+          } else row.push(ch);
+        }
+        bd.push(row);
+      }
+      return bd;
+    }
+
+    function buildFrames(sanList) {
+      var b = fenToBd(START);
+      var frames = new Array({ bd: b.map(function(r) { return r.slice(); }), from: -1, to: -1 });
+      var files = 'abcdefgh';
+      for (var i = 0; i < sanList.length; i++) {
+        var isW = (i % 2 === 0);
+        var raw = String(sanList.at(i) || '').replace(/[+#?!]/g, '').trim();
+        if (!raw) continue;
+        var fromSq = -1, toSq = -1;
+        if (raw === 'O-O' || raw === '0-0') {
+          var r1 = isW ? 7 : 0;
+          b[r1][6] = isW ? 'K' : 'k'; b[r1][4] = '';
+          b[r1][5] = isW ? 'R' : 'r'; b[r1][7] = '';
+          fromSq = r1 * 8 + 4; toSq = r1 * 8 + 6;
+        } else if (raw === 'O-O-O' || raw === '0-0-0') {
+          var r2 = isW ? 7 : 0;
+          b[r2][2] = isW ? 'K' : 'k'; b[r2][4] = '';
+          b[r2][3] = isW ? 'R' : 'r'; b[r2][0] = '';
+          fromSq = r2 * 8 + 4; toSq = r2 * 8 + 2;
+        } else {
+          var san = raw, promo = null;
+          if (san.indexOf('=') !== -1) {
+            var pts = san.split('='); san = pts.at(0);
+            promo = isW ? pts.at(1).charAt(0).toUpperCase() : pts.at(1).charAt(0).toLowerCase();
+          }
+          var isCap = san.indexOf('x') !== -1;
+          var dest = san.slice(-2);
+          var dc = files.indexOf(dest.charAt(0)), dr = 8 - parseInt(dest.charAt(1), 10);
+          if (dc < 0 || dr < 0 || dr > 7) continue;
+          var pref = san.slice(0, -2).replace('x', '');
+          var pCh = (pref && 'KQRBN'.indexOf(pref.charAt(0)) !== -1) ? pref.charAt(0) : 'P';
+          var dis = (pref && 'KQRBN'.indexOf(pref.charAt(0)) !== -1) ? pref.slice(1) : pref;
+          var tgt = isW ? pCh : pCh.toLowerCase();
+          var chosen = null;
+          for (var rr = 0; rr < 8; rr++) {
+            for (var cc = 0; cc < 8; cc++) {
+              if (b[rr][cc] !== tgt) continue;
+              if (dis) {
+                if (dis.length === 2 && (files.charAt(cc) + (8 - rr)) !== dis) continue;
+                if (dis.length === 1) {
+                  if (files.indexOf(dis) !== -1 && cc !== files.indexOf(dis)) continue;
+                  if ('12345678'.indexOf(dis) !== -1 && (8 - rr) !== parseInt(dis, 10)) continue;
+                }
+              }
+              var dR = dr - rr, dC = dc - cc, ok = false;
+              if (pCh === 'P') {
+                var dir = isW ? -1 : 1;
+                if (!isCap) ok = (dC === 0 && dR === dir && !b[dr][dc]) || (dC === 0 && dR === dir * 2 && rr === (isW ? 6 : 1) && !b[rr + dir][cc] && !b[dr][dc]);
+                else ok = (Math.abs(dC) === 1 && dR === dir);
+              } else if (pCh === 'N') ok = (Math.abs(dR) === 2 && Math.abs(dC) === 1) || (Math.abs(dR) === 1 && Math.abs(dC) === 2);
+              else if (pCh === 'K') ok = Math.abs(dR) <= 1 && Math.abs(dC) <= 1;
+              else {
+                var isR = (dR === 0 || dC === 0), isB = (Math.abs(dR) === Math.abs(dC));
+                if ((pCh === 'R' && isR) || (pCh === 'B' && isB) || (pCh === 'Q' && (isR || isB))) {
+                  var sr = dR === 0 ? 0 : (dR > 0 ? 1 : -1), sc = dC === 0 ? 0 : (dC > 0 ? 1 : -1);
+                  var cr = rr + sr, cc2 = cc + sc, blk = false;
+                  while (cr !== dr || cc2 !== dc) { if (b[cr][cc2]) { blk = true; break; } cr += sr; cc2 += sc; }
+                  ok = !blk;
+                }
+              }
+              if (ok) { chosen = { r: rr, c: cc }; break; }
+            }
+            if (chosen) break;
+          }
+          if (chosen) {
+            if (pCh === 'P' && isCap && chosen.c !== dc && !b[dr][dc]) b[chosen.r][dc] = '';
+            b[dr][dc] = promo || tgt;
+            b[chosen.r][chosen.c] = '';
+            fromSq = chosen.r * 8 + chosen.c; toSq = dr * 8 + dc;
+          }
+        }
+        frames.push({ bd: b.map(function(r) { return r.slice(); }), from: fromSq, to: toSq });
+      }
+      return frames;
+    }
+
+    function buildGamePool() {
+      var list = new Array();
+      var imm = window.IMMORTAL_GAMES || new Array();
+      imm.forEach(function(g) {
+        if (!g || !g.pgn) return;
+        var clean = g.pgn.replace(/\[[^\]]*\]/g, ' ').replace(/\d+\.+/g, ' ').replace(/\b(1-0|0-1|1\/2-1\/2|\*)\b/g, ' ').trim().split(/\s+/).filter(Boolean);
+        if (clean.length >= 12) {
+          list.push({ title: g.title || 'GM Classic', white: g.white || 'Grandmaster', black: g.black || 'Grandmaster', elo: Number(g.elo) || 2650, source: 'GM Masterclass', moves: clean.slice(0, 36), fullMoves: clean });
+        }
+      });
+
+      try {
+        var db = JSON.parse(localStorage.getItem('chessSiteUsersDB') || '{}');
+        Object.keys(db).forEach(function(k) {
+          var u = db[k];
+          if (!u || !Array.isArray(u.botGames)) return;
+          u.botGames.forEach(function(bg) {
+            if (!bg || !Array.isArray(bg.moves) || bg.moves.length < 10) return;
+            var uElo = Number(u.onlineElo || u.botElo || u.elo) || 1100;
+            var oppElo = Number(bg.oppElo) || uElo;
+            var avgElo = Math.round((uElo + oppElo) / 2);
+            list.push({
+              title: 'Club Match (' + (bg.result || 'finished').toUpperCase() + ')',
+              white: bg.playerColor === 'B' ? (bg.botName || 'Club Bot') : (u.displayName || k),
+              black: bg.playerColor === 'B' ? (u.displayName || k) : (bg.botName || 'Club Bot'),
+              elo: avgElo,
+              source: 'Club Archive',
+              moves: bg.moves.slice(0, 36),
+              fullMoves: bg.moves
+            });
+          });
+        });
+      } catch (e) {}
+
+      list.push(
+        { title: "Scholar's Blunder Showdown", white: 'Club Rookie', black: 'School Challenger', elo: 650, source: 'Club Archive', moves: new Array('e4','e5','Bc4','Nc6','Qh5','Nf6','Qxf7#'), fullMoves: new Array('e4','e5','Bc4','Nc6','Qh5','Nf6','Qxf7#') },
+        { title: 'Fried Liver Fireworks', white: 'Tactical Student', black: 'Aggressive Defender', elo: 1250, source: 'Club Archive', moves: new Array('e4','e5','Nf3','Nc6','Bc4','Nf6','Ng5','d5','exd5','Nxd5','Nxf7','Kxf7','Qf3+','Ke6','Nc3'), fullMoves: new Array('e4','e5','Nf3','Nc6','Bc4','Nf6','Ng5','d5','exd5','Nxd5','Nxf7','Kxf7','Qf3+','Ke6','Nc3') }
+      );
+      return list;
+    }
+
+    window.geDraw = function() {
+      var brd = document.getElementById('ge-board');
+      var fr = geFrames.at(geIdx);
+      if (!brd || !fr) return;
+      var html = '';
+      for (var i = 0; i < 64; i++) {
+        var idx = geFlip ? 63 - i : i;
+        var r = Math.floor(idx / 8), c = idx % 8;
+        var cls = 'ge-sq ' + ((r + c) % 2 === 0 ? 'ge-l' : 'ge-d');
+        if (fr.from === idx || fr.to === idx) cls += ' ge-last';
+        var p = fr.bd[r][c];
+        html += '<div class="' + cls + '">' + (p ? (UNI[p] || '') : '') + '</div>';
+      }
+      brd.innerHTML = html;
+
+      document.getElementById('ge-top-lbl').textContent = geFlip ? ('♔ ' + (geGuessed ? curGame.white : 'Mystery White')) : ('♚ ' + (geGuessed ? curGame.black : 'Mystery Black'));
+      document.getElementById('ge-bot-lbl').textContent = geFlip ? ('♚ ' + (geGuessed ? curGame.black : 'Mystery Black')) : ('♔ ' + (geGuessed ? curGame.white : 'Mystery White'));
+
+      var mvBox = document.getElementById('ge-moves');
+      var lines = new Array();
+      for (var j = 0; j < geMoves.length; j += 2) {
+        var wCls = (j + 1 === geIdx) ? 'style="color:#7fffd4;font-weight:900;"' : '';
+        var bCls = (j + 2 === geIdx) ? 'style="color:#7fffd4;font-weight:900;"' : '';
+        lines.push(((j / 2) + 1) + '. <span ' + wCls + '>' + geMoves.at(j) + '</span>' + (geMoves.at(j + 1) ? ' <span ' + bCls + '>' + geMoves.at(j + 1) + '</span>' : ''));
+      }
+      mvBox.innerHTML = lines.join(' &nbsp; ');
+    };
+
+    window.geStep = function(delta) {
+      geIdx = Math.max(0, Math.min(geFrames.length - 1, geIdx + delta));
+      window.geDraw();
+    };
+
+    window.geLoadNext = function() {
+      if (!gePool.length) gePool = buildGamePool();
+      curGame = gePool.at(Math.floor(Math.random() * gePool.length));
+      geMoves = curGame.moves;
+      geFrames = buildFrames(geMoves);
+      geIdx = Math.min(geFrames.length - 1, 14);
+      geGuessed = false;
+      document.getElementById('ge-top-elo').textContent = 'Elo: ???';
+      document.getElementById('ge-bot-elo').textContent = 'Elo: ???';
+      document.getElementById('ge-source-tag').textContent = curGame.source + ' · ' + geMoves.length + ' plies';
+      document.getElementById('ge-guess-box').style.display = 'block';
+      document.getElementById('ge-reveal').style.display = 'none';
+      window.geDraw();
+    };
+
+    window.geSubmitGuess = function() {
+      if (geGuessed || !curGame) return;
+      geGuessed = true;
+      var guess = parseInt(document.getElementById('ge-slider').value, 10) || 1200;
+      var actual = curGame.elo;
+      var diff = Math.abs(guess - actual);
+      var pts = Math.max(0, Math.round(100 - (diff / 8)));
+      geScore += pts;
+      geRounds++;
+      if (geScore > geBest) {
+        geBest = geScore;
+        localStorage.setItem('cfaGuessEloBest', String(geBest));
+      }
+      document.getElementById('ge-score').textContent = geScore;
+      document.getElementById('ge-best').textContent = geBest;
+      document.getElementById('ge-rounds').textContent = geRounds;
+      document.getElementById('ge-top-elo').textContent = 'Actual: ' + actual;
+      document.getElementById('ge-bot-elo').textContent = 'Actual: ' + actual;
+      document.getElementById('ge-guess-box').style.display = 'none';
+
+      var verdict = diff <= 75 ? '🎯 BULLSEYE!' : (diff <= 200 ? '🔥 Super Close!' : (diff <= 400 ? '👍 Solid Read' : '😅 Tricky Game!'));
+      var rev = document.getElementById('ge-reveal');
+      rev.style.display = 'block';
+      rev.innerHTML =
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">' +
+          '<strong style="font-size:15px;color:#ffd54f;">' + verdict + ' (+' + pts + ' pts)</strong>' +
+          '<span style="font-size:11px;color:#aaa;">Off by ' + diff + ' Elo</span>' +
+        '</div>' +
+        '<div style="font-size:13px;font-weight:800;color:#fff;margin-bottom:4px;">' + curGame.title + ' <span style="color:#aaa;font-weight:600;">(' + curGame.white + ' vs ' + curGame.black + ')</span></div>' +
+        '<div style="font-size:12px;color:#7fffd4;margin-bottom:10px;">Your Guess: <strong>' + guess + '</strong> · Actual Rating: <strong>' + actual + '</strong></div>' +
+        '<div class="ge-row">' +
+          '<button type="button" class="ge-btn" onclick="geSendToAnalysis()">🔍 Analyze Game</button>' +
+          '<button type="button" class="ge-btn ge-btn-go" onclick="geLoadNext()">Next Round ▶</button>' +
+        '</div>';
+      window.geDraw();
+    };
+
+    window.geSendToAnalysis = function() {
+      if (!curGame || !curGame.fullMoves) return;
+      var pairs = new Array();
+      for (var i = 0; i < curGame.fullMoves.length; i += 2) {
+        pairs.push(((i / 2) + 1) + '. ' + curGame.fullMoves.at(i) + (curGame.fullMoves.at(i + 1) ? (' ' + curGame.fullMoves.at(i + 1)) : ''));
+      }
+      localStorage.setItem('chessPendingAnalysisPgn', pairs.join(' '));
+      window.location.href = 'Analysis.html';
+    };
+
+    document.getElementById('ge-best').textContent = geBest;
+    geLoadNext();
+  })();
+  </script>
+</body>
+</html>
