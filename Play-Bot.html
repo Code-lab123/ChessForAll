@@ -1182,27 +1182,39 @@ td.style.cursor = 'pointer';
         if (sel === null) {
             if (isW) { sel = { r: r, c: c }; moves = getLegal(r, c, bd, false, null); draw(); }
         } else {
-                       var m = moves.find(function(x) { return x.r === r && x.c === c; });
+                                  var m = moves.find(function(x) { return x.r === r && x.c === c; });
             if (m) {
-                if (window.blunderRadarOn && !window._radarBypassOnce) {
-                  var mvPc = bd[sel.r][sel.c];
-                  var mvVal = vals[mvPc] || 0;
-                  var capVal = bd[r][c] ? (vals[bd[r][c]] || 0) : 0;
-                  if (mvVal >= 310 && mvVal > capVal + 100) {
-                    var oppCl = (playerColor === 'W') ? 'B' : 'W';
-                    var tmpTo = bd[r][c], tmpFrom = bd[sel.r][sel.c];
-                    bd[r][c] = tmpFrom; bd[sel.r][sel.c] = '';
-                    var leavesHanging = isSquareAttacked(r, c, oppCl, bd);
-                    bd[sel.r][sel.c] = tmpFrom; bd[r][c] = tmpTo;
-                    if (leavesHanging) {
-                      window._radarBypassOnce = true;
-                      var tb = document.getElementById('trashTalkBox');
-                      if (tb) tb.innerHTML = '<strong style="color:#ffd54f;">🛡️ Blunder Radar Warning:</strong> Moving your <b>' + syms[mvPc] + '</b> there leaves it undefended to capture! Click the destination square again if you still want to play it.';
-                      return;
-                    }
+                if (window.blunderRadarOn && !window._radarBypassOnce && typeof quickTacticalEval === 'function') {
+                  var oppCl = (playerColor === 'W') ? 'B' : 'W';
+                  var pSign = (playerColor === 'W') ? 1 : -1;
+                  var beforeSc = quickTacticalEval(playerColor) * pSign;
+
+                  var tmpFrom = bd[sel.r][sel.c];
+                  var tmpTo = bd[r][c];
+                  var tmpEp = m.isENPassant ? bd[sel.r][c] : '';
+                  if (m.isENPassant) bd[sel.r][c] = '';
+                  bd[r][c] = tmpFrom;
+                  bd[sel.r][sel.c] = '';
+                  if (tmpFrom === 'P' && r === 0) bd[r][c] = 'Q';
+                  if (tmpFrom === 'p' && r === 7) bd[r][c] = 'q';
+
+                  var afterSc = quickTacticalEval(oppCl) * pSign;
+
+                  bd[sel.r][sel.c] = tmpFrom;
+                  bd[r][c] = tmpTo;
+                  if (m.isENPassant) bd[sel.r][c] = tmpEp;
+
+                  var cpDrop = beforeSc - afterSc;
+                  if (cpDrop >= 220 && beforeSc > -1500) {
+                    window._radarBypassOnce = true;
+                    var tb = document.getElementById('trashTalkBox');
+                    var dropDesc = afterSc < -9000 ? 'allows checkmate' : ('drops ~' + (cpDrop / 100).toFixed(1) + ' pawns of material/advantage');
+                    if (tb) tb.innerHTML = '<strong style="color:#ffd54f;">🛡️ Blunder Radar Warning:</strong> That move ' + dropDesc + '! Click the square again if you still want to play it.';
+                    return;
                   }
                 }
                 window._radarBypassOnce = false;
+
                 document.getElementById('pColor').disabled = true;
 
                 document.getElementById('diff').disabled = true;
