@@ -253,15 +253,41 @@
       return frames;
     }
 
+       function parseRealOppElo(bg, fallbackElo) {
+      if (typeof bg.oppElo === 'number' && bg.oppElo >= 200 && bg.oppElo <= 2600) return bg.oppElo;
+      var m = String(bg.botName || '').match(/\((\d{3,4})\)/);
+      if (m) {
+        var parsed = parseInt(m[1], 10);
+        return parsed >= 3000 ? 2450 : Math.max(200, Math.min(2500, parsed));
+      }
+      return Math.max(400, Math.min(2000, fallbackElo));
+    }
+
     function buildGamePool() {
-      var list = new Array();
-      var imm = window.IMMORTAL_GAMES || new Array();
+      var histList = new Array();
+      var clubList = new Array();
+      var imm = (typeof IMMORTAL_GAMES !== 'undefined') ? IMMORTAL_GAMES : (window.IMMORTAL_GAMES || new Array());
+
       imm.forEach(function(g) {
-        if (!g || !g.pgn) return;
-        var clean = g.pgn.replace(/\[[^\]]*\]/g, ' ').replace(/\d+\.+/g, ' ').replace(/\b(1-0|0-1|1\/2-1\/2|\*)\b/g, ' ').trim().split(/\s+/).filter(Boolean);
-        if (clean.length >= 12) {
+        if (!g) return;
+        var rawMoves = Array.isArray(g.moves) ? g.moves : String(g.pgn || '')
+          .replace(/\[[^\]]*\]/g, ' ').replace(/\{[^}]*\}/g, ' ').replace(/\d+\.+/g, ' ')
+          .replace(/\b(1-0|0-1|1\/2-1\/2|\*)\b/g, ' ').trim().split(/\s+/).filter(Boolean);
+        if (rawMoves.length >= 10) {
           var tSide = Math.random() < 0.5 ? 'W' : 'B';
-          list.push({ title: g.title || 'GM Classic', white: g.white || 'Grandmaster', black: g.black || 'Grandmaster', wElo: Number(g.elo) || 2650, bElo: Number(g.elo) || 2650, targetSide: tSide, source: 'GM Masterclass', moves: clean.slice(0, 38), fullMoves: clean });
+          var wRating = Math.min(2800, Number(g.wElo || g.elo) || 2600);
+          var bRating = Math.min(2800, Number(g.bElo || g.elo) || 2580);
+          histList.push({
+            title: g.title || 'Historical Masterpiece',
+            white: g.white || 'Grandmaster',
+            black: g.black || 'Grandmaster',
+            wElo: wRating,
+            bElo: bRating,
+            targetSide: tSide,
+            source: '🏛️ Historical Classic',
+            moves: rawMoves.slice(0, 38),
+            fullMoves: rawMoves
+          });
         }
       });
 
@@ -270,19 +296,21 @@
         Object.keys(db).forEach(function(k) {
           var u = db[k];
           if (!u || !Array.isArray(u.botGames)) return;
+          var rawUserElo = Number(u.onlineElo || u.botElo || 1050);
+          var uElo = Math.max(450, Math.min(2050, rawUserElo));
           u.botGames.forEach(function(bg) {
             if (!bg || !Array.isArray(bg.moves) || bg.moves.length < 10) return;
-            var uElo = Number(u.onlineElo || u.botElo || u.elo) || 1100;
-            var oppElo = Number(bg.oppElo) || uElo;
+            var oppElo = parseRealOppElo(bg, uElo);
             var pSide = (String(bg.playerColor || 'W').toUpperCase() === 'B') ? 'B' : 'W';
-            list.push({
+            var targetIsBot = Math.random() < 0.35;
+            clubList.push({
               title: 'Club Match (' + (bg.result || 'finished').toUpperCase() + ')',
               white: pSide === 'B' ? (bg.botName || 'Club Bot') : (u.displayName || k),
               black: pSide === 'B' ? (u.displayName || k) : (bg.botName || 'Club Bot'),
               wElo: pSide === 'W' ? uElo : oppElo,
               bElo: pSide === 'B' ? uElo : oppElo,
-              targetSide: pSide,
-              source: 'Club Archive',
+              targetSide: targetIsBot ? (pSide === 'W' ? 'B' : 'W') : pSide,
+              source: '🏫 Club Archive',
               moves: bg.moves.slice(0, 38),
               fullMoves: bg.moves
             });
@@ -290,7 +318,22 @@
         });
       } catch (e) {}
 
-      list.push(
+      if (!histList.length) {
+        histList.push(
+          { title: 'The Opera Game (Morphy, 1858)', white: 'Paul Morphy', black: 'Duke Karl & Count Isouard', wElo: 2650, bElo: 1850, targetSide: 'W', source: '🏛️ Historical Classic', moves: new Array('e4','e5','Nf3','d6','d4','Bg4','dxe5','Bxf3','Qxf3','dxe5','Bc4','Nf6','Qb3','Qe7','Nc3','c6','Bg5','b5','Nxb5','cxb5','Bxb5+','Nbd7','O-O-O','Rd8','Rxd7','Rxd7','Rd1','Qe6','Bxd7+','Nxd7','Qb8+','Nxb8','Rd8#'), fullMoves: new Array('e4','e5','Nf3','d6','d4','Bg4','dxe5','Bxf3','Qxf3','dxe5','Bc4','Nf6','Qb3','Qe7','Nc3','c6','Bg5','b5','Nxb5','cxb5','Bxb5+','Nbd7','O-O-O','Rd8','Rxd7','Rxd7','Rd1','Qe6','Bxd7+','Nxd7','Qb8+','Nxb8','Rd8#') },
+          { title: 'The Evergreen Game (Anderssen, 1852)', white: 'Adolf Anderssen', black: 'Jean Dufresne', wElo: 2600, bElo: 2350, targetSide: 'W', source: '🏛️ Historical Classic', moves: new Array('e4','e5','Nf3','Nc6','Bc4','Bc5','b4','Bxb4','c3','Ba5','d4','exd4','O-O','d3','Qb3','Qf6','e5','Qg6','Re1','Nge7','Ba3','b5','Qxb5','Rb8','Qa4','Bb6','Nbd2','Bb7','Ne4','Qf5','Bxd3','Qh5','Nf6+','gxf6','exf6','Rg8','Rad1','Qxf3','Rxe7+','Nxe7','Qxd7+','Kxd7','Bf5+','Ke8','Bd7+','Kf8','Bxe7#'), fullMoves: new Array('e4','e5','Nf3','Nc6','Bc4','Bc5','b4','Bxb4','c3','Ba5','d4','exd4','O-O','d3','Qb3','Qf6','e5','Qg6','Re1','Nge7','Ba3','b5','Qxb5','Rb8','Qa4','Bb6','Nbd2','Bb7','Ne4','Qf5','Bxd3','Qh5','Nf6+','gxf6','exf6','Rg8','Rad1','Qxf3','Rxe7+','Nxe7','Qxd7+','Kxd7','Bf5+','Ke8','Bd7+','Kf8','Bxe7#') }
+        );
+      }
+
+      var mixed = new Array();
+      var maxLen = Math.max(histList.length, clubList.length);
+      for (var i = 0; i < maxLen; i++) {
+        if (i < histList.length) mixed.push(histList[i]);
+        if (i < clubList.length) mixed.push(clubList[i]);
+      }
+      return mixed;
+    }
+list.push(
         { title: "Scholar's Blunder Showdown", white: 'Club Rookie', black: 'School Challenger', wElo: 625, bElo: 675, targetSide: 'B', source: 'Club Archive', moves: new Array('e4','e5','Bc4','Nc6','Qh5','Nf6','Qxf7#'), fullMoves: new Array('e4','e5','Bc4','Nc6','Qh5','Nf6','Qxf7#') },
         { title: 'Fried Liver Fireworks', white: 'Tactical Student', black: 'Aggressive Defender', wElo: 1325, bElo: 1200, targetSide: 'W', source: 'Club Archive', moves: new Array('e4','e5','Nf3','Nc6','Bc4','Nf6','Ng5','d5','exd5','Nxd5','Nxf7','Kxf7','Qf3+','Ke6','Nc3'), fullMoves: new Array('e4','e5','Nf3','Nc6','Bc4','Nf6','Ng5','d5','exd5','Nxd5','Nxf7','Kxf7','Qf3+','Ke6','Nc3') }
       );
