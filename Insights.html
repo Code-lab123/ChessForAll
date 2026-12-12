@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chess Insights — Chess For All</title>
+  <style>
+    body { margin: 0; padding: 72px 18px 56px 84px; background: #16161b; color: #fff; font-family: system-ui, -apple-system, sans-serif; box-sizing: border-box; }
+    .in-wrap { max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    .in-hero { background: #1e1e24; border: 1px solid #3c4043; border-radius: 14px; padding: 18px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+    .in-grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; }
+    .in-grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+    .in-card { background: #1e1e24; border: 1px solid #3c4043; border-radius: 12px; padding: 16px 18px; box-sizing: border-box; }
+    .in-card h2 { margin: 0 0 10px 0; font-size: 15px; font-weight: 900; color: #ffd54f; display: flex; justify-content: space-between; align-items: center; }
+    .in-kpi { background: #16161b; border: 1px solid #2b2b36; border-radius: 10px; padding: 12px; text-align: center; }
+    .in-kpi small { display: block; font-size: 10.5px; color: #9aa0ad; text-transform: uppercase; font-weight: 700; }
+    .in-kpi strong { display: block; font-size: 22px; font-weight: 900; color: #7fffd4; margin-top: 3px; }
+    .in-bar-row { margin-bottom: 9px; }
+    .in-bar-top { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; margin-bottom: 4px; }
+    .in-bar-bg { height: 8px; background: #16161b; border-radius: 999px; overflow: hidden; display: flex; border: 1px solid #2b2b36; }
+    .in-pill { font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: #16161b; border: 1px solid #3c4043; color: #7fffd4; }
+    .in-coach-tip { background: #16161b; border-left: 3.5px solid #7fffd4; border-radius: 8px; padding: 10px 12px; font-size: 12.5px; line-height: 1.45; margin-bottom: 8px; }
+    .in-filter { background: #16161b; color: #7fffd4; border: 1px solid #3c4043; border-radius: 8px; padding: 7px 10px; font-size: 12px; font-weight: 800; outline: none; cursor: pointer; }
+    @media (max-width: 720px) {
+      body { padding: 66px 10px 84px 10px !important; }
+      .in-grid-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <script src="auth.js"></script>
+  <script src="sidebar.js"></script>
+
+  <div class="in-wrap">
+    <div class="in-hero">
+      <div>
+        <h1 style="margin:0; font-size:23px; font-weight:900; color:#7fffd4;">📊 Chess Insights Studio</h1>
+        <div id="in-sub" style="font-size:12px; color:#aaa; margin-top:3px;">Deep analytics across your games, openings, blunders, phases &amp; peak hours</div>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <select id="in-mode-filter" class="in-filter" onchange="renderAllInsights()">
+          <option value="all">All Games (Online + Bot)</option>
+          <option value="online">Online Matches Only</option>
+          <option value="bot">Bot Matches Only</option>
+        </select>
+        <a href="Analysis.html" style="padding:7px 12px; background:#7fffd4; color:#16161b; border-radius:8px; font-size:12px; font-weight:900; text-decoration:none;">🔍 Game Review</a>
+      </div>
+    </div>
+
+    <!-- 1. TOP KPI OVERVIEW -->
+    <div class="in-grid-4">
+      <div class="in-kpi"><small>Games Analyzed</small><strong id="kpi-total">0</strong></div>
+      <div class="in-kpi"><small>Overall Win Rate</small><strong id="kpi-winrate" style="color:#ffd54f;">0%</strong></div>
+      <div class="in-kpi"><small>Avg Game Length</small><strong id="kpi-avgmoves" style="color:#fff;">0 moves</strong></div>
+      <div class="in-kpi"><small>Giant Killer Wins</small><strong id="kpi-upsets" style="color:#ffab40;">0</strong></div>
+    </div>
+
+    <!-- 2. WHITE VS BLACK + GAME PHASE PERFORMANCE -->
+    <div class="in-grid-2">
+      <div class="in-card">
+        <h2><span>♔ White vs. ♚ Black Split</span><span class="in-pill" id="in-color-edge">Balanced</span></h2>
+        <div id="in-color-bars"></div>
+        <div style="margin-top:12px; padding-top:10px; border-top:1px solid #2b2b36;">
+          <div style="font-size:11px; font-weight:800; color:#aaa; text-transform:uppercase; margin-bottom:6px;">How Your Games End</div>
+          <div id="in-end-types"></div>
+        </div>
+      </div>
+
+      <div class="in-card">
+        <h2><span>⏱️ Win Rate by Game Phase</span><span class="in-pill">Opening · Mid · End</span></h2>
+        <p style="font-size:11.5px; color:#9aa0ad; margin:0 0 10px 0;">See whether you win fast in tactical openings or grind opponents down in endgames.</p>
+        <div id="in-phase-bars"></div>
+      </div>
+    </div>
+
+    <!-- 3. BLUNDER PIECE DIAGNOSTICS + TIME OF DAY -->
+    <div class="in-grid-2">
+      <div class="in-card">
+        <h2><span>💥 Blunder &amp; Mistake Radar</span><a href="Blunder-Dojo.html" class="in-pill" style="text-decoration:none;">🥋 Open Dojo ↗</a></h2>
+        <p style="font-size:11.5px; color:#9aa0ad; margin:0 0 10px 0;">Analyzed from your Blunder Vault &amp; Game Reviews to pinpoint which pieces &amp; move numbers cause trouble.</p>
+        <div id="in-blunder-pieces"></div>
+        <div id="in-blunder-zone" style="font-size:12px; color:#ffd54f; margin-top:8px; font-weight:700;"></div>
+      </div>
+
+      <div class="in-card">
+        <h2><span>🕒 Performance by Time of Day</span><span class="in-pill" id="in-best-hour">Peak: —</span></h2>
+        <p style="font-size:11.5px; color:#9aa0ad; margin:0 0 10px 0;">Your win percentage across Morning, Afternoon, Evening, and Late-Night sessions.</p>
+        <div id="in-time-bars"></div>
+      </div>
+    </div>
+
+    <!-- 4. WHITE & BLACK OPENING MATRIX -->
+    <div class="in-grid-2">
+      <div class="in-card">
+        <h2><span>♔ Top White Openings</span><a href="Openings.html" class="in-pill" style="text-decoration:none;">41 Guides ↗</a></h2>
+        <div id="in-white-openings"></div>
+      </div>
+      <div class="in-card">
+        <h2><span>♚ Top Black Defenses</span><a href="Openings.html" class="in-pill" style="text-decoration:none;">41 Guides ↗</a></h2>
+        <div id="in-black-openings"></div>
+      </div>
+    </div>
+
+    <!-- 5. RATING SNAPSHOT + PERSONALIZED AI COACH ACTION PLAN -->
+    <div class="in-grid-2">
+      <div class="in-card">
+        <h2><span>📈 Rating &amp; Mastery Radar</span><span class="in-pill">All Modes</span></h2>
+        <canvas id="in-radar-canvas" width="440" height="175" style="width:100%; height:175px; background:#16161b; border:1px solid #2b2b36; border-radius:8px; display:block;"></canvas>
+      </div>
+      <div class="in-card">
+        <h2><span>🧠 Personalized Coach Action Plan</span><span class="in-pill">Live Data</span></h2>
+        <div id="in-coach-plan"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (function() {
+    var OP_RULES = new Array(
+      { m: new Array('e4','e5','Nf3','Nc6','Bb5'), name: 'Ruy Lopez', url: 'Ruy-Lopez.html' },
+      { m: new Array('e4','e5','Nf3','Nc6','Bc4'), name: 'Italian Game', url: 'Italian.html' },
+      { m: new Array('e4','e5','Nf3','Nc6','d4'), name: 'Scotch Game', url: 'Scotch.html' },
+      { m: new Array('e4','e5','Nf3','Nf6'), name: "Petrov's Defense", url: 'Petrov.html' },
+      { m: new Array('e4','e5','f4'), name: "King's Gambit", url: 'Kings-Gambit.html' },
+      { m: new Array('e4','c5'), name: 'Sicilian Defense', url: 'Sicillian.html' },
+      { m: new Array('e4','e6'), name: 'French Defense', url: 'French.html' },
+      { m: new Array('e4','c6'), name: 'Caro-Kann Defense', url: 'Caro-Kann.html' },
+      { m: new Array('e4','d5'), name: 'Scandinavian Defense', url: 'Scandinavian.html' },
+      { m: new Array('e4','d6'), name: 'Pirc Defense', url: 'Pirc.html' },
+      { m: new Array('e4','g6'), name: 'Modern Defense', url: 'Modern.html' },
+      { m: new Array('e4','Nf6'), name: "Alekhine's Defense", url: 'Alekhine.html' },
+      { m: new Array('d4','d5','Bf4'), name: 'London System', url: 'London.html' },
+      { m: new Array('d4','d5','c4','c6'), name: 'Slav Defense', url: 'Slav.html' },
+      { m: new Array('d4','d5','c4'), name: "Queen's Gambit", url: 'Queens-Gambit.html' },
+      { m: new Array('d4','Nf6','c4','g6'), name: "King's Indian Defense", url: 'Kings-Indian.html' },
+      { m: new Array('d4','Nf6','c4','e6','Nc3','Bb4'), name: 'Nimzo-Indian Defense', url: 'Nimzo-Indian.html' },
+      { m: new Array('c4'), name: 'English Opening', url: 'English.html' },
+      { m: new Array('Nf3'), name: 'Réti Opening', url: 'Reti.html' },
+      { m: new Array('e4'), name: "King's Pawn Game", url: 'Openings.html' },
+      { m: new Array('d4'), name: "Queen's Pawn Game", url: 'Openings.html' }
+    );
+
+    function classifyOp(mvs) {
+      if (!Array.isArray(mvs) || !mvs.length) return { name: 'Unclassified', url: 'Openings.html' };
+      var clean = mvs.map(function(x) { return String(x || '').replace(/^\d+\.+\s*/, '').replace(/[+#?!]/g, '').trim(); }).filter(Boolean);
+      for (var i = 0; i < OP_RULES.length; i++) {
+        var r = OP_RULES.at(i);
+        if (clean.length < r.m.length) continue;
+        var ok = true;
+        for (var k = 0; k < r.m.length; k++) { if (clean.at(k) !== r.m.at(k)) { ok = false; break; } }
+        if (ok) return r;
+      }
+      return { name: 'Other (' + (clean.at(0) || '?') + ')', url: 'Openings.html' };
+    }
+
+    function renderBarRow(label, w, d, l, extraTxt) {
+      var tot = w + d + l;
+      if (!tot) return '<div class="in-bar-row"><div class="in-bar-top"><span>' + label + '</span><span style="color:#777;">0 games</span></div><div class="in-bar-bg"></div></div>';
+      var wp = Math.round((w / tot) * 100), dp = Math.round((d / tot) * 100), lp = Math.max(0, 100 - wp - dp);
+      return '<div class="in-bar-row">' +
+        '<div class="in-bar-top"><span>' + label + '</span><span style="color:#7fffd4;">' + wp + '% Win <span style="color:#9aa0ad;font-weight:600;">(' + w + 'W-' + d + 'D-' + l + 'L' + (extraTxt ? ' · ' + extraTxt : '') + ')</span></span></div>' +
+        '<div class="in-bar-bg">' +
+          '<div style="width:' + wp + '%;background:#7fffd4;"></div>' +
+          '<div style="width:' + dp + '%;background:#ffd54f;"></div>' +
+          '<div style="width:' + lp + '%;background:#ff7f7f;"></div>' +
+        '</div>' +
+      '</div>';
+    }
+
+    window.renderAllInsights = function() {
+      var curName = localStorage.getItem('chessSiteCurrentUser') || '';
+      var db = {};
+      try { db = JSON.parse(localStorage.getItem('chessSiteUsersDB') || '{}'); } catch (e) {}
+      var user = db[curName.toLowerCase()] || {};
+      var filter = (document.getElementById('in-mode-filter') || {}).value || 'all';
+
+      var rawGames = Array.isArray(user.botGames) ? user.botGames : new Array();
+      var games = rawGames.filter(function(g) {
+        if (!g) return false;
+        var isBot = String(g.botName || '').toLowerCase().indexOf('bot') !== -1;
+        if (filter === 'bot') return isBot;
+        if (filter === 'online') return !isBot;
+        return true;
+      });
+
+      var wins = 0, draws = 0, losses = 0, totalPlies = 0, upsets = 0;
+      var myCurElo = Number(user.onlineElo || user.botElo || 1000);
+      var colStats = { W: { w:0, d:0, l:0 }, B: { w:0, d:0, l:0 } };
+      var endTypes = { mate: 0, resignOrTime: 0, draw: 0 };
+      var phases = { open: { w:0, d:0, l:0 }, mid: { w:0, d:0, l:0 }, end: { w:0, d:0, l:0 } };
+      var timeBuckets = {
+        morning: { lbl: '🌅 Morning (6am–12pm)', w:0, d:0, l:0 },
+        afternoon: { lbl: '☀️ Afternoon (12pm–5pm)', w:0, d:0, l:0 },
+        evening: { lbl: '🌆 Evening (5pm–10pm)', w:0, d:0, l:0 },
+        night: { lbl: '🌙 Late Night (10pm–6am)', w:0, d:0, l:0 }
+      };
+      var wOps = {}, bOps = {};
+
+      games.forEach(function(g) {
+        var res = String(g.result || '').toLowerCase();
+        var side = (String(g.playerColor || 'W').toUpperCase() === 'B') ? 'B' : 'W';
+        var mvs = Array.isArray(g.moves) ? g.moves : new Array();
+        var plies = mvs.length;
+        totalPlies += plies;
+
+        if (res === 'win') {
+          wins++; colStats[side].w++;
+          if ((Number(g.oppElo) || 0) >= myCurElo + 75) upsets++;
+        } else if (res === 'draw') {
+          draws++; colStats[side].d++; endTypes.draw++;
+        } else {
+          losses++; colStats[side].l++;
+        }
+
+        if (res !== 'draw') {
+          var lastSan = String(mvs.at(-1) || '');
+          if (lastSan.indexOf('#') !== -1) endTypes.mate++;
+          else endTypes.resignOrTime++;
+        }
+
+        var ph = plies <= 22 ? phases.open : (plies <= 56 ? phases.mid : phases.end);
+        if (res === 'win') ph.w++; else if (res === 'draw') ph.d++; else ph.l++;
+
+        var hr = new Date(g.date || Date.now()).getHours();
+        var tb = (hr >= 6 && hr < 12) ? timeBuckets.morning : ((hr >= 12 && hr < 17) ? timeBuckets.afternoon : ((hr >= 17 && hr < 22) ? timeBuckets.evening : timeBuckets.night));
+        if (res === 'win') tb.w++; else if (res === 'draw') tb.d++; else tb.l++;
+
+        var op = classifyOp(mvs);
+        var targetMap = (side === 'W') ? wOps : bOps;
+        if (!targetMap[op.name]) targetMap[op.name] = { name: op.name, url: op.url, w: 0, d: 0, l: 0 };
+        if (res === 'win') targetMap[op.name].w++; else if (res === 'draw') targetMap[op.name].d++; else targetMap[op.name].l++;
+      });
+
+      var tot = games.length;
+      document.getElementById('kpi-total').textContent = tot;
+      document.getElementById('kpi-winrate').textContent = tot ? (Math.round((wins / tot) * 100) + '%') : '0%';
+      document.getElementById('kpi-avgmoves').textContent = tot ? (Math.round((totalPlies / tot) / 2) + ' moves') : '0 moves';
+      document.getElementById('kpi-upsets').textContent = upsets;
+
+      document.getElementById('in-color-bars').innerHTML =
+        renderBarRow('♔ Playing White', colStats.W.w, colStats.W.d, colStats.W.l) +
+        renderBarRow('♚ Playing Black', colStats.B.w, colStats.B.d, colStats.B.l);
+
+      var wTot = colStats.W.w + colStats.W.d + colStats.W.l;
+      var bTot = colStats.B.w + colStats.B.d + colStats.B.l;
+      var wRate = wTot ? Math.round((colStats.W.w / wTot) * 100) : 0;
+      var bRate = bTot ? Math.round((colStats.B.w / bTot) * 100) : 0;
+      document.getElementById('in-color-edge').textContent = (wRate > bRate + 8) ? ('White +' + (wRate - bRate) + '%') : ((bRate > wRate + 8) ? ('Black +' + (bRate - wRate) + '%') : 'Balanced');
+
+      document.getElementById('in-end-types').innerHTML =
+        '<div style="display:flex; gap:8px; flex-wrap:wrap; font-size:12px;">' +
+          '<span class="in-pill">👑 Checkmate Decisive: ' + endTypes.mate + '</span>' +
+          '<span class="in-pill" style="color:#ffd54f;">🏳️ Resign / Timeout: ' + endTypes.resignOrTime + '</span>' +
+          '<span class="in-pill" style="color:#ccc;">🤝 Draws: ' + endTypes.draw + '</span>' +
+        '</div>';
+
+      document.getElementById('in-phase-bars').innerHTML =
+        renderBarRow('🌱 Opening Decisive (Moves 1–11)', phases.open.w, phases.open.d, phases.open.l, 'Fast Games') +
+        renderBarRow('⚔️ Middlegame Battles (Moves 12–28)', phases.mid.w, phases.mid.d, phases.mid.l, 'Tactical') +
+        renderBarRow('👑 Endgame Grinds (Moves 29+)', phases.end.w, phases.end.d, phases.end.l, 'Technique');
+
+      // Blunder Vault Piece & Move-Zone Analysis
+      var vault = Array.isArray(user.blunderVault) ? user.blunderVault : new Array();
+      if (!vault.length) { try { vault = JSON.parse(localStorage.getItem('clubBlunderVault') || '[]'); } catch (e) {} }
+      var pieceCounts = { Knight: 0, Queen: 0, Rook: 0, Bishop: 0, Pawn: 0, King: 0 };
+      var moveNumSum = 0, moveNumCnt = 0;
+      vault.forEach(function(item) {
+        if (!item) return;
+        var san = String(item.playedSan || '').trim();
+        var ch = san.charAt(0);
+        if (ch === 'N') pieceCounts.Knight++;
+        else if (ch === 'Q') pieceCounts.Queen++;
+        else if (ch === 'R') pieceCounts.Rook++;
+        else if (ch === 'B') pieceCounts.Bishop++;
+        else if (ch === 'K' || ch === 'O') pieceCounts.King++;
+        else if (san) pieceCounts.Pawn++;
+
+        var mMatch = String(item.source || '').match(/Move\s+(\d+)/i);
+        if (mMatch) { moveNumSum += parseInt(mMatch[1], 10); moveNumCnt++; }
+      });
+
+      var pArr = Object.keys(pieceCounts).map(function(k) { return { name: k, cnt: pieceCounts[k] }; }).sort(function(a, b) { return b.cnt - a.cnt; });
+      var maxBl = Math.max(1, pArr.at(0).cnt);
+      document.getElementById('in-blunder-pieces').innerHTML = vault.length
+        ? pArr.slice(0, 4).map(function(p) {
+            var pct = Math.round((p.cnt / maxBl) * 100);
+            return '<div class="in-bar-row">' +
+              '<div class="in-bar-top"><span>' + p.name + ' Moves</span><span style="color:#ff7f7f;">' + p.cnt + ' blunder' + (p.cnt === 1 ? '' : 's') + '</span></div>' +
+              '<div class="in-bar-bg"><div style="width:' + pct + '%;background:#ff7f7f;"></div></div>' +
+            '</div>';
+          }).join('')
+        : '<div style="font-size:12px;color:#888;">No blunders logged yet—run a Game Review or finish a Bot game to populate!</div>';
+
+      var avgDangerMove = moveNumCnt ? Math.round(moveNumSum / moveNumCnt) : 0;
+      document.getElementById('in-blunder-zone').textContent = avgDangerMove
+        ? ('⚠️ Danger Zone: Most mistakes happen around Move ' + avgDangerMove + ' (±3 moves).')
+        : '';
+
+      // Time of Day
+      var bestSlot = null, bestSlotRate = -1;
+      var timeHtml = '';
+      Object.keys(timeBuckets).forEach(function(k) {
+        var b = timeBuckets[k];
+        var bTot = b.w + b.d + b.l;
+        if (bTot > 0) {
+          var rate = Math.round((b.w / bTot) * 100);
+          if (rate > bestSlotRate) { bestSlotRate = rate; bestSlot = b.lbl.split(' ').slice(0, 2).join(' '); }
+        }
+        timeHtml += renderBarRow(b.lbl, b.w, b.d, b.l);
+      });
+      document.getElementById('in-time-bars').innerHTML = timeHtml;
+      document.getElementById('in-best-hour').textContent = bestSlot ? ('Peak: ' + bestSlot) : 'Peak: —';
+
+      function renderOpList(mapObj, targetElId) {
+        var el = document.getElementById(targetElId);
+        var list = Object.keys(mapObj).map(function(k) { return mapObj[k]; }).sort(function(a, b) { return (b.w + b.d + b.l) - (a.w + a.d + a.l); });
+        if (!list.length) { el.innerHTML = '<div style="font-size:12px;color:#888;">No games recorded for this color yet.</div>'; return; }
+        el.innerHTML = list.slice(0, 4).map(function(o) {
+          var linkHtml = '<a href="' + o.url + '" style="color:#7fffd4;text-decoration:none;font-weight:800;">' + o.name + ' ↗</a>';
+          return renderBarRow(linkHtml, o.w, o.d, o.l);
+        }).join('');
+      }
+      renderOpList(wOps, 'in-white-openings');
+      renderOpList(bOps, 'in-black-openings');
+
+      // Rating Canvas Chart
+      var cvs = document.getElementById('in-radar-canvas');
+      if (cvs && cvs.getContext) {
+        var ctx = cvs.getContext('2d');
+        var W = cvs.width, H = cvs.height;
+        ctx.clearRect(0, 0, W, H);
+        var bars = new Array(
+          { lbl: 'Puzzle Elo', val: Number(user.elo) || 1100, col: '#ffd54f' },
+          { lbl: 'Online Elo', val: Number(user.onlineElo) || 1000, col: '#7fffd4' },
+          { lbl: 'Bot Elo', val: Number(user.botElo) || 1000, col: '#90caf9' },
+          { lbl: 'Peak Elo', val: Math.max(Number(user.peakPuzElo) || 1100, Number(user.peakOnlineElo) || 1000), col: '#ffab40' }
+        );
+        var bw = 64, gap = (W - bars.length * bw) / (bars.length + 1);
+        bars.forEach(function(b, idx) {
+          var x = gap + idx * (bw + gap);
+          var bh = Math.max(18, Math.min(125, ((b.val - 400) / 2200) * 125));
+          var y = H - 26 - bh;
+          ctx.fillStyle = b.col;
+          ctx.fillRect(x, y, bw, bh);
+          ctx.fillStyle = '#fff';
+          ctx.font = 'bold 12px system-ui';
+          ctx.textAlign = 'center';
+          ctx.fillText(String(b.val), x + bw / 2, y - 6);
+          ctx.fillStyle = '#aaa';
+          ctx.font = 'bold 10px system-ui';
+          ctx.fillText(b.lbl, x + bw / 2, H - 8);
+        });
+      }
+
+      // Personalized AI Coach Action Plan
+      var tips = new Array();
+      if (tot === 0) {
+        tips.push('Play your first game in <a href="Play-Bot.html" style="color:#7fffd4;font-weight:800;">Play Bot</a> or <a href="Play-Online.html" style="color:#7fffd4;font-weight:800;">Play Online</a> to unlock personalized win-rate and opening diagnostics!');
+      } else {
+        if (bRate + 10 < wRate) tips.push('<strong>Strengthen Black Repertoire:</strong> Your Black win rate (' + bRate + '%) trails White (' + wRate + '%). Pick one solid response in <a href="Openings.html" style="color:#7fffd4;">Openings</a> and drill it in <a href="Train.html" style="color:#7fffd4;">Train</a>.');
+        if (vault.length > 0 && pArr.at(0).cnt > 0) tips.push('<strong>Fix ' + pArr.at(0).name + ' Mistakes:</strong> ' + pArr.at(0).cnt + ' of your logged blunders involved <b>' + pArr.at(0).name + '</b> moves. Clear them in <a href="Blunder-Dojo.html" style="color:#ffd54f;">Blunder Dojo</a> to gain +100 Elo fast.');
+        var endTot = phases.end.w + phases.end.d + phases.end.l;
+        if (endTot > 0 && (phases.end.w / endTot) < 0.45) tips.push('<strong>Endgame Conversion:</strong> Long games (29+ moves) are costing points. Practice rook endgames in <a href="Train.html" style="color:#7fffd4;">Train</a>.');
+        if (!tips.length) tips.push('<strong>Strong All-Around Form:</strong> Your White (' + wRate + '%) and Black (' + bRate + '%) win rates are balanced. Push your tactical speed with 3-Minute <a href="Puzzle-Rush.html" style="color:#ffd54f;">Puzzle Rush</a>!');
+      }
+      document.getElementById('in-coach-plan').innerHTML = tips.map(function(t) { return '<div class="in-coach-tip">' + t + '</div>'; }).join('');
+    };
+
+    window.renderAllInsights();
+  })();
+  </script>
+</body>
+</html>
