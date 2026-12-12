@@ -1030,44 +1030,17 @@
     var step = 0, tot = caHist.length, wNum = 0, wDen = 0, bNum = 0, bDen = 0, line = new Array();
     var cnt = { w:{brilliant:0,great:0,best:0,book:0,inaccuracy:0,mistake:0,blunder:0,good:0}, b:{brilliant:0,great:0,best:0,book:0,inaccuracy:0,mistake:0,blunder:0,good:0} };
 
-       var caWorker = null;
-    try {
-      var wCode =
-        'var FEN0=' + JSON.stringify(FEN0) + ',VAL=' + JSON.stringify(VAL) + ',IDX8=[0,1,2,3,4,5,6,7];' +
-        'var PST=' + JSON.stringify(PST) + ',EG_PST=' + JSON.stringify(EG_PST) + ';' +
-        'var KNIGHT_D=[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]],ROOK_D=[[-1,0],[1,0],[0,-1],[0,1]],BISH_D=[[-1,-1],[-1,1],[1,-1],[1,1]],KING_D=ROOK_D.concat(BISH_D);' +
-        isW.toString() + ';' + sqN.toString() + ';' + nSq.toString() + ';' + onBoard.toString() + ';' +
-        normalizeFen.toString() + ';' + parseF.toString() + ';' + pseudo.toString() + ';' + stepMove.toString() + ';' +
-        inCheck.toString() + ';' + legalMoves.toString() + ';' + toSan.toString() + ';' +
-        'var ZOB=(function(){var s=1070372;function r(){s^=s<<13;s^=s>>>17;s^=s<<5;return s>>>0;}var t={};"PNBRQKpnbrqk".split("").forEach(function(p){t[p]=Uint32Array.from({length:64},r);});t.turn=r();return t;})();' +
-        hashPos.toString() + ';' +
-        'var TT_SIZE=65536,TT_MASK=65535,TT_KEY=new Uint32Array(TT_SIZE),TT_VAL=new Int32Array(TT_SIZE),TT_DEPTH=new Int8Array(TT_SIZE),TT_FLAG=new Int8Array(TT_SIZE),TT_FROM=new Int8Array(TT_SIZE),TT_TO=new Int8Array(TT_SIZE);' +
-        'var KILLERS=Array.from({length:24},function(){return [null,null];}),HISTORY=new Int32Array(4096);' +
-        evalStatic.toString() + ';' + scoreMoveOrder.toString() + ';' + quiesce.toString() + ';' + alphaBeta.toString() + ';' + analyzePos.toString() + ';' +
-        'self.onmessage=function(e){if(e.data.clear){TT_FLAG.fill(0);return;}var r=analyzePos(e.data.fen,e.data.budget);self.postMessage({id:e.data.id,res:r});};';
-      var blob = new Blob([wCode], { type: 'application/javascript' });
-      caWorker = new Worker(URL.createObjectURL(blob));
-    } catch (e) { caWorker = null; }
-
-    function runPosEngine(fen, budget, cb) {
-      if (!caWorker) { setTimeout(function() { cb(analyzePos(fen, budget)); }, 4); return; }
-      caWorker.onmessage = function(ev) { if (ev.data && ev.data.id === step) cb(ev.data.res); };
-      caWorker.onerror = function() { try { caWorker.terminate(); } catch (e) {} caWorker = null; cb(analyzePos(fen, budget)); };
-      caWorker.postMessage({ id: step, fen: fen, budget: budget });
-    }
-
-    function tick() {
+           function tick() {
       var pct = Math.min(100, Math.round((step / tot) * 100));
-      bar.style.width = pct + '%'; lbl.textContent = 'Depth-16 Background Review... ' + pct + '%';
+      bar.style.width = pct + '%'; lbl.textContent = 'Depth-16 Fast-Pruning Review... ' + pct + '%';
       if (step < tot) {
         var candLine = step > 0 ? line.concat(caHist.at(step).san).join(' ') : '';
         var isKnownBook = candLine && BOOK.indexOf(candLine) !== -1;
         var stCur = parseF(caHist.at(step).fen);
         var isSharpPos = inCheck(stCur, stCur.turn === 'w') || (step > 0 && caHist.at(step).san && (caHist.at(step).san.indexOf('x') !== -1 || caHist.at(step).san.indexOf('+') !== -1));
-        var smartBudget = isKnownBook ? 35 : (isSharpPos ? 310 : 145);
-        runPosEngine(caHist.at(step).fen, smartBudget, function(res) {
-          Object.assign(caHist.at(step), res);
-
+        var smartBudget = isKnownBook ? 35 : (isSharpPos ? 260 : 120);
+        var res = analyzePos(caHist.at(step).fen, smartBudget);
+        Object.assign(caHist.at(step), res);
         if (step > 0) {
           line.push(caHist.at(step).san);
           var w = step % 2 === 1, sd = w ? 'w' : 'b', prev = caHist.at(step - 1);
@@ -1091,11 +1064,10 @@
             : { k:'blunder', lbl:'Blunder', sym:'??', css:'c-blunder' };
           caHist.at(step).cls = cls; cnt[sd][cls.k]++;
         }
-        step++; setTimeout(tick, 8);
-                  step++; tick();
-        });
+        step++; setTimeout(tick, 12);
       } else {
-        if (caWorker) { try { caWorker.terminate(); } catch (e) {} caWorker = null; }
+        bar.style.width = '100%'; lbl.textContent = 'Review Complete! 100%';
+
         bar.style.width = '100%'; lbl.textContent = 'Review Complete! 100%';
 
       } else {
