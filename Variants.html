@@ -302,10 +302,23 @@
       </div>
     </div>
 
-    <div class="vr-card">
-      <div class="vr-board" id="vr-board"></div>
+       <div class="vr-card">
+      <div style="display:flex; flex-direction:column; align-items:center; gap:6px;">
+        <div style="width:100%; max-width:440px; display:flex; justify-content:space-between; align-items:center; background:#16161b; border:1px solid #3c4043; border-radius:8px; padding:5px 10px; box-sizing:border-box; min-height:28px;">
+          <span id="vr-top-lbl" style="font-size:12px; font-weight:800; color:#aaa;">🤖 Variant Bot</span>
+          <span id="vr-top-cap" style="font-size:13px; color:#ff7f7f; font-weight:800; letter-spacing:0.5px;"></span>
+        </div>
+
+        <div class="vr-board" id="vr-board"></div>
+
+        <div style="width:100%; max-width:440px; display:flex; justify-content:space-between; align-items:center; background:#16161b; border:1px solid #3c4043; border-radius:8px; padding:5px 10px; box-sizing:border-box; min-height:28px;">
+          <span id="vr-bot-lbl" style="font-size:12px; font-weight:800; color:#7fffd4;">♔ You</span>
+          <span id="vr-bot-cap" style="font-size:13px; color:#7fffd4; font-weight:800; letter-spacing:0.5px;"></span>
+        </div>
+      </div>
 
       <div class="vr-side">
+
         <div class="vr-btn-row">
           <button type="button" class="vr-btn vr-btn-mint" id="vr-mode-bot" onclick="setOpponentMode('bot')">🤖 vs. Variant Bot</button>
           <button type="button" class="vr-btn" id="vr-mode-online" onclick="setOpponentMode('online')">🌐 Play Online</button>
@@ -439,9 +452,16 @@
     var selSq = null;
     var lastMove = { from: -1, to: -1 };
     var moveLog = [];
-    var gameOver = false;
+        var gameOver = false;
     var pos960Id = 518;
     var last960Rank = 'RNBQKBNR';
+    var variantRepCounts = {};
+
+    function getVariantPosKey(st) {
+      if (!st || !st.b) return '';
+      return st.b.map(function(x) { return x || '.'; }).join('') + '|' + st.turn + '|' + (st.cas || '-');
+    }
+
 
     var onlineRoomCode = '';
     var onlinePollTimer = null;
@@ -637,7 +657,12 @@ if (activeVariant === 'threecheck' && st.checks) {
 if (st.checks.w >= 3) return { winner: 'w', reason: '⚡ 3 Checks Delivered! White Wins!' };
 if (st.checks.b >= 3) return { winner: 'b', reason: '⚡ 3 Checks Delivered! Black Wins!' };
 }
+var repKey = getVariantPosKey(st);
+if (repKey && (variantRepCounts[repKey] || 0) >= 3) {
+return { winner: 'draw', reason: '🤝 Draw by Threefold Repetition!' };
+}
 var oppIsWhite = (moverSide === 'b');
+
 if (legalMoves(st).length === 0) {
 if (inCheck(st, oppIsWhite)) {
 return { winner: moverSide, reason: (moverSide === 'w' ? '🏆 Checkmate! White Wins!' : '🏆 Checkmate! Black Wins!') };
@@ -1099,10 +1124,44 @@ return null;
       applyOnlineRoomSnapshot(room);
     }
 
+        function updateVariantCapturedUI() {
+      if (!state || !state.b) return;
+      var startCnt = { P:8, N:2, B:2, R:2, Q:1, p:8, n:2, b:2, r:2, q:1 };
+      var curCnt = { P:0, N:0, B:0, R:0, Q:0, p:0, n:0, b:0, r:0, q:0 };
+      for (var i = 0; i < 64; i++) {
+        var p = state.b[i];
+        if (p && curCnt[p] !== undefined) curCnt[p]++;
+      }
+      var pVals = { Q:9, R:5, B:3, N:3, P:1 };
+      var wTook = '', bTook = '', wMat = 0, bMat = 0;
+      new Array('Q','R','B','N','P').forEach(function(k) {
+        var lostB = Math.max(0, startCnt[k.toLowerCase()] - curCnt[k.toLowerCase()]);
+        var lostW = Math.max(0, startCnt[k] - curCnt[k]);
+        wMat += lostB * pVals[k];
+        bMat += lostW * pVals[k];
+        var symB = { Q:'♛', R:'♜', B:'♝', N:'♞', P:'♟' }[k];
+        var symW = { Q:'♕', R:'♖', B:'♗', N:'♘', P:'♙' }[k];
+        for (var a = 0; a < lostB; a++) wTook += symB;
+        for (var b = 0; b < lostW; b++) bTook += symW;
+      });
+      var pIsW = (userSide === 'w');
+      var myDiff = pIsW ? (wMat - bMat) : (bMat - wMat);
+      var topLbl = document.getElementById('vr-top-lbl');
+      var botLbl = document.getElementById('vr-bot-lbl');
+      var topCap = document.getElementById('vr-top-cap');
+      var botCap = document.getElementById('vr-bot-cap');
+      if (topLbl) topLbl.textContent = (pIsW ? '♚ ' : '♔ ') + (opponentMode === 'bot' ? 'Variant Bot' : 'Opponent');
+      if (botLbl) botLbl.textContent = (pIsW ? '♔ You' : '♚ You');
+      if (botCap) botCap.textContent = (pIsW ? wTook : bTook) + (myDiff > 0 ? ' +' + myDiff : '');
+      if (topCap) topCap.textContent = (pIsW ? bTook : wTook) + (myDiff < 0 ? ' +' + (-myDiff) : '');
+    }
+
     function renderBoard(boomSq) {
+      updateVariantCapturedUI();
       var el = document.getElementById('vr-board');
       el.innerHTML = '';
       var flip = (userSide === 'b');
+
       var legalTargets = new Set(
         (!gameOver && selSq !== null && state.turn === userSide)
           ? legalMoves(state).filter(function(m) { return m.from === selSq; }).map(function(m) { return m.to; })
@@ -1211,9 +1270,12 @@ return null;
       var wasCapture = !!state.b[m.to] || !!m.ep;
       var san = toSan(state, m, allLegal);
 
-      state = stepMove(state, m);
+            state = stepMove(state, m);
+      var rkNow = getVariantPosKey(state);
+      if (rkNow) variantRepCounts[rkNow] = (variantRepCounts[rkNow] || 0) + 1;
       lastMove = { from: m.from, to: m.to };
       selSq = null;
+
 
       if (state.b.indexOf('K') !== -1 && state.b.indexOf('k') !== -1 && inCheck(state, state.turn === 'w')) {
         if (moverSide === 'w') state.checks.w++;
@@ -1352,11 +1414,15 @@ return null;
         last960Rank = generateChess960BackRank(pos960Id);
         var fen960 = last960Rank.toLowerCase() + '/pppppppp/8/8/8/8/PPPPPPPP/' + last960Rank + ' w - - 0 1';
         state = parseF(fen960);
-      } else {
+            } else {
         state = parseF(START_FEN);
       }
+      variantRepCounts = {};
+      var initRk = getVariantPosKey(state);
+      if (initRk) variantRepCounts[initRk] = 1;
 
       updateGuideUI();
+
       updateMoveLogUI();
       updateVariantMeter();
       renderBoard();
