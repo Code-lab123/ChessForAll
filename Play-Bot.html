@@ -3361,15 +3361,17 @@ document.getElementById('msg').innerText = "Your Turn (White)";
             bd = newBd;
             sel = null;
             moves = new Array();
-            var sideChar = (parts[1] || 'w').toUpperCase();
-            var activeSide = (sideChar === 'B') ? 'B' : 'W';
+                       var fenTurn = ((parts[1] || 'w').toUpperCase() === 'B') ? 'B' : 'W';
+            var sideParam = (new URLSearchParams(window.location.search).get('side') || '').toUpperCase();
+            var chosenPlayerSide = (sideParam === 'W' || sideParam === 'B') ? sideParam : fenTurn;
             var pSel = document.getElementById('pColor');
             if (pSel) {
               pSel.disabled = false;
-              pSel.value = activeSide;
+              pSel.value = chosenPlayerSide;
               pSel.disabled = true;
             }
-            turn = activeSide;
+            turn = fenTurn;
+
             var cas = parts[2] || '-';
             hasMoved = {
               W_K: cas.indexOf('K') === -1 && cas.indexOf('Q') === -1,
@@ -3393,6 +3395,11 @@ document.getElementById('msg').innerText = "Your Turn (White)";
             if (msgEl) msgEl.textContent = 'Your Turn (' + (turn === 'W' ? 'White' : 'Black') + ')';
             var tb = document.getElementById('trashTalkBox');
             if (tb) tb.textContent = '"Custom position loaded vs Master Bot (1600). Make your move!"';
+                        if (turn !== chosenPlayerSide) {
+              if (msgEl) msgEl.textContent = 'Bot thinking...';
+              setTimeout(bot, 450);
+            }
+
           }
         }
       }
