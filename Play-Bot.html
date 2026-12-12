@@ -3372,17 +3372,25 @@ document.getElementById('msg').innerText = "Your Turn (White)";
               B_R8: cas.indexOf('k') === -1,
               B_R1: cas.indexOf('q') === -1
             };
-            boardHistory = new Array();
+                       boardHistory = new Array();
             evalHistory = new Array(0);
             moveHistory = new Array();
+            gameResult = '*';
             saveState();
+            if (typeof window.pickBotTier === 'function') window.pickBotTier(6);
+            var diffSel = document.getElementById('diff');
+            if (diffSel) { diffSel.value = '1600'; diffSel.disabled = true; }
+            if (pSel) pSel.disabled = true;
+            var msgEl = document.getElementById('msg');
+            if (msgEl) msgEl.textContent = 'Your Turn (' + (turn === 'W' ? 'White' : 'Black') + ')';
             var tb = document.getElementById('trashTalkBox');
-            if (tb) tb.textContent = '"Custom position loaded from Game Analysis. Show me what you\'ve got!"';
+            if (tb) tb.textContent = '"Custom position loaded vs Master Bot (1600). Make your move!"';
           }
         }
       }
       draw();
     }
+
 
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', bootPlayBotWithOptionalFen);
