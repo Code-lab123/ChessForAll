@@ -388,8 +388,14 @@
             '<div class="player-cell">' +
               formatAvatarHtml(u, 26) +
               '<strong>' + safeName + '</strong>' +
-              (isMe ? '<span class="mini-tag you">YOU</span>' : '') +
-              ((Number(u.rush3) || 0) >= 15 ? '<span class="mini-tag">⚡ RUSHER</span>' : '') +
+                           (isMe ? '<span class="mini-tag you">YOU</span>' : '') +
+              (function() {
+                var t = (typeof u.equippedTitle === 'string') ? u.equippedTitle : ((Number(u.rush3) || 0) >= 15 ? '⚡ RUSHER' : '');
+                if (!t) return '';
+                var legStyle = (t.indexOf('LEGEND') !== -1) ? ' style="background:linear-gradient(90deg,rgba(255,213,79,0.22),rgba(127,255,212,0.22));border-color:#ffd54f;color:#7fffd4;font-weight:900;"' : '';
+                return '<span class="mini-tag"' + legStyle + '>' + escHtml(t) + '</span>';
+              })() +
+
             '</div>' +
             '<div><span class="elo-pill">' + mainVal + '</span></div>' +
             '<div>' + c1 + '</div>' +
