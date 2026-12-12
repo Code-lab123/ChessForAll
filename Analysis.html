@@ -87,12 +87,20 @@
     .c-brilliant { background: #1baca6 !important; } .c-great { background: #5c8bb0 !important; } .c-best { background: #96bc4b !important; }
     .c-good { background: #769656 !important; } .c-book { background: #a88865 !important; } .c-inaccuracy { background: #f7c631 !important; color: #161612; }
     .c-mistake { background: #e58f2a !important; } .c-blunder { background: #ca3431 !important; }
+       .ca-spark { width: 100%; height: 46px; background: #16161b; border: 1px solid #2e3039; border-radius: 8px; display: block; cursor: pointer; }
     @media (max-width: 900px) {
-      body { padding: 70px 10px 88px 10px !important; }
-      .ca-box { grid-template-columns: 1fr; padding: 12px; gap: 14px; }
-      .ca-eval { width: 18px; }
+      body { padding: 66px 8px calc(86px + env(safe-area-inset-bottom)) 8px !important; }
+      .ca-box { grid-template-columns: 1fr; padding: 10px; gap: 12px; border-radius: 12px; }
+      .ca-stage { gap: 6px; width: 100%; }
+      .ca-board-col { width: calc(100vw - 48px); max-width: 440px; }
+      .ca-board-wrap { width: calc(100vw - 48px); height: calc(100vw - 48px); max-width: 440px; max-height: 440px; }
+      .ca-eval { width: 16px; height: calc(100vw - 48px); max-height: 440px; }
+      .ca-btn { min-height: 40px; font-size: 12px; padding: 8px 6px; touch-action: manipulation; }
+      .ca-in { font-size: 16px !important; min-height: 40px; }
+      .ca-moves { height: 120px; }
     }
   </style>
+
 </head>
 <body style="margin:0; padding:74px 20px 28px 84px; background:#16161b; color:#ffffff; font-family:system-ui,-apple-system,sans-serif; min-height:100vh; box-sizing:border-box;">
   <script src="auth.js"></script>
@@ -127,7 +135,11 @@
     <div class="ca-panel">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
         <span id="ca-opening-tag" style="font-size:11px; font-weight:800; color:#7fffd4; background:#16161b; border:1px solid #2e3039; padding:3px 9px; border-radius:999px;">📖 Starting Position</span>
-        <span id="ca-depth-tag" style="font-size:11px; font-weight:800; color:#ffd54f;">Engine: Depth 12 Fast-Prune</span>
+               <select id="ca-budget-sel" style="background:#16161b; color:#ffd54f; border:1px solid #3c4043; border-radius:999px; padding:3px 9px; font-size:11px; font-weight:800; outline:none;">
+          <option value="140">⚡ Fast Review (Depth 12)</option>
+          <option value="240" selected>★ Chess.com Mode (Depth 14)</option>
+          <option value="420">🧠 Deep Studio (Depth 16)</option>
+        </select>
       </div>
 
       <div class="ca-prog" id="ca-prog">
@@ -153,8 +165,10 @@
         </div>
       </div>
 
-      <div class="ca-coach" id="ca-note">Click pieces on the board to play moves, or paste a PGN / FEN below to run a Depth-12 Game Review.</div>
+            <div class="ca-coach" id="ca-note">Click pieces on the board to play moves, or paste a PGN / FEN below to run a Depth-12 Game Review.</div>
+      <canvas id="ca-spark" class="ca-spark" width="420" height="46" title="Click anywhere on the evaluation graph to jump to that move"></canvas>
       <div class="ca-moves" id="ca-moves"></div>
+
 
       <div class="ca-row">
         <button type="button" class="ca-btn" onclick="caGo(0)">|◀</button>
@@ -470,16 +484,51 @@
       if (w) { mg += base + mgPst; eg += base + egPst; }
       else { mg -= (base + mgPst); eg -= (base + egPst); }
     }
-    if (wb >= 2) { mg += 35; eg += 50; }
-    if (bb >= 2) { mg -= 35; eg -= 50; }
+      if (wb >= 2) { mg += 40; eg += 55; }
+    if (bb >= 2) { mg -= 40; eg -= 55; }
+    var wMinR = new Int8Array(8).fill(8), bMaxR = new Int8Array(8).fill(-1);
+    var wK = -1, bK = -1;
+    for (var sq = 0; sq < 64; sq++) {
+      var pc = b[sq];
+      if (!pc) continue;
+      var rr = sq >> 3, cc = sq & 7;
+      if (pc === 'P' && rr < wMinR[cc]) wMinR[cc] = rr;
+      else if (pc === 'p' && rr > bMaxR[cc]) bMaxR[cc] = rr;
+      else if (pc === 'K') wK = sq;
+      else if (pc === 'k') bK = sq;
+      else if (pc === 'R') {
+        if (wPawns[cc] === 0) { mg += (bPawns[cc] === 0 ? 24 : 12); eg += 18; }
+        if (rr === 1) { mg += 22; eg += 30; }
+      } else if (pc === 'r') {
+        if (bPawns[cc] === 0) { mg -= (wPawns[cc] === 0 ? 24 : 12); eg -= 18; }
+        if (rr === 6) { mg -= 22; eg -= 30; }
+      }
+    }
     for (var c = 0; c < 8; c++) {
       if (wPawns[c] > 1) { mg -= 14 * (wPawns[c] - 1); eg -= 24 * (wPawns[c] - 1); }
       if (bPawns[c] > 1) { mg += 14 * (bPawns[c] - 1); eg += 24 * (bPawns[c] - 1); }
-      if (wPawns[c] > 0 && (c === 0 || wPawns[c - 1] === 0) && (c === 7 || wPawns[c + 1] === 0)) { mg -= 12; eg -= 18; }
-      if (bPawns[c] > 0 && (c === 0 || bPawns[c - 1] === 0) && (c === 7 || bPawns[c + 1] === 0)) { mg += 12; eg += 18; }
+      if (wPawns[c] > 0) {
+        if ((c === 0 || wPawns[c - 1] === 0) && (c === 7 || wPawns[c + 1] === 0)) { mg -= 12; eg -= 18; }
+        var wPassed = (bMaxR[c] === -1 || bMaxR[c] > wMinR[c]) && (c === 0 || bMaxR[c - 1] === -1 || bMaxR[c - 1] > wMinR[c]) && (c === 7 || bMaxR[c + 1] === -1 || bMaxR[c + 1] > wMinR[c]);
+        if (wPassed) { var advW = 7 - wMinR[c]; mg += advW * 10; eg += advW * advW * 9; }
+      }
+      if (bPawns[c] > 0) {
+        if ((c === 0 || bPawns[c - 1] === 0) && (c === 7 || bPawns[c + 1] === 0)) { mg += 12; eg += 18; }
+        var bPassed = (wMinR[c] === 8 || wMinR[c] < bMaxR[c]) && (c === 0 || wMinR[c - 1] === 8 || wMinR[c - 1] < bMaxR[c]) && (c === 7 || wMinR[c + 1] === 8 || wMinR[c + 1] < bMaxR[c]);
+        if (bPassed) { var advB = bMaxR[c]; mg -= advB * 10; eg -= advB * advB * 9; }
+      }
+    }
+    if (wK !== -1 && (wK >> 3) === 7) {
+      var wkc = wK & 7;
+      for (var d = -1; d <= 1; d++) if (wkc + d >= 0 && wkc + d < 8 && b[48 + wkc + d] === 'P') mg += 14;
+    }
+    if (bK !== -1 && (bK >> 3) === 0) {
+      var bkc = bK & 7;
+      for (var d2 = -1; d2 <= 1; d2++) if (bkc + d2 >= 0 && bkc + d2 < 8 && b[8 + bkc + d2] === 'p') mg -= 14;
     }
     var pClamped = phase > 24 ? 24 : phase;
     return ((mg * pClamped + eg * (24 - pClamped)) / 24) | 0;
+
   }
 
   function matBalance(st) {
@@ -742,7 +791,9 @@
     }
     mv.innerHTML = mvHtml;
     document.getElementById('ca-opening-tag').textContent = '📖 ' + detectOpening(playedSans);
-    if (ent.depthReached) document.getElementById('ca-depth-tag').textContent = 'Depth ' + ent.depthReached + ' / 12';
+       var dTag = document.getElementById('ca-depth-tag');
+    if (ent.depthReached && dTag) dTag.textContent = 'Depth ' + ent.depthReached + ' / 12';
+
        var inVariation = caHist.some(function(x) { return x.isVariation; });
     if (!inVariation && pgnParts.length && document.activeElement !== document.getElementById('ca-txt')) {
       document.getElementById('ca-txt').value = pgnParts.join(' ');
@@ -774,6 +825,36 @@
       nt.innerHTML = varBanner + 'Click pieces on the board to play moves, or paste a PGN / FEN below to run a Depth-12 Game Review.';
     }
     nt.style.borderLeftColor = borderCol;
+    var spk = document.getElementById('ca-spark');
+    if (spk && spk.getContext) {
+      var ctx = spk.getContext('2d');
+      var W = spk.width, H = spk.height;
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = '#262834';
+      ctx.fillRect(0, H / 2, W, H / 2);
+      if (caHist.length > 1) {
+        ctx.beginPath();
+        for (var s = 0; s < caHist.length; s++) {
+          var sx = (s / (caHist.length - 1)) * W;
+          var sy = H - (winPct(caHist.at(s).cp || 0) / 100) * H;
+          if (s === 0) ctx.moveTo(sx, sy);
+          else ctx.lineTo(sx, sy);
+        }
+        ctx.strokeStyle = '#7fffd4';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        var curX = (caIdx / (caHist.length - 1)) * W;
+        ctx.strokeStyle = '#ffd54f';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(curX, 0); ctx.lineTo(curX, H); ctx.stroke();
+      }
+      spk.onclick = function(ev) {
+        if (caHist.length <= 1) return;
+        var rect = spk.getBoundingClientRect();
+        var ratio = Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width));
+        caGo(Math.round(ratio * (caHist.length - 1)));
+      };
+    }
 
   }
     function caClick(idx) {
