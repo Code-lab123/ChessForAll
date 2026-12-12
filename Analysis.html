@@ -72,7 +72,8 @@
     .ca-counts { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 12px; font-size: 11px; border-top: 1px solid #2e3039; padding-top: 6px; }
     .ca-cline { display: flex; justify-content: space-between; }
     .ca-coach { background: #16161b; border-left: 4px solid #7fffd4; border-radius: 8px; padding: 9px 11px; font-size: 12.5px; line-height: 1.4; }
-    .ca-moves { height: 150px; overflow-y: auto; background: #16161b; border: 1px solid #2e3039; border-radius: 8px; padding: 6px; font-size: 12px; }
+        .ca-moves { height: 108px; max-height: 108px; overflow-y: auto; background: #16161b; border: 1px solid #2e3039; border-radius: 8px; padding: 6px; font-size: 12px; }
+
     .ca-mv-row { display: grid; grid-template-columns: 32px 1fr 1fr; align-items: center; padding: 2px 4px; border-radius: 4px; }
     .ca-mv-row:nth-child(even) { background: rgba(255,255,255,0.025); }
     .ca-chip { padding: 2px 6px; border-radius: 5px; cursor: pointer; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; }
@@ -97,7 +98,8 @@
       .ca-eval { width: 16px; height: calc(100vw - 48px); max-height: 440px; }
       .ca-btn { min-height: 40px; font-size: 12px; padding: 8px 6px; touch-action: manipulation; }
       .ca-in { font-size: 16px !important; min-height: 40px; }
-      .ca-moves { height: 120px; }
+            .ca-moves { height: 104px; max-height: 104px; }
+
     }
   </style>
 
@@ -135,11 +137,8 @@
     <div class="ca-panel">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
         <span id="ca-opening-tag" style="font-size:11px; font-weight:800; color:#7fffd4; background:#16161b; border:1px solid #2e3039; padding:3px 9px; border-radius:999px;">📖 Starting Position</span>
-               <select id="ca-budget-sel" style="background:#16161b; color:#ffd54f; border:1px solid #3c4043; border-radius:999px; padding:3px 9px; font-size:11px; font-weight:800; outline:none;">
-          <option value="140">⚡ Fast Review (Depth 12)</option>
-          <option value="240" selected>★ Chess.com Mode (Depth 14)</option>
-          <option value="420">🧠 Deep Studio (Depth 16)</option>
-        </select>
+                      <span style="font-size:11px; font-weight:800; color:#ffd54f;">🧠 Deep Studio (Depth 16)</span>
+
       </div>
 
       <div class="ca-prog" id="ca-prog">
@@ -653,7 +652,8 @@
     var scored = ms.map(function(m) { return { m: m, san: toSan(st, m, ms), sc: 0 }; });
     var reached = 1, lastBest = 0;
 
-    for (var depth = 1; depth <= 12; depth++) {
+        for (var depth = 1; depth <= 16; depth++) {
+
       if (depth > 2 && performance.now() > deadline) break;
       var asp = depth >= 4 ? 35 : 99999;
       var a = depth >= 4 ? lastBest - asp : -99999;
@@ -949,8 +949,9 @@
     function tick() {
       var pct = Math.min(100, Math.round((step / tot) * 100));
       bar.style.width = pct + '%'; lbl.textContent = 'Depth-12 Fast-Pruning Review... ' + pct + '%';
-      if (step < tot) {
-        var res = analyzePos(caHist.at(step).fen, 130);
+           if (step < tot) {
+        var res = analyzePos(caHist.at(step).fen, 380);
+
         Object.assign(caHist.at(step), res);
         if (step > 0) {
           line.push(caHist.at(step).san);
