@@ -497,29 +497,18 @@
           var uElo = Math.max(500, Math.min(2050, Number(u.onlineElo || u.botElo || 1050)));
           u.botGames.forEach(function(bg) {
             if (!bg || !Array.isArray(bg.moves) || bg.moves.length < 18) return;
-                                   var testParse = buildFrames(bg.moves);
+                        var testParse = buildFrames(bg.moves, true);
             if (testParse.validRatio < 0.9) return;
             var pSide = (String(bg.playerColor || 'W').toUpperCase() === 'B') ? 'B' : 'W';
-            var resStr = String(bg.result || '').toLowerCase();
-            var totalPlies = bg.moves.length;
-            var wGameRating = testParse.wGameElo;
-            var bGameRating = testParse.bGameElo;
-
-            if (resStr === 'loss') {
-              if (pSide === 'W') wGameRating = Math.min(wGameRating, totalPlies < 24 ? 500 : (totalPlies < 40 ? 850 : 1350));
-              else bGameRating = Math.min(bGameRating, totalPlies < 24 ? 500 : (totalPlies < 40 ? 850 : 1350));
-            } else if (resStr === 'win') {
-              if (pSide === 'B') wGameRating = Math.min(wGameRating, totalPlies < 24 ? 500 : (totalPlies < 40 ? 850 : 1350));
-              else bGameRating = Math.min(bGameRating, totalPlies < 24 ? 500 : (totalPlies < 40 ? 850 : 1350));
-            }
-
 
             clubList.push({
               title: 'Club Match (' + (bg.result || 'finished').toUpperCase() + ')',
               white: pSide === 'B' ? (bg.botName || 'Club Bot') : (u.displayName || k),
               black: pSide === 'B' ? (u.displayName || k) : (bg.botName || 'Club Bot'),
-              wElo: wGameRating,
-              bElo: bGameRating,
+              wElo: 1000,
+              bElo: 1000,
+              resultStr: String(bg.result || '').toLowerCase(),
+              playerSide: pSide,
               targetSide: pSide,
               source: '🏫 Club Game Performance',
               moves: bg.moves.slice(0, 40),
@@ -617,9 +606,26 @@ return mixed;
     window.geLoadNext = function() {
       if (!gePool.length) gePool = buildGamePool();
       curGame = gePool.at(Math.floor(Math.random() * gePool.length));
-            var built = buildFrames(curGame.moves);
-      geMoves = built.cleanSans;
-      geFrames = built.frames;
+            var fullBuilt = buildFrames(curGame.fullMoves || curGame.moves, false);
+      geMoves = fullBuilt.cleanSans.slice(0, 40);
+      geFrames = fullBuilt.frames.slice(0, 41);
+
+      if (curGame.source === '🏫 Club Game Performance') {
+        var wR = fullBuilt.wGameElo;
+        var bR = fullBuilt.bGameElo;
+        var plies = fullBuilt.cleanSans.length;
+        var pSide = curGame.playerSide || 'W';
+        if (curGame.resultStr === 'loss') {
+          if (pSide === 'W') wR = Math.min(wR, plies < 24 ? 500 : (plies < 40 ? 850 : 1350));
+          else bR = Math.min(bR, plies < 24 ? 500 : (plies < 40 ? 850 : 1350));
+        } else if (curGame.resultStr === 'win') {
+          if (pSide === 'B') wR = Math.min(wR, plies < 24 ? 500 : (plies < 40 ? 850 : 1350));
+          else bR = Math.min(bR, plies < 24 ? 500 : (plies < 40 ? 850 : 1350));
+        }
+        curGame.wElo = wR;
+        curGame.bElo = bR;
+      }
+
 
       geIdx = 0;
       geGuessed = false;
