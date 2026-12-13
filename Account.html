@@ -968,6 +968,18 @@
         { id: 'tr_silver', cat: 'Tournaments & Arenas', icon: '🥈', name: 'Finalist', desc: 'Earn a Silver (2nd Place) tournament medal', check: function(s) { return s.silverMedals >= 1; } },
         { id: 'tr_gold1', cat: 'Tournaments & Arenas', icon: '🥇', name: 'Tournament Champion', desc: 'Win 1st Place Gold in a tournament', check: function(s) { return s.goldMedals >= 1; } },
         { id: 'tr_gold3', cat: 'Tournaments & Arenas', icon: '🏆', name: 'Club Dynasty', desc: 'Win 3 Gold tournament medals', check: function(s) { return s.goldMedals >= 3; } },
+                // --- Guess the Elo Arcade ---
+        { id: 'ge_play1', cat: 'Guess the Elo Arcade', icon: '🎭', name: 'First Read', desc: 'Complete your first round of Guess the Elo', check: function(s) { return s.geRounds >= 1; } },
+        { id: 'ge_play10', cat: 'Guess the Elo Arcade', icon: '🎬', name: 'Film Critic', desc: 'Complete 10 rounds of Guess the Elo', check: function(s) { return s.geRounds >= 10; } },
+        { id: 'ge_play50', cat: 'Guess the Elo Arcade', icon: '📺', name: 'Scouting Director', desc: 'Complete 50 rounds of Guess the Elo', check: function(s) { return s.geRounds >= 50; } },
+        { id: 'ge_bull1', cat: 'Guess the Elo Arcade', icon: '🎯', name: 'Spot On', desc: 'Hit a Bullseye (within 75 Elo of actual rating)', check: function(s) { return s.geBullseyes >= 1; } },
+        { id: 'ge_bull5', cat: 'Guess the Elo Arcade', icon: '🏹', name: 'Rating Sniper', desc: 'Hit 5 Bullseyes in Guess the Elo', check: function(s) { return s.geBullseyes >= 5; } },
+        { id: 'ge_bull15', cat: 'Guess the Elo Arcade', icon: '🔮', name: 'Human Stockfish', desc: 'Hit 15 Bullseyes in Guess the Elo', check: function(s) { return s.geBullseyes >= 15; } },
+        { id: 'ge_streak3', cat: 'Guess the Elo Arcade', icon: '🔥', name: 'Hot Streak Reader', desc: 'Guess within 150 Elo 3 rounds in a row', check: function(s) { return s.geBestStreak >= 3; } },
+        { id: 'ge_pts500', cat: 'Guess the Elo Arcade', icon: '🏅', name: '500 Point Session', desc: 'Score 500+ points in a Guess the Elo session', check: function(s) { return s.geBestScore >= 500; } },
+        { id: 'ge_exact', cat: 'Guess the Elo Arcade', icon: '💎', name: 'Telepathic Read', desc: 'Guess the exact rating (0 Elo difference)', check: function(s) { return s.geExactHits >= 1; } },
+
+
         // --- Social & Club ---
         { id: 'loyal_member', cat: 'Social & Club', icon: '🛡️', name: 'Verified Member', desc: 'Create a club account', check: function() { return true; } },
         { id: 'social_butterfly', cat: 'Social & Club', icon: '🤝', name: 'Club Social', desc: 'Add at least 1 friend', check: function(s) { return s.friendCount >= 1; } },
@@ -1869,6 +1881,14 @@
             ? ('Recent Events: ' + histArr.slice(0, 4).map(function(h) { return '<strong>' + h.medal + ' ' + h.title + '</strong>'; }).join(' · '))
             : 'Join or host an event in <a href="Arena.html" style="color:#7fffd4;">Tournaments</a> to earn Gold, Silver &amp; Bronze medals!';
         }
+        var geLocal = {};
+        try { geLocal = JSON.parse(localStorage.getItem('cfaGuessEloStats') || '{}'); } catch (e) {}
+        var geMerged = Object.assign({}, user.guessEloStats || {}, geLocal);
+        var geRoundsVal = Math.max(Number(geMerged.totalRounds) || 0, 0);
+        var geBullseyesVal = Math.max(Number(geMerged.bullseyes) || 0, 0);
+        var geBestScoreVal = Math.max(Number(geMerged.bestScore) || 0, parseInt(localStorage.getItem('cfaGuessEloBest') || '0', 10));
+        var geBestStreakVal = Math.max(Number(geMerged.bestCloseStreak) || 0, 0);
+        var geExactHitsVal = Math.max(Number(geMerged.exactHits) || 0, 0);
 
                var variantWinsCount = Number(user.variantStats && user.variantStats.totalWins) || 0;
         var maxStreakVal = Math.max(Number(user.bestStreak) || 0, Number(user.streak) || 0, parseInt(localStorage.getItem('clubDailyStreakCount') || '0', 10));
@@ -1887,6 +1907,7 @@
           { id: '🎲 MAVERICK', label: '🎲 MAVERICK', desc: 'Win 10+ Chess Variant games', unlocked: variantWinsCount >= 10 },
           { id: '🔥 UNSTOPPABLE', label: '🔥 UNSTOPPABLE', desc: 'Reach a 50-Day Streak (Pink Flame)', unlocked: maxStreakVal >= 50 },
           { id: '🏛️ GRANDMASTER', label: '🏛️ GRANDMASTER', desc: 'Reach 1800+ Online or Bot Elo', unlocked: (onlineElo >= 1800 || (Number(user.botElo) || 1000) >= 1800) },
+                    { id: '🎭 ELO DETECTIVE', label: '🎭 ELO DETECTIVE', desc: 'Hit 3+ Bullseyes or play 10+ rounds in Guess the Elo', unlocked: (geBullseyesVal >= 3 || geRoundsVal >= 10) },
           { id: '💎 CHESSFORALL LEGEND', label: '💎 CHESSFORALL LEGEND', desc: '1600+ Elo, 3+ Crests, 15+ Rush & a Tournament Medal', unlocked: isLegendUnlocked }
         );
 
@@ -1937,6 +1958,11 @@
         var statsObj = {
           elo: elo,
           lessonsDoneCount: lessonsDoneCount,
+          geRounds: geRoundsVal,
+          geBullseyes: geBullseyesVal,
+          geBestScore: geBestScoreVal,
+          geBestStreak: geBestStreakVal,
+          geExactHits: geExactHitsVal,
 
           crestsCount: crestsCount,
           examsMap: mergedEx,
@@ -1988,6 +2014,7 @@
           'Chess Variants',
           'Puzzle Studio',
           'Blunder Dojo',
+          'Guess the Elo Arcade',
           'Social & Club'
         ];
 
