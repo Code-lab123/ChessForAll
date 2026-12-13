@@ -649,34 +649,36 @@
     return best;
   }
 
-  function analyzePos(fen, budgetMs) {
+   function analyzePos(fen, budgetMs) {
     var st = parseF(fen), ms = legalMoves(st), max = st.turn === 'w';
     if (!ms.length) {
       var isMate = inCheck(st, max);
-      return { cp: isMate ? (max ? -25000 : 25000) : 0, secondCp: 0, mate: isMate ? 0 : null, best: null, bestMove: null, depthReached: 12 };
+      return { cp: isMate ? (max ? -25000 : 25000) : 0, secondCp: 0, mate: isMate ? 0 : null, best: null, bestMove: null, depthReached: 16 };
     }
-    var deadline = performance.now() + (budgetMs || 180);
-    var scored = ms.map(function(m) { return { m: m, san: toSan(st, m, ms), sc: 0 }; });
-    var reached = 1, lastBest = 0;
+    var deadline = performance.now() + (budgetMs || 260);
+    // Order root moves immediately with static + capture heuristics so depth 1-3 is rock solid
+    var scored = ms.map(function(m) {
+      var nx = stepMove(st, m);
+      var capBonus = st.b[m.to] ? (VAL[st.b[m.to].toLowerCase()] * 8 - VAL[st.b[m.from].toLowerCase()]) : 0;
+      var chkBonus = inCheck(nx, !max) ? 180 : 0;
+      return { m: m, san: toSan(st, m, ms), sc: evalStatic(nx) + (max ? (capBonus + chkBonus) : -(capBonus + chkBonus)) };
+    });
+    scored.sort(function(x, y) { return max ? (y.sc - x.sc) : (x.sc - y.sc); });
+    var reached = 1;
 
-           AB_ABORT = false;
-    for (var depth = 1; depth <= 16; depth++) {
+    for (var depth = 2; depth <= 16; depth++) {
       if (depth > 3 && performance.now() > deadline) break;
+      AB_ABORT = false;
       var iterScores = new Array(scored.length);
-      var asp = depth >= 4 ? 40 : 99999;
-      var a = depth >= 4 ? lastBest - asp : -99999;
-      var b = depth >= 4 ? lastBest + asp : 99999;
+      var a = -99999, b = 99999;
       var completedDepth = true;
 
       for (var i = 0; i < scored.length; i++) {
         if (depth > 3 && performance.now() > deadline) { completedDepth = false; break; }
         var nxSt = stepMove(st, scored[i].m);
         var sc;
-        if (i === 0 || depth < 4) {
+        if (i === 0) {
           sc = alphaBeta(nxSt, depth - 1, 1, a, b, !max, deadline, true);
-          if (!AB_ABORT && depth >= 4 && (sc <= a || sc >= b)) {
-            sc = alphaBeta(nxSt, depth - 1, 1, -99999, 99999, !max, deadline, true);
-          }
         } else {
           sc = max
             ? alphaBeta(nxSt, depth - 1, 1, a, a + 1, false, deadline, true)
@@ -691,16 +693,15 @@
         if (!max && sc < b) b = sc;
       }
 
-      // Only commit scores if the entire depth finished cleanly (never mix partial depths!)
       if (completedDepth) {
         for (var j = 0; j < scored.length; j++) scored[j].sc = iterScores[j];
         scored.sort(function(x, y) { return max ? (y.sc - x.sc) : (x.sc - y.sc); });
-        lastBest = scored[0].sc;
         reached = depth;
       } else {
         break;
       }
     }
+
 
 
     var best = scored[0], second = scored.length > 1 ? scored[1] : best, mateIn = null;
@@ -746,93 +747,122 @@
     return Math.max(100, Math.min(3200, Math.round(perf / 25) * 25));
   }
 
+    function formatEvalStr(cp, mate) {
+    if (mate !== undefined && mate !== null) return (mate < 0 ? "-M" : "+M") + Math.abs(mate);
+    var v = (cp || 0) / 100;
+    return (v >= 0 ? "+" : "") + v.toFixed(1);
+  }
+
   function buildCoachExplanation(prevEnt, ent, plyIdx) {
-    if (!prevEnt || !ent) return 'solid positional continuation.';
-    var k = ent.cls ? ent.cls.k : 'good';
+    if (!prevEnt || !ent) return "solid positional continuation.";
+    var k = ent.cls ? ent.cls.k : "good";
     var wMoved = (plyIdx % 2 === 1);
     var stBefore = parseF(prevEnt.fen);
     var stAfter = parseF(ent.fen);
     var oppInCheck = inCheck(stAfter, !wMoved);
-    var pNames = { p: 'pawn', n: 'Knight', b: 'Bishop', r: 'Rook', q: 'Queen', k: 'King' };
-    var movedPc = stBefore.b[ent.from] ? (pNames[stBefore.b[ent.from].toLowerCase()] || 'piece') : 'piece';
-    var destSqName = sqN(ent.to);
+    var pNames = { p: "pawn", n: "Knight", b: "Bishop", r: "Rook", q: "Queen", k: "King" };
+    var pcCode = (ent.from >= 0 && stBefore.b[ent.from]) ? stBefore.b[ent.from].toLowerCase() : "";
+    var movedPc = pNames[pcCode] || "piece";
+    var destSqName = ent.to >= 0 ? sqN(ent.to) : "that square";
+    var swing = " (" + formatEvalStr(prevEnt.cp, prevEnt.mate) + " → " + formatEvalStr(ent.cp, ent.mate) + ")";
 
-    if (k === 'book') return 'standard opening theory developing toward the center.';
-    if (k === 'brilliant') return 'a bold tactical sacrifice that breaks open the opponent\'s defenses!';
-    if (k === 'great') return 'the only move that keeps your advantage under pressure!';
-    if (k === 'best') return oppInCheck ? 'delivers check while maintaining maximum pressure.' : 'the strongest engine continuation.';
-    if (k === 'good') return 'a playable move, though slightly less active than the top engine line.';
+    if (k === "book") return "standard opening theory fighting for central space and rapid piece development.";
+    if (k === "brilliant") return "a brilliant tactical sacrifice that rips open the opponent's king safety!" + swing;
+    if (k === "great") return "the only accurate move to hold the position under heavy tactical pressure!" + swing;
+    if (k === "best") {
+      if (ent.san && ent.san.slice(-1) === "#") return "delivers checkmate and wins the game on the spot!";
+      if (ent.san === "O-O" || ent.san === "O-O-O") return "castles the King into safety and brings the Rook into the game.";
+      if (oppInCheck) return "delivers a forcing check that keeps the opponent's King on the defensive.";
+      if (ent.san && ent.san.indexOf("x") !== -1) return "captures cleanly while preserving piece coordination and tempo.";
+      return "the engine's top choice, maximizing piece activity and board control.";
+    }
+    if (k === "good") {
+      if (oppInCheck) return "a solid checking move, though a slightly sharper continuation was available.";
+      return "a reasonable developing move, though the engine preferred a more active plan.";
+    }
 
     if (ent.mate !== null && ((wMoved && ent.mate < 0) || (!wMoved && ent.mate > 0))) {
-      return 'this allows forced checkmate in ' + Math.abs(ent.mate) + ' move' + (Math.abs(ent.mate) === 1 ? '' : 's') + '!';
+      return "this walks into a forced checkmate in " + Math.abs(ent.mate) + " move" + (Math.abs(ent.mate) === 1 ? "" : "s") + "!" + swing;
     }
     if (prevEnt.mate !== null && ((wMoved && prevEnt.mate > 0) || (!wMoved && prevEnt.mate < 0))) {
-      return 'you missed a forced mate-in-' + Math.abs(prevEnt.mate) + ' attack!';
+      return "you missed a forced mate-in-" + Math.abs(prevEnt.mate) + " winning sequence!" + swing;
     }
 
     var oppMoves = legalMoves(stAfter);
     var attackers = oppMoves.filter(function(m) { return m.to === ent.to; });
-    if (attackers.length > 0 && movedPc !== 'pawn') {
+    if (attackers.length > 0 && pcCode !== "p" && ent.to >= 0) {
       var firstAtt = attackers.at(0);
       var testCap = stepMove(stAfter, firstAtt);
       var recaptures = legalMoves(testCap).filter(function(m) { return m.to === ent.to; });
       if (!recaptures.length) {
-        return 'moving your ' + movedPc + ' to ' + destSqName + ' leaves it undefended to capture!';
+        return "moving your " + movedPc + " to " + destSqName + " leaves it completely undefended to capture!" + swing;
       }
       var attPcVal = VAL[stAfter.b[firstAtt.from].toLowerCase()] || 100;
       var myPcVal = VAL[stAfter.b[ent.to].toLowerCase()] || 300;
       if (attPcVal < myPcVal) {
-        return 'your ' + movedPc + ' on ' + destSqName + ' can be won by a lower-value ' + (pNames[stAfter.b[firstAtt.from].toLowerCase()] || 'piece') + '!';
+        return "your " + movedPc + " on " + destSqName + " is attacked by a lower-value " + (pNames[stAfter.b[firstAtt.from].toLowerCase()] || "piece") + ", losing material!" + swing;
       }
     }
 
     var bigOppCap = oppMoves.find(function(m) { return stAfter.b[m.to] && (VAL[stAfter.b[m.to].toLowerCase()] || 0) >= 320; });
     if (bigOppCap) {
-      var hungName = pNames[stAfter.b[bigOppCap.to].toLowerCase()] || 'piece';
-      return 'this ignores a threat against your ' + hungName + ' on ' + sqN(bigOppCap.to) + '!';
+      var hungName = pNames[stAfter.b[bigOppCap.to].toLowerCase()] || "piece";
+      return "this leaves your " + hungName + " on " + sqN(bigOppCap.to) + " hanging to capture!" + swing;
     }
-      if (prevEnt.best && prevEnt.best.indexOf('x') !== -1) return 'you missed a winning capture with ' + prevEnt.best + '.';
-    if (prevEnt.best && prevEnt.best.indexOf('+') !== -1) return 'you missed a strong checking attack starting with ' + prevEnt.best + '.';
-    return 'this concedes space and initiative, letting the opponent seize control.';
+
+    var oppCheckMove = oppMoves.find(function(m) { return inCheck(stepMove(stAfter, m), wMoved); });
+    if (oppCheckMove) {
+      return "this weakens your King's shelter and allows a dangerous counter-attack starting with " + toSan(stAfter, oppCheckMove, oppMoves) + "." + swing;
+    }
+
+    if (prevEnt.best && prevEnt.best.indexOf("x") !== -1) return "you overlooked a winning capture with " + prevEnt.best + "." + swing;
+    if (prevEnt.best && prevEnt.best.indexOf("+") !== -1) return "you missed a forcing check (" + prevEnt.best + ") that seizes the attack." + swing;
+    if (pcCode === "p" && (ent.to % 8 === 0 || ent.to % 8 === 7)) return "pushing an edge pawn wastes tempo while central squares remain contested." + swing;
+    return "this weakens your coordination and hands the initiative over to the opponent." + swing;
   }
 
   function explainBestMove(prevEnt) {
-    if (!prevEnt || !prevEnt.best || !prevEnt.bestMove) return '';
+    if (!prevEnt || !prevEnt.best || !prevEnt.bestMove) return "";
     var st = parseF(prevEnt.fen);
     var m = prevEnt.bestMove;
-    var pNames = { p: 'pawn', n: 'Knight', b: 'Bishop', r: 'Rook', q: 'Queen', k: 'King' };
-    var pc = st.b[m.from] ? (pNames[st.b[m.from].toLowerCase()] || 'piece') : 'piece';
-    var capPc = st.b[m.to] ? (pNames[st.b[m.to].toLowerCase()] || 'piece') : (m.ep ? 'pawn' : '');
+    var pNames = { p: "pawn", n: "Knight", b: "Bishop", r: "Rook", q: "Queen", k: "King" };
+    var pcCode = st.b[m.from] ? st.b[m.from].toLowerCase() : "";
+    var pc = pNames[pcCode] || "piece";
+    var capPc = st.b[m.to] ? (pNames[st.b[m.to].toLowerCase()] || "piece") : (m.ep ? "pawn" : "");
     var nx = stepMove(st, m);
-    var wMoved = st.turn === 'w';
+    var wMoved = st.turn === "w";
     var givesCheck = inCheck(nx, !wMoved);
-    var isMate = prevEnt.best.slice(-1) === '#';
+    var isMate = prevEnt.best.slice(-1) === "#";
+    var destRank = wMoved ? (8 - Math.floor(m.to / 8)) : (Math.floor(m.to / 8) + 1);
 
-    if (isMate) return 'Best was <b>' + prevEnt.best + '</b> to deliver forced checkmate!';
-    if (m.cas) return 'Best was <b>' + prevEnt.best + '</b> to tuck your King into safety and activate your Rook.';
-    if (m.promo) return 'Best was <b>' + prevEnt.best + '</b> to promote your pawn into a new Queen!';
+    if (isMate) return "Best was <b>" + prevEnt.best + "</b> to deliver forced checkmate!";
+    if (m.cas) return "Best was <b>" + prevEnt.best + "</b> to get your King to safety and connect your Rooks.";
+    if (m.promo) return "Best was <b>" + prevEnt.best + "</b> to promote your pawn into a Queen!";
 
-    // Check if best move forks/attacks two valuable enemy pieces
-    var nextTurnSt = { b: nx.b, turn: st.turn, cas: nx.cas, ep: '-' };
+    var nextTurnSt = { b: nx.b, turn: st.turn, cas: nx.cas, ep: "-" };
     var newThreats = legalMoves(nextTurnSt).filter(function(tm) {
       return tm.from === m.to && nx.b[tm.to] && (VAL[nx.b[tm.to].toLowerCase()] || 0) >= 320;
     });
 
-    if (capPc && givesCheck) return 'Best was <b>' + prevEnt.best + '</b>, winning the ' + capPc + ' with check!';
-    if (capPc) return 'Best was <b>' + prevEnt.best + '</b> to win the ' + capPc + ' on ' + sqN(m.to) + '.';
-    if (givesCheck && newThreats.length >= 1) return 'Best was <b>' + prevEnt.best + '</b> — a royal fork checking the King and attacking the ' + (pNames[nx.b[newThreats.at(0).to].toLowerCase()] || 'piece') + '!';
-    if (newThreats.length >= 2) return 'Best was <b>' + prevEnt.best + '</b> to fork two enemy pieces at once!';
-    if (givesCheck) return 'Best was <b>' + prevEnt.best + '</b> to seize the initiative with check.';
+    if (capPc && givesCheck) return "Best was <b>" + prevEnt.best + "</b> — winning the " + capPc + " with check!";
+    if (capPc) return "Best was <b>" + prevEnt.best + "</b> to capture the " + capPc + " on " + sqN(m.to) + " and gain material.";
+    if (givesCheck && newThreats.length >= 1) {
+      return "Best was <b>" + prevEnt.best + "</b> — a double-attack checking the King and targeting the " + (pNames[nx.b[newThreats.at(0).to].toLowerCase()] || "piece") + "!";
+    }
+    if (newThreats.length >= 2) return "Best was <b>" + prevEnt.best + "</b> to fork two valuable enemy pieces at once!";
+    if (givesCheck) return "Best was <b>" + prevEnt.best + "</b> to force the enemy King to move and keep the initiative.";
+    if (pcCode === "r" && destRank === 7) return "Best was <b>" + prevEnt.best + "</b> to invade the 7th rank and pressure enemy pawns.";
+    if (pcCode === "p" && destRank >= 6) return "Best was <b>" + prevEnt.best + "</b> to push your passed pawn closer to promotion.";
 
     var fromRank = wMoved ? (8 - Math.floor(m.from / 8)) : (Math.floor(m.from / 8) + 1);
-    if ((pc === 'Knight' || pc === 'Bishop') && fromRank === 1) {
-      return 'Best was <b>' + prevEnt.best + '</b> to develop your ' + pc + ' toward the center.';
+    if ((pcCode === "n" || pcCode === "b") && fromRank === 1) {
+      return "Best was <b>" + prevEnt.best + "</b> to develop your " + pc + " toward active central squares.";
     }
     if (newThreats.length === 1) {
-      var targetName = pNames[nx.b[newThreats.at(0).to].toLowerCase()] || 'piece';
-      return 'Best was <b>' + prevEnt.best + '</b> to pressure the opponent\'s ' + targetName + ' on ' + sqN(newThreats.at(0).to) + '.';
+      var targetName = pNames[nx.b[newThreats.at(0).to].toLowerCase()] || "piece";
+      return "Best was <b>" + prevEnt.best + "</b> to put direct pressure on the opponent's " + targetName + " on " + sqN(newThreats.at(0).to) + ".";
     }
-    return 'Best was <b>' + prevEnt.best + '</b> to control key central squares and improve piece activity.';
+    return "Best was <b>" + prevEnt.best + "</b> to strengthen your center, coordinate pieces, and restrict opponent counterplay.";
   }
 
 
