@@ -431,18 +431,39 @@
         }
       }
 
-      function calcGamePerfElo(accAvg, movesN, blundersN, mistakesN) {
+            var wDev = 0, bDev = 0, wCastled = false, bCastled = false;
+      for (var mIdx = 0; mIdx < cleanSans.length; mIdx++) {
+        var mv = cleanSans[mIdx];
+        var isWMv = (mIdx % 2 === 0);
+        if (mv === 'O-O' || mv === 'O-O-O') { if (isWMv) wCastled = true; else bCastled = true; }
+        if (mIdx < 16) {
+          if (/^([NB][cdef][3456]|[de][3456]|O-O)/.test(mv)) { if (isWMv) wDev++; else bDev++; }
+          if (/^[ahfg][3456]$/.test(mv) || (mIdx < 10 && /^Q/.test(mv))) { if (isWMv) wDev -= 2; else bDev -= 2; }
+        }
+      }
+      if (!wCastled && cleanSans.length >= 20) wDev -= 2;
+      if (!bCastled && cleanSans.length >= 20) bDev -= 2;
+
+      var lastRawMove = String(sanList[sanList.length - 1] || '');
+      var endedInMate = lastRawMove.indexOf('#') !== -1;
+      var mateLoserIsW = endedInMate ? (sanList.length % 2 === 0) : null;
+
+      function calcGamePerfElo(accAvg, movesN, blundersN, mistakesN, devPts, lostByMate) {
         if (!movesN || movesN < 3) return 550;
-        var errRate = ((blundersN * 2.8) + (mistakesN * 1.2)) / Math.max(movesN, 1);
-        var perf = 280 + (Math.pow(Math.max(0, Math.min(100, accAvg)) / 100, 1.65) * 2220) - (errRate * 850);
-        if (blundersN >= 3) perf = Math.min(perf, 700);
-        else if (blundersN >= 2) perf = Math.min(perf, 1000);
-        else if (blundersN >= 1) perf = Math.min(perf, 1400);
-        return Math.max(250, Math.min(2500, Math.round(perf / 25) * 25));
+        var errRate = ((blundersN * 2.3) + (mistakesN * 1.0)) / Math.max(movesN, 1);
+        var perf = 380 + (Math.pow(Math.max(0, Math.min(100, accAvg)) / 100, 1.55) * 2150) + (devPts * 48) - (errRate * 680);
+        if (devPts <= -2) perf = Math.min(perf, 750);
+        if (lostByMate && movesN < 18) perf = Math.min(perf, 625);
+        if (blundersN >= 4) perf = Math.min(perf, 625);
+        else if (blundersN >= 3) perf = Math.min(perf, 825);
+        else if (blundersN >= 2) perf = Math.min(perf, 1100);
+        else if (blundersN >= 1) perf = Math.min(perf, 1475);
+        return Math.max(350, Math.min(2650, Math.round(perf / 25) * 25));
       }
 
-      var wPerf = calcGamePerfElo(wCnt ? (wAccSum / wCnt) : 60, wCnt, wBlunders, wMistakes);
-      var bPerf = calcGamePerfElo(bCnt ? (bAccSum / bCnt) : 60, bCnt, bBlunders, bMistakes);
+      var wPerf = calcGamePerfElo(wCnt ? (wAccSum / wCnt) : 58, wCnt, wBlunders, wMistakes, wDev, mateLoserIsW === true);
+      var bPerf = calcGamePerfElo(bCnt ? (bAccSum / bCnt) : 58, bCnt, bBlunders, bMistakes, bDev, mateLoserIsW === false);
+
 
       return {
         frames: frames,
@@ -619,8 +640,14 @@ return mixed;
 
 
             var fullBuilt = buildFrames(curGame.fullMoves || curGame.moves, false);
-      geMoves = fullBuilt.cleanSans.slice(0, 40);
-      geFrames = fullBuilt.frames.slice(0, 41);
+      var totClean = fullBuilt.cleanSans.length;
+      var isEndgameClip = (totClean >= 46 && Math.random() < 0.42);
+      var clipStart = isEndgameClip ? Math.max(24, totClean - 34) : 0;
+      if (clipStart % 2 === 1) clipStart--;
+      geMoves = fullBuilt.cleanSans.slice(clipStart, clipStart + 38);
+      geFrames = fullBuilt.frames.slice(clipStart, clipStart + 39);
+      curGame._clipPhaseTag = isEndgameClip ? ' · ♟️ Endgame Clip' : ' · 🌱 Opening/Mid';
+
 
       if (curGame.source === '🏫 Club Game Performance') {
         var wR = fullBuilt.wGameElo;
@@ -652,7 +679,8 @@ return mixed;
       document.getElementById('ge-slider-lbl').textContent = 'Your Guess for ' + sideLabel + ':';
       document.getElementById('ge-top-elo').textContent = 'Elo: ???';
       document.getElementById('ge-bot-elo').textContent = 'Elo: ???';
-      document.getElementById('ge-source-tag').textContent = curGame.source + ' · ' + geMoves.length + ' plies';
+            document.getElementById('ge-source-tag').textContent = curGame.source + (curGame._clipPhaseTag || '');
+
       document.getElementById('ge-guess-box').style.display = 'block';
       document.getElementById('ge-reveal').style.display = 'none';
       window.geDraw();
