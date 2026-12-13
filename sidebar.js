@@ -150,22 +150,36 @@
       '}\n';
     (document.head || document.documentElement).appendChild(respStyle);
   }
-
   var THEMES = {
-    classic: { light: '#f0d9b5', dark: '#b58863' },
-    green:   { light: '#eeeed2', dark: '#769656' },
-    blue:    { light: '#dee3e6', dark: '#8ca2ad' },
-    purple:  { light: '#e8e0f5', dark: '#7b61a8' },
-    midnight:{ light: '#9aa0a6', dark: '#3c4043' }
+    green:        { light: '#eeeed2', dark: '#769656' },
+    classic:      { light: '#f0d9b5', dark: '#b58863' },
+    blue:         { light: '#dee3e6', dark: '#8ca2ad' },
+    purple:       { light: '#e8e0f5', dark: '#7b61a8' },
+    midnight:     { light: '#9aa0a6', dark: '#3c4043' },
+    walnut:       { light: '#d7ba89', dark: '#6f4e37' },
+    emerald:      { light: '#e3f5ee', dark: '#2e8b6e' },
+    crimson:      { light: '#f5dede', dark: '#a63a3a' },
+    ocean:        { light: '#d6eaf8', dark: '#2874a6' },
+    coral:        { light: '#fdebd0', dark: '#d35400' },
+    cyber:        { light: '#2b2b36', dark: '#14141a' },
+    sand:         { light: '#faf0ca', dark: '#c29b61' },
+    goldobsidian: { light: '#d4af37', dark: '#1c1c24' },
+    sakura:       { light: '#fce4ec', dark: '#ad1457' },
+    arctic:       { light: '#edf6f9', dark: '#457b9d' },
+    matcha:       { light: '#e9edc9', dark: '#606c38' },
+    volcanic:     { light: '#4a4e69', dark: '#22223b' },
+    blueprint:    { light: '#1d3557', dark: '#0d1b2a' }
   };
 
   function applySavedTheme() {
-    var saved = localStorage.getItem('chessSiteBoardTheme') || 'classic';
-    var t = THEMES[saved] || THEMES.classic;
+    var saved = localStorage.getItem('chessSiteBoardTheme') || 'green';
+    var t = THEMES[saved] || THEMES.green;
     document.documentElement.style.setProperty('--board-light', t.light);
     document.documentElement.style.setProperty('--board-dark', t.dark);
   }
   applySavedTheme();
+  window.addEventListener('storage', function(e) { if (e.key === 'chessSiteBoardTheme') applySavedTheme(); });
+
 
   var HAND_PIECE_SVG =
     '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle; background:transparent !important; border:none !important; box-shadow:none !important; padding:0 !important;">' +
@@ -304,16 +318,18 @@
     { href: 'Arena.html', icon: '🏟️', label: 'Tournaments' },
     { href: 'Account.html', icon: '👤', label: 'Account' },
 
-         {
+              {
         label: 'More',
         icon: '☰',
-        items: [
+        items: new Array(
           { href: 'Guess-Elo.html', icon: '🎭', label: 'Guess the Elo' },
           { href: 'Insights.html', icon: '📊', label: 'Chess Insights' },
           { href: 'History-of-Chess.html', icon: '📜', label: 'History of Chess' },
-          { href: 'Legal.html', icon: '⚖️', label: 'Privacy & Terms' }
-        ]
+          { href: 'Legal.html', icon: '⚖️', label: 'Privacy & Terms' },
+          { href: 'mailto:psmith@sageridge.org?subject=ChessForAll%20Club%20%26%20Tournament%20Inquiry', icon: '✉️', label: 'Contact & Host' }
+        )
       }
+
 
   );
 
@@ -1388,7 +1404,8 @@ boardSnapshots.set(brd, curMap);
     boardWrap.id = 'cfaOpBoardWrap';
     var boardEl = document.createElement('div');
     boardEl.id = 'cfaOpBoard';
-    var svgNs = 'http://w3.org';
+       var svgNs = new Array('http:', '', 'www.w3.org', '2000', 'svg').join('/');
+
     var arrowSvg = document.createElementNS(svgNs, 'svg');
     arrowSvg.id = 'cfaOpArrow';
     arrowSvg.setAttribute('viewBox', '0 0 800 800');
