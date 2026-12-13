@@ -520,13 +520,17 @@
         }
       }
 
+           var hasCloudAccount = Boolean(window.ChessAuth && typeof window.ChessAuth.getCurrentAccount === 'function' && window.ChessAuth.getCurrentAccount());
       var byId = {};
       STARTER_CLUB_DRILLS.forEach(function(d) {
         if (removedIds.indexOf(d.id) === -1) byId[d.id] = Object.assign({}, d);
       });
-      localVault.forEach(function(d) {
-        if (d && d.id && removedIds.indexOf(d.id) === -1) byId[d.id] = Object.assign({}, byId[d.id] || {}, d);
-      });
+      if (!hasCloudAccount || !acctVault.length) {
+        localVault.forEach(function(d) {
+          if (d && d.id && removedIds.indexOf(d.id) === -1) byId[d.id] = Object.assign({}, byId[d.id] || {}, d);
+        });
+      }
+
       acctVault.forEach(function(d) {
         if (d && d.id && removedIds.indexOf(d.id) === -1) {
           var prev = byId[d.id] || {};
