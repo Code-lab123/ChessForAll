@@ -178,25 +178,52 @@
       return bd;
     }
 
-    function buildFrames(sanList) {
+       function buildFrames(sanList) {
       var b = fenToBd(START);
       var frames = new Array({ bd: b.map(function(r) { return r.slice(); }), from: -1, to: -1 });
+      var cleanSans = new Array();
       var files = 'abcdefgh';
+      var validMoves = 0;
+
       for (var i = 0; i < sanList.length; i++) {
         var isW = (i % 2 === 0);
         var raw = String(sanList.at(i) || '').replace(/[+#?!]/g, '').trim();
         if (!raw) continue;
-        var fromSq = -1, toSq = -1;
-        if (raw === 'O-O' || raw === '0-0') {
+        var fromSq = -1, toSq = -1, niceSan = raw;
+
+        if (/^[a-h][1-8][a-h][1-8][qrbn]?$/i.test(raw)) {
+          var fc = files.indexOf(raw.charAt(0).toLowerCase()), fr = 8 - parseInt(raw.charAt(1), 10);
+          var tc = files.indexOf(raw.charAt(2).toLowerCase()), tr = 8 - parseInt(raw.charAt(3), 10);
+          var pc = b[fr][fc];
+          if (!pc || (pc === pc.toUpperCase()) !== isW) continue;
+          var cap = !!b[tr][tc];
+          var pr = raw.charAt(4) ? (isW ? raw.charAt(4).toUpperCase() : raw.charAt(4).toLowerCase()) : null;
+          if (pc.toLowerCase() === 'k' && Math.abs(tc - fc) === 2) {
+            var ks = tc > fc;
+            b[fr][ks ? 6 : 2] = pc; b[fr][4] = '';
+            b[fr][ks ? 5 : 3] = b[fr][ks ? 7 : 0]; b[fr][ks ? 7 : 0] = '';
+            niceSan = ks ? 'O-O' : 'O-O-O';
+          } else {
+            if (pc.toLowerCase() === 'p' && fc !== tc && !b[tr][tc]) { b[fr][tc] = ''; cap = true; }
+            b[tr][tc] = pr || pc;
+            b[fr][fc] = '';
+            var up = pc.toUpperCase();
+            niceSan = (up === 'P' ? (cap ? files.charAt(fc) + 'x' : '') : (up + (cap ? 'x' : ''))) + files.charAt(tc) + (8 - tr) + (pr ? '=' + pr.toUpperCase() : '');
+          }
+          fromSq = fr * 8 + fc; toSq = tr * 8 + tc;
+          validMoves++;
+        } else if (raw === 'O-O' || raw === '0-0') {
           var r1 = isW ? 7 : 0;
           b[r1][6] = isW ? 'K' : 'k'; b[r1][4] = '';
           b[r1][5] = isW ? 'R' : 'r'; b[r1][7] = '';
           fromSq = r1 * 8 + 4; toSq = r1 * 8 + 6;
+          niceSan = 'O-O'; validMoves++;
         } else if (raw === 'O-O-O' || raw === '0-0-0') {
           var r2 = isW ? 7 : 0;
           b[r2][2] = isW ? 'K' : 'k'; b[r2][4] = '';
           b[r2][3] = isW ? 'R' : 'r'; b[r2][0] = '';
           fromSq = r2 * 8 + 4; toSq = r2 * 8 + 2;
+          niceSan = 'O-O-O'; validMoves++;
         } else {
           var san = raw, promo = null;
           if (san.indexOf('=') !== -1) {
@@ -247,11 +274,13 @@
             b[dr][dc] = promo || tgt;
             b[chosen.r][chosen.c] = '';
             fromSq = chosen.r * 8 + chosen.c; toSq = dr * 8 + dc;
+            validMoves++;
           }
         }
+        cleanSans.push(niceSan);
         frames.push({ bd: b.map(function(r) { return r.slice(); }), from: fromSq, to: toSq });
       }
-      return frames;
+      return { frames: frames, cleanSans: cleanSans, validRatio: sanList.length ? (validMoves / sanList.length) : 0 };
     }
 
     function parseRealOppElo(bg, fallbackElo) {
@@ -274,19 +303,17 @@
         var rawMoves = Array.isArray(g.moves) ? g.moves : String(g.pgn || '')
           .replace(/\[[^\]]*\]/g, ' ').replace(/\{[^}]*\}/g, ' ').replace(/\d+\.+/g, ' ')
           .replace(/\b(1-0|0-1|1\/2-1\/2|\*)\b/g, ' ').trim().split(/\s+/).filter(Boolean);
-        if (rawMoves.length >= 10) {
+        if (rawMoves.length >= 12) {
           var tSide = Math.random() < 0.5 ? 'W' : 'B';
-          var wRating = Math.min(2800, Number(g.wElo || g.elo) || 2600);
-          var bRating = Math.min(2800, Number(g.bElo || g.elo) || 2580);
           histList.push({
             title: g.title || 'Historical Masterpiece',
             white: g.white || 'Grandmaster',
             black: g.black || 'Grandmaster',
-            wElo: wRating,
-            bElo: bRating,
+            wElo: Math.min(2800, Number(g.wElo || g.elo) || 2600),
+            bElo: Math.min(2800, Number(g.bElo || g.elo) || 2580),
             targetSide: tSide,
             source: '🏛️ Historical Classic',
-            moves: rawMoves.slice(0, 38),
+            moves: rawMoves.slice(0, 40),
             fullMoves: rawMoves
           });
         }
@@ -297,22 +324,22 @@
         Object.keys(db).forEach(function(k) {
           var u = db[k];
           if (!u || !Array.isArray(u.botGames)) return;
-          var rawUserElo = Number(u.onlineElo || u.botElo || 1050);
-          var uElo = Math.max(450, Math.min(2050, rawUserElo));
+          var uElo = Math.max(500, Math.min(2050, Number(u.onlineElo || u.botElo || 1050)));
           u.botGames.forEach(function(bg) {
-            if (!bg || !Array.isArray(bg.moves) || bg.moves.length < 10) return;
+            if (!bg || !Array.isArray(bg.moves) || bg.moves.length < 18) return;
+            var testParse = buildFrames(bg.moves.slice(0, 24));
+            if (testParse.validRatio < 0.9) return;
             var oppElo = parseRealOppElo(bg, uElo);
             var pSide = (String(bg.playerColor || 'W').toUpperCase() === 'B') ? 'B' : 'W';
-            var targetIsBot = Math.random() < 0.35;
             clubList.push({
               title: 'Club Match (' + (bg.result || 'finished').toUpperCase() + ')',
               white: pSide === 'B' ? (bg.botName || 'Club Bot') : (u.displayName || k),
               black: pSide === 'B' ? (u.displayName || k) : (bg.botName || 'Club Bot'),
               wElo: pSide === 'W' ? uElo : oppElo,
               bElo: pSide === 'B' ? uElo : oppElo,
-              targetSide: targetIsBot ? (pSide === 'W' ? 'B' : 'W') : pSide,
+              targetSide: pSide,
               source: '🏫 Club Archive',
-              moves: bg.moves.slice(0, 38),
+              moves: bg.moves.slice(0, 40),
               fullMoves: bg.moves
             });
           });
@@ -329,11 +356,11 @@
       var mixed = new Array();
       var maxLen = Math.max(histList.length, clubList.length);
       for (var i = 0; i < maxLen; i++) {
-        if (i < histList.length) mixed.push(histList[i]);
-        if (i < clubList.length) mixed.push(clubList[i]);
-      }
-      return mixed;
-    }
+if (i < histList.length) mixed.push(histList[i]);
+if (i < clubList.length) mixed.push(clubList[i]);
+}
+return mixed;
+}
 
     function stopAutoPlay() {
       gePlaying = false;
@@ -406,8 +433,10 @@
     window.geLoadNext = function() {
       if (!gePool.length) gePool = buildGamePool();
       curGame = gePool.at(Math.floor(Math.random() * gePool.length));
-      geMoves = curGame.moves;
-      geFrames = buildFrames(geMoves);
+            var built = buildFrames(curGame.moves);
+      geMoves = built.cleanSans;
+      geFrames = built.frames;
+
       geIdx = 0;
       geGuessed = false;
       window.geFlip = (curGame.targetSide === 'B');
