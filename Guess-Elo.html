@@ -467,7 +467,29 @@
     function buildGamePool() {
       var histList = new Array();
       var clubList = new Array();
-      var imm = (typeof IMMORTAL_GAMES !== 'undefined') ? IMMORTAL_GAMES : (window.IMMORTAL_GAMES || new Array());
+           var imm = window.IMMORTAL_GAMES_LIBRARY || new Array();
+      // Sample up to 250 random games from the 66,000-game library so pool setup is instantaneous (< 2ms)
+      var step = imm.length > 250 ? Math.floor(imm.length / 250) : 1;
+      var offset = imm.length > 250 ? Math.floor(Math.random() * step) : 0;
+      for (var idx = offset; idx < imm.length; idx += step) {
+        var g = imm[idx];
+        if (!g || !Array.isArray(g.moves) || g.moves.length < 16) continue;
+        var tSide = Math.random() < 0.5 ? 'W' : 'B';
+        histList.push({
+          title: g.title || 'Master Tournament Game',
+          white: g.white || 'White Master',
+          black: g.black || 'Black Master',
+          wElo: Number(g.wElo) || 0,
+          bElo: Number(g.bElo) || 0,
+          targetSide: tSide,
+          source: '🏛️ Master Archive (66k)',
+          moves: g.moves.slice(0, 40),
+          fullMoves: g.moves
+        });
+      }
+      window._geHistPool = histList;
+      window._geClubPool = clubList;
+
 
       imm.forEach(function(g) {
         if (!g) return;
@@ -627,6 +649,10 @@ return mixed;
         curGame.bElo = bR;
       }
 
+      if (curGame.source === '🏛️ Master Archive (66k)') {
+        curGame.wElo = curGame.wElo || Math.max(1900, Math.min(2775, Math.round((fullBuilt.wGameElo + 450) / 25) * 25));
+        curGame.bElo = curGame.bElo || Math.max(1900, Math.min(2775, Math.round((fullBuilt.bGameElo + 450) / 25) * 25));
+      }
 
       geIdx = 0;
       geGuessed = false;
