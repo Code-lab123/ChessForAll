@@ -791,10 +791,50 @@
       var hungName = pNames[stAfter.b[bigOppCap.to].toLowerCase()] || 'piece';
       return 'this ignores a threat against your ' + hungName + ' on ' + sqN(bigOppCap.to) + '!';
     }
-    if (prevEnt.best && prevEnt.best.indexOf('x') !== -1) return 'you missed a winning capture with ' + prevEnt.best + '.';
+      if (prevEnt.best && prevEnt.best.indexOf('x') !== -1) return 'you missed a winning capture with ' + prevEnt.best + '.';
     if (prevEnt.best && prevEnt.best.indexOf('+') !== -1) return 'you missed a strong checking attack starting with ' + prevEnt.best + '.';
     return 'this concedes space and initiative, letting the opponent seize control.';
   }
+
+  function explainBestMove(prevEnt) {
+    if (!prevEnt || !prevEnt.best || !prevEnt.bestMove) return '';
+    var st = parseF(prevEnt.fen);
+    var m = prevEnt.bestMove;
+    var pNames = { p: 'pawn', n: 'Knight', b: 'Bishop', r: 'Rook', q: 'Queen', k: 'King' };
+    var pc = st.b[m.from] ? (pNames[st.b[m.from].toLowerCase()] || 'piece') : 'piece';
+    var capPc = st.b[m.to] ? (pNames[st.b[m.to].toLowerCase()] || 'piece') : (m.ep ? 'pawn' : '');
+    var nx = stepMove(st, m);
+    var wMoved = st.turn === 'w';
+    var givesCheck = inCheck(nx, !wMoved);
+    var isMate = prevEnt.best.slice(-1) === '#';
+
+    if (isMate) return 'Best was <b>' + prevEnt.best + '</b> to deliver forced checkmate!';
+    if (m.cas) return 'Best was <b>' + prevEnt.best + '</b> to tuck your King into safety and activate your Rook.';
+    if (m.promo) return 'Best was <b>' + prevEnt.best + '</b> to promote your pawn into a new Queen!';
+
+    // Check if best move forks/attacks two valuable enemy pieces
+    var nextTurnSt = { b: nx.b, turn: st.turn, cas: nx.cas, ep: '-' };
+    var newThreats = legalMoves(nextTurnSt).filter(function(tm) {
+      return tm.from === m.to && nx.b[tm.to] && (VAL[nx.b[tm.to].toLowerCase()] || 0) >= 320;
+    });
+
+    if (capPc && givesCheck) return 'Best was <b>' + prevEnt.best + '</b>, winning the ' + capPc + ' with check!';
+    if (capPc) return 'Best was <b>' + prevEnt.best + '</b> to win the ' + capPc + ' on ' + sqN(m.to) + '.';
+    if (givesCheck && newThreats.length >= 1) return 'Best was <b>' + prevEnt.best + '</b> — a royal fork checking the King and attacking the ' + (pNames[nx.b[newThreats.at(0).to].toLowerCase()] || 'piece') + '!';
+    if (newThreats.length >= 2) return 'Best was <b>' + prevEnt.best + '</b> to fork two enemy pieces at once!';
+    if (givesCheck) return 'Best was <b>' + prevEnt.best + '</b> to seize the initiative with check.';
+
+    var fromRank = wMoved ? (8 - Math.floor(m.from / 8)) : (Math.floor(m.from / 8) + 1);
+    if ((pc === 'Knight' || pc === 'Bishop') && fromRank === 1) {
+      return 'Best was <b>' + prevEnt.best + '</b> to develop your ' + pc + ' toward the center.';
+    }
+    if (newThreats.length === 1) {
+      var targetName = pNames[nx.b[newThreats.at(0).to].toLowerCase()] || 'piece';
+      return 'Best was <b>' + prevEnt.best + '</b> to pressure the opponent\'s ' + targetName + ' on ' + sqN(newThreats.at(0).to) + '.';
+    }
+    return 'Best was <b>' + prevEnt.best + '</b> to control key central squares and improve piece activity.';
+  }
+
 
 
   function detectOpening(sans) {
@@ -914,27 +954,23 @@
         '</div>'
       : '';
 
-    if (ent.isVariation) {
+    i    if (caIdx === 0) {
+      nt.innerHTML = varBanner + '🧠 <b>Coach Ready:</b> ' + (ent.best ? explainBestMove(ent) : 'Play a move on the board or paste a PGN below.');
+    } else if (retryLocked) {
       borderCol = '#ffd54f';
-      nt.innerHTML = varBanner + 'Variation move <b>' + ent.san + '</b>' + (ent.best ? ' · Engine follow-up: <b>' + ent.best + '</b>' : '');
-       } else if (ent.cls) {
-      if (ent.cls.k === 'blunder') borderCol = '#ca3431';
-      else if (ent.cls.k === 'mistake') borderCol = '#e58f2a';
-      else if (ent.cls.k === 'inaccuracy') borderCol = '#f7c631';
-      else if (ent.cls.k === 'brilliant') borderCol = '#1baca6';
-      var whyTxt = buildCoachExplanation(prevEnt, ent, caIdx);
-      if (retryLocked) {
-        nt.innerHTML = varBanner + '🔄 <b style="color:#ffd54f;">Retry Challenge!</b> You played <b>' + ent.san + '</b> (' + ent.cls.lbl + '). Click <b>◀</b> or make the better move directly on the board!';
-      } else {
-        nt.innerHTML = varBanner + '<b>' + ent.san + '</b> is <b>' + ent.cls.lbl + '</b> — ' + whyTxt + (prevEnt && prevEnt.best && prevEnt.best !== ent.san ? ' Best was <b>' + prevEnt.best + '</b>.' : '');
-      }
-
-      nt.innerHTML = varBanner + 'Starting / FEN position · Top engine recommendation: <b>' + ent.best + '</b>';
-    } else if (caIdx > 0) {
-      nt.innerHTML = varBanner + 'Move played: <b>' + ent.san + '</b> — click <b>★ Run Depth-16 Review</b> to evaluate every move.';
+      nt.innerHTML = varBanner + '🔄 <b style="color:#ffd54f;">Retry Challenge!</b> You played <b>' + ent.san + '</b> (' + ent.cls.lbl + '). Click <b>◀</b> and find the winning move!';
     } else {
-      nt.innerHTML = varBanner + 'Click pieces on the board to play moves, or paste a PGN / FEN below to run a Depth-16 Game Review.';
+      var activeCls = ent.cls || { k: 'good', lbl: 'Played Move' };
+      if (activeCls.k === 'blunder') borderCol = '#ca3431';
+      else if (activeCls.k === 'mistake') borderCol = '#e58f2a';
+      else if (activeCls.k === 'inaccuracy') borderCol = '#f7c631';
+      else if (activeCls.k === 'brilliant') borderCol = '#1baca6';
+      var whyTxt = (typeof buildCoachExplanation === 'function') ? buildCoachExplanation(prevEnt, ent, caIdx) : 'solid continuation.';
+      var bestWhy = (typeof explainBestMove === 'function' && prevEnt && prevEnt.best && prevEnt.best !== ent.san) ? (' ' + explainBestMove(prevEnt)) : '';
+      var badgeTag = ent.cls ? ('<b>' + ent.san + '</b> is <b>' + ent.cls.lbl + '</b>') : ('<b>' + ent.san + '</b>');
+      nt.innerHTML = varBanner + '🧠 ' + badgeTag + ' — ' + whyTxt + bestWhy;
     }
+
     nt.style.borderLeftColor = borderCol;
 
     var spk = document.getElementById('ca-spark');
