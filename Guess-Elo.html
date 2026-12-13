@@ -280,8 +280,81 @@
         cleanSans.push(niceSan);
         frames.push({ bd: b.map(function(r) { return r.slice(); }), from: fromSq, to: toSq });
       }
-      return { frames: frames, cleanSans: cleanSans, validRatio: sanList.length ? (validMoves / sanList.length) : 0 };
+           var VAL = { p:100, n:320, b:330, r:500, q:900, k:20000 };
+      var PST = {
+        p: new Array(0,0,0,0,0,0,0,0,50,50,50,50,50,50,50,50,10,10,20,30,30,20,10,10,5,5,10,25,25,10,5,5,0,0,0,20,20,0,0,0,5,-5,-10,0,0,-10,-5,5,5,10,10,-20,-20,10,10,5,0,0,0,0,0,0,0,0),
+        n: new Array(-50,-40,-30,-30,-30,-30,-40,-50,-40,-20,0,0,0,0,-20,-40,-30,0,10,15,15,10,0,-30,-30,5,15,20,20,15,5,-30,-30,0,15,20,20,15,0,-30,-30,5,10,15,15,10,5,-30,-40,-20,0,5,5,0,-20,-40,-50,-40,-30,-30,-30,-30,-40,-50),
+        b: new Array(-20,-10,-10,-10,-10,-10,-10,-20,-10,0,0,0,0,0,0,-10,-10,0,5,10,10,5,0,-10,-10,5,5,10,10,5,5,-10,-10,0,10,10,10,10,0,-10,-10,10,10,10,10,10,10,-10,-10,5,0,0,0,0,5,-10,-20,-10,-10,-10,-10,-10,-10,-20),
+        r: new Array(0,0,0,0,0,0,0,0,5,10,10,10,10,10,10,5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,0,0,0,5,5,0,0,0),
+        q: new Array(-20,-10,-10,-5,-5,-10,-10,-20,-10,0,0,0,0,-10,-10,0,5,5,5,5,0,-10,-5,0,5,5,5,5,0,-5,0,0,5,5,5,5,0,-5,-10,5,5,5,5,5,0,-10,-10,0,5,0,0,0,0,-10,-20,-10,-10,-5,-5,-10,-10,-20),
+        k: new Array(-30,-40,-40,-50,-50,-40,-40,-30,-30,-40,-40,-50,-50,-40,-40,-30,-30,-40,-40,-50,-50,-40,-40,-30,-30,-40,-40,-50,-50,-40,-40,-30,-20,-30,-30,-40,-40,-30,-30,-20,-10,-20,-20,-20,-20,-20,-20,-10,20,20,0,0,0,0,20,20,20,30,10,0,0,10,30,20)
+      };
+
+      function evalFrameCp(bd) {
+        var sc = 0;
+        for (var r = 0; r < 8; r++) {
+          for (var c = 0; c < 8; c++) {
+            var p = bd[r][c];
+            if (!p) continue;
+            var w = p === p.toUpperCase(), t = p.toLowerCase();
+            var idx = w ? (r * 8 + c) : ((7 - r) * 8 + c);
+            var v = (VAL[t] || 0) + (PST[t] ? PST[t][idx] : 0);
+            sc += w ? v : -v;
+          }
+        }
+        return sc;
+      }
+
+      function winPctLocal(cp) {
+        var cl = Math.max(-1000, Math.min(1000, cp));
+        return 50 + 50 * (2 / (1 + Math.exp(-0.0042 * cl)) - 1);
+      }
+
+      var frameCps = frames.map(function(fr) { return evalFrameCp(fr.bd); });
+      var wAccSum = 0, wCnt = 0, bAccSum = 0, bCnt = 0, wBlunders = 0, bBlunders = 0, wMistakes = 0, bMistakes = 0;
+
+      for (var f = 1; f < frames.length; f++) {
+        var isWMove = (f % 2 === 1);
+        var prevCp = frameCps[f - 1];
+        var effCp = (f + 1 < frames.length)
+          ? (isWMove ? Math.min(frameCps[f], frameCps[f + 1]) : Math.max(frameCps[f], frameCps[f + 1]))
+          : frameCps[f];
+        var wb = isWMove ? winPctLocal(prevCp) : (100 - winPctLocal(prevCp));
+        var wa = isWMove ? winPctLocal(effCp) : (100 - winPctLocal(effCp));
+        var diff = Math.max(0, wb - wa);
+        var epl = diff / 100;
+        var acc = Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.055 * diff) - 3.1669));
+
+        if (isWMove) {
+          wAccSum += acc; wCnt++;
+          if (epl > 0.20) wBlunders++;
+          else if (epl > 0.10) wMistakes++;
+        } else {
+          bAccSum += acc; bCnt++;
+          if (epl > 0.20) bBlunders++;
+          else if (epl > 0.10) bMistakes++;
+        }
+      }
+
+      function calcGamePerfElo(accAvg, movesN, blundersN, mistakesN) {
+        if (!movesN || movesN < 4) return 1000;
+        var errRate = ((blundersN * 2.2) + (mistakesN * 1.0)) / Math.max(movesN, 1);
+        var perf = 350 + (Math.pow(Math.max(0, Math.min(100, accAvg)) / 100, 1.35) * 2350) - (errRate * 650);
+        return Math.max(300, Math.min(2650, Math.round(perf / 25) * 25));
+      }
+
+      var wPerf = calcGamePerfElo(wCnt ? (wAccSum / wCnt) : 70, wCnt, wBlunders, wMistakes);
+      var bPerf = calcGamePerfElo(bCnt ? (bAccSum / bCnt) : 70, bCnt, bBlunders, bMistakes);
+
+      return {
+        frames: frames,
+        cleanSans: cleanSans,
+        validRatio: sanList.length ? (validMoves / sanList.length) : 0,
+        wGameElo: wPerf,
+        bGameElo: bPerf
+      };
     }
+
 
     function parseRealOppElo(bg, fallbackElo) {
       if (typeof bg.oppElo === 'number' && bg.oppElo >= 200 && bg.oppElo <= 2600) return bg.oppElo;
@@ -327,21 +400,27 @@
           var uElo = Math.max(500, Math.min(2050, Number(u.onlineElo || u.botElo || 1050)));
           u.botGames.forEach(function(bg) {
             if (!bg || !Array.isArray(bg.moves) || bg.moves.length < 18) return;
-            var testParse = buildFrames(bg.moves.slice(0, 24));
+                        var testParse = buildFrames(bg.moves.slice(0, 40));
             if (testParse.validRatio < 0.9) return;
             var oppElo = parseRealOppElo(bg, uElo);
             var pSide = (String(bg.playerColor || 'W').toUpperCase() === 'B') ? 'B' : 'W';
+            var resStr = String(bg.result || '').toLowerCase();
+            var resBonus = resStr === 'win' ? 120 : (resStr === 'loss' ? -120 : 0);
+            var wGameRating = Math.max(300, Math.min(2500, Math.round(((testParse.wGameElo * 0.78) + ((pSide === 'W' ? oppElo + resBonus : oppElo) * 0.22)) / 25) * 25));
+            var bGameRating = Math.max(300, Math.min(2500, Math.round(((testParse.bGameElo * 0.78) + ((pSide === 'B' ? oppElo + resBonus : oppElo) * 0.22)) / 25) * 25));
+
             clubList.push({
               title: 'Club Match (' + (bg.result || 'finished').toUpperCase() + ')',
               white: pSide === 'B' ? (bg.botName || 'Club Bot') : (u.displayName || k),
               black: pSide === 'B' ? (u.displayName || k) : (bg.botName || 'Club Bot'),
-              wElo: pSide === 'W' ? uElo : oppElo,
-              bElo: pSide === 'B' ? uElo : oppElo,
+              wElo: wGameRating,
+              bElo: bGameRating,
               targetSide: pSide,
-              source: '🏫 Club Archive',
+              source: '🏫 Club Game Performance',
               moves: bg.moves.slice(0, 40),
               fullMoves: bg.moves
             });
+
           });
         });
       } catch (e) {}
