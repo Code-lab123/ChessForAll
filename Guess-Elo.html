@@ -492,9 +492,12 @@
       // Sample up to 250 random games from the 66,000-game library so pool setup is instantaneous (< 2ms)
       var step = imm.length > 250 ? Math.floor(imm.length / 250) : 1;
       var offset = imm.length > 250 ? Math.floor(Math.random() * step) : 0;
-      for (var idx = offset; idx < imm.length; idx += step) {
+            for (var idx = offset; idx < imm.length; idx += step) {
         var g = imm[idx];
-        if (!g || !Array.isArray(g.moves) || g.moves.length < 16) continue;
+        if (!g || !Array.isArray(g.moves) || g.moves.length < 24) continue;
+        var wNm = String(g.white || '').trim(), bNm = String(g.black || '').trim();
+        if (!wNm || !bNm || /^(nn|unknown|amateur|\?)/i.test(wNm) || /^(nn|unknown|amateur|\?)/i.test(bNm)) continue;
+
         var tSide = Math.random() < 0.5 ? 'W' : 'B';
         histList.push({
           title: g.title || 'Master Tournament Game',
@@ -665,10 +668,11 @@ return mixed;
         curGame.bElo = bR;
       }
 
-      if (curGame.source === '🏛️ Master Archive (66k)') {
-        curGame.wElo = curGame.wElo || Math.max(1900, Math.min(2775, Math.round((fullBuilt.wGameElo + 450) / 25) * 25));
-        curGame.bElo = curGame.bElo || Math.max(1900, Math.min(2775, Math.round((fullBuilt.bGameElo + 450) / 25) * 25));
+           if (curGame.source === '🏛️ Master Archive (66k)') {
+        curGame.wElo = curGame.wElo || Math.max(1650, Math.min(2750, Math.round((fullBuilt.wGameElo + 225) / 25) * 25));
+        curGame.bElo = curGame.bElo || Math.max(1650, Math.min(2750, Math.round((fullBuilt.bGameElo + 225) / 25) * 25));
       }
+
 
       geIdx = 0;
       geGuessed = false;
