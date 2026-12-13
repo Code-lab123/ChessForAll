@@ -280,7 +280,11 @@
         cleanSans.push(niceSan);
         frames.push({ bd: b.map(function(r) { return r.slice(); }), from: fromSq, to: toSq });
       }
-           var VAL = { p:100, n:320, b:330, r:500, q:900, k:20000 };
+               if (skipEval) {
+        return { frames: frames, cleanSans: cleanSans, validRatio: sanList.length ? (validMoves / sanList.length) : 0, wGameElo: 1000, bGameElo: 1000 };
+      }
+
+            var VAL = { p:100, n:320, b:330, r:500, q:900, k:20000 };
       var PST = {
         p: new Array(0,0,0,0,0,0,0,0,50,50,50,50,50,50,50,50,10,10,20,30,30,20,10,10,5,5,10,25,25,10,5,5,0,0,0,20,20,0,0,0,5,-5,-10,0,0,-10,-5,5,5,10,10,-20,-20,10,10,5,0,0,0,0,0,0,0,0),
         n: new Array(-50,-40,-30,-30,-30,-30,-40,-50,-40,-20,0,0,0,0,-20,-40,-30,0,10,15,15,10,0,-30,-30,5,15,20,20,15,5,-30,-30,0,15,20,20,15,0,-30,-30,5,10,15,15,10,5,-30,-40,-20,0,5,5,0,-20,-40,-50,-40,-30,-30,-30,-30,-40,-50),
@@ -289,8 +293,12 @@
         q: new Array(-20,-10,-10,-5,-5,-10,-10,-20,-10,0,0,0,0,-10,-10,0,5,5,5,5,0,-10,-5,0,5,5,5,5,0,-5,0,0,5,5,5,5,0,-5,-10,5,5,5,5,5,0,-10,-10,0,5,0,0,0,0,-10,-20,-10,-10,-5,-5,-10,-10,-20),
         k: new Array(-30,-40,-40,-50,-50,-40,-40,-30,-30,-40,-40,-50,-50,-40,-40,-30,-30,-40,-40,-50,-50,-40,-40,-30,-30,-40,-40,-50,-50,-40,-40,-30,-20,-30,-30,-40,-40,-30,-30,-20,-10,-20,-20,-20,-20,-20,-20,-10,20,20,0,0,0,0,20,20,20,30,10,0,0,10,30,20)
       };
+      var KD = new Array(new Array(-2,-1),new Array(-2,1),new Array(-1,-2),new Array(-1,2),new Array(1,-2),new Array(1,2),new Array(2,-1),new Array(2,1));
+      var RD = new Array(new Array(-1,0),new Array(1,0),new Array(0,-1),new Array(0,1));
+      var BD = new Array(new Array(-1,-1),new Array(-1,1),new Array(1,-1),new Array(1,1));
+      var ALLD = RD.concat(BD);
 
-      function evalFrameCp(bd) {
+      function staticEval(bd) {
         var sc = 0;
         for (var r = 0; r < 8; r++) {
           for (var c = 0; c < 8; c++) {
@@ -305,57 +313,135 @@
         return sc;
       }
 
+      function genMoves(bd, isW, capsOnly) {
+        var ms = new Array();
+        for (var r = 0; r < 8; r++) {
+          for (var c = 0; c < 8; c++) {
+            var p = bd[r][c];
+            if (!p || (p === p.toUpperCase()) !== isW) continue;
+            var t = p.toLowerCase();
+            if (t === 'p') {
+              var d = isW ? -1 : 1, sr = isW ? 6 : 1, pr = isW ? 0 : 7;
+              if (!capsOnly && r + d >= 0 && r + d < 8 && !bd[r + d][c]) {
+                ms.push({ fr:r, fc:c, tr:r+d, tc:c, pr: (r+d===pr) ? (isW?'Q':'q') : '' });
+                if (r === sr && !bd[r + d * 2][c]) ms.push({ fr:r, fc:c, tr:r+d*2, tc:c, pr:'' });
+              }
+              for (var dc = -1; dc <= 1; dc += 2) {
+                var nr = r + d, nc = c + dc;
+                if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && bd[nr][nc] && (bd[nr][nc] === bd[nr][nc].toUpperCase()) !== isW) {
+                  ms.push({ fr:r, fc:c, tr:nr, tc:nc, pr: (nr===pr) ? (isW?'Q':'q') : '' });
+                }
+              }
+            } else if (t === 'n' || t === 'k') {
+              var arr = (t === 'n') ? KD : ALLD;
+              for (var k = 0; k < arr.length; k++) {
+                var nr2 = r + arr[k][0], nc2 = c + arr[k][1];
+                if (nr2 < 0 || nr2 > 7 || nc2 < 0 || nc2 > 7) continue;
+                var tg = bd[nr2][nc2];
+                if (capsOnly && !tg) continue;
+                if (!tg || (tg === tg.toUpperCase()) !== isW) ms.push({ fr:r, fc:c, tr:nr2, tc:nc2, pr:'' });
+              }
+            } else {
+              var dirs = (t === 'r') ? RD : (t === 'b' ? BD : ALLD);
+              for (var di = 0; di < dirs.length; di++) {
+                var nr3 = r + dirs[di][0], nc3 = c + dirs[di][1];
+                while (nr3 >= 0 && nr3 < 8 && nc3 >= 0 && nc3 < 8) {
+                  var tg3 = bd[nr3][nc3];
+                  if (!tg3) { if (!capsOnly) ms.push({ fr:r, fc:c, tr:nr3, tc:nc3, pr:'' }); }
+                  else { if ((tg3 === tg3.toUpperCase()) !== isW) ms.push({ fr:r, fc:c, tr:nr3, tc:nc3, pr:'' }); break; }
+                  nr3 += dirs[di][0]; nc3 += dirs[di][1];
+                }
+              }
+            }
+          }
+        }
+        return ms;
+      }
+
+      function makeTmp(bd, m) {
+        var nb = bd.map(function(row) { return row.slice(); });
+        nb[m.tr][m.tc] = m.pr || nb[m.fr][m.fc];
+        nb[m.fr][m.fc] = '';
+        return nb;
+      }
+
+      function qSearch(bd, a, b, isW, qd) {
+        var st = staticEval(bd);
+        if (qd <= 0 || Math.abs(st) > 15000) return st;
+        if (isW) { if (st >= b) return b; if (st > a) a = st; }
+        else { if (st <= a) return a; if (st < b) b = st; }
+        var caps = genMoves(bd, isW, true);
+        caps.sort(function(x, y) { return (VAL[(bd[y.tr][y.tc]||'p').toLowerCase()] || 0) - (VAL[(bd[x.tr][x.tc]||'p').toLowerCase()] || 0); });
+        for (var i = 0; i < caps.length; i++) {
+          var v = qSearch(makeTmp(bd, caps[i]), a, b, !isW, qd - 1);
+          if (isW) { if (v > a) a = v; } else { if (v < b) b = v; }
+          if (b <= a) break;
+        }
+        return isW ? a : b;
+      }
+
+      function tacSearch(bd, d, a, b, isW) {
+        var st = staticEval(bd);
+        if (Math.abs(st) > 15000) return st;
+        if (d <= 0) return qSearch(bd, a, b, isW, 4);
+        var ms = genMoves(bd, isW, false);
+        ms.sort(function(x, y) { return (bd[y.tr][y.tc] ? 10 : 0) - (bd[x.tr][x.tc] ? 10 : 0); });
+        for (var i = 0; i < ms.length; i++) {
+          var v = tacSearch(makeTmp(bd, ms[i]), d - 1, a, b, !isW);
+          if (isW) { if (v > a) a = v; } else { if (v < b) b = v; }
+          if (b <= a) break;
+        }
+        return isW ? a : b;
+      }
+
       function winPctLocal(cp) {
         var cl = Math.max(-1000, Math.min(1000, cp));
         return 50 + 50 * (2 / (1 + Math.exp(-0.0042 * cl)) - 1);
       }
 
-      var frameCps = frames.map(function(fr) { return evalFrameCp(fr.bd); });
-      var wAccSum = 0, wCnt = 0, bAccSum = 0, bCnt = 0, wBlunders = 0, bBlunders = 0, wMistakes = 0, bMistakes = 0;
+      // Sample up to 24 plies using 2-ply + 4-ply quiescence tactical search (~15ms total)
+      var stepStride = frames.length > 26 ? 2 : 1;
+      var evalCache = {};
+      function getPosCp(idx) {
+        if (evalCache[idx] !== undefined) return evalCache[idx];
+        evalCache[idx] = tacSearch(frames[idx].bd, 2, -99999, 99999, (idx % 2 === 0));
+        return evalCache[idx];
+      }
 
-      for (var f = 1; f < frames.length; f++) {
+      var wAccSum = 0, wCnt = 0, bAccSum = 0, bCnt = 0, wBlunders = 0, bBlunders = 0, wMistakes = 0, bMistakes = 0;
+      for (var f = 1; f < frames.length; f += stepStride) {
         var isWMove = (f % 2 === 1);
-        var prevCp = frameCps[f - 1];
-        var effCp = (f + 1 < frames.length)
-          ? (isWMove ? Math.min(frameCps[f], frameCps[f + 1]) : Math.max(frameCps[f], frameCps[f + 1]))
-          : frameCps[f];
+        var prevCp = getPosCp(f - 1);
+        var curCp = getPosCp(f);
         var wb = isWMove ? winPctLocal(prevCp) : (100 - winPctLocal(prevCp));
-        var wa = isWMove ? winPctLocal(effCp) : (100 - winPctLocal(effCp));
+        var wa = isWMove ? winPctLocal(curCp) : (100 - winPctLocal(curCp));
         var diff = Math.max(0, wb - wa);
         var epl = diff / 100;
         var acc = Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.055 * diff) - 3.1669));
 
         if (isWMove) {
           wAccSum += acc; wCnt++;
-          if (epl > 0.20) wBlunders++;
-          else if (epl > 0.10) wMistakes++;
+          if (epl > 0.18) wBlunders++;
+          else if (epl > 0.09) wMistakes++;
         } else {
           bAccSum += acc; bCnt++;
-          if (epl > 0.20) bBlunders++;
-          else if (epl > 0.10) bMistakes++;
+          if (epl > 0.18) bBlunders++;
+          else if (epl > 0.09) bMistakes++;
         }
       }
 
-          var wDev = 0, bDev = 0;
-      for (var dIdx = 0; dIdx < Math.min(14, cleanSans.length); dIdx++) {
-        var s = cleanSans[dIdx];
-        var isWDev = (dIdx % 2 === 0);
-        if (/^([NB][cdef][3456]|[de][3456]|O-O)/.test(s)) { if (isWDev) wDev++; else bDev++; }
-        if (/^[ahfg][3456]$/.test(s)) { if (isWDev) wDev -= 1.5; else bDev -= 1.5; }
+      function calcGamePerfElo(accAvg, movesN, blundersN, mistakesN) {
+        if (!movesN || movesN < 3) return 550;
+        var errRate = ((blundersN * 2.8) + (mistakesN * 1.2)) / Math.max(movesN, 1);
+        var perf = 280 + (Math.pow(Math.max(0, Math.min(100, accAvg)) / 100, 1.65) * 2220) - (errRate * 850);
+        if (blundersN >= 3) perf = Math.min(perf, 700);
+        else if (blundersN >= 2) perf = Math.min(perf, 1000);
+        else if (blundersN >= 1) perf = Math.min(perf, 1400);
+        return Math.max(250, Math.min(2500, Math.round(perf / 25) * 25));
       }
 
-      function calcGamePerfElo(accAvg, movesN, blundersN, mistakesN, devScore) {
-        if (!movesN || movesN < 4) return 550;
-        var errRate = ((blundersN * 2.6) + (mistakesN * 1.1)) / Math.max(movesN, 1);
-        var perf = 300 + (Math.pow(Math.max(0, Math.min(100, accAvg)) / 100, 1.55) * 2150) + (devScore * 45) - (errRate * 820);
-        if (blundersN >= 3) perf = Math.min(perf, 750);
-        else if (blundersN >= 2) perf = Math.min(perf, 1050);
-        else if (blundersN >= 1) perf = Math.min(perf, 1450);
-        return Math.max(250, Math.min(2450, Math.round(perf / 25) * 25));
-      }
-
-      var wPerf = calcGamePerfElo(wCnt ? (wAccSum / wCnt) : 65, wCnt, wBlunders, wMistakes, wDev);
-      var bPerf = calcGamePerfElo(bCnt ? (bAccSum / bCnt) : 65, bCnt, bBlunders, bMistakes, bDev);
+      var wPerf = calcGamePerfElo(wCnt ? (wAccSum / wCnt) : 60, wCnt, wBlunders, wMistakes);
+      var bPerf = calcGamePerfElo(bCnt ? (bAccSum / bCnt) : 60, bCnt, bBlunders, bMistakes);
 
       return {
         frames: frames,
@@ -364,7 +450,7 @@
         wGameElo: wPerf,
         bGameElo: bPerf
       };
-       }
+    }
 
 
     function parseRealOppElo(bg, fallbackElo) {
