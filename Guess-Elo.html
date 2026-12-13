@@ -120,13 +120,12 @@
     </div>
   </div>
 
-   <script>
+    <script>
   (function() {
     var UNI = { K:'♔', Q:'♕', R:'♖', B:'♗', N:'♘', P:'♙', k:'♚', q:'♛', r:'♜', b:'♝', n:'♞', p:'♟' };
     var START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
-       window.geFlip = false;
+    window.geFlip = false;
     var geFrames = new Array(), geMoves = new Array(), geIdx = 0;
-
     var curGame = null, gePool = new Array(), geScore = 0, geRounds = 0, geBullseyes = 0, geGuessed = false;
     var geAutoTimer = null, gePlaying = true;
     var geBest = parseInt(localStorage.getItem('cfaGuessEloBest') || '0', 10);
@@ -255,7 +254,7 @@
       return frames;
     }
 
-       function parseRealOppElo(bg, fallbackElo) {
+    function parseRealOppElo(bg, fallbackElo) {
       if (typeof bg.oppElo === 'number' && bg.oppElo >= 200 && bg.oppElo <= 2600) return bg.oppElo;
       var m = String(bg.botName || '').match(/\((\d{3,4})\)/);
       if (m) {
@@ -333,9 +332,8 @@
         if (i < histList.length) mixed.push(histList[i]);
         if (i < clubList.length) mixed.push(clubList[i]);
       }
-           return mixed;
+      return mixed;
     }
-
 
     function stopAutoPlay() {
       gePlaying = false;
@@ -377,15 +375,14 @@
       var brd = document.getElementById('ge-board');
       var fr = geFrames.at(geIdx);
       if (!brd || !fr) return;
-      var html = '';
-           brd.innerHTML = '';
+      brd.innerHTML = '';
       for (var i = 0; i < 64; i++) {
         var idx = window.geFlip ? 63 - i : i;
         var r = Math.floor(idx / 8), c = idx % 8;
         var sq = document.createElement('div');
         sq.className = 'ge-sq ' + ((r + c) % 2 === 0 ? 'ge-l' : 'ge-d');
         if (fr.from === idx || fr.to === idx) sq.classList.add('ge-last');
-               var p = fr.bd[r][c];
+        var p = fr.bd[r][c];
         if (p) sq.textContent = UNI[p] || '';
         brd.appendChild(sq);
       }
@@ -395,7 +392,6 @@
       var bTag = !isTargetW ? '🎯 TARGET: ' : '';
       document.getElementById('ge-top-lbl').textContent = window.geFlip ? (wTag + '♔ ' + (geGuessed ? curGame.white : 'White')) : (bTag + '♚ ' + (geGuessed ? curGame.black : 'Black'));
       document.getElementById('ge-bot-lbl').textContent = window.geFlip ? (bTag + '♚ ' + (geGuessed ? curGame.black : 'Black')) : (wTag + '♔ ' + (geGuessed ? curGame.white : 'White'));
-
 
       var mvBox = document.getElementById('ge-moves');
       var lines = new Array();
@@ -414,7 +410,7 @@
       geFrames = buildFrames(geMoves);
       geIdx = 0;
       geGuessed = false;
-      geFlip = (curGame.targetSide === 'B');
+      window.geFlip = (curGame.targetSide === 'B');
 
       var sideLabel = (curGame.targetSide === 'W') ? '♔ WHITE' : '♚ BLACK';
       document.getElementById('ge-target-side').textContent = '🎯 Guess ' + sideLabel + "'s Elo";
@@ -449,8 +445,8 @@
       document.getElementById('ge-best').textContent = geBest;
       document.getElementById('ge-bullseyes').textContent = geBullseyes;
       document.getElementById('ge-rounds').textContent = geRounds;
-      document.getElementById('ge-top-elo').textContent = 'Elo: ' + (geFlip ? curGame.wElo : curGame.bElo);
-      document.getElementById('ge-bot-elo').textContent = 'Elo: ' + (geFlip ? curGame.bElo : curGame.wElo);
+      document.getElementById('ge-top-elo').textContent = 'Elo: ' + (window.geFlip ? curGame.wElo : curGame.bElo);
+      document.getElementById('ge-bot-elo').textContent = 'Elo: ' + (window.geFlip ? curGame.bElo : curGame.wElo);
       document.getElementById('ge-guess-box').style.display = 'none';
 
       var guessPct = Math.max(2, Math.min(98, ((guess - 300) / 2500) * 100));
