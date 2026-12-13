@@ -129,21 +129,20 @@
           <svg id="ca-arrow-svg" viewBox="0 0 800 800"></svg>
         </div>
 
-               <div class="ca-pbar">
+                      <div class="ca-pbar">
           <span id="ca-bot-lbl">♔ White</span>
           <span id="ca-bot-stat" style="color:#7fffd4; font-size:11px;">Accuracy: --%</span>
         </div>
         <div class="ca-row" style="gap:5px;">
-          <button type="button" class="ca-btn" onclick="caGo(0)" title="Start (Up Arrow)">⏮</button>
-          <button type="button" class="ca-btn" onclick="caGo(caIdx-1)" title="Previous (Left Arrow)">◀</button>
-          <button type="button" class="ca-btn" onclick="caGo(caIdx+1)" title="Next (Right Arrow)">▶</button>
-          <button type="button" class="ca-btn" onclick="caGo(caHist.length-1)" title="End (Down Arrow)">⏭</button>
-          <button type="button" class="ca-btn" onclick="caFlip=!caFlip;caDraw()" title="Flip Board (F)">⇅ Flip</button>
-          <button type="button" class="ca-btn" onclick="caJumpMistake()" style="border-color:#e58f2a;color:#ffd54f;" title="Jump to Next Mistake (M)">⚠ Mistake</button>
-          <button type="button" class="ca-btn" id="ca-retry-btn" onclick="caToggleRetry()" style="border-color:#1baca6;color:#7fffd4;">🔄 Retry</button>
+          <button type="button" class="ca-btn" onclick="caGo(0)" title="Start (Up)">⏮</button>
+          <button type="button" class="ca-btn" onclick="caGo(caIdx-1)" title="Prev (Left)">◀</button>
+          <button type="button" class="ca-btn" onclick="caGo(caIdx+1)" title="Next (Right)">▶</button>
+          <button type="button" class="ca-btn" onclick="caGo(caHist.length-1)" title="End (Down)">⏭</button>
+          <button type="button" class="ca-btn" onclick="caFlip=!caFlip;caDraw()" title="Flip (F)">⇅</button>
         </div>
       </div>
     </div>
+
 
     <div class="ca-panel">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
@@ -175,22 +174,22 @@
         </div>
       </div>
 
-                 <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-        <div class="ca-coach" id="ca-note" style="flex:1;">Click pieces on the board to play moves, or paste a PGN / FEN below to run a Depth-12 Game Review.</div>
-        <button type="button" class="ca-btn" onclick="caPracticeVsBot()" title="Play this exact board position against Club Bot" style="white-space:nowrap; border-color:#7fffd4; color:#7fffd4; flex-shrink:0;">⚔️ Practice vs. Bot</button>
-      </div>
+                    <div class="ca-coach" id="ca-note">Play moves on the board or paste a PGN / FEN below to run Game Review.</div>
 
-              <canvas id="ca-spark" class="ca-spark" width="420" height="46" title="Click anywhere on the evaluation graph to jump to that move"></canvas>
+      <canvas id="ca-spark" class="ca-spark" width="420" height="46" title="Click anywhere on the evaluation graph to jump to that move"></canvas>
       <div class="ca-moves" id="ca-moves"></div>
 
-
-
-
-<div class="ca-row">
-        <button type="button" class="ca-btn ca-btn-go" onclick="caReview()">★ Run Depth-16 Review</button>
-        <button type="button" class="ca-btn" id="ca-dojo-btn" onclick="caSendToBlunderDojo()" style="border-color:#ffd54f; color:#ffd54f;">🥋 Send Blunders to Dojo</button>
-        <button type="button" class="ca-btn" onclick="caCopyPgn()">📋 PGN</button>
-        <button type="button" class="ca-btn" onclick="caReset()">↻ Reset</button>
+      <div class="ca-row" style="position:relative;">
+        <button type="button" class="ca-btn ca-btn-go" style="flex:2;" onclick="caReview()">★ Game Review</button>
+        <button type="button" class="ca-btn" onclick="caJumpMistake()" style="border-color:#e58f2a;color:#ffd54f;">⚠ Mistake</button>
+        <button type="button" class="ca-btn" id="ca-more-btn" onclick="var m=document.getElementById('ca-more-menu');m.style.display=m.style.display==='flex'?'none':'flex';" style="flex:0 0 auto;padding:8px 12px;">⋯ Tools ▾</button>
+        <div id="ca-more-menu" style="display:none;flex-direction:column;gap:4px;position:absolute;right:0;bottom:44px;background:#1e1e24;border:1px solid #3c4043;border-radius:10px;padding:6px;min-width:190px;z-index:20;box-shadow:0 12px 28px rgba(0,0,0,0.85);">
+          <button type="button" class="ca-btn" id="ca-retry-btn" onclick="caToggleRetry();this.parentElement.style.display='none';" style="text-align:left;color:#7fffd4;">🔄 Retry Mistakes Mode</button>
+          <button type="button" class="ca-btn" onclick="caPracticeVsBot()" style="text-align:left;">⚔️ Practice vs. Bot</button>
+          <button type="button" class="ca-btn" id="ca-dojo-btn" onclick="caSendToBlunderDojo()" style="text-align:left;color:#ffd54f;">🥋 Send Blunders to Dojo</button>
+          <button type="button" class="ca-btn" onclick="caCopyPgn();this.parentElement.style.display='none';" style="text-align:left;">📋 Copy PGN</button>
+          <button type="button" class="ca-btn" onclick="caReset();this.parentElement.style.display='none';" style="text-align:left;color:#ff7f7f;">↻ Reset Board</button>
+        </div>
       </div>
 
            <textarea class="ca-in" id="ca-txt" rows="1" oninput="if(this.value.indexOf('1.')!==-1||this.value.indexOf('/')!==-1)caImport()" style="resize:none; height:36px; line-height:1.3;" placeholder="Paste any PGN or FEN here to auto-load..."></textarea>
@@ -580,9 +579,12 @@
     return best;
   }
 
+    var AB_ABORT = false;
+
   function alphaBeta(st, d, ply, a, b, max, deadline, allowNull) {
-    if ((ply & 1) === 0 && performance.now() > deadline) return evalStatic(st);
+    if ((ply & 3) === 0 && performance.now() > deadline) { AB_ABORT = true; return quiesce(st, a, b, max, 4); }
     var h = hashPos(st), slot = h & TT_MASK;
+
     var ttFrom = -1, ttTo = -1;
     if (TT_KEY[slot] === h && TT_FLAG[slot] !== 0) {
       ttFrom = TT_FROM[slot]; ttTo = TT_TO[slot];
@@ -657,38 +659,49 @@
     var scored = ms.map(function(m) { return { m: m, san: toSan(st, m, ms), sc: 0 }; });
     var reached = 1, lastBest = 0;
 
-        for (var depth = 1; depth <= 16; depth++) {
-
-      if (depth > 2 && performance.now() > deadline) break;
-      var asp = depth >= 4 ? 35 : 99999;
+           AB_ABORT = false;
+    for (var depth = 1; depth <= 16; depth++) {
+      if (depth > 3 && performance.now() > deadline) break;
+      var iterScores = new Array(scored.length);
+      var asp = depth >= 4 ? 40 : 99999;
       var a = depth >= 4 ? lastBest - asp : -99999;
       var b = depth >= 4 ? lastBest + asp : 99999;
-           for (var i = 0; i < scored.length; i++) {
-        if (depth > 2 && performance.now() > deadline) break;
+      var completedDepth = true;
+
+      for (var i = 0; i < scored.length; i++) {
+        if (depth > 3 && performance.now() > deadline) { completedDepth = false; break; }
         var nxSt = stepMove(st, scored[i].m);
         var sc;
         if (i === 0 || depth < 4) {
           sc = alphaBeta(nxSt, depth - 1, 1, a, b, !max, deadline, true);
-          if (depth >= 4 && (sc <= a || sc >= b) && performance.now() <= deadline) {
+          if (!AB_ABORT && depth >= 4 && (sc <= a || sc >= b)) {
             sc = alphaBeta(nxSt, depth - 1, 1, -99999, 99999, !max, deadline, true);
           }
         } else {
           sc = max
             ? alphaBeta(nxSt, depth - 1, 1, a, a + 1, false, deadline, true)
             : alphaBeta(nxSt, depth - 1, 1, b - 1, b, true, deadline, true);
-          if (((max && sc > a) || (!max && sc < b)) && performance.now() <= deadline) {
+          if (!AB_ABORT && ((max && sc > a) || (!max && sc < b))) {
             sc = alphaBeta(nxSt, depth - 1, 1, -99999, 99999, !max, deadline, true);
           }
         }
-        scored[i].sc = sc;
+        if (AB_ABORT && depth > 3) { completedDepth = false; break; }
+        iterScores[i] = sc;
         if (max && sc > a) a = sc;
         if (!max && sc < b) b = sc;
       }
 
-      scored.sort(function(x, y) { return max ? (y.sc - x.sc) : (x.sc - y.sc); });
-      lastBest = scored[0].sc;
-      reached = depth;
+      // Only commit scores if the entire depth finished cleanly (never mix partial depths!)
+      if (completedDepth) {
+        for (var j = 0; j < scored.length; j++) scored[j].sc = iterScores[j];
+        scored.sort(function(x, y) { return max ? (y.sc - x.sc) : (x.sc - y.sc); });
+        lastBest = scored[0].sc;
+        reached = depth;
+      } else {
+        break;
+      }
     }
+
 
     var best = scored[0], second = scored.length > 1 ? scored[1] : best, mateIn = null;
     if (Math.abs(best.sc) > 24000) {
@@ -1069,16 +1082,17 @@
     var step = 0, tot = caHist.length, wNum = 0, wDen = 0, bNum = 0, bDen = 0, line = new Array();
     var cnt = { w:{brilliant:0,great:0,best:0,book:0,inaccuracy:0,mistake:0,blunder:0,good:0}, b:{brilliant:0,great:0,best:0,book:0,inaccuracy:0,mistake:0,blunder:0,good:0} };
 
-           function tick() {
+               function tick() {
       var pct = Math.min(100, Math.round((step / tot) * 100));
-      bar.style.width = pct + '%'; lbl.textContent = 'Depth-16 Fast-Pruning Review... ' + pct + '%';
+      bar.style.width = pct + '%'; lbl.textContent = 'Analyzing Game... ' + pct + '%';
       if (step < tot) {
         var candLine = step > 0 ? line.concat(caHist.at(step).san).join(' ') : '';
         var isKnownBook = candLine && BOOK.indexOf(candLine) !== -1;
         var stCur = parseF(caHist.at(step).fen);
         var isSharpPos = inCheck(stCur, stCur.turn === 'w') || (step > 0 && caHist.at(step).san && (caHist.at(step).san.indexOf('x') !== -1 || caHist.at(step).san.indexOf('+') !== -1));
-        var smartBudget = isKnownBook ? 35 : (isSharpPos ? 260 : 120);
+        var smartBudget = isKnownBook ? 45 : (isSharpPos ? 340 : 220);
         var res = analyzePos(caHist.at(step).fen, smartBudget);
+
         Object.assign(caHist.at(step), res);
         if (step > 0) {
           line.push(caHist.at(step).san);
