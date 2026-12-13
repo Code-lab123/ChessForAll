@@ -336,15 +336,26 @@
         }
       }
 
-      function calcGamePerfElo(accAvg, movesN, blundersN, mistakesN) {
-        if (!movesN || movesN < 4) return 1000;
-        var errRate = ((blundersN * 2.2) + (mistakesN * 1.0)) / Math.max(movesN, 1);
-        var perf = 350 + (Math.pow(Math.max(0, Math.min(100, accAvg)) / 100, 1.35) * 2350) - (errRate * 650);
-        return Math.max(300, Math.min(2650, Math.round(perf / 25) * 25));
+          var wDev = 0, bDev = 0;
+      for (var dIdx = 0; dIdx < Math.min(14, cleanSans.length); dIdx++) {
+        var s = cleanSans[dIdx];
+        var isWDev = (dIdx % 2 === 0);
+        if (/^([NB][cdef][3456]|[de][3456]|O-O)/.test(s)) { if (isWDev) wDev++; else bDev++; }
+        if (/^[ahfg][3456]$/.test(s)) { if (isWDev) wDev -= 1.5; else bDev -= 1.5; }
       }
 
-      var wPerf = calcGamePerfElo(wCnt ? (wAccSum / wCnt) : 70, wCnt, wBlunders, wMistakes);
-      var bPerf = calcGamePerfElo(bCnt ? (bAccSum / bCnt) : 70, bCnt, bBlunders, bMistakes);
+      function calcGamePerfElo(accAvg, movesN, blundersN, mistakesN, devScore) {
+        if (!movesN || movesN < 4) return 550;
+        var errRate = ((blundersN * 2.6) + (mistakesN * 1.1)) / Math.max(movesN, 1);
+        var perf = 300 + (Math.pow(Math.max(0, Math.min(100, accAvg)) / 100, 1.55) * 2150) + (devScore * 45) - (errRate * 820);
+        if (blundersN >= 3) perf = Math.min(perf, 750);
+        else if (blundersN >= 2) perf = Math.min(perf, 1050);
+        else if (blundersN >= 1) perf = Math.min(perf, 1450);
+        return Math.max(250, Math.min(2450, Math.round(perf / 25) * 25));
+      }
+
+      var wPerf = calcGamePerfElo(wCnt ? (wAccSum / wCnt) : 65, wCnt, wBlunders, wMistakes, wDev);
+      var bPerf = calcGamePerfElo(bCnt ? (bAccSum / bCnt) : 65, bCnt, bBlunders, bMistakes, bDev);
 
       return {
         frames: frames,
@@ -353,7 +364,7 @@
         wGameElo: wPerf,
         bGameElo: bPerf
       };
-    }
+
 
 
     function parseRealOppElo(bg, fallbackElo) {
@@ -400,14 +411,22 @@
           var uElo = Math.max(500, Math.min(2050, Number(u.onlineElo || u.botElo || 1050)));
           u.botGames.forEach(function(bg) {
             if (!bg || !Array.isArray(bg.moves) || bg.moves.length < 18) return;
-                        var testParse = buildFrames(bg.moves.slice(0, 40));
+                                   var testParse = buildFrames(bg.moves);
             if (testParse.validRatio < 0.9) return;
-            var oppElo = parseRealOppElo(bg, uElo);
             var pSide = (String(bg.playerColor || 'W').toUpperCase() === 'B') ? 'B' : 'W';
             var resStr = String(bg.result || '').toLowerCase();
-            var resBonus = resStr === 'win' ? 120 : (resStr === 'loss' ? -120 : 0);
-            var wGameRating = Math.max(300, Math.min(2500, Math.round(((testParse.wGameElo * 0.78) + ((pSide === 'W' ? oppElo + resBonus : oppElo) * 0.22)) / 25) * 25));
-            var bGameRating = Math.max(300, Math.min(2500, Math.round(((testParse.bGameElo * 0.78) + ((pSide === 'B' ? oppElo + resBonus : oppElo) * 0.22)) / 25) * 25));
+            var totalPlies = bg.moves.length;
+            var wGameRating = testParse.wGameElo;
+            var bGameRating = testParse.bGameElo;
+
+            if (resStr === 'loss') {
+              if (pSide === 'W') wGameRating = Math.min(wGameRating, totalPlies < 24 ? 500 : (totalPlies < 40 ? 850 : 1350));
+              else bGameRating = Math.min(bGameRating, totalPlies < 24 ? 500 : (totalPlies < 40 ? 850 : 1350));
+            } else if (resStr === 'win') {
+              if (pSide === 'B') wGameRating = Math.min(wGameRating, totalPlies < 24 ? 500 : (totalPlies < 40 ? 850 : 1350));
+              else bGameRating = Math.min(bGameRating, totalPlies < 24 ? 500 : (totalPlies < 40 ? 850 : 1350));
+            }
+
 
             clubList.push({
               title: 'Club Match (' + (bg.result || 'finished').toUpperCase() + ')',
