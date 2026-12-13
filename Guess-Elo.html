@@ -487,30 +487,10 @@
           fullMoves: g.moves
         });
       }
-      window._geHistPool = histList;
+           window._geHistPool = histList;
       window._geClubPool = clubList;
 
 
-      imm.forEach(function(g) {
-        if (!g) return;
-        var rawMoves = Array.isArray(g.moves) ? g.moves : String(g.pgn || '')
-          .replace(/\[[^\]]*\]/g, ' ').replace(/\{[^}]*\}/g, ' ').replace(/\d+\.+/g, ' ')
-          .replace(/\b(1-0|0-1|1\/2-1\/2|\*)\b/g, ' ').trim().split(/\s+/).filter(Boolean);
-        if (rawMoves.length >= 12) {
-          var tSide = Math.random() < 0.5 ? 'W' : 'B';
-          histList.push({
-            title: g.title || 'Historical Masterpiece',
-            white: g.white || 'Grandmaster',
-            black: g.black || 'Grandmaster',
-            wElo: Math.min(2800, Number(g.wElo || g.elo) || 2600),
-            bElo: Math.min(2800, Number(g.bElo || g.elo) || 2580),
-            targetSide: tSide,
-            source: '🏛️ Historical Classic',
-            moves: rawMoves.slice(0, 40),
-            fullMoves: rawMoves
-          });
-        }
-      });
 
       try {
         var db = JSON.parse(localStorage.getItem('chessSiteUsersDB') || '{}');
@@ -627,8 +607,17 @@ return mixed;
     };
 
     window.geLoadNext = function() {
-      if (!gePool.length) gePool = buildGamePool();
-      curGame = gePool.at(Math.floor(Math.random() * gePool.length));
+            if (!gePool.length) gePool = buildGamePool();
+      var hP = window._geHistPool || new Array();
+      var cP = window._geClubPool || new Array();
+      if (hP.length && cP.length) {
+        var activeArr = (geRounds % 2 === 1) ? hP : cP;
+        curGame = activeArr.at(Math.floor(Math.random() * activeArr.length));
+      } else {
+        curGame = gePool.at(Math.floor(Math.random() * gePool.length));
+      }
+
+
             var fullBuilt = buildFrames(curGame.fullMoves || curGame.moves, false);
       geMoves = fullBuilt.cleanSans.slice(0, 40);
       geFrames = fullBuilt.frames.slice(0, 41);
