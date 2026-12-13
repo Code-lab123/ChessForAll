@@ -735,10 +735,22 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
     var nextPeakOn = Math.max(me.peakOnlineElo || 1000, nextOnlineElo, parseInt(localStorage.getItem('clubPeakOnlineElo') || '1000', 10));
     var nextPeakBot = Math.max(me.peakBotElo || 1000, nextBotElo, parseInt(localStorage.getItem('clubPeakBotElo') || '1000', 10));
 
-    var savedAv = localStorage.getItem('clubUserAvatar');
+        var savedAv = localStorage.getItem('clubUserAvatar');
     var nextAvatar = savedAv || me.avatar || '♚';
 
+    var curStudio = {
+      board: localStorage.getItem('chessSiteBoardTheme') || (me.studioPrefs && me.studioPrefs.board) || 'green',
+      piece: localStorage.getItem('chessSitePieceStyle') || (me.studioPrefs && me.studioPrefs.piece) || 'classic',
+      anim: localStorage.getItem('clubMoveAnim') || (me.studioPrefs && me.studioPrefs.anim) || 'slide',
+      sndMove: localStorage.getItem('clubSoundMove') || (me.studioPrefs && me.studioPrefs.sndMove) || 'wood',
+      sndCap: localStorage.getItem('clubSoundCapture') || (me.studioPrefs && me.studioPrefs.sndCap) || 'wood',
+      sndMate: localStorage.getItem('clubSoundMate') || (me.studioPrefs && me.studioPrefs.sndMate) || 'wood'
+    };
+    var prevStudioStr = JSON.stringify(me.studioPrefs || {});
+    var nextStudioStr = JSON.stringify(curStudio);
+
     var localAch = {};
+
     try { localAch = JSON.parse(localStorage.getItem('clubUnlockedAchievements') || '{}'); } catch (e) {}
     var mergedAch = Object.assign({}, me.unlockedAchievements || {}, localAch);
 
@@ -769,13 +781,16 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
       me.onlineElo !== nextOnlineElo ||
       me.onlineGames !== nextOnlineGames ||
       me.botElo !== nextBotElo ||
-      me.avatar !== nextAvatar ||
+           me.avatar !== nextAvatar ||
+      prevStudioStr !== nextStudioStr ||
       localVault.length !== prevVaultLen ||
       Object.keys(mergedAch).length !== Object.keys(me.unlockedAchievements || {}).length
     );
 
     if (changed) {
+      me.studioPrefs = curStudio;
       me.elo = nextElo;
+
       me.solved = nextSolved;
       me.attempts = nextAttempts;
       me.streak = nextStreak;
