@@ -148,9 +148,9 @@
     <div class="ca-panel">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
         <span id="ca-opening-tag" style="font-size:11px; font-weight:800; color:#7fffd4; background:#16161b; border:1px solid #2e3039; padding:3px 9px; border-radius:999px;">📖 Starting Position</span>
-                      <span style="font-size:11px; font-weight:800; color:#ffd54f;">🧠 Deep Studio (Depth 16)</span>
-
+        <span id="ca-player-names" style="font-size:11px; font-weight:700; color:#aaa;">White vs. Black</span>
       </div>
+
 
       <div class="ca-prog" id="ca-prog">
         <strong id="ca-plbl">Analyzing Game... 0%</strong>
@@ -193,10 +193,8 @@
         <button type="button" class="ca-btn" onclick="caReset()">↻ Reset</button>
       </div>
 
-        <div class="ca-row">
-        <textarea class="ca-in" id="ca-txt" rows="1" style="flex:1; resize:none; height:36px; line-height:1.3;" placeholder="Paste PGN (1. e4 e5 2. Nf3...) or FEN here..."></textarea>
-        <button type="button" class="ca-btn ca-btn-go" style="flex:0 0 auto;" onclick="caImport()">Load</button>
-      </div>
+           <textarea class="ca-in" id="ca-txt" rows="1" oninput="if(this.value.indexOf('1.')!==-1||this.value.indexOf('/')!==-1)caImport()" style="resize:none; height:36px; line-height:1.3;" placeholder="Paste any PGN or FEN here to auto-load..."></textarea>
+
     </div>
   </section>
 
@@ -822,60 +820,7 @@
     caIdx = caHist.length - 1; caSel = null; caDraw();
   };
 
-  function renderOpeningExplorer(playedSans) {
-    var box = document.getElementById('ca-explorer');
-    if (!box) return;
-    var prefix = playedSans.join(' ');
-    var nextMap = {};
-    OPENINGS_MAP.forEach(function(o) {
-      var parts = o.line.split(' ');
-      if (parts.length <= playedSans.length) return;
-      var ok = true;
-      for (var i = 0; i < playedSans.length; i++) {
-        if (parts.at(i) !== playedSans.at(i)) { ok = false; break; }
-      }
-      if (!ok) return;
-      var nxt = parts.at(playedSans.length);
-      if (!nextMap[nxt]) nextMap[nxt] = { san: nxt, label: o.name, count: 0 };
-      nextMap[nxt].count++;
-    });
-
-    var personalW = 0, personalD = 0, personalL = 0;
-    try {
-      var curU = localStorage.getItem('chessSiteCurrentUser') || '';
-      var db = JSON.parse(localStorage.getItem('chessSiteUsersDB') || '{}');
-      var u = db[curU.toLowerCase()];
-      if (u && Array.isArray(u.botGames)) {
-        u.botGames.forEach(function(g) {
-          if (!g || !Array.isArray(g.moves) || g.moves.length < playedSans.length) return;
-          var clean = g.moves.slice(0, playedSans.length).map(function(x) { return String(x || '').replace(/[+#?!]/g, ''); });
-          if (clean.join(' ') === playedSans.map(function(x) { return x.replace(/[+#?!]/g, ''); }).join(' ')) {
-            if (g.result === 'win') personalW++;
-            else if (g.result === 'draw') personalD++;
-            else personalL++;
-          }
-        });
-      }
-    } catch (e) {}
-
-    var cands = Object.keys(nextMap).map(function(k) { return nextMap[k]; }).sort(function(a, b) { return b.count - a.count; });
-    var pTot = personalW + personalD + personalL;
-    var pStatHtml = pTot ? ('<span style="color:#ffd54f;font-weight:800;">Your Record: ' + personalW + 'W-' + personalD + 'D-' + personalL + 'L</span>') : '<span style="color:#777;">Explorer Ready</span>';
-
-    if (!cands.length) {
-      box.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;"><span style="color:#9aa0ad;">📖 End of opening book tree</span>' + pStatHtml + '</div>';
-      return;
-    }
-    var chips = cands.slice(0, 5).map(function(c) {
-      return '<button type="button" onclick="caPlaySanMove(\'' + c.san + '\')" title="' + c.label + '" style="background:#25252e;color:#7fffd4;border:1px solid #3c4043;border-radius:6px;padding:3px 8px;font-size:11px;font-weight:800;cursor:pointer;">' + c.san + ' <span style="color:#888;font-weight:600;">(' + c.label.split('·').pop().trim() + ')</span></button>';
-    }).join(' ');
-    box.innerHTML =
-      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">' +
-        '<span style="font-weight:800;color:#aaa;text-transform:uppercase;font-size:10px;">📖 Opening Explorer Book Moves</span>' + pStatHtml +
-      '</div>' +
-      '<div style="display:flex;gap:5px;flex-wrap:wrap;">' + chips + '</div>';
-  }
-
+  
   function caDraw() {
     var ent = caHist.at(caIdx), st = parseF(ent.fen);
     var boardEl = document.getElementById('ca-board');
@@ -1196,24 +1141,36 @@
     return out;
   }
 
-    function caImport(fromReview) {
+  function caImport(fromReview) {
     var raw = document.getElementById('ca-txt').value.trim();
     if (!raw) return;
     clearStatsUI();
-    var wm = raw.match(new RegExp('\\[WhiteElo\\s+"(\\d+)"\\]', 'i'));
-    var bm = raw.match(new RegExp('\\[BlackElo\\s+"(\\d+)"\\]', 'i'));
-    var fm = raw.match(new RegExp('\\[FEN\\s+"([^"]+)"\\]', 'i'));
-    PGN_W_ELO = wm ? parseInt(wm.at(1), 10) : 0; PGN_B_ELO = bm ? parseInt(bm.at(1), 10) : 0;
+    var wm = raw.match(/\[WhiteElo\s+"(\d+)"\]/i);
+    var bm = raw.match(/\[BlackElo\s+"(\d+)"\]/i);
+    var wn = raw.match(/\[White\s+"([^"]+)"\]/i);
+    var bn = raw.match(/\[Black\s+"([^"]+)"\]/i);
+    var fm = raw.match(/\[FEN\s+"([^"]+)"\]/i);
+    PGN_W_ELO = wm ? parseInt(wm.at(1), 10) : 0;
+    PGN_B_ELO = bm ? parseInt(bm.at(1), 10) : 0;
+    var pLbl = document.getElementById('ca-player-names');
+    if (pLbl) pLbl.textContent = (wn ? wn.at(1) : 'White') + ' vs. ' + (bn ? bn.at(1) : 'Black');
+
     if (!fm && raw.indexOf('[') === -1 && isValidFen(raw)) {
       var cleanFen = normalizeFen(raw);
       caHist = new Array({ fen: cleanFen, san: '', from: -1, to: -1, cp: 0, bestMove: null });
       caIdx = 0; caReview(true); return;
     }
 
-    var noHeaders = raw.replace(/\[[^\]]*\]/g, ' ');
+    // Strip all [Tag "..."] blocks (even multi-line) plus stray header lines without brackets
+    var noHeaders = stripNested(raw, '[', ']')
+      .replace(/^(Event|Site|Date|Round|White|Black|Result|UTCDate|UTCTime|WhiteElo|BlackElo|Variant|TimeControl|ECO|Opening|Termination|Annotator|SetUp|FEN)\b.*$/gim, ' ');
     var startFen = fm ? normalizeFen(fm.at(1)) : FEN0;
     var clean = stripNested(stripNested(noHeaders, '{', '}'), '(', ')')
-      .replace(/\$\d+/g, ' ').replace(/\d+\.+(\.\.)?/g, ' ').replace(/\.\.\./g, ' ').replace(/\b(1-0|0-1|1\/2-1\/2|\*)\b/g, ' ');
+      .replace(/\$\d+/g, ' ')
+      .replace(/\d+\.+(\.\.)?/g, ' ')
+      .replace(/\.\.\./g, ' ')
+      .replace(/\b(1-0|0-1|1\/2-1\/2|\*)\b/g, ' ');
+
     var toks = clean.trim().split(/\s+/).filter(Boolean), st = parseF(startFen);
     var nh = new Array({ fen: startFen, san: '', from: -1, to: -1, cp: evalStatic(st), bestMove: null }), badMove = null;
     for (var i = 0; i < toks.length; i++) {
@@ -1229,10 +1186,14 @@
       var san = toSan(st, m, ms); st = stepMove(st, m);
       nh.push({ fen: toF(st), san: san, from: m.from, to: m.to, cp: 0, bestMove: null });
     }
-    if (nh.length === 1 && badMove) { document.getElementById('ca-note').innerHTML = '<b style="color:#ca3431;">Error:</b> Could not parse move <b>' + badMove + '</b>.'; return; }
+    if (nh.length === 1 && badMove) {
+      document.getElementById('ca-note').innerHTML = '<b style="color:#ca3431;">Error:</b> Could not parse move <b>' + badMove + '</b>.';
+      return;
+    }
     caHist = nh; caIdx = nh.length - 1; caDraw();
     if (nh.length > 1 || fromReview) caReview(true);
   }
+
 
    document.addEventListener('keydown', function(e) {
     if (document.activeElement && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA')) return;
