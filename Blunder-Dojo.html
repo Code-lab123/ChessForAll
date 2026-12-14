@@ -702,17 +702,22 @@
         var ms = legalMoves(st);
         var mv = ms.find(function(m) { return m.from === selSq && m.to === idx && (!m.promo || m.promo.toLowerCase() === 'q'); });
         if (mv) {
-          var san = toSan(st, mv, ms), clean = san.replace(/[+#?!]/g, '').trim();
+                   var san = toSan(st, mv, ms), clean = san.replace(/[+#?!]/g, '').trim();
           var badClean = String(d.playedSan || '').replace(/[+#?!]/g, '').trim();
           var expClean = String(d.bestSan || '').replace(/[+#?!]/g, '').trim();
-          var bestSc = -999999;
-          for (var i = 0; i < ms.length; i++) {
-            if (toSan(st, ms.at(i), ms).replace(/[+#?!]/g, '').trim() === badClean) continue;
-            var sc = scoreCandidate(st, ms.at(i), side);
-            if (sc > bestSc) bestSc = sc;
+          var isSolvedMove = (san.slice(-1) === '#') || (expClean && expClean !== badClean && clean === expClean);
+          if (!isSolvedMove && clean !== badClean) {
+            var mySc = scoreCandidate(st, mv, side), bestSc = -999999;
+            for (var i = 0; i < ms.length; i++) {
+              if (toSan(st, ms.at(i), ms).replace(/[+#?!]/g, '').trim() === badClean) continue;
+              var sc = scoreCandidate(st, ms.at(i), side);
+              if (sc > bestSc) bestSc = sc;
+              if (bestSc > mySc + 35) break;
+            }
+            isSolvedMove = (mySc >= bestSc - 35);
           }
-          var mySc = scoreCandidate(st, mv, side);
-          if (san.slice(-1) === '#' || (expClean && expClean !== badClean && clean === expClean) || (clean !== badClean && mySc >= bestSc - 35)) {
+          if (isSolvedMove) {
+
             if (!d.bestSan || expClean === badClean) d.bestSan = san;
             st = stepMove(st, mv); lastMv = { from: mv.from, to: mv.to }; selSq = null; solved = true;
             flashSq = { sq: idx, cls: 'bd-ok' };
