@@ -609,9 +609,22 @@ return prev.mv;
 history: function() { return hist.map(function(h) { return h.mv.san; }); },
 in_check: function() { return kingInCheck(b, turn); },
 in_checkmate: function() { return kingInCheck(b, turn) && legalMoves().length === 0; },
-in_stalemate: function() { return !kingInCheck(b, turn) && legalMoves().length === 0; },
-in_draw: function() { return !kingInCheck(b, turn) && legalMoves().length === 0; },
-game_over: function() { return legalMoves().length === 0; }
+        insufficient_material: function() {
+          var minors = 0;
+          for (var r = 0; r < 8; r++) {
+            for (var c = 0; c < 8; c++) {
+              var p = b[r][c];
+              if (!p || p.type === 'k') continue;
+              if (p.type === 'p' || p.type === 'r' || p.type === 'q') return false;
+              minors++;
+            }
+          }
+          return minors <= 1;
+        },
+        in_stalemate: function() { return !kingInCheck(b, turn) && legalMoves().length === 0; },
+        in_draw: function() { return (!kingInCheck(b, turn) && legalMoves().length === 0) || this.insufficient_material(); },
+        game_over: function() { return legalMoves().length === 0 || this.insufficient_material(); }
+
 };
 }
 var OPENINGS_DB = [
@@ -1106,14 +1119,16 @@ if (bestEl) bestEl.textContent = String(visionStats.best || 0);
 
       selectedSq = null; hintFrom = null; hintTo = null; lastMoveFrom = mv.from; lastMoveTo = mv.to; renderBoard();
       if (chess.in_checkmate()) { completeEndgameDrill('Checkmate delivered cleanly!'); return; }
-      if (chess.in_stalemate() || chess.in_draw()) {
+            if (chess.in_stalemate() || chess.in_draw()) {
         if (activeEndgame.id === 'eg_rook_pawn_trap' || activeEndgame.id === 'eg_philidor' || activeEndgame.id === 'eg_vancura') {
           completeEndgameDrill('Theoretical draw held cleanly!');
         } else {
-          document.getElementById('egStatusBox').innerHTML = '⚠️ <strong style="color:#ff7f7f;">Stalemate / Draw!</strong> Click ↺ Reset to retry.';
+          var drawReason = chess.insufficient_material() ? 'Insufficient Material (Not Enough Pieces to Checkmate)!' : 'Stalemate!';
+          document.getElementById('egStatusBox').innerHTML = '⚠️ <strong style="color:#ff7f7f;">Draw — ' + drawReason + '</strong> Click ↺ Reset to retry.';
         }
         return;
       }
+
       if (mv.promotion === 'q' && chess.history().length >= 2) { completeEndgameDrill('Pawn promoted to a winning Queen!'); return; }
       botThinking = true;
       setTimeout(function() {
@@ -1122,7 +1137,11 @@ if (bestEl) bestEl.textContent = String(visionStats.best || 0);
         if (aiMv) { chess.move(aiMv); lastMoveFrom = aiMv.from; lastMoveTo = aiMv.to; renderBoard(); }
         botThinking = false;
         if (chess.in_checkmate()) document.getElementById('egStatusBox').innerHTML = '❌ <strong style="color:#ff7f7f;">Defender checkmated you!</strong> Click ↺ Reset.';
-        else if (chess.in_stalemate() || chess.in_draw()) document.getElementById('egStatusBox').innerHTML = '⚠️ <strong style="color:#ff7f7f;">Stalemate!</strong> Leave the enemy King a legal move until mate.';
+                else if (chess.in_stalemate() || chess.in_draw()) {
+          var aiDrawReason = chess.insufficient_material() ? 'Insufficient Material (Not Enough Pieces to Checkmate)!' : 'Stalemate! Leave the enemy King a legal move until mate.';
+          document.getElementById('egStatusBox').innerHTML = '⚠️ <strong style="color:#ff7f7f;">Draw — ' + aiDrawReason + '</strong>';
+        }
+
         else document.getElementById('egStatusBox').innerHTML = 'Defender played <strong>' + (aiMv ? aiMv.san : '') + '</strong>. Keep pressing!';
       }, 280);
     }
