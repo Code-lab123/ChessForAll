@@ -6,93 +6,89 @@
   <title>Interactive Training Hub — Chess For All</title>
   <script src="auth.js"></script>
   <script src="sidebar.js"></script>
-
   <style>
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      padding: 88px 24px 40px 88px;
+      padding: 64px 20px 32px 82px;
       background: #16161b;
       color: #ffffff;
       font-family: system-ui, -apple-system, sans-serif;
       min-height: 100vh;
     }
     .tr-wrap {
-      max-width: 1060px;
+      max-width: 1120px;
       margin: 0 auto;
       display: flex;
       flex-direction: column;
-      gap: 18px;
+      gap: 14px;
     }
     .tr-hero {
       background: #1e1e24;
       border: 1px solid #3c4043;
       border-radius: 14px;
-      padding: 20px 24px;
+      padding: 16px 20px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
-      gap: 14px;
+      gap: 12px;
     }
     .tr-hero h1 {
-      margin: 0 0 4px 0;
-      font-size: 26px;
+      margin: 0 0 3px 0;
+      font-size: 22px;
       font-weight: 900;
       color: #7fffd4;
-      letter-spacing: -0.3px;
     }
     .tr-hero p {
       margin: 0;
-      font-size: 13.5px;
-      color: #b0b5c0;
+      font-size: 12.5px;
+      color: #9aa0ad;
     }
     .tr-mastery-pill {
       background: #16161b;
       border: 1px solid #3c4043;
-      border-radius: 12px;
-      padding: 10px 16px;
-      font-size: 13px;
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 12.5px;
       font-weight: 800;
       color: #ffd54f;
-      display: flex;
-      align-items: center;
-      gap: 10px;
     }
     .tr-mode-bar {
       display: flex;
-      gap: 10px;
+      gap: 8px;
       flex-wrap: wrap;
     }
     .tr-mode-btn {
-      flex: 1 1 180px;
-      padding: 12px 16px;
+      flex: 1 1 160px;
+      padding: 11px 12px;
       border-radius: 10px;
       border: 1px solid #3c4043;
       background: #1e1e24;
       color: #ccc;
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 800;
       cursor: pointer;
-      transition: all 0.16s ease;
+      font-family: inherit;
     }
     .tr-mode-btn.active {
       background: #2b2b36;
       color: #7fffd4;
       border-color: #7fffd4;
-      box-shadow: 0 4px 16px rgba(127, 255, 212, 0.14);
     }
     .tr-grid {
       background: #1e1e24;
       border: 1px solid #3c4043;
       border-radius: 14px;
-    
       display: grid;
-      grid-template-columns: 440px 1fr; padding: 18px; gap: 20px;
+      grid-template-columns: 440px 1fr;
+      padding: 18px;
+      gap: 20px;
       align-items: start;
     }
     #tr-board {
-     width: 440px; height: 440px;
+      width: 440px;
+      height: 440px;
       display: grid;
       grid-template-columns: repeat(8, 1fr);
       grid-template-rows: repeat(8, 1fr);
@@ -143,14 +139,14 @@
     .tr-panel {
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
       min-width: 0;
     }
     .tr-card {
-      background: #2b2b36;
+      background: #25252e;
       border: 1px solid #3c4043;
       border-radius: 10px;
-      padding: 14px;
+      padding: 13px;
     }
     .tr-select {
       width: 100%;
@@ -163,38 +159,29 @@
       font-weight: 700;
       cursor: pointer;
     }
-    .tr-btn-row {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
+    .tr-btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
     .tr-btn {
       flex: 1 1 auto;
-      padding: 10px 14px;
+      padding: 10px 12px;
       border-radius: 8px;
       border: 1px solid #3c4043;
       background: #2b2b36;
       color: #fff;
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 800;
       cursor: pointer;
+      font-family: inherit;
     }
-    .tr-btn.mint {
-      background: #7fffd4;
-      color: #16161b;
-      border: none;
-    }
-    .tr-btn.gold {
-      background: #ffd54f;
-      color: #16161b;
-      border: none;
-    }
+    .tr-btn:hover { border-color: #7fffd4; color: #7fffd4; }
+    .tr-btn.mint { background: #7fffd4; color: #16161b; border-color: #7fffd4; font-weight: 900; }
+    .tr-btn.mint:hover { background: #64e6bc; color: #16161b; }
+    .tr-btn.gold { background: #ffd54f; color: #16161b; border-color: #ffd54f; font-weight: 900; }
     .tr-status {
       background: #16161b;
       border-left: 4px solid #7fffd4;
       border-radius: 8px;
-      padding: 12px 14px;
-      font-size: 13.5px;
+      padding: 11px 13px;
+      font-size: 13px;
       line-height: 1.45;
       color: #eef2f7;
     }
@@ -216,7 +203,7 @@
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
-      max-height: 92px;
+      max-height: 88px;
       overflow-y: auto;
     }
     .tr-pill {
@@ -228,60 +215,57 @@
       color: #8f96a3;
       border: 1px solid #3c4043;
     }
-    .tr-pill.done {
-      background: rgba(127, 255, 212, 0.14);
-      color: #7fffd4;
-      border-color: #7fffd4;
-    }
-    .tr-pill.cur {
-      background: rgba(255, 213, 79, 0.16);
-      color: #ffd54f;
-      border-color: #ffd54f;
+    .tr-pill.done { background: rgba(127, 255, 212, 0.14); color: #7fffd4; border-color: #7fffd4; }
+    .tr-pill.cur { background: rgba(255, 213, 79, 0.16); color: #ffd54f; border-color: #ffd54f; }
+    @media (max-width: 900px) {
+      body { padding: 62px 10px calc(84px + env(safe-area-inset-bottom)) 10px !important; }
+      .tr-hero { padding: 14px 16px; }
+      .tr-hero h1 { font-size: 20px; }
+      .tr-mode-btn { flex: 1 1 45%; padding: 10px; font-size: 12px; min-height: 40px; }
+      .tr-grid { grid-template-columns: 1fr !important; padding: 12px; gap: 14px; }
+      #tr-board { width: min(92vw, 400px) !important; height: min(92vw, 400px) !important; }
+      .tr-sq { font-size: clamp(24px, 7.2vw, 36px); }
+      .tr-btn { min-height: 40px; touch-action: manipulation; }
+      .tr-select { font-size: 16px !important; }
     }
   </style>
 </head>
 <body>
   <div class="tr-wrap">
-    <!-- Hero Banner -->
     <div class="tr-hero">
       <div>
         <h1>🎯 Interactive Training Hub</h1>
-        <p>Master all 41 canonical opening lines, convert 23 endgames &amp; sharpen board vision</p>
+        <p>Master 41 opening lines, survive 12 deadly traps, convert 32 endgames &amp; sharpen board vision</p>
       </div>
       <div class="tr-mastery-pill" id="trMasterySummary">
-        📖 Openings: 0 / 41 &nbsp;·&nbsp; ♔ Endgames: 0 / 23
+        📖 Openings: 0 / 41 &nbsp;·&nbsp; 🪤 Traps: 0 / 12 &nbsp;·&nbsp; ♔ Endgames: 0 / 32
       </div>
     </div>
 
-    <!-- 3 Mode Selector Tabs -->
     <div class="tr-mode-bar">
-      <button type="button" class="tr-mode-btn active" id="modeBtnOpenings" onclick="switchTrainMode('openings')">📖 Opening Trainer (41)</button>
-      <button type="button" class="tr-mode-btn" id="modeBtnEndgames" onclick="switchTrainMode('endgames')">♔ Endgame Drills (23)</button>
-      <button type="button" class="tr-mode-btn" id="modeBtnVision" onclick="switchTrainMode('vision')">👁️ Coordinate Sprint</button>
+      <button type="button" class="tr-mode-btn active" id="modeBtnOpenings" onclick="switchTrainMode('openings')">📖 Openings (41)</button>
+      <button type="button" class="tr-mode-btn" id="modeBtnTraps" onclick="switchTrainMode('traps')">🪤 Opening Traps (12)</button>
+      <button type="button" class="tr-mode-btn" id="modeBtnEndgames" onclick="switchTrainMode('endgames')">♔ Endgames (32)</button>
+      <button type="button" class="tr-mode-btn" id="modeBtnVision" onclick="switchTrainMode('vision')">👁️ Vision Sprint</button>
     </div>
 
-    <!-- Main 2-Column Training Arena -->
     <div class="tr-grid">
-      <!-- Left Column: Flush 8x8 Chessboard -->
-      <div style="display:flex; flex-direction:column; align-items:center; gap:10px;">
+      <div style="display:flex; flex-direction:column; align-items:center; gap:8px;">
         <div id="tr-board"></div>
         <div style="font-size:11.5px; color:#8f96a3; font-weight:700;" id="trBoardCaption">Click a piece to see legal moves</div>
       </div>
 
-      <!-- Right Column: Dynamic Mode Controls -->
       <div class="tr-panel">
-        <!-- PANE 1: OPENING TRAINER -->
-        <div id="pane-openings" style="display:flex; flex-direction:column; gap:12px;">
+        <div id="pane-openings" style="display:flex; flex-direction:column; gap:11px;">
           <div class="tr-card">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-              <label for="openingSelect" style="font-size:11.5px; font-weight:800; color:#7fffd4; text-transform:uppercase;">Select Opening Mainline (41)</label>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:7px;">
+              <label for="openingSelect" style="font-size:11px; font-weight:800; color:#7fffd4; text-transform:uppercase;">Select Opening Mainline (41)</label>
               <span id="opMasteredBadge" style="font-size:11px; font-weight:800; color:#aaa;">Not Mastered</span>
             </div>
             <select id="openingSelect" class="tr-select" onchange="loadSelectedOpening()"></select>
-
-            <div class="tr-btn-row" style="margin-top:10px;">
-              <button type="button" class="tr-btn mint" id="playWhiteBtn" onclick="setOpeningSide('w')">♔ Play as White</button>
-              <button type="button" class="tr-btn" id="playBlackBtn" onclick="setOpeningSide('b')">♚ Play as Black</button>
+            <div class="tr-btn-row" style="margin-top:9px;">
+              <button type="button" class="tr-btn mint" id="playWhiteBtn" onclick="setOpeningSide('w')">♔ Play White</button>
+              <button type="button" class="tr-btn" id="playBlackBtn" onclick="setOpeningSide('b')">♚ Play Black</button>
             </div>
           </div>
 
@@ -291,7 +275,7 @@
               <span style="color:#7fffd4;" id="opPctLabel">0%</span>
             </div>
             <div class="tr-progress-bar"><div class="tr-progress-fill" id="opProgressFill"></div></div>
-            <div class="tr-pills" id="opMovePills" style="margin-top:10px;"></div>
+            <div class="tr-pills" id="opMovePills" style="margin-top:9px;"></div>
           </div>
 
           <div class="tr-status" id="opStatusBox">Pick an opening and play the exact main line moves!</div>
@@ -303,49 +287,65 @@
           </div>
         </div>
 
-        <!-- PANE 2: ENDGAME DRILLS -->
-        <div id="pane-endgames" style="display:none; flex-direction:column; gap:12px;">
+        <div id="pane-traps" style="display:none; flex-direction:column; gap:11px;">
           <div class="tr-card">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-              <label for="endgameSelect" style="font-size:11.5px; font-weight:800; color:#ffd54f; text-transform:uppercase;">Select Theoretical Endgame (23)</label>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:7px;">
+              <label for="trapSelect" style="font-size:11px; font-weight:800; color:#ff7f7f; text-transform:uppercase;">Select Opening Trap (12)</label>
+              <span id="trapMasteredBadge" style="font-size:11px; font-weight:800; color:#aaa;">Not Mastered</span>
+            </div>
+            <select id="trapSelect" class="tr-select" onchange="loadSelectedTrap()"></select>
+            <div id="trapGoalText" style="margin-top:9px; font-size:12.5px; color:#dcdcdc; line-height:1.4;">Spot the refutation or spring the trap!</div>
+          </div>
+
+          <div class="tr-status" id="trapStatusBox">Play the critical trap move!</div>
+
+          <div class="tr-btn-row">
+            <button type="button" class="tr-btn gold" onclick="showTrapHint()">💡 Hint</button>
+            <button type="button" class="tr-btn" onclick="loadSelectedTrap()">↺ Reset</button>
+            <button type="button" class="tr-btn mint" onclick="nextTrapDrill()">Next Trap ➔</button>
+          </div>
+        </div>
+
+        <div id="pane-endgames" style="display:none; flex-direction:column; gap:11px;">
+          <div class="tr-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:7px;">
+              <label for="endgameSelect" style="font-size:11px; font-weight:800; color:#ffd54f; text-transform:uppercase;">Select Theoretical Endgame (32)</label>
               <span id="egMasteredBadge" style="font-size:11px; font-weight:800; color:#aaa;">Not Mastered</span>
             </div>
             <select id="endgameSelect" class="tr-select" onchange="loadSelectedEndgame()"></select>
-            <div id="egGoalText" style="margin-top:10px; font-size:12.5px; color:#dcdcdc; line-height:1.4;">
-              Convert the winning endgame against the defender!
-            </div>
+            <div id="egGoalText" style="margin-top:9px; font-size:12.5px; color:#dcdcdc; line-height:1.4;">Convert the winning endgame against the defender!</div>
           </div>
 
           <div class="tr-status" id="egStatusBox">Make your first winning move!</div>
 
           <div class="tr-btn-row">
             <button type="button" class="tr-btn gold" onclick="showEndgameHint()">💡 Hint</button>
-            <button type="button" class="tr-btn" onclick="loadSelectedEndgame()">↺ Reset Position</button>
-            <button type="button" class="tr-btn mint" onclick="nextEndgameDrill()">Next Drill ➔</button>
+            <button type="button" class="tr-btn" onclick="loadSelectedEndgame()">↺ Reset</button>
+            <button type="button" class="tr-btn" onclick="sparTrainVsBot()" style="border-color:#7fffd4;color:#7fffd4;">⚔️ Spar Bot</button>
+            <button type="button" class="tr-btn mint" onclick="nextEndgameDrill()">Next ➔</button>
           </div>
         </div>
 
-        <!-- PANE 3: COORDINATE SPRINT -->
-        <div id="pane-vision" style="display:none; flex-direction:column; gap:12px;">
+        <div id="pane-vision" style="display:none; flex-direction:column; gap:11px;">
           <div class="tr-card" style="text-align:center;">
             <div style="font-size:11px; font-weight:800; color:#aaa; text-transform:uppercase; letter-spacing:0.8px;">Find Target Square</div>
-            <div id="visionTargetSq" style="font-size:48px; font-weight:900; color:#7fffd4; margin:6px 0; line-height:1;">Ready</div>
-            <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; margin-top:12px;">
-              <div style="background:#16161b; border:1px solid #3c4043; border-radius:8px; padding:8px;">
-                <div style="font-size:10px; color:#aaa; text-transform:uppercase;">Time Left</div>
-                <div id="visionTimer" style="font-size:18px; font-weight:900; color:#ffd54f;">30s</div>
+            <div id="visionTargetSq" style="font-size:44px; font-weight:900; color:#7fffd4; margin:4px 0; line-height:1;">Ready</div>
+            <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:7px; margin-top:10px;">
+              <div style="background:#16161b; border:1px solid #3c4043; border-radius:8px; padding:7px;">
+                <div style="font-size:10px; color:#aaa; text-transform:uppercase;">Time</div>
+                <div id="visionTimer" style="font-size:17px; font-weight:900; color:#ffd54f;">30s</div>
               </div>
-              <div style="background:#16161b; border:1px solid #3c4043; border-radius:8px; padding:8px;">
+              <div style="background:#16161b; border:1px solid #3c4043; border-radius:8px; padding:7px;">
                 <div style="font-size:10px; color:#aaa; text-transform:uppercase;">Score</div>
-                <div id="visionScore" style="font-size:18px; font-weight:900; color:#fff;">0</div>
+                <div id="visionScore" style="font-size:17px; font-weight:900; color:#fff;">0</div>
               </div>
-              <div style="background:#16161b; border:1px solid #3c4043; border-radius:8px; padding:8px;">
+              <div style="background:#16161b; border:1px solid #3c4043; border-radius:8px; padding:7px;">
                 <div style="font-size:10px; color:#aaa; text-transform:uppercase;">Best</div>
-                <div id="visionBest" style="font-size:18px; font-weight:900; color:#7fffd4;">0</div>
+                <div id="visionBest" style="font-size:17px; font-weight:900; color:#7fffd4;">0</div>
               </div>
-              <div style="background:#16161b; border:1px solid #3c4043; border-radius:8px; padding:8px;">
-                <div style="font-size:10px; color:#aaa; text-transform:uppercase;">Accuracy</div>
-                <div id="visionAcc" style="font-size:18px; font-weight:900; color:#a8e6cf;">100%</div>
+              <div style="background:#16161b; border:1px solid #3c4043; border-radius:8px; padding:7px;">
+                <div style="font-size:10px; color:#aaa; text-transform:uppercase;">Acc</div>
+                <div id="visionAcc" style="font-size:17px; font-weight:900; color:#a8e6cf;">100%</div>
               </div>
             </div>
           </div>
@@ -361,10 +361,9 @@
     </div>
   </div>
   <script>
-        // ================= 100% OFFLINE SELF-CONTAINED CHESS ENGINE =================
     function Chess(startFen) {
       var FILES = 'abcdefgh';
-      var b = [], turn = 'w', castling = 'KQkq', ep = null, half = 0, full = 1, hist = [];
+      var b = [], turn = 'w', castling = 'KQkq', ep = null, hist = [];
 
       function idxToSq(r, c) { return FILES[c] + (8 - r); }
       function sqToIdx(sq) {
@@ -400,12 +399,9 @@
         turn = parts[1] === 'b' ? 'b' : 'w';
         castling = parts[2] && parts[2] !== '-' ? parts[2] : '';
         ep = parts[3] && parts[3] !== '-' ? parts[3] : null;
-        half = parseInt(parts[4] || '0', 10) || 0;
-        full = parseInt(parts[5] || '1', 10) || 1;
         hist = [];
         return true;
       }
-
       function isAttacked(boardState, tr, tc, byColor) {
         var pDir = byColor === 'w' ? 1 : -1;
         var pr = tr + pDir;
@@ -452,17 +448,14 @@
       }
 
       function genPseudoMoves(color) {
-        var list = [];
-        var opp = color === 'w' ? 'b' : 'w';
+        var list = [], opp = color === 'w' ? 'b' : 'w';
         for (var r = 0; r < 8; r++) {
           for (var c = 0; c < 8; c++) {
             var p = b[r][c];
             if (!p || p.color !== color) continue;
             var from = idxToSq(r, c);
             if (p.type === 'p') {
-              var dir = color === 'w' ? -1 : 1;
-              var startR = color === 'w' ? 6 : 1;
-              var promR = color === 'w' ? 0 : 7;
+              var dir = color === 'w' ? -1 : 1, startR = color === 'w' ? 6 : 1, promR = color === 'w' ? 0 : 7;
               if (r + dir >= 0 && r + dir < 8 && !b[r + dir][c]) {
                 if (r + dir === promR) {
                   ['q','r','b','n'].forEach(function(pr) { list.push({ from: from, to: idxToSq(r + dir, c), piece: 'p', color: color, promotion: pr }); });
@@ -474,8 +467,7 @@
               [-1, 1].forEach(function(dc) {
                 var nc = c + dc, nr = r + dir;
                 if (nc >= 0 && nc < 8 && nr >= 0 && nr < 8) {
-                  var target = b[nr][nc];
-                  var toSq = idxToSq(nr, nc);
+                  var target = b[nr][nc], toSq = idxToSq(nr, nc);
                   if (target && target.color === opp && target.type !== 'k') {
                     if (nr === promR) {
                       ['q','r','b','n'].forEach(function(pr) { list.push({ from: from, to: toSq, piece: 'p', color: color, captured: target.type, promotion: pr }); });
@@ -505,8 +497,7 @@
               });
               var homeR = color === 'w' ? 7 : 0;
               if (r === homeR && c === 4 && !kingInCheck(b, color)) {
-                var kCode = color === 'w' ? 'K' : 'k';
-                var qCode = color === 'w' ? 'Q' : 'q';
+                var kCode = color === 'w' ? 'K' : 'k', qCode = color === 'w' ? 'Q' : 'q';
                 if (castling.indexOf(kCode) !== -1 && !b[homeR][5] && !b[homeR][6] && !isAttacked(b, homeR, 5, opp) && !isAttacked(b, homeR, 6, opp)) {
                   list.push({ from: from, to: idxToSq(homeR, 6), piece: 'k', color: color, flags: 'k' });
                 }
@@ -522,9 +513,8 @@
                   var nr = r + d[0] * step, nc = c + d[1] * step;
                   if (nr < 0 || nr >= 8 || nc < 0 || nc >= 8) break;
                   var t = b[nr][nc];
-                  if (!t) {
-                    list.push({ from: from, to: idxToSq(nr, nc), piece: p.type, color: color });
-                  } else {
+                  if (!t) list.push({ from: from, to: idxToSq(nr, nc), piece: p.type, color: color });
+                  else {
                     if (t.color === opp && t.type !== 'k') list.push({ from: from, to: idxToSq(nr, nc), piece: p.type, color: color, captured: t.type });
                     break;
                   }
@@ -539,8 +529,7 @@
 
       function applyMoveRaw(boardState, mv) {
         var nb = cloneBoard(boardState);
-        var f = sqToIdx(mv.from), t = sqToIdx(mv.to);
-        var moving = nb[f.r][f.c];
+        var f = sqToIdx(mv.from), t = sqToIdx(mv.to), moving = nb[f.r][f.c];
         nb[f.r][f.c] = null;
         if (mv.flags === 'e') nb[f.r][t.c] = null;
         if (mv.flags === 'k') { nb[f.r][5] = nb[f.r][7]; nb[f.r][7] = null; }
@@ -550,22 +539,18 @@
       }
 
       function legalMoves(opts) {
-        var pseudo = genPseudoMoves(turn);
-        var legal = [];
+        var pseudo = genPseudoMoves(turn), legal = [];
         for (var i = 0; i < pseudo.length; i++) {
           var mv = pseudo[i];
           if (opts && opts.square && mv.from !== opts.square) continue;
-          var nextB = applyMoveRaw(b, mv);
-          if (!kingInCheck(nextB, turn)) legal.push(mv);
+          if (!kingInCheck(applyMoveRaw(b, mv), turn)) legal.push(mv);
         }
-        // Attach clean SAN notation for opening & endgame matching
         for (var j = 0; j < legal.length; j++) {
           var m = legal[j];
-          if (m.flags === 'k') { m.san = 'O-O'; }
-          else if (m.flags === 'q') { m.san = 'O-O-O'; }
+          if (m.flags === 'k') m.san = 'O-O';
+          else if (m.flags === 'q') m.san = 'O-O-O';
           else {
-            var pChar = m.piece === 'p' ? '' : m.piece.toUpperCase();
-            var disamb = '';
+            var pChar = m.piece === 'p' ? '' : m.piece.toUpperCase(), disamb = '';
             if (m.piece !== 'p') {
               var same = legal.filter(function(x) { return x !== m && x.piece === m.piece && x.to === m.to; });
               if (same.length) {
@@ -573,40 +558,30 @@
                 else if (!same.some(function(x) { return x.from[1] === m.from[1]; })) disamb = m.from[1];
                 else disamb = m.from;
               }
-            } else if (m.captured) {
-              disamb = m.from[0];
-            }
-            var capChar = m.captured ? 'x' : '';
-            var promChar = m.promotion ? '=' + m.promotion.toUpperCase() : '';
-            m.san = pChar + disamb + capChar + m.to + promChar;
+            } else if (m.captured) disamb = m.from[0];
+            m.san = pChar + disamb + (m.captured ? 'x' : '') + m.to + (m.promotion ? '=' + m.promotion.toUpperCase() : '');
           }
-          var afterB = applyMoveRaw(b, m);
-          var opp = turn === 'w' ? 'b' : 'w';
+          var afterB = applyMoveRaw(b, m), opp = turn === 'w' ? 'b' : 'w';
           if (kingInCheck(afterB, opp)) {
             var savedB = b, savedT = turn;
             b = afterB; turn = opp;
-            var oppHasMove = genPseudoMoves(opp).some(function(om) { return !kingInCheck(applyMoveRaw(b, om), opp); });
+            var oppHas = genPseudoMoves(opp).some(function(om) { return !kingInCheck(applyMoveRaw(b, om), opp); });
             b = savedB; turn = savedT;
-            m.san += oppHasMove ? '+' : '#';
+            m.san += oppHas ? '+' : '#';
           }
         }
         return legal;
       }
 
       load(startFen || 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1');
-
       return {
         load: load,
         board: function() { return b; },
         turn: function() { return turn; },
         get: function(sq) { var i = sqToIdx(sq); return i ? b[i.r][i.c] : null; },
-        moves: function(opts) {
-          var l = legalMoves(opts);
-          return (opts && opts.verbose) ? l : l.map(function(m) { return m.san; });
-        },
+        moves: function(opts) { var l = legalMoves(opts); return (opts && opts.verbose) ? l : l.map(function(m) { return m.san; }); },
         move: function(arg) {
-          var l = legalMoves();
-          var found = null;
+          var l = legalMoves(), found = null;
           if (typeof arg === 'string') {
             var clean = arg.replace(/[+#?!]/g, '');
             found = l.filter(function(m) { return m.san === arg || m.san.replace(/[+#?!]/g, '') === clean; })[0];
@@ -616,82 +591,89 @@
           if (!found) return null;
           hist.push({ b: cloneBoard(b), turn: turn, castling: castling, ep: ep, mv: found });
           b = applyMoveRaw(b, found);
-          if (found.piece === 'k') castling = castling.replace(turn === 'w' ? /[KQ]/g : /[kq]/g, '');
-          if (found.from === 'a1' || found.to === 'a1') castling = castling.replace('Q', '');
-          if (found.from === 'h1' || found.to === 'h1') castling = castling.replace('K', '');
-          if (found.from === 'a8' || found.to === 'a8') castling = castling.replace('q', '');
-          if (found.from === 'h8' || found.to === 'h8') castling = castling.replace('k', '');
-          ep = (found.flags === 'b') ? (found.from[0] + (turn === 'w' ? '3' : '6')) : null;
-          turn = turn === 'w' ? 'b' : 'w';
-          return found;
-        },
-        undo: function() {
-          var prev = hist.pop();
-          if (!prev) return null;
-          b = prev.b; turn = prev.turn; castling = prev.castling; ep = prev.ep;
-          return prev.mv;
-        },
-        history: function() { return hist.map(function(h) { return h.mv.san; }); },
-        in_check: function() { return kingInCheck(b, turn); },
-        in_checkmate: function() { return kingInCheck(b, turn) && legalMoves().length === 0; },
-        in_stalemate: function() { return !kingInCheck(b, turn) && legalMoves().length === 0; },
-        in_draw: function() { return !kingInCheck(b, turn) && legalMoves().length === 0; },
-        in_threefold_repetition: function() { return false; },
-        game_over: function() { return legalMoves().length === 0; }
-      };
-    }
-
-    var OPENINGS_DB = [
-      { id: 'ruy_morphy', name: 'Ruy Lopez: Morphy Defense (Main Line)', eco: 'C78', moves: ['e4','e5','Nf3','Nc6','Bb5','a6','Ba4','Nf6','O-O','Be7','Re1','b5','Bb3','d6','c3','O-O'], tip: 'Black breaks the pin with ...a6 and ...b5 while White builds a classical center with c3 and d4.' },
-      { id: 'ruy_berlin', name: 'Ruy Lopez: Berlin Defense', eco: 'C65', moves: ['e4','e5','Nf3','Nc6','Bb5','Nf6','O-O','Nxe4','d4','Nd6','Bxc6','dxc6','dxe5','Nf5'], tip: 'Solid endgame-oriented mainline favored at World Championship level.' },
-      { id: 'italian_giuoco', name: 'Italian Game: Giuoco Piano Mainline', eco: 'C54', moves: ['e4','e5','Nf3','Nc6','Bc4','Bc5','c3','Nf6','d3','d6','O-O','a6'], tip: 'Slow classical buildup preparing d4 and maneuvering the b1-knight to g3.' },
-      { id: 'italian_evans', name: 'Italian Game: Evans Gambit', eco: 'C51', moves: ['e4','e5','Nf3','Nc6','Bc4','Bc5','b4','Bxb4','c3','Ba5','d4','exd4'], tip: 'White sacrifices the b4-pawn to seize rapid central development and open lines.' },
-      { id: 'italian_two_knights', name: 'Two Knights Defense: Traxler / Knight Attack', eco: 'C57', moves: ['e4','e5','Nf3','Nc6','Bc4','Nf6','Ng5','d5','exd5','Na5','Bb5+','c6','dxc6','bxc6'], tip: 'Black sacrifices a pawn for rapid piece activity and bishop pair pressure.' },
-      { id: 'scotch_classical', name: 'Scotch Game: Classical Mainline', eco: 'C45', moves: ['e4','e5','Nf3','Nc6','d4','exd4','Nxd4','Bc5','Be3','Qf6','c3','Nge7'], tip: 'Immediate central tension on move 3 leading to open tactical play.' },
-      { id: 'petroff_classical', name: 'Petroff Defense: Classical Attack', eco: 'C42', moves: ['e4','e5','Nf3','Nf6','Nxe5','d6','Nf3','Nxe4','d4','d5','Bd3','Nc6'], tip: 'Symmetrical counterattack where Black plants a strong knight on e4.' },
-      { id: 'vienna_gambit', name: 'Vienna Game: Falkbeer / Max Lange Defense', eco: 'C29', moves: ['e4','e5','Nc3','Nf6','f4','d5','fxe5','Nxe4','Nf3','Nc6'], tip: 'White delays Nf3 to strike with f4 while Black counters immediately in the center.' },
-      { id: 'kings_gambit', name: "King's Gambit Accepted: Fischer / Modern", eco: 'C34', moves: ['e4','e5','f4','exf4','Nf3','d6','d4','g5','h4','g4','Ng5'], tip: 'Classic romantic attack fighting for the f4-pawn and open f-file.' },
-      { id: 'philidor_hanham', name: 'Philidor Defense: Hanham Variation', eco: 'C41', moves: ['e4','e5','Nf3','d6','d4','Nf6','Nc3','Nbd7','Bc4','Be7'], tip: 'Compact, resilient setup supporting the e5-strongpoint.' },
-
-      { id: 'sicilian_najdorf', name: 'Sicilian Defense: Najdorf Mainline', eco: 'B90', moves: ['e4','c5','Nf3','d6','d4','cxd4','Nxd4','Nf6','Nc3','a6','Bg5','e6','f4','Be7'], tip: 'The sharpest asymmetric battleground in chess: ...a6 controls b5 and prepares ...e5 or ...b5.' },
-      { id: 'sicilian_dragon', name: 'Sicilian Defense: Yugoslav Dragon', eco: 'B76', moves: ['e4','c5','Nf3','d6','d4','cxd4','Nxd4','Nf6','Nc3','g6','Be3','Bg7','f3','O-O','Qd2','Nc6'], tip: 'Opposite-side castling race where White storms h4-h5 and Black counterattacks on the c-file.' },
-      { id: 'sicilian_scheveningen', name: 'Sicilian Defense: Scheveningen', eco: 'B80', moves: ['e4','c5','Nf3','d6','d4','cxd4','Nxd4','Nf6','Nc3','e6','Be2','a6','O-O','Be7'], tip: 'Flexible "small center" pawn structure on d6 and e6.' },
-      { id: 'sicilian_sveshnikov', name: 'Sicilian Defense: Sveshnikov Variation', eco: 'B33', moves: ['e4','c5','Nf3','Nc6','d4','cxd4','Nxd4','Nf6','Nc3','e5','Ndb5','d6','Bg5','a6'], tip: 'Black accepts a backward d6-pawn in exchange for dynamic piece play and the d4-square.' },
-      { id: 'sicilian_kan', name: 'Sicilian Defense: Kan Variation', eco: 'B42', moves: ['e4','c5','Nf3','e6','d4','cxd4','Nxd4','a6','Bd3','Bc5','Nb3','Ba7'], tip: 'Ultra-flexible setup delaying ...Nc6 and ...d6.' },
-      { id: 'sicilian_taimanov', name: 'Sicilian Defense: Taimanov Variation', eco: 'B48', moves: ['e4','c5','Nf3','e6','d4','cxd4','Nxd4','Nc6','Nc3','Qc7','Be3','a6'], tip: 'Early ...Nc6 and ...Qc7 control e5 and the dark squares.' },
-      { id: 'sicilian_accelerated', name: 'Sicilian Defense: Accelerated Dragon', eco: 'B35', moves: ['e4','c5','Nf3','Nc6','d4','cxd4','Nxd4','g6','Nc3','Bg7','Be3','Nf6'], tip: 'Saves a tempo on ...d6 to strike with ...d5 in one move.' },
-      { id: 'sicilian_alapin', name: 'Sicilian Defense: Alapin (2.c3)', eco: 'B22', moves: ['e4','c5','c3','Nf6','e5','Nd5','d4','cxd4','Nf3','Nc6','cxd4'], tip: 'Anti-Sicilian aiming for an unchallenged d4-e5 pawn duo.' },
-      { id: 'sicilian_closed', name: 'Sicilian Defense: Closed Grand Prix / Fianchetto', eco: 'B25', moves: ['e4','c5','Nc3','Nc6','g3','g6','Bg2','Bg7','d3','d6','f4','e6'], tip: 'Positional kingside buildup with Bg2 and f4.' },
-
-      { id: 'french_winawer', name: 'French Defense: Winawer Mainline', eco: 'C18', moves: ['e4','e6','d4','d5','Nc3','Bb4','e5','c5','a3','Bxc3+','bxc3','Ne7'], tip: 'Black doubles White’s c-pawns and attacks the d4-base with ...c5 and ...Nc6.' },
-      { id: 'french_classical', name: 'French Defense: Classical Steinitz', eco: 'C11', moves: ['e4','e6','d4','d5','Nc3','Nf6','e5','Nfd7','f4','c5','Nf3','Nc6'], tip: 'Closed center where White attacks kingside and Black undermines d4.' },
-      { id: 'french_tarrasch', name: 'French Defense: Tarrasch (3.Nd2)', eco: 'C07', moves: ['e4','e6','d4','d5','Nd2','c5','exd5','Qxd5','Ngf3','cxd4','Bc4','Qd6'], tip: 'Avoids the Bb4 pin while developing smoothly.' },
-      { id: 'french_advance', name: 'French Defense: Advance Variation', eco: 'C02', moves: ['e4','e6','d4','d5','e5','c5','c3','Nc6','Nf3','Qb6','a3','c4'], tip: 'Space-gaining wedge on e5 vs. Black’s queenside pawn chain pressure.' },
-
-      { id: 'caro_classical', name: 'Caro-Kann Defense: Classical Mainline', eco: 'B18', moves: ['e4','c6','d4','d5','Nc3','dxe4','Nxe4','Bf5','Ng3','Bg6','h4','h6'], tip: 'Black develops the light-squared bishop outside the pawn chain before playing ...e6.' },
-      { id: 'caro_advance', name: 'Caro-Kann Defense: Advance Tal Variation', eco: 'B12', moves: ['e4','c6','d4','d5','e5','Bf5','Nf3','e6','Be2','c5','Be3','Qb6'], tip: 'White clamps down on space while Black attacks d4 with ...c5.' },
-      { id: 'caro_panov', name: 'Caro-Kann Defense: Panov-Botvinnik Attack', eco: 'B14', moves: ['e4','c6','d4','d5','exd5','cxd5','c4','Nf6','Nc3','e6','Nf3','Bb4'], tip: 'Creates an isolated queen’s pawn (IQP) middlegame with active piece play.' },
-
-      { id: 'scandi_qa5', name: 'Scandinavian Defense: Mainline (3...Qa5)', eco: 'B01', moves: ['e4','d5','exd5','Qxd5','Nc3','Qa5','d4','Nf6','Nf3','Bf5'], tip: 'Immediate central resolution followed by solid ...c6 and ...Bf5 development.' },
-      { id: 'pirc_classical', name: 'Pirc Defense: Classical System', eco: 'B08', moves: ['e4','d6','d4','Nf6','Nc3','g6','Nf3','Bg7','Be2','O-O','O-O','c6'], tip: 'Hypermodern defense inviting White’s center before striking with ...e5 or ...c5.' },
-      { id: 'alekhine_modern', name: "Alekhine's Defense: Modern Variation", eco: 'B04', moves: ['e4','Nf6','e5','Nd5','d4','d6','Nf3','Bg4','Be2','e6','O-O','Be7'], tip: 'Provokes White’s pawns forward to undermine them later.' },
-
-      { id: 'qgd_orthodox', name: "Queen's Gambit Declined: Orthodox Mainline", eco: 'D63', moves: ['d4','d5','c4','e6','Nc3','Nf6','Bg5','Be7','e3','O-O','Nf3','Nbd7'], tip: 'Classical pillar of chess strategy: solid d5-strongpoint and minority attack plans.' },
-      { id: 'qga_classical', name: "Queen's Gambit Accepted: Classical", eco: 'D27', moves: ['d4','d5','c4','dxc4','Nf3','Nf6','e3','e6','Bxc4','c5','O-O','a6'], tip: 'Black surrenders the center temporarily to hit back with ...c5 and ...b5.' },
-      { id: 'slav_mainline', name: 'Slav Defense: Classical Mainline', eco: 'D17', moves: ['d4','d5','c4','c6','Nf3','Nf6','Nc3','dxc4','a4','Bf5','e3','e6'], tip: 'Supports d5 without blocking the c8-bishop.' },
-      { id: 'semi_slav', name: 'Semi-Slav Defense: Meran Variation', eco: 'D47', moves: ['d4','d5','c4','c6','Nf3','Nf6','Nc3','e6','e3','Nbd7','Bd3','dxc4','Bxc4','b5'], tip: 'Dynamic triangle setup launching a rapid queenside expansion.' },
-      { id: 'catalan_open', name: 'Catalan Opening: Open Mainline', eco: 'E04', moves: ['d4','Nf6','c4','e6','g3','d5','Bg2','dxc4','Nf3','Be7','O-O','O-O'], tip: 'Combines Queen’s Gambit pressure with a long-diagonal fianchetto bishop on g2.' },
-
-      { id: 'kid_classical', name: "King's Indian Defense: Classical Mar del Plata", eco: 'E97', moves: ['d4','Nf6','c4','g6','Nc3','Bg7','e4','d6','Nf3','O-O','Be2','e5','O-O','Nc6'], tip: 'Opposite-flank attacks: White breaks on c5 while Black launches ...f5-f4 on the king.' },
-      { id: 'nimzo_rubinstein', name: 'Nimzo-Indian Defense: Rubinstein Mainline', eco: 'E46', moves: ['d4','Nf6','c4','e6','Nc3','Bb4','e3','O-O','Nge2','d5','a3','Be7'], tip: 'Hypermodern control of e4 using the bishop pin on c3.' },
-      { id: 'qgd_qindian', name: "Queen's Indian Defense: Classical", eco: 'E15', moves: ['d4','Nf6','c4','e6','Nf3','b6','g3','Ba6','b3','Bb4+','Bd2','Be7'], tip: 'Fianchettoes on b7 to control the e4-square.' },
-      { id: 'grunfeld_exchange', name: 'Grünfeld Defense: Exchange Mainline', eco: 'D85', moves: ['d4','Nf6','c4','g6','Nc3','d5','cxd5','Nxd5','e4','Nxc3','bxc3','Bg7'], tip: 'Allows White a massive pawn center only to attack d4 with ...c5, ...Bg7, and ...Nc6.' },
-      { id: 'benoni_modern', name: 'Modern Benoni: Classical Mainline', eco: 'A70', moves: ['d4','Nf6','c4','c5','d5','e6','Nc3','exd5','cxd5','d6','e4','g6','Nf3','Bg7'], tip: 'Asymmetric queenside majority for Black vs. central e4-d5 wedge for White.' },
-      { id: 'dutch_leningrad', name: 'Dutch Defense: Leningrad Mainline', eco: 'A87', moves: ['d4','f5','g3','Nf6','Bg2','g6','Nf3','Bg7','O-O','O-O','c4','d6'], tip: 'Combative kingside fianchetto fighting for e5.' },
-      { id: 'london_system', name: 'London System: Classical Mainline', eco: 'D02', moves: ['d4','d5','Nf3','Nf6','Bf4','c5','e3','Nc6','c3','e6','Nbd2','Bd6'], tip: 'Rock-solid pyramid structure (c3-d4-e3) with an active dark-squared bishop on f4.' },
-      { id: 'english_symmetrical', name: 'English Opening: Four Knights / Reversed Sicilian', eco: 'A29', moves: ['c4','e5','Nc3','Nf6','Nf3','Nc6','g3','d5','cxd5','Nxd5','Bg2','Nb6'], tip: 'Flank control of d5 with a hypermodern fianchetto setup.' }
+if (found.piece === 'k') castling = castling.replace(turn === 'w' ? /[KQ]/g : /[kq]/g, '');
+if (found.from === 'a1' || found.to === 'a1') castling = castling.replace('Q', '');
+if (found.from === 'h1' || found.to === 'h1') castling = castling.replace('K', '');
+if (found.from === 'a8' || found.to === 'a8') castling = castling.replace('q', '');
+if (found.from === 'h8' || found.to === 'h8') castling = castling.replace('k', '');
+ep = (found.flags === 'b') ? (found.from[0] + (turn === 'w' ? '3' : '6')) : null;
+turn = turn === 'w' ? 'b' : 'w';
+return found;
+},
+undo: function() {
+var prev = hist.pop();
+if (!prev) return null;
+b = prev.b; turn = prev.turn; castling = prev.castling; ep = prev.ep;
+return prev.mv;
+},
+history: function() { return hist.map(function(h) { return h.mv.san; }); },
+in_check: function() { return kingInCheck(b, turn); },
+in_checkmate: function() { return kingInCheck(b, turn) && legalMoves().length === 0; },
+in_stalemate: function() { return !kingInCheck(b, turn) && legalMoves().length === 0; },
+in_draw: function() { return !kingInCheck(b, turn) && legalMoves().length === 0; },
+game_over: function() { return legalMoves().length === 0; }
+};
+}
+var OPENINGS_DB = [
+{ id: 'ruy_morphy', name: 'Ruy Lopez: Morphy Defense (Main Line)', eco: 'C78', moves: ['e4','e5','Nf3','Nc6','Bb5','a6','Ba4','Nf6','O-O','Be7','Re1','b5','Bb3','d6','c3','O-O'], tip: 'Black breaks the pin with ...a6 and ...b5 while White builds a classical center with c3 and d4.' },
+{ id: 'ruy_berlin', name: 'Ruy Lopez: Berlin Defense', eco: 'C65', moves: ['e4','e5','Nf3','Nc6','Bb5','Nf6','O-O','Nxe4','d4','Nd6','Bxc6','dxc6','dxe5','Nf5'], tip: 'Solid endgame-oriented mainline favored at World Championship level.' },
+{ id: 'italian_giuoco', name: 'Italian Game: Giuoco Piano Mainline', eco: 'C54', moves: ['e4','e5','Nf3','Nc6','Bc4','Bc5','c3','Nf6','d3','d6','O-O','a6'], tip: 'Slow classical buildup preparing d4 and maneuvering the b1-knight to g3.' },
+{ id: 'italian_evans', name: 'Italian Game: Evans Gambit', eco: 'C51', moves: ['e4','e5','Nf3','Nc6','Bc4','Bc5','b4','Bxb4','c3','Ba5','d4','exd4'], tip: 'White sacrifices the b4-pawn to seize rapid central development and open lines.' },
+{ id: 'italian_two_knights', name: 'Two Knights Defense: Knight Attack', eco: 'C57', moves: ['e4','e5','Nf3','Nc6','Bc4','Nf6','Ng5','d5','exd5','Na5','Bb5+','c6','dxc6','bxc6'], tip: 'Black sacrifices a pawn for rapid piece activity and bishop pair pressure.' },
+{ id: 'scotch_classical', name: 'Scotch Game: Classical Mainline', eco: 'C45', moves: ['e4','e5','Nf3','Nc6','d4','exd4','Nxd4','Bc5','Be3','Qf6','c3','Nge7'], tip: 'Immediate central tension on move 3 leading to open tactical play.' },
+{ id: 'petroff_classical', name: 'Petroff Defense: Classical Attack', eco: 'C42', moves: ['e4','e5','Nf3','Nf6','Nxe5','d6','Nf3','Nxe4','d4','d5','Bd3','Nc6'], tip: 'Symmetrical counterattack where Black plants a strong knight on e4.' },
+{ id: 'vienna_gambit', name: 'Vienna Game: Falkbeer Defense', eco: 'C29', moves: ['e4','e5','Nc3','Nf6','f4','d5','fxe5','Nxe4','Nf3','Nc6'], tip: 'White delays Nf3 to strike with f4 while Black counters immediately in the center.' },
+{ id: 'kings_gambit', name: "King's Gambit Accepted: Modern", eco: 'C34', moves: ['e4','e5','f4','exf4','Nf3','d6','d4','g5','h4','g4','Ng5'], tip: 'Classic romantic attack fighting for the f4-pawn and open f-file.' },
+{ id: 'philidor_hanham', name: 'Philidor Defense: Hanham Variation', eco: 'C41', moves: ['e4','e5','Nf3','d6','d4','Nf6','Nc3','Nbd7','Bc4','Be7'], tip: 'Compact, resilient setup supporting the e5-strongpoint.' },
+{ id: 'sicilian_najdorf', name: 'Sicilian Defense: Najdorf Mainline', eco: 'B90', moves: ['e4','c5','Nf3','d6','d4','cxd4','Nxd4','Nf6','Nc3','a6','Bg5','e6','f4','Be7'], tip: 'The sharpest asymmetric battleground in chess: ...a6 controls b5 and prepares ...e5 or ...b5.' },
+{ id: 'sicilian_dragon', name: 'Sicilian Defense: Yugoslav Dragon', eco: 'B76', moves: ['e4','c5','Nf3','d6','d4','cxd4','Nxd4','Nf6','Nc3','g6','Be3','Bg7','f3','O-O','Qd2','Nc6'], tip: 'Opposite-side castling race where White storms h4-h5 and Black counterattacks on the c-file.' },
+{ id: 'sicilian_scheveningen', name: 'Sicilian Defense: Scheveningen', eco: 'B80', moves: ['e4','c5','Nf3','d6','d4','cxd4','Nxd4','Nf6','Nc3','e6','Be2','a6','O-O','Be7'], tip: 'Flexible small-center pawn structure on d6 and e6.' },
+{ id: 'sicilian_sveshnikov', name: 'Sicilian Defense: Sveshnikov', eco: 'B33', moves: ['e4','c5','Nf3','Nc6','d4','cxd4','Nxd4','Nf6','Nc3','e5','Ndb5','d6','Bg5','a6'], tip: 'Black accepts a backward d6-pawn in exchange for dynamic piece play and the d4-square.' },
+{ id: 'sicilian_kan', name: 'Sicilian Defense: Kan Variation', eco: 'B42', moves: ['e4','c5','Nf3','e6','d4','cxd4','Nxd4','a6','Bd3','Bc5','Nb3','Ba7'], tip: 'Ultra-flexible setup delaying ...Nc6 and ...d6.' },
+{ id: 'sicilian_taimanov', name: 'Sicilian Defense: Taimanov', eco: 'B48', moves: ['e4','c5','Nf3','e6','d4','cxd4','Nxd4','Nc6','Nc3','Qc7','Be3','a6'], tip: 'Early ...Nc6 and ...Qc7 control e5 and the dark squares.' },
+{ id: 'sicilian_accelerated', name: 'Sicilian Defense: Accelerated Dragon', eco: 'B35', moves: ['e4','c5','Nf3','Nc6','d4','cxd4','Nxd4','g6','Nc3','Bg7','Be3','Nf6'], tip: 'Saves a tempo on ...d6 to strike with ...d5 in one move.' },
+{ id: 'sicilian_alapin', name: 'Sicilian Defense: Alapin (2.c3)', eco: 'B22', moves: ['e4','c5','c3','Nf6','e5','Nd5','d4','cxd4','Nf3','Nc6','cxd4'], tip: 'Anti-Sicilian aiming for an unchallenged d4-e5 pawn duo.' },
+{ id: 'sicilian_closed', name: 'Sicilian Defense: Closed Fianchetto', eco: 'B25', moves: ['e4','c5','Nc3','Nc6','g3','g6','Bg2','Bg7','d3','d6','f4','e6'], tip: 'Positional kingside buildup with Bg2 and f4.' },
+{ id: 'french_winawer', name: 'French Defense: Winawer Mainline', eco: 'C18', moves: ['e4','e6','d4','d5','Nc3','Bb4','e5','c5','a3','Bxc3+','bxc3','Ne7'], tip: 'Black doubles White’s c-pawns and attacks the d4-base with ...c5 and ...Nc6.' },
+{ id: 'french_classical', name: 'French Defense: Classical Steinitz', eco: 'C11', moves: ['e4','e6','d4','d5','Nc3','Nf6','e5','Nfd7','f4','c5','Nf3','Nc6'], tip: 'Closed center where White attacks kingside and Black undermines d4.' },
+{ id: 'french_tarrasch', name: 'French Defense: Tarrasch (3.Nd2)', eco: 'C07', moves: ['e4','e6','d4','d5','Nd2','c5','exd5','Qxd5','Ngf3','cxd4','Bc4','Qd6'], tip: 'Avoids the Bb4 pin while developing smoothly.' },
+{ id: 'french_advance', name: 'French Defense: Advance Variation', eco: 'C02', moves: ['e4','e6','d4','d5','e5','c5','c3','Nc6','Nf3','Qb6','a3','c4'], tip: 'Space-gaining wedge on e5 vs. Black’s queenside pawn chain pressure.' },
+{ id: 'caro_classical', name: 'Caro-Kann Defense: Classical Mainline', eco: 'B18', moves: ['e4','c6','d4','d5','Nc3','dxe4','Nxe4','Bf5','Ng3','Bg6','h4','h6'], tip: 'Black develops the light-squared bishop outside the pawn chain before playing ...e6.' },
+{ id: 'caro_advance', name: 'Caro-Kann Defense: Advance Tal', eco: 'B12', moves: ['e4','c6','d4','d5','e5','Bf5','Nf3','e6','Be2','c5','Be3','Qb6'], tip: 'White clamps down on space while Black attacks d4 with ...c5.' },
+{ id: 'caro_panov', name: 'Caro-Kann Defense: Panov Attack', eco: 'B14', moves: ['e4','c6','d4','d5','exd5','cxd5','c4','Nf6','Nc3','e6','Nf3','Bb4'], tip: 'Creates an isolated queen’s pawn (IQP) middlegame with active piece play.' },
+{ id: 'scandi_qa5', name: 'Scandinavian Defense: Mainline (3...Qa5)', eco: 'B01', moves: ['e4','d5','exd5','Qxd5','Nc3','Qa5','d4','Nf6','Nf3','Bf5'], tip: 'Immediate central resolution followed by solid ...c6 and ...Bf5 development.' },
+{ id: 'pirc_classical', name: 'Pirc Defense: Classical System', eco: 'B08', moves: ['e4','d6','d4','Nf6','Nc3','g6','Nf3','Bg7','Be2','O-O','O-O','c6'], tip: 'Hypermodern defense inviting White’s center before striking with ...e5 or ...c5.' },
+{ id: 'alekhine_modern', name: "Alekhine's Defense: Modern", eco: 'B04', moves: ['e4','Nf6','e5','Nd5','d4','d6','Nf3','Bg4','Be2','e6','O-O','Be7'], tip: 'Provokes White’s pawns forward to undermine them later.' },
+{ id: 'qgd_orthodox', name: "Queen's Gambit Declined: Orthodox", eco: 'D63', moves: ['d4','d5','c4','e6','Nc3','Nf6','Bg5','Be7','e3','O-O','Nf3','Nbd7'], tip: 'Classical pillar of chess strategy: solid d5-strongpoint and minority attack plans.' },
+{ id: 'qga_classical', name: "Queen's Gambit Accepted: Classical", eco: 'D27', moves: ['d4','d5','c4','dxc4','Nf3','Nf6','e3','e6','Bxc4','c5','O-O','a6'], tip: 'Black surrenders the center temporarily to hit back with ...c5 and ...b5.' },
+{ id: 'slav_mainline', name: 'Slav Defense: Classical Mainline', eco: 'D17', moves: ['d4','d5','c4','c6','Nf3','Nf6','Nc3','dxc4','a4','Bf5','e3','e6'], tip: 'Supports d5 without blocking the c8-bishop.' },
+{ id: 'semi_slav', name: 'Semi-Slav Defense: Meran Variation', eco: 'D47', moves: ['d4','d5','c4','c6','Nf3','Nf6','Nc3','e6','e3','Nbd7','Bd3','dxc4','Bxc4','b5'], tip: 'Dynamic triangle setup launching a rapid queenside expansion.' },
+{ id: 'catalan_open', name: 'Catalan Opening: Open Mainline', eco: 'E04', moves: ['d4','Nf6','c4','e6','g3','d5','Bg2','dxc4','Nf3','Be7','O-O','O-O'], tip: 'Combines Queen’s Gambit pressure with a long-diagonal fianchetto bishop on g2.' },
+{ id: 'kid_classical', name: "King's Indian Defense: Mar del Plata", eco: 'E97', moves: ['d4','Nf6','c4','g6','Nc3','Bg7','e4','d6','Nf3','O-O','Be2','e5','O-O','Nc6'], tip: 'Opposite-flank attacks: White breaks on c5 while Black launches ...f5-f4 on the king.' },
+{ id: 'nimzo_rubinstein', name: 'Nimzo-Indian Defense: Rubinstein', eco: 'E46', moves: ['d4','Nf6','c4','e6','Nc3','Bb4','e3','O-O','Nge2','d5','a3','Be7'], tip: 'Hypermodern control of e4 using the bishop pin on c3.' },
+{ id: 'qgd_qindian', name: "Queen's Indian Defense: Classical", eco: 'E15', moves: ['d4','Nf6','c4','e6','Nf3','b6','g3','Ba6','b3','Bb4+','Bd2','Be7'], tip: 'Fianchettoes on b7 to control the e4-square.' },
+{ id: 'grunfeld_exchange', name: 'Grünfeld Defense: Exchange Mainline', eco: 'D85', moves: ['d4','Nf6','c4','g6','Nc3','d5','cxd5','Nxd5','e4','Nxc3','bxc3','Bg7'], tip: 'Allows White a massive pawn center only to attack d4 with ...c5, ...Bg7, and ...Nc6.' },
+{ id: 'benoni_modern', name: 'Modern Benoni: Classical Mainline', eco: 'A70', moves: ['d4','Nf6','c4','c5','d5','e6','Nc3','exd5','cxd5','d6','e4','g6','Nf3','Bg7'], tip: 'Asymmetric queenside majority for Black vs. central e4-d5 wedge for White.' },
+{ id: 'dutch_leningrad', name: 'Dutch Defense: Leningrad Mainline', eco: 'A87', moves: ['d4','f5','g3','Nf6','Bg2','g6','Nf3','Bg7','O-O','O-O','c4','d6'], tip: 'Combative kingside fianchetto fighting for e5.' },
+{ id: 'london_system', name: 'London System: Classical Mainline', eco: 'D02', moves: ['d4','d5','Nf3','Nf6','Bf4','c5','e3','Nc6','c3','e6','Nbd2','Bd6'], tip: 'Rock-solid pyramid structure (c3-d4-e3) with an active dark-squared bishop on f4.' },
+{ id: 'english_symmetrical', name: 'English Opening: Four Knights', eco: 'A29', moves: ['c4','e5','Nc3','Nf6','Nf3','Nc6','g3','d5','cxd5','Nxd5','Bg2','Nb6'], tip: 'Flank control of d5 with a hypermodern fianchetto setup.' }
 ];
-           var ENDGAMES_DB = [
+        var TRAPS_DB = [
+      { id: 'trap_scholars', name: "1. Refute Scholar's Mate (4...g6!)", fen: 'r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3', sol: ['g6', 'Qf3', 'Nf6'], goal: 'Black to move: defend f7 AND attack the early White Queen!', explain: '4...g6 blocks the f7 threat and forces the Queen back while ...Nf6 develops with tempo!' },
+      { id: 'trap_fried_liver', name: '2. Fried Liver Attack (6.Nxf7!)', fen: 'r1bqkb1r/ppp2ppp/2n5/3np1N1/2B5/8/PPPP1PPP/RNBQK2R w KQkq - 0 6', sol: ['Nxf7', 'Kxf7', 'Qf3+'], goal: 'White to move: sacrifice on f7 to expose the Black King!', explain: '6.Nxf7! Kxf7 7.Qf3+ double-attacks the King and the pinned Knight on d5!' },
+      { id: 'trap_traxler', name: '3. Traxler Counterattack (4...Bc5!)', fen: 'r1bqkb1r/pppp1ppp/2n2n2/4p1N1/2B1P3/8/PPPP1PPP/RNBQK2R b KQkq - 5 4', sol: ['Bc5', 'Nxf7', 'Bxf2+'], goal: 'Black to move: ignore f7 and launch a devastating counterattack on f2!', explain: '4...Bc5! sets up 5.Nxf7 Bxf2+! 6.Kxf2 Nxe4+ with a ferocious attack!' },
+      { id: 'trap_legal', name: "4. Légal's Mate (5.Nxe5!)", fen: 'r2qkb1r/ppp2ppp/2np1n2/4p1B1/2B1P1b1/2NP4/PPP2PPP/R2QK1NR w KQkq - 0 5', sol: ['Nxe5', 'Bxd1', 'Bxf7+', 'Ke7', 'Nd5#'], goal: 'White to move: sacrifice your Queen for a classic 3-piece checkmate!', explain: '5.Nxe5! Bxd1 6.Bxf7+ Ke7 7.Nd5# is the famous Légal Mate!' },
+      { id: 'trap_englund', name: '5. Englund Gambit Trap (4...Qb4+!)', fen: 'rnb1kbnr/pppp1ppp/8/8/4q3/2N2B2/PPPP1PPP/R1BQK2R b KQkq - 1 4', sol: ['Qb4+', 'Bd2', 'Qxb2'], goal: 'Black to move: fork the King and b2-pawn after White chases your Queen!', explain: '4...Qb4+! forces 5.Bd2 Qxb2, trapping White’s Bishop and Rook on the queenside!' },
+      { id: 'trap_stafford', name: '6. Stafford Gambit (5...Bc5!)', fen: 'r1bqkb1r/pppp1ppp/2P5/4n3/4P3/8/PPPP1PPP/RNBQKB1R b KQkq - 0 5', sol: ['Bc5', 'cxb7', 'Bxb7'], goal: 'Black to move: develop rapidly and aim both Bishops straight at White’s King!', explain: '5...Bc5! gives Black massive open diagonals and lethal kingside tactics.' },
+      { id: 'trap_blackburne', name: '7. Blackburne Shilling Trap (5...Qg5!)', fen: 'r1b1kbnr/pppp1ppp/8/4N3/2B1n3/8/PPPP1PPP/RNBQK2R b KQkq - 0 5', sol: ['Qg5', 'Nxf7', 'Qxg2'], goal: 'Black to move: counterattack g2 and trap White’s Rook in the corner!', explain: '5...Qg5! threatens both g2 and the e5-Knight; 6.Nxf7 Qxg2 7.Rf1 Qxe4+ wins!' },
+      { id: 'trap_fishing_pole', name: '8. Ruy Lopez Fishing Pole (5...Ng4!)', fen: 'r1bqk2r/pppp1ppp/2n5/1B2p3/4P1n1/5N2/PPPP1PPP/RNBQ1RK1 b kq - 5 5', sol: ['Ng4', 'h3', 'h5'], goal: 'Black to move: bait White into capturing your Knight to open the h-file!', explain: '5...Ng4! 6.h3 h5! dares White to play hxg4 hxg4, opening a deadly h-file for Black’s Queen and Rook!' },
+      { id: 'trap_elephant', name: "9. Queen's Gambit Elephant Trap (6...Nxd5!)", fen: 'r2qkb1r/pp3ppp/2n1pn2/2ppP1B1/3P4/2N2N2/PP3PPP/R2QKB1R b KQkq - 0 6', sol: ['Nxd5', 'Bxd8', 'Bb4+'], goal: 'Black to move: let White take your Queen—then win it right back with extra material!', explain: '6...Nxd5! 7.Bxd8 Bb4+! 8.Qd2 Bxd2+ 9.Kxd2 Kxd8 leaves Black a full piece ahead!' },
+      { id: 'trap_lasker', name: '10. Albin Countergambit Lasker Trap (4...dxe3!)', fen: 'rnbqkbnr/ppp2ppp/8/4p3/2PPp3/4P3/PP3PPP/RNBQKBNR b KQkq - 0 4', sol: ['dxe3', 'Qxd8+', 'Kxd8'], goal: 'Black to move: push the pawn wedge to create an underpromotion threat!', explain: '4...dxe3! sets up ...Bb4+ and ...exf2+ with a famous Knight underpromotion!' },
+      { id: 'trap_siberian', name: '11. Sicilian Siberian Trap (6...Nxe4!)', fen: 'r1b1k2r/pp1p1ppp/1qn1pn2/8/2BNP3/2N5/PP3PPP/R1BQK2R b KQkq - 1 6', sol: ['Nxe4', 'Nxe4', 'Qxd4'], goal: 'Black to move: win a clean central pawn with a hidden fork!', explain: '6...Nxe4! 7.Nxe4 Qxd4! recovers the piece while attacking both the e4-Knight and c4-Bishop!' },
+      { id: 'trap_noahs_ark', name: "12. Ruy Lopez Noah's Ark Trap (7...c4!)", fen: 'r1bqk2r/1pp2ppp/p1np1n2/4p3/1B2P3/1B3N2/PPPP1PPP/RN1Q1RK1 b kq - 0 7', sol: ['c4', 'Ba4', 'b5'], goal: 'Black to move: lock the door and trap White’s light-squared Bishop on b3!', explain: '7...c4! followed by ...b5 traps White’s Bishop completely!' }
+    ];
+
+    var ENDGAMES_DB = [
       { id: 'eg_kq_mate', name: '1. King & Queen vs. Lone King', fen: '8/8/8/4k3/8/8/3Q4/4K3 w - - 0 1', goal: 'Drive the Black King to the edge and deliver checkmate without stalemating!', hintMove: 'Qd3' },
       { id: 'eg_kr_mate', name: '2. King & Rook vs. Lone King (Box Method)', fen: '8/8/4k3/8/8/8/R7/4K3 w - - 0 1', goal: 'Shrink the Rook box rank by rank and deliver checkmate.', hintMove: 'Ra5' },
       { id: 'eg_ladder', name: '3. Two Rooks Ladder Checkmate', fen: '8/8/8/3k4/8/8/R6R/4K3 w - - 0 1', goal: 'Alternate your two Rooks up the board to deliver a clean ladder checkmate.', hintMove: 'Ra4' },
@@ -718,97 +700,78 @@
       { id: 'eg_distant_opposition', name: '24. Distant Opposition Mastery', fen: '4k3/8/8/8/8/4K3/4P3/8 w - - 0 1', goal: 'Step to e4 to seize distant opposition (odd squares apart) and escort the e-pawn!', hintMove: 'Ke4' },
       { id: 'eg_fox_in_chicken', name: '25. Rook Endgame: Fox in the Henhouse', fen: '6k1/5ppp/8/8/8/8/R4PPP/6K1 w - - 0 1', goal: 'Invade the 7th rank with Ra7 to dominate the passive Black pawns.', hintMove: 'Ra7' },
       { id: 'eg_blind_swine', name: '26. Doubled Rooks on the 7th (Blind Swine)', fen: '6k1/R4p1p/6p1/8/8/8/R4PPP/6K1 w - - 0 1', goal: 'Double your Rooks on the 7th rank with Raa7 to create an unstoppable mating net!', hintMove: 'Raa7' },
-      { id: 'eg_reti_maneuver', name: '27. Réti Diagonal King Pursuit', fen: '7K/8/k1P5/7p/8/8/8/8 w - - 0 1', goal: 'Walk your King diagonally toward both the h-pawn and your c6-pawn at the same time!', hintMove: 'Kg7' },
-      { id: 'eg_boden_eg', name: '28. Endgame Bishop Cross-Checkmate', fen: '2kr4/pp1n4/8/8/2B5/8/5B2/6K1 w - - 0 1', goal: 'Deliver a crisp cross-board checkmate with Ba6#!', hintMove: 'Ba6#' },
-      { id: 'eg_opera_eg', name: '29. Endgame Opera Mate', fen: '3rk3/5p2/8/6B1/8/8/3R4/6K1 w - - 0 1', goal: 'Pin and finish on d8 with Rd8# supported by the g5-Bishop!', hintMove: 'Rd8#' },
-      { id: 'eg_rook_cutoff', name: '30. Cutting Off the King Along a File', fen: '8/8/4k3/8/8/2R5/3P4/3K4 w - - 0 1', goal: 'Use Rc5 or Rf3 to cut off the Black King from stopping your d-pawn.', hintMove: 'Rc5' },
-      { id: 'eg_queen_fork_win', name: '31. Queen Endgame Skewer Win', fen: '4k3/8/8/8/8/8/r7/4Q1K1 w - - 0 1', goal: 'Use Qe8+ or Qb4+ to check the Black King and win the loose Rook on a2!', hintMove: 'Qb4+' },
-      { id: 'eg_connected_passers', name: '32. Connected Passed Pawns Steamroller', fen: '8/8/4k3/8/3PP3/4K3/8/8 w - - 0 1', goal: 'Advance your connected d- and e-pawns side by side so the Black King cannot blockade them!', hintMove: 'd5+' }
-    ];
-
-    var PIECE_GLYPHS = {
-      wp: '♙', wn: '♘', wb: '♗', wr: '♖', wq: '♕', wk: '♔',
-      bp: '♟', bn: '♞', bb: '♝', br: '♜', bq: '♛', bk: '♚'
-    };
-
-    var BOARD_PALETTES = {
-      classic:  { light: '#f0d9b5', dark: '#b58863' },
-      green:    { light: '#eeeed2', dark: '#769656' },
-      blue:     { light: '#dee3e6', dark: '#8ca2ad' },
-      purple:   { light: '#e8e0f5', dark: '#7b61a8' },
-      midnight: { light: '#9aa0a6', dark: '#3c4043' },
-      walnut:   { light: '#d7ba89', dark: '#6f4e37' },
-      crimson:  { light: '#f5dede', dark: '#a63a3a' },
-      cyber:    { light: '#2b2b36', dark: '#14141a' }
-    };
-
-    var currentMode = 'openings';
-    var chess = new Chess();
-    var playerSide = 'w';
-    var selectedSq = null;
-    var lastMoveFrom = null;
-    var lastMoveTo = null;
-    var hintFrom = null;
-    var hintTo = null;
-    var botThinking = false;
-
-    // Progress state synced with localStorage & ChessAuth
-    var trainProgress = { openings: {}, endgames: {} };
-    var visionStats = { best: 0, hits: 0, clicks: 0 };
-
-    function loadSavedProgress() {
-      try {
-        var raw = JSON.parse(localStorage.getItem('clubTrainProgress') || '{}');
-        if (raw.openings) trainProgress.openings = raw.openings;
-        if (raw.endgames) trainProgress.endgames = raw.endgames;
-        var vRaw = JSON.parse(localStorage.getItem('clubVisionStats') || '{}');
-        if (vRaw.best) visionStats.best = Number(vRaw.best) || 0;
-      } catch (e) {}
-
-      if (window.ChessAuth && typeof window.ChessAuth.getCurrentAccount === 'function') {
-        var acct = window.ChessAuth.getCurrentAccount();
-        if (acct && acct.trainProgress) {
-          trainProgress.openings = Object.assign({}, acct.trainProgress.openings || {}, trainProgress.openings);
-          trainProgress.endgames = Object.assign({}, acct.trainProgress.endgames || {}, trainProgress.endgames);
-        }
-        if (acct && acct.visionStats && (Number(acct.visionStats.best) || 0) > visionStats.best) {
-          visionStats.best = Number(acct.visionStats.best) || 0;
-        }
-      }
-      updateMasteryHeader();
-    }
-
-    function saveProgressToCloud() {
-      localStorage.setItem('clubTrainProgress', JSON.stringify(trainProgress));
-      localStorage.setItem('clubVisionStats', JSON.stringify(visionStats));
-      updateMasteryHeader();
-
-      if (window.ChessAuth && typeof window.ChessAuth.getCurrentAccount === 'function') {
-        var me = window.ChessAuth.getCurrentAccount();
-        var db = window.ChessAuth.getUsers ? (window.ChessAuth.getUsers() || {}) : {};
-        var key = me && me.username ? me.username.toLowerCase() : (me && me.displayName ? me.displayName.toLowerCase() : '');
-        if (key && db[key]) {
-          db[key].trainProgress = trainProgress;
-          db[key].visionStats = visionStats;
-          if (typeof window.ChessAuth.saveUsers === 'function') window.ChessAuth.saveUsers(db);
-        }
-      }
-    }
-
-       function updateMasteryHeader() {
-      var validOpIds = OPENINGS_DB.map(function(o) { return o.id; });
-      var validEgIds = ENDGAMES_DB.map(function(e) { return e.id; });
-      var opCount = validOpIds.filter(function(id) { return !!trainProgress.openings[id]; }).length;
-      var egCount = validEgIds.filter(function(id) { return !!trainProgress.endgames[id]; }).length;
-      var el = document.getElementById('trMasterySummary');
-      if (el) el.innerHTML = '📖 Openings: ' + opCount + ' / ' + OPENINGS_DB.length + ' &nbsp;·&nbsp; ♔ Endgames: ' + egCount + ' / ' + ENDGAMES_DB.length;
-      var bestEl = document.getElementById('visionBest');
-      if (bestEl) bestEl.textContent = String(visionStats.best || 0);
-    }
-
+{ id: 'eg_reti_maneuver', name: '27. Réti Diagonal King Pursuit', fen: '7K/8/k1P5/7p/8/8/8/8 w - - 0 1', goal: 'Walk your King diagonally toward both the h-pawn and your c6-pawn at the same time!', hintMove: 'Kg7' },
+{ id: 'eg_boden_eg', name: '28. Endgame Bishop Cross-Checkmate', fen: '2kr4/pp1n4/8/8/2B5/8/5B2/6K1 w - - 0 1', goal: 'Deliver a crisp cross-board checkmate with Ba6#!', hintMove: 'Ba6#' },
+{ id: 'eg_opera_eg', name: '29. Endgame Opera Mate', fen: '3rk3/5p2/8/6B1/8/8/3R4/6K1 w - - 0 1', goal: 'Pin and finish on d8 with Rd8# supported by the g5-Bishop!', hintMove: 'Rd8#' },
+{ id: 'eg_rook_cutoff', name: '30. Cutting Off the King Along a File', fen: '8/8/4k3/8/8/2R5/3P4/3K4 w - - 0 1', goal: 'Use Rc5 or Rf3 to cut off the Black King from stopping your d-pawn.', hintMove: 'Rc5' },
+{ id: 'eg_queen_fork_win', name: '31. Queen Endgame Skewer Win', fen: '4k3/8/8/8/8/8/r7/4Q1K1 w - - 0 1', goal: 'Use Qe8+ or Qb4+ to check the Black King and win the loose Rook on a2!', hintMove: 'Qb4+' },
+{ id: 'eg_connected_passers', name: '32. Connected Passed Pawns Steamroller', fen: '8/8/4k3/8/3PP3/4K3/8/8 w - - 0 1', goal: 'Advance your connected d- and e-pawns side by side so the Black King cannot blockade them!', hintMove: 'd5+' }
+];
+var PIECE_GLYPHS = { wp:'♙', wn:'♘', wb:'♗', wr:'♖', wq:'♕', wk:'♔', bp:'♟', bn:'♞', bb:'♝', br:'♜', bq:'♛', bk:'♚' };
+var BOARD_PALETTES = {
+green: { light:'#eeeed2', dark:'#769656' }, classic: { light:'#f0d9b5', dark:'#b58863' },
+blue: { light:'#dee3e6', dark:'#8ca2ad' }, purple: { light:'#e8e0f5', dark:'#7b61a8' },
+midnight: { light:'#9aa0a6', dark:'#3c4043' }, walnut: { light:'#d7ba89', dark:'#6f4e37' },
+emerald: { light:'#e3f5ee', dark:'#2e8b6e' }, crimson: { light:'#f5dede', dark:'#a63a3a' },
+ocean: { light:'#d6eaf8', dark:'#2874a6' }, coral: { light:'#fdebd0', dark:'#d35400' },
+cyber: { light:'#2b2b36', dark:'#14141a' }, sand: { light:'#faf0ca', dark:'#c29b61' },
+goldobsidian: { light:'#d4af37', dark:'#1c1c24' }, sakura: { light:'#fce4ec', dark:'#ad1457' },
+arctic: { light:'#edf6f9', dark:'#457b9d' }, matcha: { light:'#e9edc9', dark:'#606c38' },
+volcanic: { light:'#4a4e69', dark:'#22223b' }, blueprint: { light:'#1d3557', dark:'#0d1b2a' }
+};
+var currentMode = 'openings', chess = new Chess(), playerSide = 'w';
+var selectedSq = null, lastMoveFrom = null, lastMoveTo = null, hintFrom = null, hintTo = null, botThinking = false;
+var trainProgress = { openings: {}, traps: {}, endgames: {} };
+var visionStats = { best: 0, hits: 0, clicks: 0 };
+function loadSavedProgress() {
+try {
+var raw = JSON.parse(localStorage.getItem('clubTrainProgress') || '{}');
+if (raw.openings) trainProgress.openings = raw.openings;
+if (raw.traps) trainProgress.traps = raw.traps;
+if (raw.endgames) trainProgress.endgames = raw.endgames;
+var vRaw = JSON.parse(localStorage.getItem('clubVisionStats') || '{}');
+if (vRaw.best) visionStats.best = Number(vRaw.best) || 0;
+} catch (e) {}
+if (window.ChessAuth && typeof window.ChessAuth.getCurrentAccount === 'function') {
+var acct = window.ChessAuth.getCurrentAccount();
+if (acct && acct.trainProgress) {
+trainProgress.openings = Object.assign({}, acct.trainProgress.openings || {}, trainProgress.openings);
+trainProgress.traps = Object.assign({}, acct.trainProgress.traps || {}, trainProgress.traps);
+trainProgress.endgames = Object.assign({}, acct.trainProgress.endgames || {}, trainProgress.endgames);
+}
+if (acct && acct.visionStats && (Number(acct.visionStats.best) || 0) > visionStats.best) {
+visionStats.best = Number(acct.visionStats.best) || 0;
+}
+}
+updateMasteryHeader();
+}
+function saveProgressToCloud() {
+localStorage.setItem('clubTrainProgress', JSON.stringify(trainProgress));
+localStorage.setItem('clubVisionStats', JSON.stringify(visionStats));
+updateMasteryHeader();
+if (window.ChessAuth && typeof window.ChessAuth.getCurrentAccount === 'function') {
+var me = window.ChessAuth.getCurrentAccount();
+var db = window.ChessAuth.getUsers ? (window.ChessAuth.getUsers() || {}) : {};
+var key = me && me.username ? me.username.toLowerCase() : '';
+if (key && db[key]) {
+db[key].trainProgress = trainProgress;
+db[key].visionStats = visionStats;
+if (typeof window.ChessAuth.saveUsers === 'function') window.ChessAuth.saveUsers(db);
+}
+}
+}
+function updateMasteryHeader() {
+var opCount = OPENINGS_DB.filter(function(o) { return !!trainProgress.openings[o.id]; }).length;
+var trCount = TRAPS_DB.filter(function(t) { return !!trainProgress.traps[t.id]; }).length;
+var egCount = ENDGAMES_DB.filter(function(e) { return !!trainProgress.endgames[e.id]; }).length;
+var el = document.getElementById('trMasterySummary');
+if (el) el.innerHTML = '📖 ' + opCount + '/' + OPENINGS_DB.length + '  ·  🪤 ' + trCount + '/' + TRAPS_DB.length + '  ·  ♔ ' + egCount + '/' + ENDGAMES_DB.length;
+var bestEl = document.getElementById('visionBest');
+if (bestEl) bestEl.textContent = String(visionStats.best || 0);
+}
     function getActivePalette() {
-      var saved = localStorage.getItem('chessSiteBoardTheme') || 'classic';
-      return BOARD_PALETTES[saved] || BOARD_PALETTES.classic;
+      var saved = localStorage.getItem('chessSiteBoardTheme') || 'green';
+      return BOARD_PALETTES[saved] || BOARD_PALETTES.green;
     }
 
     function renderBoard() {
@@ -816,33 +779,23 @@
       if (!boardEl) return;
       var pal = getActivePalette();
       var boardArr = chess.board();
-      var legalTargets = [];
-      if (selectedSq && currentMode !== 'vision') {
-        legalTargets = chess.moves({ square: selectedSq, verbose: true }).map(function(m) { return m.to; });
-      }
-
-      var files = ['a','b','c','d','e','f','g','h'];
-      var ranks = ['8','7','6','5','4','3','2','1'];
-      if (playerSide === 'b') {
-        files = files.slice().reverse();
-        ranks = ranks.slice().reverse();
-      }
+      var legalTargets = (selectedSq && currentMode !== 'vision')
+        ? chess.moves({ square: selectedSq, verbose: true }).map(function(m) { return m.to; })
+        : new Array();
+      var files = new Array('a','b','c','d','e','f','g','h');
+      var ranks = new Array('8','7','6','5','4','3','2','1');
+      if (playerSide === 'b') { files = files.slice().reverse(); ranks = ranks.slice().reverse(); }
 
       boardEl.innerHTML = '';
       for (var r = 0; r < 8; r++) {
         for (var f = 0; f < 8; f++) {
-          var fileChar = files[f];
-          var rankChar = ranks[r];
-          var sqName = fileChar + rankChar;
-          var origFileIdx = 'abcdefgh'.indexOf(fileChar);
-          var origRankIdx = 8 - parseInt(rankChar, 10);
+          var fileChar = files.at(f), rankChar = ranks.at(r), sqName = fileChar + rankChar;
+          var origFileIdx = 'abcdefgh'.indexOf(fileChar), origRankIdx = 8 - parseInt(rankChar, 10);
           var isLight = (origFileIdx + origRankIdx) % 2 === 0;
-
           var sqDiv = document.createElement('div');
           sqDiv.className = 'tr-sq';
           sqDiv.dataset.sq = sqName;
           sqDiv.style.backgroundColor = isLight ? pal.light : pal.dark;
-
           if (sqName === selectedSq) sqDiv.classList.add('sel');
           if (sqName === lastMoveFrom || sqName === lastMoveTo) sqDiv.classList.add('last');
           if (sqName === hintFrom) sqDiv.classList.add('hint-from');
@@ -863,626 +816,286 @@
             sqDiv.appendChild(fl);
           }
 
-          var pieceObj = boardArr[origRankIdx][origFileIdx];
+          var pieceObj = boardArr.at(origRankIdx).at(origFileIdx);
           if (pieceObj && currentMode !== 'vision') {
             var pSpan = document.createElement('span');
             pSpan.textContent = PIECE_GLYPHS[pieceObj.color + pieceObj.type] || '';
-            pSpan.style.color = pieceObj.color === 'w' ? '#ffffff' : '#141418';
-            pSpan.style.textShadow = pieceObj.color === 'w'
-              ? '0 1px 3px rgba(0,0,0,0.85)'
-              : '0 1px 2px rgba(255,255,255,0.28)';
             sqDiv.appendChild(pSpan);
           }
-
           if (legalTargets.indexOf(sqName) !== -1) {
             var dot = document.createElement('span');
             dot.className = 'tr-dot';
             if (pieceObj) {
-              dot.style.width = '82%';
-              dot.style.height = '82%';
-              dot.style.background = 'transparent';
-              dot.style.border = '3px solid rgba(255, 82, 82, 0.85)';
+              dot.style.width = '82%'; dot.style.height = '82%';
+              dot.style.background = 'transparent'; dot.style.border = '3px solid rgba(255, 82, 82, 0.85)';
               dot.style.position = 'absolute';
             }
             sqDiv.appendChild(dot);
           }
-
-          (function(targetSquare) {
-            sqDiv.onclick = function() { handleSquareClick(targetSquare); };
-          })(sqName);
-
+          (function(targetSquare) { sqDiv.onclick = function() { handleSquareClick(targetSquare); }; })(sqName);
           boardEl.appendChild(sqDiv);
         }
       }
     }
 
-    // ================= 1. OPENING TRAINER ENGINE =================
-    var activeOpening = OPENINGS_DB[0];
-    var opMoveIndex = 0;
-
+    var activeOpening = OPENINGS_DB.at(0), opMoveIndex = 0;
     function populateOpeningSelect() {
       var sel = document.getElementById('openingSelect');
-      if (!sel) return;
-      sel.innerHTML = OPENINGS_DB.map(function(op, idx) {
-        var check = trainProgress.openings[op.id] ? '✓ ' : '';
-        return '<option value="' + idx + '">' + check + '[' + op.eco + '] ' + op.name + '</option>';
+      if (sel) sel.innerHTML = OPENINGS_DB.map(function(op, idx) {
+        return '<option value="' + idx + '">' + (trainProgress.openings[op.id] ? '✓ ' : '') + '[' + op.eco + '] ' + op.name + '</option>';
       }).join('');
     }
-
     function setOpeningSide(side) {
       playerSide = side;
       document.getElementById('playWhiteBtn').className = side === 'w' ? 'tr-btn mint' : 'tr-btn';
       document.getElementById('playBlackBtn').className = side === 'b' ? 'tr-btn mint' : 'tr-btn';
       loadSelectedOpening();
     }
-
     function updateOpeningProgressUI() {
-      var total = activeOpening.moves.length;
-      var pct = total ? Math.round((opMoveIndex / total) * 100) : 0;
-      document.getElementById('opStepLabel').textContent = 'Line Progress: ' + opMoveIndex + ' / ' + total + ' half-moves';
+      var total = activeOpening.moves.length, pct = total ? Math.round((opMoveIndex / total) * 100) : 0;
+      document.getElementById('opStepLabel').textContent = 'Line Progress: ' + opMoveIndex + ' / ' + total;
       document.getElementById('opPctLabel').textContent = pct + '%';
       document.getElementById('opProgressFill').style.width = pct + '%';
-
-      var badge = document.getElementById('opMasteredBadge');
-      if (trainProgress.openings[activeOpening.id]) {
-        badge.textContent = '★ Mastered';
-        badge.style.color = '#7fffd4';
-      } else {
-        badge.textContent = 'In Training';
-        badge.style.color = '#ffd54f';
-      }
-
-      var pillsEl = document.getElementById('opMovePills');
-      pillsEl.innerHTML = activeOpening.moves.map(function(san, i) {
-        var moveNum = (i % 2 === 0) ? (Math.floor(i / 2) + 1) + '.' : '';
+      var bdg = document.getElementById('opMasteredBadge');
+      bdg.textContent = trainProgress.openings[activeOpening.id] ? '★ Mastered' : 'In Training';
+      bdg.style.color = trainProgress.openings[activeOpening.id] ? '#7fffd4' : '#ffd54f';
+      document.getElementById('opMovePills').innerHTML = activeOpening.moves.map(function(san, i) {
+        var num = (i % 2 === 0) ? (Math.floor(i / 2) + 1) + '.' : '';
         var cls = i < opMoveIndex ? 'tr-pill done' : (i === opMoveIndex ? 'tr-pill cur' : 'tr-pill');
-        return '<span class="' + cls + '">' + moveNum + san + '</span>';
+        return '<span class="' + cls + '">' + num + san + '</span>';
       }).join('');
     }
-
     function loadSelectedOpening() {
       var idx = parseInt(document.getElementById('openingSelect').value || '0', 10);
-      activeOpening = OPENINGS_DB[idx] || OPENINGS_DB[0];
-      chess = new Chess();
-      opMoveIndex = 0;
-      selectedSq = null;
-      lastMoveFrom = null;
-      lastMoveTo = null;
-      hintFrom = null;
-      hintTo = null;
-      botThinking = false;
-
+      activeOpening = OPENINGS_DB.at(idx) || OPENINGS_DB.at(0);
+      chess = new Chess(); opMoveIndex = 0; selectedSq = null; lastMoveFrom = null; lastMoveTo = null; hintFrom = null; hintTo = null; botThinking = false;
       updateOpeningProgressUI();
-      document.getElementById('opStatusBox').innerHTML =
-        '<strong>' + activeOpening.name + '</strong><br><span style="color:#b0b5c0;">' + activeOpening.tip + '</span>';
+      document.getElementById('opStatusBox').innerHTML = '<strong>' + activeOpening.name + '</strong><br><span style="color:#b0b5c0;">' + activeOpening.tip + '</span>';
       renderBoard();
-
-      if (playerSide === 'b' && activeOpening.moves.length > 0) {
-        botThinking = true;
-        setTimeout(playOpponentOpeningMove, 320);
-      }
+      if (playerSide === 'b' && activeOpening.moves.length > 0) { botThinking = true; setTimeout(playOpponentOpeningMove, 300); }
     }
-
     function playOpponentOpeningMove() {
-      if (currentMode !== 'openings' || opMoveIndex >= activeOpening.moves.length) {
-        botThinking = false;
-        return;
-      }
-      var expectedSan = activeOpening.moves[opMoveIndex];
-      var mv = chess.move(expectedSan);
-      if (mv) {
-        lastMoveFrom = mv.from;
-        lastMoveTo = mv.to;
-        opMoveIndex++;
-        updateOpeningProgressUI();
-        renderBoard();
-        if (window.ClubFX) window.ClubFX.playSound(mv.captured ? 'capture' : 'move');
-      }
+      if (currentMode !== 'openings' || opMoveIndex >= activeOpening.moves.length) { botThinking = false; return; }
+      var mv = chess.move(activeOpening.moves.at(opMoveIndex));
+      if (mv) { lastMoveFrom = mv.from; lastMoveTo = mv.to; opMoveIndex++; updateOpeningProgressUI(); renderBoard(); }
       botThinking = false;
-
-      if (opMoveIndex >= activeOpening.moves.length) {
-        completeOpeningDrill();
-      } else {
-        document.getElementById('opStatusBox').innerHTML =
-          'Your turn as <strong>' + (playerSide === 'w' ? 'White' : 'Black') + '</strong> — play the next mainline move!';
-      }
+      if (opMoveIndex >= activeOpening.moves.length) completeOpeningDrill();
+      else document.getElementById('opStatusBox').innerHTML = 'Your turn as <strong>' + (playerSide === 'w' ? 'White' : 'Black') + '</strong> — play the next mainline move!';
     }
-
     function completeOpeningDrill() {
-      trainProgress.openings[activeOpening.id] = true;
-      saveProgressToCloud();
-      populateOpeningSelect();
-      document.getElementById('openingSelect').value = String(OPENINGS_DB.indexOf(activeOpening));
-      updateOpeningProgressUI();
-      if (window.ClubFX) window.ClubFX.playSound('mate');
-      document.getElementById('opStatusBox').innerHTML =
-        '🎉 <strong style="color:#7fffd4;">Mainline Mastered!</strong> You completed the <strong>' + activeOpening.name + '</strong> (' + activeOpening.eco + ').';
+      trainProgress.openings[activeOpening.id] = true; saveProgressToCloud(); populateOpeningSelect();
+      document.getElementById('openingSelect').value = String(OPENINGS_DB.indexOf(activeOpening)); updateOpeningProgressUI();
+      document.getElementById('opStatusBox').innerHTML = '🎉 <strong style="color:#7fffd4;">Mainline Mastered!</strong> Completed <strong>' + activeOpening.name + '</strong>.';
     }
-
     function showOpeningHint() {
       if (opMoveIndex >= activeOpening.moves.length) return;
-      var targetSan = activeOpening.moves[opMoveIndex];
-      var legal = chess.moves({ verbose: true });
-      var match = legal.filter(function(m) { return m.san === targetSan; })[0];
-      if (match) {
-        hintFrom = match.from;
-        hintTo = match.to;
-        renderBoard();
-        document.getElementById('opStatusBox').innerHTML =
-          '💡 Hint: Play <strong style="color:#ffd54f;">' + targetSan + '</strong> (' + match.from + ' ➔ ' + match.to + ').';
-      }
+      var targetSan = activeOpening.moves.at(opMoveIndex);
+      var match = chess.moves({ verbose: true }).find(function(m) { return m.san === targetSan; });
+      if (match) { hintFrom = match.from; hintTo = match.to; renderBoard(); document.getElementById('opStatusBox').innerHTML = '💡 Hint: Play <strong style="color:#ffd54f;">' + targetSan + '</strong> (' + match.from + ' ➔ ' + match.to + ').'; }
     }
-
     function nextUnmasteredOpening() {
-      var curIdx = OPENINGS_DB.indexOf(activeOpening);
-      for (var offset = 1; offset <= OPENINGS_DB.length; offset++) {
-        var nextIdx = (curIdx + offset) % OPENINGS_DB.length;
-        if (!trainProgress.openings[OPENINGS_DB[nextIdx].id]) {
-          document.getElementById('openingSelect').value = String(nextIdx);
-          loadSelectedOpening();
-          return;
-        }
+      var cur = OPENINGS_DB.indexOf(activeOpening);
+      for (var o = 1; o <= OPENINGS_DB.length; o++) {
+        var ni = (cur + o) % OPENINGS_DB.length;
+        if (!trainProgress.openings[OPENINGS_DB.at(ni).id]) { document.getElementById('openingSelect').value = String(ni); loadSelectedOpening(); return; }
       }
-      var fallback = (curIdx + 1) % OPENINGS_DB.length;
-      document.getElementById('openingSelect').value = String(fallback);
-      loadSelectedOpening();
+      document.getElementById('openingSelect').value = String((cur + 1) % OPENINGS_DB.length); loadSelectedOpening();
     }
 
-    // ================= 2. ENDGAME DRILLS & MINIMAX DEFENDER =================
-    var activeEndgame = ENDGAMES_DB[0];
-    var egStartMatDiff = 0;
-
-    function populateEndgameSelect() {
-      var sel = document.getElementById('endgameSelect');
-      if (!sel) return;
-      sel.innerHTML = ENDGAMES_DB.map(function(eg, idx) {
-        var check = trainProgress.endgames[eg.id] ? '✓ ' : '';
-        return '<option value="' + idx + '">' + check + eg.name + '</option>';
-      }).join('');
+    var activeTrap = TRAPS_DB.at(0), trapStepIdx = 0;
+    function populateTrapSelect() {
+      var sel = document.getElementById('trapSelect');
+      if (sel) sel.innerHTML = TRAPS_DB.map(function(tr, idx) { return '<option value="' + idx + '">' + (trainProgress.traps[tr.id] ? '✓ ' : '') + tr.name + '</option>'; }).join('');
     }
-
-       function evalEndgameBoard(gameObj, perspectiveColor) {
-      if (gameObj.in_checkmate()) {
-        return gameObj.turn() === perspectiveColor ? -99999 : 99999;
-      }
-      if (gameObj.in_draw() || gameObj.in_stalemate()) {
-        return 0;
-      }
-      var vals = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 0 };
-      var score = 0;
-      var b = gameObj.board();
-      var myKing = null, oppKing = null;
-
-      for (var r = 0; r < 8; r++) {
-        for (var c = 0; c < 8; c++) {
-          var p = b[r][c];
-          if (!p) continue;
-          if (p.type === 'k') {
-            if (p.color === perspectiveColor) myKing = { r: r, c: c };
-            else oppKing = { r: r, c: c };
-            continue;
-          }
-          var v = vals[p.type] || 0;
-          if (p.type === 'p') {
-            var advance = p.color === 'w' ? (6 - r) : (r - 1);
-            v += advance * advance * 12; // Exponential promotion urgency
-          } else if (p.type === 'r') {
-            // Rooks belong behind passed pawns or on open ranks
-            if ((p.color === 'w' && r === 1) || (p.color === 'b' && r === 6)) v += 35;
-          }
-          score += (p.color === perspectiveColor) ? v : -v;
-        }
-      }
-
-      // Endgame King Activity & Edge-Herding Heuristics
-      if (myKing && oppKing) {
-        var myCenterDist = Math.abs(3.5 - myKing.r) + Math.abs(3.5 - myKing.c);
-        var oppCenterDist = Math.abs(3.5 - oppKing.r) + Math.abs(3.5 - oppKing.c);
-        var kingDist = Math.abs(myKing.r - oppKing.r) + Math.abs(myKing.c - oppKing.c);
-
-        if (score > 150) {
-          // Winning side: push enemy King to the corner/edge and bring own King close
-          score += Math.round(oppCenterDist * 22 - kingDist * 10);
-        } else if (score < -150) {
-          // Defending side: keep King centralized and maximize distance from attacker
-          score += Math.round(-myCenterDist * 24 + kingDist * 8);
-        } else {
-          // Equal endgame: centralize King for opposition
-          score += Math.round((oppCenterDist - myCenterDist) * 16);
-        }
-      }
-      return score;
-    }
-
-    function alphaBetaEndgame(depth, alpha, beta, maximizing, aiColor) {
-      if (depth === 0 || chess.game_over()) {
-        var base = evalEndgameBoard(chess, aiColor);
-        // Prefer faster mates and delay losses
-        if (base > 90000) return base + depth * 100;
-        if (base < -90000) return base - depth * 100;
-        return base;
-      }
-
-      var moves = chess.moves({ verbose: true });
-      // Order captures, promotions, and checks first for strong pruning
-      moves.sort(function(a, b) {
-        var sa = (a.captured ? 10 : 0) + (a.promotion ? 20 : 0) + (a.san.indexOf('+') !== -1 ? 5 : 0);
-        var sb = (b.captured ? 10 : 0) + (b.promotion ? 20 : 0) + (b.san.indexOf('+') !== -1 ? 5 : 0);
-        return sb - sa;
-      });
-
-      if (maximizing) {
-        var maxEval = -Infinity;
-        for (var i = 0; i < moves.length; i++) {
-          chess.move(moves[i]);
-          var ev = alphaBetaEndgame(depth - 1, alpha, beta, false, aiColor);
-          chess.undo();
-          if (ev > maxEval) maxEval = ev;
-          if (ev > alpha) alpha = ev;
-          if (beta <= alpha) break;
-        }
-        return maxEval;
-      } else {
-        var minEval = Infinity;
-        for (var j = 0; j < moves.length; j++) {
-          chess.move(moves[j]);
-          var ev2 = alphaBetaEndgame(depth - 1, alpha, beta, true, aiColor);
-          chess.undo();
-          if (ev2 < minEval) minEval = ev2;
-          if (ev2 < beta) beta = ev2;
-          if (beta <= alpha) break;
-        }
-        return minEval;
-      }
-    }
-
-    function pickBestDefenderMove() {
-      var aiColor = chess.turn();
-      var moves = chess.moves({ verbose: true });
-      if (!moves.length) return null;
-
-      moves.sort(function(a, b) {
-        var sa = (a.captured ? 10 : 0) + (a.promotion ? 20 : 0) + (a.san.indexOf('+') !== -1 ? 5 : 0);
-        var sb = (b.captured ? 10 : 0) + (b.promotion ? 20 : 0) + (b.san.indexOf('+') !== -1 ? 5 : 0);
-        return sb - sa;
-      });
-
-      var bestScore = -Infinity;
-      var bestMove = moves[0];
-      // Use 3-ply search when <= 10 pieces remain, 2-ply otherwise for instant response
-      var pieceCount = chess.board().reduce(function(acc, row) {
-        return acc + row.filter(Boolean).length;
-      }, 0);
-      var depth = pieceCount <= 10 ? 3 : 2;
-
-      for (var i = 0; i < moves.length; i++) {
-        chess.move(moves[i]);
-        var sc = alphaBetaEndgame(depth - 1, -Infinity, Infinity, false, aiColor);
-        chess.undo();
-        if (sc > bestScore) {
-          bestScore = sc;
-          bestMove = moves[i];
-        }
-      }
-      return bestMove;
-    }
-
-    function loadSelectedEndgame() {
-      var idx = parseInt(document.getElementById('endgameSelect').value || '0', 10);
-      activeEndgame = ENDGAMES_DB[idx] || ENDGAMES_DB[0];
-      chess = new Chess();
-      var loaded = chess.load(activeEndgame.fen);
-      if (!loaded) chess = new Chess();
-
-      playerSide = chess.turn();
-      egStartMatDiff = evalEndgameBoard(chess, playerSide);
-      selectedSq = null;
-      lastMoveFrom = null;
-      lastMoveTo = null;
-      hintFrom = null;
-      hintTo = null;
-      botThinking = false;
-
-      var badge = document.getElementById('egMasteredBadge');
-      if (trainProgress.endgames[activeEndgame.id]) {
-        badge.textContent = '★ Mastered';
-        badge.style.color = '#7fffd4';
-      } else {
-        badge.textContent = 'In Training';
-        badge.style.color = '#ffd54f';
-      }
-
-      document.getElementById('egGoalText').textContent = activeEndgame.goal;
-      document.getElementById('egStatusBox').innerHTML =
-        'Playing as <strong>' + (playerSide === 'w' ? 'White' : 'Black') + '</strong>. Convert the position cleanly!';
+    function loadSelectedTrap() {
+      var idx = parseInt(document.getElementById('trapSelect').value || '0', 10);
+      activeTrap = TRAPS_DB.at(idx) || TRAPS_DB.at(0);
+      chess = new Chess(activeTrap.fen); playerSide = chess.turn(); trapStepIdx = 0;
+      selectedSq = null; lastMoveFrom = null; lastMoveTo = null; hintFrom = null; hintTo = null; botThinking = false;
+      var bdg = document.getElementById('trapMasteredBadge');
+      bdg.textContent = trainProgress.traps[activeTrap.id] ? '★ Mastered' : 'In Training';
+      bdg.style.color = trainProgress.traps[activeTrap.id] ? '#7fffd4' : '#ffd54f';
+      document.getElementById('trapGoalText').textContent = activeTrap.goal;
+      document.getElementById('trapStatusBox').innerHTML = 'Playing as <strong>' + (playerSide === 'w' ? 'White' : 'Black') + '</strong>. Spot the critical trap move!';
       renderBoard();
     }
-
-    function completeEndgameDrill(reasonText) {
-      trainProgress.endgames[activeEndgame.id] = true;
-      saveProgressToCloud();
-      populateEndgameSelect();
-      document.getElementById('endgameSelect').value = String(ENDGAMES_DB.indexOf(activeEndgame));
-      document.getElementById('egMasteredBadge').textContent = '★ Mastered';
-      document.getElementById('egMasteredBadge').style.color = '#7fffd4';
-      if (window.ClubFX) window.ClubFX.playSound('mate');
-      document.getElementById('egStatusBox').innerHTML =
-        '🏆 <strong style="color:#7fffd4;">Endgame Converted!</strong> ' + reasonText;
+    function completeTrapDrill() {
+      trainProgress.traps[activeTrap.id] = true; saveProgressToCloud(); populateTrapSelect();
+      document.getElementById('trapSelect').value = String(TRAPS_DB.indexOf(activeTrap));
+      document.getElementById('trapMasteredBadge').textContent = '★ Mastered'; document.getElementById('trapMasteredBadge').style.color = '#7fffd4';
+      document.getElementById('trapStatusBox').innerHTML = '🎉 <strong style="color:#7fffd4;">Trap Mastered!</strong> ' + activeTrap.explain;
     }
+    function showTrapHint() {
+      if (trapStepIdx >= activeTrap.sol.length) return;
+      var target = activeTrap.sol.at(trapStepIdx).replace(/[+#?!]/g, '');
+      var match = chess.moves({ verbose: true }).find(function(m) { return m.san.replace(/[+#?!]/g, '') === target; });
+      if (match) { hintFrom = match.from; hintTo = match.to; renderBoard(); document.getElementById('trapStatusBox').innerHTML = '💡 Hint: Play <strong style="color:#ffd54f;">' + match.san + '</strong> (' + match.from + ' ➔ ' + match.to + ').'; }
+    }
+    function nextTrapDrill() { document.getElementById('trapSelect').value = String((TRAPS_DB.indexOf(activeTrap) + 1) % TRAPS_DB.length); loadSelectedTrap(); }
 
-    function showEndgameHint() {
-      var legal = chess.moves({ verbose: true });
-      var match = legal.filter(function(m) { return m.san === activeEndgame.hintMove; })[0];
-      if (!match && legal.length) {
-        // Fallback: pick highest-scoring legal move
-        var best = legal[0], topSc = -Infinity;
-        for (var i = 0; i < legal.length; i++) {
-          chess.move(legal[i]);
-          var sc = evalEndgameBoard(chess, playerSide);
-          chess.undo();
-          if (sc > topSc) { topSc = sc; best = legal[i]; }
-        }
-        match = best;
-      }
-      if (match) {
-        hintFrom = match.from;
-   hintTo = match.to;
+var activeEndgame = ENDGAMES_DB.at(0);
+function populateEndgameSelect() {
+var sel = document.getElementById('endgameSelect');
+if (sel) sel.innerHTML = ENDGAMES_DB.map(function(eg, idx) { return '' + (trainProgress.endgames[eg.id] ? '✓ ' : '') + eg.name + ''; }).join('');
+}
+function evalEndgameBoard(g, side) {
+if (g.in_checkmate()) return g.turn() === side ? -99999 : 99999;
+if (g.in_draw() || g.in_stalemate()) return 0;
+var vals = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 0 }, sc = 0, b = g.board(), mk = null, ok = null;
+for (var r = 0; r < 8; r++) {
+for (var c = 0; c < 8; c++) {
+var p = b.at(r).at(c); if (!p) continue;
+if (p.type === 'k') { if (p.color === side) mk = { r: r, c: c }; else ok = { r: r, c: c }; continue; }
+var v = vals[p.type] || 0;
+if (p.type === 'p') { var adv = p.color === 'w' ? (6 - r) : (r - 1); v += adv * adv * 12; }
+sc += (p.color === side) ? v : -v;
+}
+}
+if (mk && ok) {
+var oDist = Math.abs(3.5 - ok.r) + Math.abs(3.5 - ok.c), mDist = Math.abs(3.5 - mk.r) + Math.abs(3.5 - mk.c), kDist = Math.abs(mk.r - ok.r) + Math.abs(mk.c - ok.c);
+sc += sc > 150 ? Math.round(oDist * 22 - kDist * 10) : (sc < -150 ? Math.round(-mDist * 24 + kDist * 8) : Math.round((oDist - mDist) * 16));
+}
+return sc;
+}
+function abEndgame(d, a, b, max, ai) {
+if (d === 0 || chess.game_over()) { var base = evalEndgameBoard(chess, ai); return base > 90000 ? base + d * 100 : (base < -90000 ? base - d * 100 : base); }
+var ms = chess.moves({ verbose: true });
+ms.sort(function(x, y) { return ((y.captured ? 10 : 0) + (y.promotion ? 20 : 0)) - ((x.captured ? 10 : 0) + (x.promotion ? 20 : 0)); });
+for (var i = 0; i < ms.length; i++) {
+chess.move(ms.at(i)); var ev = abEndgame(d - 1, a, b, !max, ai); chess.undo();
+if (max) { if (ev > a) a = ev; if (b <= a) break; } else { if (ev < b) b = ev; if (b <= a) break; }
+}
+return max ? a : b;
+}
+function pickBestDefenderMove() {
+var ai = chess.turn(), ms = chess.moves({ verbose: true }); if (!ms.length) return null;
+var cnt = chess.board().reduce(function(acc, r) { return acc + r.filter(Boolean).length; }, 0);
+var d = cnt <= 6 ? 4 : (cnt <= 12 ? 3 : 2), bestSc = -Infinity, bestMv = ms.at(0);
+for (var i = 0; i < ms.length; i++) { chess.move(ms.at(i)); var sc = abEndgame(d - 1, -Infinity, Infinity, false, ai); chess.undo(); if (sc > bestSc) { bestSc = sc; bestMv = ms.at(i); } }
+return bestMv;
+}
+function loadSelectedEndgame() {
+var idx = parseInt(document.getElementById('endgameSelect').value || '0', 10);
+activeEndgame = ENDGAMES_DB.at(idx) || ENDGAMES_DB.at(0);
+chess = new Chess(activeEndgame.fen); playerSide = chess.turn();
+selectedSq = null; lastMoveFrom = null; lastMoveTo = null; hintFrom = null; hintTo = null; botThinking = false;
+var bdg = document.getElementById('egMasteredBadge');
+bdg.textContent = trainProgress.endgames[activeEndgame.id] ? '★ Mastered' : 'In Training';
+bdg.style.color = trainProgress.endgames[activeEndgame.id] ? '#7fffd4' : '#ffd54f';
+document.getElementById('egGoalText').textContent = activeEndgame.goal;
+document.getElementById('egStatusBox').innerHTML = 'Playing as ' + (playerSide === 'w' ? 'White' : 'Black') + '. Convert the position cleanly!';
 renderBoard();
-   document.getElementById('egStatusBox').innerHTML =
-   '💡 Key Idea: Try ' + match.san + ' (' + match.from + ' ➔ ' + match.to + ').';
 }
+function completeEndgameDrill(txt) {
+trainProgress.endgames[activeEndgame.id] = true; saveProgressToCloud(); populateEndgameSelect();
+document.getElementById('endgameSelect').value = String(ENDGAMES_DB.indexOf(activeEndgame));
+document.getElementById('egMasteredBadge').textContent = '★ Mastered'; document.getElementById('egMasteredBadge').style.color = '#7fffd4';
+document.getElementById('egStatusBox').innerHTML = '🏆 Endgame Converted! ' + txt;
 }
-function nextEndgameDrill() {
-var curIdx = ENDGAMES_DB.indexOf(activeEndgame);
-var nextIdx = (curIdx + 1) % ENDGAMES_DB.length;
-document.getElementById('endgameSelect').value = String(nextIdx);
-loadSelectedEndgame();
+function showEndgameHint() {
+var ms = chess.moves({ verbose: true }), match = ms.find(function(m) { return m.san === activeEndgame.hintMove; }) || ms.at(0);
+if (match) { hintFrom = match.from; hintTo = match.to; renderBoard(); document.getElementById('egStatusBox').innerHTML = '💡 Key Idea: Try ' + match.san + ' (' + match.from + ' ➔ ' + match.to + ').'; }
 }
-         // ================= 3. UNIFIED CLICK & MOVE HANDLER =================
-    function handleSquareClick(sqName) {
-      if (currentMode === 'vision') {
-        handleVisionSquareClick(sqName);
-        return;
-      }
-      if (botThinking || chess.game_over()) return;
-      if (chess.turn() !== playerSide) return;
-
-      var pieceOnSq = chess.get(sqName);
-
-      // Select or switch selected friendly piece
-      if (!selectedSq) {
-        if (pieceOnSq && pieceOnSq.color === playerSide) {
-          selectedSq = sqName;
-          renderBoard();
-        }
-        return;
-      }
-
-      if (selectedSq === sqName) {
-        selectedSq = null;
-        renderBoard();
-        return;
-      }
-
-      if (pieceOnSq && pieceOnSq.color === playerSide) {
-        selectedSq = sqName;
-        renderBoard();
-        return;
-      }
-
-      // Attempt legal chess.js move (auto-promotes to Queen so promotion never stalls)
-      var moveAttempt = chess.move({ from: selectedSq, to: sqName, promotion: 'q' });
-      if (!moveAttempt) {
-        selectedSq = null;
-        renderBoard();
-        return;
-      }
-
-      // Opening Mode: verify the player's move matches the exact canonical mainline SAN
-      if (currentMode === 'openings') {
-        var expectedSan = activeOpening.moves[opMoveIndex];
-        if (moveAttempt.san !== expectedSan) {
-          chess.undo();
-          selectedSq = null;
-          renderBoard();
-          document.getElementById('opStatusBox').innerHTML =
-            '❌ Played <strong>' + moveAttempt.san + '</strong>, but the mainline requires <strong style="color:#ffd54f;">' + expectedSan + '</strong>. Click 💡 Hint if needed!';
-          return;
-        }
-
-        selectedSq = null;
-        hintFrom = null;
-        hintTo = null;
-        lastMoveFrom = moveAttempt.from;
-        lastMoveTo = moveAttempt.to;
-        opMoveIndex++;
-        updateOpeningProgressUI();
-        renderBoard();
-        if (window.ClubFX) window.ClubFX.playSound(moveAttempt.captured ? 'capture' : 'move');
-
-        if (opMoveIndex >= activeOpening.moves.length) {
-          completeOpeningDrill();
-        } else {
-          botThinking = true;
-          setTimeout(playOpponentOpeningMove, 300);
-        }
-        return;
-      }
-
-      // Endgame Mode: legal move executed! Check checkmate, stalemate, or decisive conversion
-      selectedSq = null;
-      hintFrom = null;
-      hintTo = null;
-      lastMoveFrom = moveAttempt.from;
-      lastMoveTo = moveAttempt.to;
-      renderBoard();
-      if (window.ClubFX) window.ClubFX.playSound(chess.in_checkmate() ? 'mate' : (moveAttempt.captured ? 'capture' : 'move'));
-
-      if (chess.in_checkmate()) {
-        completeEndgameDrill('Checkmate delivered cleanly!');
-        return;
-      }
-      if (chess.in_stalemate() || chess.in_draw()) {
-        if (activeEndgame.id === 'eg_rook_pawn_trap' || activeEndgame.id === 'eg_philidor' || activeEndgame.id === 'eg_vancura') {
-          completeEndgameDrill('Theoretical draw held / stalemate defense mastered!');
-        } else {
-          document.getElementById('egStatusBox').innerHTML =
-            '⚠️ <strong style="color:#ff7f7f;">Stalemate / Draw!</strong> Watch out for trapped corner squares — click ↺ Reset Position to try again.';
-        }
-        return;
-      }
-
-      // If player promoted a pawn into a Queen in a pawn-race endgame, mark converted!
-      if (moveAttempt.promotion === 'q' && chess.history().length >= 2) {
-        completeEndgameDrill('Pawn promoted to a winning Queen!');
-        return;
-      }
-
-      botThinking = true;
-      setTimeout(function() {
-        if (currentMode !== 'endgames' || chess.game_over()) {
-          botThinking = false;
-          return;
-        }
-        var aiMv = pickBestDefenderMove();
-        if (aiMv) {
-          chess.move(aiMv);
-          lastMoveFrom = aiMv.from;
-          lastMoveTo = aiMv.to;
-          renderBoard();
-          if (window.ClubFX) window.ClubFX.playSound(aiMv.captured ? 'capture' : 'move');
-        }
-        botThinking = false;
-
-        if (chess.in_checkmate()) {
-          document.getElementById('egStatusBox').innerHTML =
-            '❌ <strong style="color:#ff7f7f;">Defender checkmated you!</strong> Click ↺ Reset Position to retry.';
-        } else if (chess.in_stalemate() || chess.in_draw()) {
-          if (activeEndgame.id === 'eg_rook_pawn_trap' || activeEndgame.id === 'eg_philidor' || activeEndgame.id === 'eg_vancura') {
-            completeEndgameDrill('Theoretical draw held cleanly!');
-          } else {
-            document.getElementById('egStatusBox').innerHTML =
-              '⚠️ <strong style="color:#ff7f7f;">Stalemate!</strong> Leave the enemy King a legal square until checkmate.';
-          }
-        } else {
-          document.getElementById('egStatusBox').innerHTML =
-            'Defender played <strong>' + (aiMv ? aiMv.san : '') + '</strong>. Keep pressing your advantage!';
-        }
-      }, 320);
-    }
-
-    // ================= 4. COORDINATE SPRINT (30s VISION) =================
-    var visionActive = false;
-    var visionTimeLeft = 30;
-    var visionTimerInt = null;
-    var visionTarget = '';
-    var visionHits = 0;
-    var visionClicks = 0;
-
-    function pickRandomCoord() {
-      var files = 'abcdefgh';
-      var ranks = '12345678';
-      return files[Math.floor(Math.random() * 8)] + ranks[Math.floor(Math.random() * 8)];
-    }
-
-    function startVisionSprint() {
-      clearInterval(visionTimerInt);
-      visionActive = true;
-      visionTimeLeft = 30;
-      visionHits = 0;
-      visionClicks = 0;
-      visionTarget = pickRandomCoord();
-
-      document.getElementById('visionTargetSq').textContent = visionTarget;
-      document.getElementById('visionTimer').textContent = '30s';
-      document.getElementById('visionScore').textContent = '0';
-      document.getElementById('visionAcc').textContent = '100%';
-      document.getElementById('visionStatusBox').textContent = 'Click ' + visionTarget + ' as fast as you can!';
-      renderBoard();
-
-      visionTimerInt = setInterval(function() {
-        visionTimeLeft--;
-        document.getElementById('visionTimer').textContent = visionTimeLeft + 's';
-        if (visionTimeLeft <= 0) {
-          clearInterval(visionTimerInt);
-          visionActive = false;
-          document.getElementById('visionTargetSq').textContent = 'Done!';
-          if (visionHits > (visionStats.best || 0)) {
-            visionStats.best = visionHits;
-          }
-          visionStats.hits = (visionStats.hits || 0) + visionHits;
-          visionStats.clicks = (visionStats.clicks || 0) + visionClicks;
-          saveProgressToCloud();
-          if (window.ClubFX) window.ClubFX.playSound('mate');
-          document.getElementById('visionStatusBox').innerHTML =
-            '⏱️ <strong>Time!</strong> Final Score: <strong style="color:#7fffd4;">' + visionHits + '</strong> (Best: ' + visionStats.best + ').';
-        }
-      }, 1000);
-    }
-
-    function handleVisionSquareClick(sqName) {
-      if (!visionActive) return;
-      visionClicks++;
-      var sqEl = document.querySelector('#tr-board .tr-sq[data-sq="' + sqName + '"]');
-      if (sqName === visionTarget) {
-        visionHits++;
-        if (window.ClubFX) window.ClubFX.playSound('move');
-        if (sqEl) {
-          sqEl.style.boxShadow = 'inset 0 0 0 5px #7fffd4';
-          setTimeout(function() { if (sqEl) sqEl.style.boxShadow = ''; }, 160);
-        }
-        visionTarget = pickRandomCoord();
-        document.getElementById('visionTargetSq').textContent = visionTarget;
-      } else {
-        if (window.ClubFX) window.ClubFX.playSound('capture');
-        if (sqEl) {
-          sqEl.style.boxShadow = 'inset 0 0 0 5px #ff5252';
-          setTimeout(function() { if (sqEl) sqEl.style.boxShadow = ''; }, 200);
-        }
-      }
-      document.getElementById('visionScore').textContent = String(visionHits);
-      var acc = visionClicks ? Math.round((visionHits / visionClicks) * 100) : 100;
-      document.getElementById('visionAcc').textContent = acc + '%';
-    }
-
-    function flipVisionBoard() {
-      playerSide = (playerSide === 'w') ? 'b' : 'w';
-      renderBoard();
-    }
-
-    // ================= 5. MODE SWITCHER & INIT =================
-    function switchTrainMode(mode) {
-      currentMode = mode;
-      clearInterval(visionTimerInt);
-      visionActive = false;
-
-      document.getElementById('modeBtnOpenings').className = mode === 'openings' ? 'tr-mode-btn active' : 'tr-mode-btn';
-      document.getElementById('modeBtnEndgames').className = mode === 'endgames' ? 'tr-mode-btn active' : 'tr-mode-btn';
-      document.getElementById('modeBtnVision').className = mode === 'vision' ? 'tr-mode-btn active' : 'tr-mode-btn';
-
-      document.getElementById('pane-openings').style.display = mode === 'openings' ? 'flex' : 'none';
-      document.getElementById('pane-endgames').style.display = mode === 'endgames' ? 'flex' : 'none';
-      document.getElementById('pane-vision').style.display = mode === 'vision' ? 'flex' : 'none';
-
-      var cap = document.getElementById('trBoardCaption');
-      if (mode === 'openings') {
-        if (cap) cap.textContent = 'Play the exact main variation moves';
-        loadSelectedOpening();
-      } else if (mode === 'endgames') {
-        if (cap) cap.textContent = '100% legal chess rules · Convert against the defender';
-        loadSelectedEndgame();
-      } else {
-        if (cap) cap.textContent = 'Click the named square as fast as possible';
-        playerSide = 'w';
-        document.getElementById('visionTargetSq').textContent = 'Ready';
-        renderBoard();
-      }
-    }
-
-    loadSavedProgress();
-    populateOpeningSelect();
-    populateEndgameSelect();
-    switchTrainMode('openings');
+function nextEndgameDrill() { document.getElementById('endgameSelect').value = String((ENDGAMES_DB.indexOf(activeEndgame) + 1) % ENDGAMES_DB.length); loadSelectedEndgame(); }
+function sparTrainVsBot() { if (activeEndgame && activeEndgame.fen) window.location.href = 'Play-Bot.html?fen=' + encodeURIComponent(activeEndgame.fen) + '&side=' + playerSide; }
+function handleSquareClick(sqName) {
+if (currentMode === 'vision') { handleVisionSquareClick(sqName); return; }
+if (botThinking || chess.game_over() || chess.turn() !== playerSide) return;
+var pc = chess.get(sqName);
+if (!selectedSq) { if (pc && pc.color === playerSide) { selectedSq = sqName; renderBoard(); } return; }
+if (selectedSq === sqName) { selectedSq = null; renderBoard(); return; }
+if (pc && pc.color === playerSide) { selectedSq = sqName; renderBoard(); return; }
+var mv = chess.move({ from: selectedSq, to: sqName, promotion: 'q' });
+if (!mv) { selectedSq = null; renderBoard(); return; }
+if (currentMode === 'openings') {
+var exp = activeOpening.moves.at(opMoveIndex);
+if (mv.san !== exp) { chess.undo(); selectedSq = null; renderBoard(); document.getElementById('opStatusBox').innerHTML = '❌ Played ' + mv.san + ', mainline requires ' + exp + '.'; return; }
+selectedSq = null; hintFrom = null; hintTo = null; lastMoveFrom = mv.from; lastMoveTo = mv.to; opMoveIndex++;
+updateOpeningProgressUI(); renderBoard();
+if (opMoveIndex >= activeOpening.moves.length) completeOpeningDrill(); else { botThinking = true; setTimeout(playOpponentOpeningMove, 280); }
+return;
+}
+if (currentMode === 'traps') {
+var expT = activeTrap.sol.at(trapStepIdx);
+if (mv.san.replace(/[+#?!]/g, '') !== expT.replace(/[+#?!]/g, '')) { chess.undo(); selectedSq = null; renderBoard(); document.getElementById('trapStatusBox').innerHTML = '❌ Played ' + mv.san + ' — not the trap refutation! Click 💡 Hint.'; return; }
+selectedSq = null; hintFrom = null; hintTo = null; lastMoveFrom = mv.from; lastMoveTo = mv.to; trapStepIdx++; renderBoard();
+if (trapStepIdx >= activeTrap.sol.length) { completeTrapDrill(); return; }
+botThinking = true;
+setTimeout(function() {
+var rm = chess.move(activeTrap.sol.at(trapStepIdx));
+if (rm) { lastMoveFrom = rm.from; lastMoveTo = rm.to; trapStepIdx++; renderBoard(); }
+botThinking = false;
+if (trapStepIdx >= activeTrap.sol.length) completeTrapDrill(); else document.getElementById('trapStatusBox').innerHTML = 'Opponent played ' + (rm ? rm.san : '') + ' — finish the trap!';
+}, 300);
+return;
+}
+selectedSq = null; hintFrom = null; hintTo = null; lastMoveFrom = mv.from; lastMoveTo = mv.to; renderBoard();
+if (chess.in_checkmate()) { completeEndgameDrill('Checkmate delivered cleanly!'); return; }
+if (chess.in_stalemate() || chess.in_draw()) {
+if (activeEndgame.id === 'eg_rook_pawn_trap' || activeEndgame.id === 'eg_philidor' || activeEndgame.id === 'eg_vancura') completeEndgameDrill('Theoretical draw held cleanly!');
+else document.getElementById('egStatusBox').innerHTML = '⚠️ Stalemate / Draw! Click ↺ Reset to retry.';
+return;
+}
+if (mv.promotion === 'q' && chess.history().length >= 2) { completeEndgameDrill('Pawn promoted to a winning Queen!'); return; }
+botThinking = true;
+setTimeout(function() {
+if (currentMode !== 'endgames' || chess.game_over()) { botThinking = false; return; }
+var aiMv = pickBestDefenderMove();
+if (aiMv) { chess.move(aiMv); lastMoveFrom = aiMv.from; lastMoveTo = aiMv.to; renderBoard(); }
+botThinking = false;
+if (chess.in_checkmate()) document.getElementById('egStatusBox').innerHTML = '❌ Defender checkmated you! Click ↺ Reset.';
+else if (chess.in_stalemate() || chess.in_draw()) document.getElementById('egStatusBox').innerHTML = '⚠️ Stalemate! Leave the enemy King a legal move until mate.';
+else document.getElementById('egStatusBox').innerHTML = 'Defender played ' + (aiMv ? aiMv.san : '') + '. Keep pressing!';
+}, 280);
+}
+var visionActive = false, visionTimeLeft = 30, visionTimerInt = null, visionTarget = '', visionHits = 0, visionClicks = 0;
+function pickRandomCoord() { return 'abcdefgh'.charAt(Math.floor(Math.random() * 8)) + '12345678'.charAt(Math.floor(Math.random() * 8)); }
+function startVisionSprint() {
+clearInterval(visionTimerInt); visionActive = true; visionTimeLeft = 30; visionHits = 0; visionClicks = 0; visionTarget = pickRandomCoord();
+document.getElementById('visionTargetSq').textContent = visionTarget; document.getElementById('visionTimer').textContent = '30s';
+document.getElementById('visionScore').textContent = '0'; document.getElementById('visionAcc').textContent = '100%';
+document.getElementById('visionStatusBox').textContent = 'Click ' + visionTarget + ' as fast as you can!'; renderBoard();
+visionTimerInt = setInterval(function() {
+visionTimeLeft--; document.getElementById('visionTimer').textContent = visionTimeLeft + 's';
+if (visionTimeLeft <= 0) {
+clearInterval(visionTimerInt); visionActive = false; document.getElementById('visionTargetSq').textContent = 'Done!';
+if (visionHits > (visionStats.best || 0)) visionStats.best = visionHits;
+visionStats.hits = (visionStats.hits || 0) + visionHits; visionStats.clicks = (visionStats.clicks || 0) + visionClicks;
+saveProgressToCloud();
+document.getElementById('visionStatusBox').innerHTML = '⏱️ Time! Score: ' + visionHits + ' (Best: ' + visionStats.best + ').';
+}
+}, 1000);
+}
+function handleVisionSquareClick(sqName) {
+if (!visionActive) return;
+visionClicks++;
+if (sqName === visionTarget) { visionHits++; visionTarget = pickRandomCoord(); document.getElementById('visionTargetSq').textContent = visionTarget; }
+document.getElementById('visionScore').textContent = String(visionHits);
+document.getElementById('visionAcc').textContent = (visionClicks ? Math.round((visionHits / visionClicks) * 100) : 100) + '%';
+}
+function flipVisionBoard() { playerSide = (playerSide === 'w') ? 'b' : 'w'; renderBoard(); }
+function switchTrainMode(mode) {
+currentMode = mode; clearInterval(visionTimerInt); visionActive = false;
+document.getElementById('modeBtnOpenings').className = mode === 'openings' ? 'tr-mode-btn active' : 'tr-mode-btn';
+document.getElementById('modeBtnTraps').className = mode === 'traps' ? 'tr-mode-btn active' : 'tr-mode-btn';
+document.getElementById('modeBtnEndgames').className = mode === 'endgames' ? 'tr-mode-btn active' : 'tr-mode-btn';
+document.getElementById('modeBtnVision').className = mode === 'vision' ? 'tr-mode-btn active' : 'tr-mode-btn';
+document.getElementById('pane-openings').style.display = mode === 'openings' ? 'flex' : 'none';
+document.getElementById('pane-traps').style.display = mode === 'traps' ? 'flex' : 'none';
+document.getElementById('pane-endgames').style.display = mode === 'endgames' ? 'flex' : 'none';
+document.getElementById('pane-vision').style.display = mode === 'vision' ? 'flex' : 'none';
+var cap = document.getElementById('trBoardCaption');
+if (mode === 'openings') { if (cap) cap.textContent = 'Play the exact main variation moves'; loadSelectedOpening(); }
+else if (mode === 'traps') { if (cap) cap.textContent = 'Spot the refutation or spring the opening trap'; loadSelectedTrap(); }
+else if (mode === 'endgames') { if (cap) cap.textContent = '100% legal chess rules · Convert against the defender'; loadSelectedEndgame(); }
+else { if (cap) cap.textContent = 'Click the named square as fast as possible'; playerSide = 'w'; document.getElementById('visionTargetSq').textContent = 'Ready'; renderBoard(); }
+}
+loadSavedProgress();
+populateOpeningSelect();
+populateTrapSelect();
+populateEndgameSelect();
+switchTrainMode('openings');
   </script>
 </body>
 </html>
+
