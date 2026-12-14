@@ -193,8 +193,10 @@
       </div>
     </div>
   </div>
-  <script>
+    <script>
+  (function() {
     var UNI = { K:'♔', Q:'♕', R:'♖', B:'♗', N:'♘', P:'♙', k:'♚', q:'♛', r:'♜', b:'♝', n:'♞', p:'♟' };
+
     var VAL = { p:100, n:320, b:330, r:500, q:900, k:20000 };
     var vault = new Array();
     var curIdx = 0;
@@ -742,16 +744,26 @@
       renderBoard();
     }
 
-    (function bootDojo() {
-      loadVault();
-      if (vault.length) loadDrill(0); else renderEmpty();
-      if (window.ChessAuth && typeof window.ChessAuth.syncFromCloud === 'function') {
-        window.ChessAuth.syncFromCloud().then(function() {
-          loadVault();
-          if (vault.length) loadDrill(curIdx); else renderEmpty();
-        });
-      }
-    })();
+       window.toggleXray = toggleXray;
+    window.showCoachWhy = showCoachWhy;
+    window.previewBlunder = previewBlunder;
+    window.sparVsBot = sparVsBot;
+    window.nextBlunder = nextBlunder;
+    window.removeBlunder = removeBlunder;
+    window.renderVault = renderVault;
+    window.loadDrill = loadDrill;
+    window.onSqClick = onSqClick;
+
+    loadVault();
+    if (vault.length) loadDrill(0); else renderEmpty();
+    if (window.ChessAuth && typeof window.ChessAuth.syncFromCloud === 'function') {
+      window.ChessAuth.syncFromCloud().then(function() {
+        loadVault();
+        if (vault.length) loadDrill(curIdx); else renderEmpty();
+      });
+    }
+  })();
   </script>
 </body>
 </html>
+
