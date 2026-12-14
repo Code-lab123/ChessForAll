@@ -1934,6 +1934,12 @@ boardSnapshots.set(brd, curMap);
     }
   }, true);
 
+    document.addEventListener('dragstart', function(e) {
+    if (e.target && e.target.closest && e.target.closest(BOARD_SEL)) {
+      e.preventDefault();
+    }
+  }, true);
+
   document.addEventListener('pointerup', function(e) {
     if (isSyntheticEvent) return;
     if (arrowDrag) {
@@ -1969,11 +1975,13 @@ boardSnapshots.set(brd, curMap);
           premoveState.set(st.brd, { selIdx: null, fromIdx: st.fromIdx, toIdx: dropHit.idx });
           renderPremoveHighlight(st.brd);
         } else {
-          triggerCell(dropHit.el);
+          var liveTarget = freshCells[dropHit.idx] || dropHit.el;
+          triggerCell(liveTarget);
         }
       }
     }
   }, true);
+
 
   setInterval(function() {
     document.querySelectorAll(BOARD_SEL).forEach(function(brd) {
