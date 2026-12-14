@@ -839,8 +839,117 @@ if (bestEl) bestEl.textContent = String(visionStats.best || 0);
       }
     }
 
-    var activeOpening = OPENINGS_DB.at(0), opMoveIndex = 0;
-       function populateEndgameSelect() {
+        var activeOpening = OPENINGS_DB.at(0), opMoveIndex = 0;
+    function populateOpeningSelect() {
+      var sel = document.getElementById('openingSelect');
+      if (!sel) return;
+      sel.innerHTML = '';
+      for (var i = 0; i < OPENINGS_DB.length; i++) {
+        var op = OPENINGS_DB.at(i);
+        var opt = document.createElement('option');
+        opt.value = String(i);
+        opt.textContent = (trainProgress.openings[op.id] ? '✓ ' : '') + '[' + op.eco + '] ' + op.name;
+        sel.appendChild(opt);
+      }
+    }
+    function setOpeningSide(side) {
+      playerSide = side;
+      document.getElementById('playWhiteBtn').className = side === 'w' ? 'tr-btn mint' : 'tr-btn';
+      document.getElementById('playBlackBtn').className = side === 'b' ? 'tr-btn mint' : 'tr-btn';
+      loadSelectedOpening();
+    }
+    function updateOpeningProgressUI() {
+      var total = activeOpening.moves.length, pct = total ? Math.round((opMoveIndex / total) * 100) : 0;
+      document.getElementById('opStepLabel').textContent = 'Line Progress: ' + opMoveIndex + ' / ' + total;
+      document.getElementById('opPctLabel').textContent = pct + '%';
+      document.getElementById('opProgressFill').style.width = pct + '%';
+      var bdg = document.getElementById('opMasteredBadge');
+      bdg.textContent = trainProgress.openings[activeOpening.id] ? '★ Mastered' : 'In Training';
+      bdg.style.color = trainProgress.openings[activeOpening.id] ? '#7fffd4' : '#ffd54f';
+      document.getElementById('opMovePills').innerHTML = activeOpening.moves.map(function(san, i) {
+        var num = (i % 2 === 0) ? (Math.floor(i / 2) + 1) + '.' : '';
+        var cls = i < opMoveIndex ? 'tr-pill done' : (i === opMoveIndex ? 'tr-pill cur' : 'tr-pill');
+        return '<span class="' + cls + '">' + num + san + '</span>';
+      }).join('');
+    }
+    function loadSelectedOpening() {
+      var idx = parseInt((document.getElementById('openingSelect') && document.getElementById('openingSelect').value) || '0', 10);
+      activeOpening = OPENINGS_DB.at(idx) || OPENINGS_DB.at(0);
+      chess = new Chess(); opMoveIndex = 0; selectedSq = null; lastMoveFrom = null; lastMoveTo = null; hintFrom = null; hintTo = null; botThinking = false;
+      updateOpeningProgressUI();
+      document.getElementById('opStatusBox').innerHTML = '<strong>' + activeOpening.name + '</strong><br><span style="color:#b0b5c0;">' + activeOpening.tip + '</span>';
+      renderBoard();
+      if (playerSide === 'b' && activeOpening.moves.length > 0) { botThinking = true; setTimeout(playOpponentOpeningMove, 300); }
+    }
+    function playOpponentOpeningMove() {
+      if (currentMode !== 'openings' || opMoveIndex >= activeOpening.moves.length) { botThinking = false; return; }
+      var mv = chess.move(activeOpening.moves.at(opMoveIndex));
+      if (mv) { lastMoveFrom = mv.from; lastMoveTo = mv.to; opMoveIndex++; updateOpeningProgressUI(); renderBoard(); }
+      botThinking = false;
+      if (opMoveIndex >= activeOpening.moves.length) completeOpeningDrill();
+      else document.getElementById('opStatusBox').innerHTML = 'Your turn as <strong>' + (playerSide === 'w' ? 'White' : 'Black') + '</strong> — play the next mainline move!';
+    }
+    function completeOpeningDrill() {
+      trainProgress.openings[activeOpening.id] = true; saveProgressToCloud(); populateOpeningSelect();
+      document.getElementById('openingSelect').value = String(OPENINGS_DB.indexOf(activeOpening)); updateOpeningProgressUI();
+      document.getElementById('opStatusBox').innerHTML = '🎉 <strong style="color:#7fffd4;">Mainline Mastered!</strong> Completed <strong>' + activeOpening.name + '</strong>.';
+    }
+    function showOpeningHint() {
+      if (opMoveIndex >= activeOpening.moves.length) return;
+      var targetSan = activeOpening.moves.at(opMoveIndex);
+      var match = chess.moves({ verbose: true }).find(function(m) { return m.san === targetSan; });
+      if (match) { hintFrom = match.from; hintTo = match.to; renderBoard(); document.getElementById('opStatusBox').innerHTML = '💡 Hint: Play <strong style="color:#ffd54f;">' + targetSan + '</strong> (' + match.from + ' ➔ ' + match.to + ').'; }
+    }
+    function nextUnmasteredOpening() {
+      var cur = OPENINGS_DB.indexOf(activeOpening);
+      for (var o = 1; o <= OPENINGS_DB.length; o++) {
+        var ni = (cur + o) % OPENINGS_DB.length;
+        if (!trainProgress.openings[OPENINGS_DB.at(ni).id]) { document.getElementById('openingSelect').value = String(ni); loadSelectedOpening(); return; }
+      }
+      document.getElementById('openingSelect').value = String((cur + 1) % OPENINGS_DB.length); loadSelectedOpening();
+    }
+
+    var activeTrap = TRAPS_DB.at(0), trapStepIdx = 0;
+    function populateTrapSelect() {
+      var sel = document.getElementById('trapSelect');
+      if (!sel) return;
+      sel.innerHTML = '';
+      for (var i = 0; i < TRAPS_DB.length; i++) {
+        var tr = TRAPS_DB.at(i);
+        var opt = document.createElement('option');
+        opt.value = String(i);
+        opt.textContent = (trainProgress.traps[tr.id] ? '✓ ' : '') + tr.name;
+        sel.appendChild(opt);
+      }
+    }
+    function loadSelectedTrap() {
+      var idx = parseInt((document.getElementById('trapSelect') && document.getElementById('trapSelect').value) || '0', 10);
+      activeTrap = TRAPS_DB.at(idx) || TRAPS_DB.at(0);
+      chess = new Chess(activeTrap.fen); playerSide = chess.turn(); trapStepIdx = 0;
+      selectedSq = null; lastMoveFrom = null; lastMoveTo = null; hintFrom = null; hintTo = null; botThinking = false;
+      var bdg = document.getElementById('trapMasteredBadge');
+      bdg.textContent = trainProgress.traps[activeTrap.id] ? '★ Mastered' : 'In Training';
+      bdg.style.color = trainProgress.traps[activeTrap.id] ? '#7fffd4' : '#ffd54f';
+      document.getElementById('trapGoalText').textContent = activeTrap.goal;
+      document.getElementById('trapStatusBox').innerHTML = 'Playing as <strong>' + (playerSide === 'w' ? 'White' : 'Black') + '</strong>. Spot the critical trap move!';
+      renderBoard();
+    }
+    function completeTrapDrill() {
+      trainProgress.traps[activeTrap.id] = true; saveProgressToCloud(); populateTrapSelect();
+      document.getElementById('trapSelect').value = String(TRAPS_DB.indexOf(activeTrap));
+      document.getElementById('trapMasteredBadge').textContent = '★ Mastered'; document.getElementById('trapMasteredBadge').style.color = '#7fffd4';
+      document.getElementById('trapStatusBox').innerHTML = '🎉 <strong style="color:#7fffd4;">Trap Mastered!</strong> ' + activeTrap.explain;
+    }
+    function showTrapHint() {
+      if (trapStepIdx >= activeTrap.sol.length) return;
+      var target = activeTrap.sol.at(trapStepIdx).replace(/[+#?!]/g, '');
+      var match = chess.moves({ verbose: true }).find(function(m) { return m.san.replace(/[+#?!]/g, '') === target; });
+      if (match) { hintFrom = match.from; hintTo = match.to; renderBoard(); document.getElementById('trapStatusBox').innerHTML = '💡 Hint: Play <strong style="color:#ffd54f;">' + match.san + '</strong> (' + match.from + ' ➔ ' + match.to + ').'; }
+    }
+    function nextTrapDrill() { document.getElementById('trapSelect').value = String((TRAPS_DB.indexOf(activeTrap) + 1) % TRAPS_DB.length); loadSelectedTrap(); }
+
+    function populateEndgameSelect() {
+
       var sel = document.getElementById('endgameSelect');
       if (!sel) return;
       var html = '';
@@ -1028,7 +1137,7 @@ document.getElementById('visionStatusBox').textContent = 'Click ' + visionTarget
 visionTimerInt = setInterval(function() {
 visionTimeLeft--; document.getElementById('visionTimer').textContent = visionTimeLeft + 's';
 if (visionTimeLeft <= 0) {
-        if (visionTimeLeft <= 0) {
+
           clearInterval(visionTimerInt);
           visionActive = false;
           document.getElementById('visionTargetSq').textContent = 'Done!';
