@@ -915,13 +915,13 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
     outBtn.type = 'button';
     outBtn.textContent = 'Log Out';
     outBtn.style.cssText = 'padding:12px 14px; background:#2b2b36; color:#ff7f7f; border:1px solid #3c4043; border-radius:8px; font-weight:700; font-size:13px; cursor:pointer;';
-        outBtn.onclick = function() {
-      clearUserDeviceCache();
+          outBtn.onclick = function() {
+      saveWidgetStatsToUser();
       localStorage.removeItem(SESSION_KEY);
       localStorage.removeItem(LAST_ACTIVE_KEY);
-      ov.remove();
-      showAuthModal();
+      renderUserBadge('');
     };
+
 
 
     btnRow.appendChild(acceptBtn);
@@ -1164,9 +1164,22 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
   document.addEventListener('keydown', onAnyUserAction, true);
   window.renderUserBadge = renderUserBadge;
     function renderUserBadge(username) {
-    var old = document.getElementById('chessUserBadge');
+        var old = document.getElementById('chessUserBadge');
     if (old) old.remove();
-    if (!username) return;
+    if (!username) {
+      var guestBadge = document.createElement('div');
+      guestBadge.id = 'chessUserBadge';
+      guestBadge.style.cssText = 'position:fixed; top:12px; right:14px; background:#1e1e24; border:1px solid #3c4043; border-radius:999px; padding:6px 12px; display:flex; align-items:center; gap:8px; font-family:system-ui,-apple-system,sans-serif; font-size:12.5px; color:#fff; z-index:9998; box-shadow:0 4px 12px rgba(0,0,0,0.45);';
+      guestBadge.innerHTML = '<span style="color:#aaa; font-weight:700;">👤 Guest</span>';
+      var loginPill = document.createElement('button');
+      loginPill.type = 'button';
+      loginPill.textContent = 'Log In / Sign Up';
+      loginPill.style.cssText = 'background:#7fffd4; color:#16161b; border:none; border-radius:999px; padding:4px 11px; font-size:12px; font-weight:800; cursor:pointer;';
+      loginPill.onclick = function() { showAuthModal(); };
+      guestBadge.appendChild(loginPill);
+      document.body.appendChild(guestBadge);
+      return;
+    }
 
     var st = getDisplayStreakState();
         var savedPref = localStorage.getItem('chessBadgeCollapsed');
@@ -1285,18 +1298,28 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
     return true;
   };
 
+   window.showAuthModal = showAuthModal;
   function showAuthModal() {
     if (isOnLegalPage()) return;
     if (document.getElementById('chessAuthOverlay')) return;
+
     var mode = 'login';
     var overlay = document.createElement('div');
     overlay.id = 'chessAuthOverlay';
     overlay.style.cssText = 'position:fixed; top:0; left:0; width:100vw; height:100vh; background:radial-gradient(circle at top, #1f222b 0%, #121216 100%); display:flex; align-items:center; justify-content:center; z-index:99999; font-family:system-ui,-apple-system,sans-serif; color:#fff; padding:24px; box-sizing:border-box; overflow-y:auto;';
     var card = document.createElement('div');
     card.style.cssText = 'width:100%; max-width:520px; min-height:auto; background:#1e1e24; border:1px solid #3c4043; border-radius:16px; padding:24px 18px; box-shadow:0 24px 60px rgba(0,0,0,0.85); box-sizing:border-box; display:flex; flex-direction:column; justify-content:center;';
+        var closeModalBtn = document.createElement('button');
+    closeModalBtn.type = 'button';
+    closeModalBtn.textContent = 'Play as Guest ✕';
+    closeModalBtn.style.cssText = 'align-self:flex-end; background:#2b2b36; color:#aaa; border:1px solid #3c4043; border-radius:999px; padding:5px 12px; font-size:12px; font-weight:700; cursor:pointer; margin-bottom:6px;';
+    closeModalBtn.onclick = function() { overlay.remove(); };
+    card.appendChild(closeModalBtn);
+
     var logo = document.createElement('div');
     logo.textContent = '♚';
     logo.style.cssText = 'text-align:center; font-size:52px; color:#7fffd4; margin-bottom:6px;';
+
     var heading = document.createElement('h2');
     heading.textContent = 'Welcome Back';
     heading.style.cssText = 'text-align:center; font-size:25px; font-weight:800; margin:0 0 18px 0; color:#fff;';
@@ -1518,15 +1541,19 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
     };
   }
 
-  function bootAuth() {
+    function bootAuth() {
     var activeUser = getValidSessionUser();
+    var path = (window.location.pathname || '').toLowerCase();
+    var requiresAccount = path.indexOf('account.html') !== -1 || path.indexOf('friends.html') !== -1;
     if (activeUser) {
       loadUserStatsIntoWidget(activeUser);
       renderUserBadge(activeUser);
       enforceLegalAcceptance(activeUser);
     } else {
-      showAuthModal();
+      renderUserBadge('');
+      if (requiresAccount) showAuthModal();
     }
+
     if (window.ClubDB && window.ClubDB.ready) {
       syncFromCloud().then(function() {
         var cur = getValidSessionUser();
