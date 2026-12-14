@@ -1028,43 +1028,60 @@ document.getElementById('visionStatusBox').textContent = 'Click ' + visionTarget
 visionTimerInt = setInterval(function() {
 visionTimeLeft--; document.getElementById('visionTimer').textContent = visionTimeLeft + 's';
 if (visionTimeLeft <= 0) {
-clearInterval(visionTimerInt); visionActive = false; document.getElementById('visionTargetSq').textContent = 'Done!';
-if (visionHits > (visionStats.best || 0)) visionStats.best = visionHits;
-visionStats.hits = (visionStats.hits || 0) + visionHits; visionStats.clicks = (visionStats.clicks || 0) + visionClicks;
-saveProgressToCloud();
-document.getElementById('visionStatusBox').innerHTML = '⏱️ Time! Score: ' + visionHits + ' (Best: ' + visionStats.best + ').';
-}
-}, 1000);
-}
-function handleVisionSquareClick(sqName) {
-if (!visionActive) return;
-visionClicks++;
-if (sqName === visionTarget) { visionHits++; visionTarget = pickRandomCoord(); document.getElementById('visionTargetSq').textContent = visionTarget; }
-document.getElementById('visionScore').textContent = String(visionHits);
-document.getElementById('visionAcc').textContent = (visionClicks ? Math.round((visionHits / visionClicks) * 100) : 100) + '%';
-}
-function flipVisionBoard() { playerSide = (playerSide === 'w') ? 'b' : 'w'; renderBoard(); }
-function switchTrainMode(mode) {
-currentMode = mode; clearInterval(visionTimerInt); visionActive = false;
-document.getElementById('modeBtnOpenings').className = mode === 'openings' ? 'tr-mode-btn active' : 'tr-mode-btn';
-document.getElementById('modeBtnTraps').className = mode === 'traps' ? 'tr-mode-btn active' : 'tr-mode-btn';
-document.getElementById('modeBtnEndgames').className = mode === 'endgames' ? 'tr-mode-btn active' : 'tr-mode-btn';
-document.getElementById('modeBtnVision').className = mode === 'vision' ? 'tr-mode-btn active' : 'tr-mode-btn';
-document.getElementById('pane-openings').style.display = mode === 'openings' ? 'flex' : 'none';
-document.getElementById('pane-traps').style.display = mode === 'traps' ? 'flex' : 'none';
-document.getElementById('pane-endgames').style.display = mode === 'endgames' ? 'flex' : 'none';
-document.getElementById('pane-vision').style.display = mode === 'vision' ? 'flex' : 'none';
-var cap = document.getElementById('trBoardCaption');
-if (mode === 'openings') { if (cap) cap.textContent = 'Play the exact main variation moves'; loadSelectedOpening(); }
-else if (mode === 'traps') { if (cap) cap.textContent = 'Spot the refutation or spring the opening trap'; loadSelectedTrap(); }
-else if (mode === 'endgames') { if (cap) cap.textContent = '100% legal chess rules · Convert against the defender'; loadSelectedEndgame(); }
-else { if (cap) cap.textContent = 'Click the named square as fast as possible'; playerSide = 'w'; document.getElementById('visionTargetSq').textContent = 'Ready'; renderBoard(); }
-}
-loadSavedProgress();
-populateOpeningSelect();
-populateTrapSelect();
-populateEndgameSelect();
-switchTrainMode('openings');
+        if (visionTimeLeft <= 0) {
+          clearInterval(visionTimerInt);
+          visionActive = false;
+          document.getElementById('visionTargetSq').textContent = 'Done!';
+          if (visionHits > (visionStats.best || 0)) visionStats.best = visionHits;
+          visionStats.hits = (visionStats.hits || 0) + visionHits;
+          visionStats.clicks = (visionStats.clicks || 0) + visionClicks;
+          saveProgressToCloud();
+          document.getElementById('visionStatusBox').innerHTML = '⏱️ <strong>Time!</strong> Score: <strong>' + visionHits + '</strong> (Best: ' + visionStats.best + ').';
+        }
+      }, 1000);
+    }
+
+    function handleVisionSquareClick(sqName) {
+      if (!visionActive) return;
+      visionClicks++;
+      if (sqName === visionTarget) {
+        visionHits++;
+        visionTarget = pickRandomCoord();
+        document.getElementById('visionTargetSq').textContent = visionTarget;
+      }
+      document.getElementById('visionScore').textContent = String(visionHits);
+      document.getElementById('visionAcc').textContent = (visionClicks ? Math.round((visionHits / visionClicks) * 100) : 100) + '%';
+    }
+
+    function flipVisionBoard() {
+      playerSide = (playerSide === 'w') ? 'b' : 'w';
+      renderBoard();
+    }
+
+    function switchTrainMode(mode) {
+      currentMode = mode;
+      clearInterval(visionTimerInt);
+      visionActive = false;
+      document.getElementById('modeBtnOpenings').className = mode === 'openings' ? 'tr-mode-btn active' : 'tr-mode-btn';
+      document.getElementById('modeBtnTraps').className = mode === 'traps' ? 'tr-mode-btn active' : 'tr-mode-btn';
+      document.getElementById('modeBtnEndgames').className = mode === 'endgames' ? 'tr-mode-btn active' : 'tr-mode-btn';
+      document.getElementById('modeBtnVision').className = mode === 'vision' ? 'tr-mode-btn active' : 'tr-mode-btn';
+      document.getElementById('pane-openings').style.display = mode === 'openings' ? 'flex' : 'none';
+      document.getElementById('pane-traps').style.display = mode === 'traps' ? 'flex' : 'none';
+      document.getElementById('pane-endgames').style.display = mode === 'endgames' ? 'flex' : 'none';
+      document.getElementById('pane-vision').style.display = mode === 'vision' ? 'flex' : 'none';
+      var cap = document.getElementById('trBoardCaption');
+      if (mode === 'openings') { if (cap) cap.textContent = 'Play the exact main variation moves'; loadSelectedOpening(); }
+      else if (mode === 'traps') { if (cap) cap.textContent = 'Spot the refutation or spring the opening trap'; loadSelectedTrap(); }
+      else if (mode === 'endgames') { if (cap) cap.textContent = '100% legal chess rules · Convert against the defender'; loadSelectedEndgame(); }
+      else { if (cap) cap.textContent = 'Click the named square as fast as possible'; playerSide = 'w'; document.getElementById('visionTargetSq').textContent = 'Ready'; renderBoard(); }
+    }
+
+    loadSavedProgress();
+    populateOpeningSelect();
+    populateTrapSelect();
+    populateEndgameSelect();
+    switchTrainMode('openings');
   </script>
 </body>
 </html>
