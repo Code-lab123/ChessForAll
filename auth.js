@@ -1169,7 +1169,9 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
     if (!username) return;
 
     var st = getDisplayStreakState();
-    var collapsed = localStorage.getItem('chessBadgeCollapsed') === '1';
+        var savedPref = localStorage.getItem('chessBadgeCollapsed');
+    var collapsed = savedPref !== null ? (savedPref === '1') : (window.innerWidth <= 680);
+
 
     var badge = document.createElement('div');
     badge.id = 'chessUserBadge';
@@ -1291,7 +1293,7 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
     overlay.id = 'chessAuthOverlay';
     overlay.style.cssText = 'position:fixed; top:0; left:0; width:100vw; height:100vh; background:radial-gradient(circle at top, #1f222b 0%, #121216 100%); display:flex; align-items:center; justify-content:center; z-index:99999; font-family:system-ui,-apple-system,sans-serif; color:#fff; padding:24px; box-sizing:border-box; overflow-y:auto;';
     var card = document.createElement('div');
-    card.style.cssText = 'width:100%; max-width:520px; min-height:520px; background:#1e1e24; border:1px solid #3c4043; border-radius:16px; padding:40px 36px; box-shadow:0 24px 60px rgba(0,0,0,0.85); box-sizing:border-box; display:flex; flex-direction:column; justify-content:center;';
+    card.style.cssText = 'width:100%; max-width:520px; min-height:auto; background:#1e1e24; border:1px solid #3c4043; border-radius:16px; padding:24px 18px; box-shadow:0 24px 60px rgba(0,0,0,0.85); box-sizing:border-box; display:flex; flex-direction:column; justify-content:center;';
     var logo = document.createElement('div');
     logo.textContent = '♚';
     logo.style.cssText = 'text-align:center; font-size:52px; color:#7fffd4; margin-bottom:6px;';
