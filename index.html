@@ -189,16 +189,18 @@
       color: #ffd54f;
       text-transform: uppercase;
       letter-spacing: 0.5px;
+      text-align: left;
     }
     .hero-puz-skip {
       background: #262832;
       color: #7fffd4;
       border: 1px solid #3c4043;
       border-radius: 6px;
-      padding: 3px 9px;
+      padding: 4px 10px;
       font-size: 11px;
       font-weight: 800;
       cursor: pointer;
+      flex-shrink: 0;
     }
     #heroMiniBoard {
       width: 100%;
@@ -460,12 +462,12 @@
       </div>
     </header>
 
-    <!-- Hero Section with Playable Mini-Puzzle -->
+    <!-- Hero Section with Real Lichess Archive Puzzle -->
     <section class="home-hero">
       <div>
         <span class="home-pill">&#9818; Zero Paywalls &bull; Instant Guest Play &bull; Student-Built</span>
         <h2>Every Chess Tool Unlocked. <span>Forever Free.</span></h2>
-        <p>Play live multiplayer, grind unlimited Puzzle Rush, turn your own game blunders into custom drills, and analyze every match—without subscriptions, ads blocking your board, or daily limits.</p>
+        <p>Play live multiplayer, grind unlimited Puzzle Rush, turn your own game blunders into custom drills, and analyze every match—completely self-contained with zero subscriptions or daily limits.</p>
         <div class="home-hero-btns">
           <a class="home-btn-primary" href="Play-Online.html">&#9876;&#65039; Play Live Online</a>
           <a class="home-btn-secondary" href="Puzzle-Rush.html">&#9889; Unlimited Puzzle Rush</a>
@@ -473,20 +475,20 @@
         </div>
         <div class="home-perks-bar">
           <span><strong>&infin;</strong> Unlimited Puzzle Rush</span>
-          <span><strong>FREE</strong> Stockfish Game Review</span>
-          <span><strong>996+</strong> Verified Tactics</span>
+          <span><strong>FREE</strong> Built-In Game Review</span>
+          <span><strong>996+</strong> Real Tactical Puzzles</span>
           <span><strong>$0</strong> No Subscriptions</span>
         </div>
       </div>
 
-      <!-- Interactive Playable Warmup Board -->
+      <!-- Interactive Playable Puzzle from puzzles(2).json -->
       <div class="hero-puzzle-card">
         <div class="hero-puz-top">
-          <span class="hero-puz-badge" id="heroPuzTitle">&#128293; Warmup: Mate in 1</span>
-          <button type="button" class="hero-puz-skip" id="heroNextWarmupBtn">&#8635; New Warmup</button>
+          <span class="hero-puz-badge" id="heroPuzTitle">&#129513; Loading Puzzle...</span>
+          <button type="button" class="hero-puz-skip" id="heroNextWarmupBtn">&#8635; Next Puzzle</button>
         </div>
         <div id="heroMiniBoard"></div>
-        <div id="heroMiniStatus">Click the White Rook, then click the mating square!</div>
+        <div id="heroMiniStatus">Loading tactical position...</div>
       </div>
     </section>
 
@@ -630,117 +632,279 @@
   </main>
 
   <script>
-    // 1. Playable Hero Warmup Mini-Puzzles
-    (function initHeroWarmups() {
+    // 1. Live Interactive Puzzle Powered Directly by puzzles(2).json
+    (function initHeroRealPuzzles() {
       var brd = document.getElementById('heroMiniBoard');
       var status = document.getElementById('heroMiniStatus');
       var title = document.getElementById('heroPuzTitle');
       var nextBtn = document.getElementById('heroNextWarmupBtn');
       if (!brd) return;
 
-      var WARMUPS = [
-        {
-          name: '🔥 Warmup: Back-Rank Mate',
-          fr: 7, fc: 3, tr: 0, tc: 3,
-          board: [
-            ['.','.','.','.','.','.','k','.'],
-            ['.','.','.','.','.','p','p','p'],
-            ['.','.','.','.','.','.','.','.'],
-            ['.','.','.','.','.','.','.','.'],
-            ['.','.','.','.','.','.','.','.'],
-            ['.','.','.','.','.','.','.','.'],
-            ['.','.','.','.','.','P','P','P'],
-            ['.','.','.','R','.','.','K','.']
-          ]
-        },
-        {
-          name: '🔥 Warmup: Arabian Mate',
-          fr: 5, fc: 2, tr: 1, tc: 6,
-          board: [
-            ['.','.','.','.','.','.','.','k'],
-            ['.','.','.','.','.','.','.','.'],
-            ['.','.','.','.','.','N','.','.'],
-            ['.','.','.','.','.','.','.','.'],
-            ['.','.','.','.','.','.','.','.'],
-            ['.','.','R','.','.','.','.','.'],
-            ['.','.','.','.','.','P','P','P'],
-            ['.','.','.','.','.','.','K','.']
-          ]
-        },
-        {
-          name: '🔥 Warmup: Smothered Mate',
-          fr: 3, fc: 6, tr: 1, tc: 5,
-          board: [
-            ['.','.','.','.','.','.','r','k'],
-            ['.','.','.','.','.','.','p','p'],
-            ['.','.','.','.','.','.','.','.'],
-            ['.','.','.','.','.','.','N','.'],
-            ['.','.','.','.','.','.','.','.'],
-            ['.','.','.','.','.','.','.','.'],
-            ['.','.','.','.','.','P','P','P'],
-            ['.','.','.','.','.','.','K','.']
-          ]
-        }
-      ];
-
+      var whiteMap = { K:1, Q:1, R:1, B:1, N:1, P:1 };
       var syms = { K:'♔', Q:'♕', R:'♖', B:'♗', N:'♘', P:'♙', k:'♚', q:'♛', r:'♜', b:'♝', n:'♞', p:'♟' };
-      var idx = 0, pos = [], sel = null, solved = false;
 
-      function loadWarmup(i) {
-        idx = i % WARMUPS.length;
-        pos = WARMUPS[idx].board.map(function(r) { return r.slice(); });
+      function emptyBd() { return Array.from({ length: 8 }, function() { return Array(8).fill('.'); }); }
+      function cloneBd(bd) { return bd.map(function(r) { return r.slice(); }); }
+      function setSq(bd, r, c, ch) { if (r >= 0 && r < 8 && c >= 0 && c < 8) bd[r][c] = ch; }
+      function getSq(bd, r, c) { return (r >= 0 && r < 8 && c >= 0 && c < 8) ? bd[r][c] : '.'; }
+      function sqToRC(sq) { return { r: 8 - parseInt(sq.charAt(1), 10), c: 'abcdefgh'.indexOf(sq.charAt(0)) }; }
+
+      function parseFEN(fen) {
+        var bd = emptyBd();
+        var rows = fen.split(' ')[0].split('/');
+        for (var r = 0; r < 8; r++) {
+          var c = 0, rowStr = rows[r] || '';
+          for (var i = 0; i < rowStr.length; i++) {
+            var ch = rowStr.charAt(i);
+            if (ch >= '1' && ch <= '8') c += parseInt(ch, 10);
+            else { setSq(bd, r, c, ch); c++; }
+          }
+        }
+        return bd;
+      }
+
+      function uciMove(uci) {
+        var a = sqToRC(uci.slice(0, 2)), b = sqToRC(uci.slice(2, 4));
+        var promo = uci.length > 4 ? uci.charAt(4).toUpperCase() : '';
+        return { fr: a.r, fc: a.c, tr: b.r, tc: b.c, promo: promo };
+      }
+
+      function isPseudoLegal(bd, fr, fc, tr, tc) {
+        if (fr < 0 || fr > 7 || fc < 0 || fc > 7 || tr < 0 || tr > 7 || tc < 0 || tc > 7 || (fr === tr && fc === tc)) return false;
+        var p = getSq(bd, fr, fc), tgt = getSq(bd, tr, tc);
+        if (!p || p === '.') return false;
+        var isW = !!whiteMap[p];
+        if (tgt !== '.' && (!!whiteMap[tgt] === isW)) return false;
+        var dr = tr - fr, dc = tc - fc, adr = Math.abs(dr), adc = Math.abs(dc), up = p.toUpperCase();
+        if (up === 'N') return (adr === 2 && adc === 1) || (adr === 1 && adc === 2);
+        if (up === 'K') return adr <= 1 && adc <= 1;
+        if (up === 'P') {
+          var dir = isW ? -1 : 1, startR = isW ? 6 : 1;
+          if (dc === 0 && tgt === '.') return dr === dir || (fr === startR && dr === 2 * dir && getSq(bd, fr + dir, fc) === '.');
+          return adc === 1 && dr === dir && tgt !== '.';
+        }
+        if (up === 'R' && dr !== 0 && dc !== 0) return false;
+        if (up === 'B' && adr !== adc) return false;
+        if (up === 'Q' && dr !== 0 && dc !== 0 && adr !== adc) return false;
+        var sr = dr === 0 ? 0 : (dr > 0 ? 1 : -1), sc = dc === 0 ? 0 : (dc > 0 ? 1 : -1);
+        var cr = fr + sr, cc = fc + sc;
+        while (cr !== tr || cc !== tc) { if (getSq(bd, cr, cc) !== '.') return false; cr += sr; cc += sc; }
+        return true;
+      }
+
+      function isSquareAttacked(bd, r, c, byWhite) {
+        for (var fr = 0; fr < 8; fr++) {
+          for (var fc = 0; fc < 8; fc++) {
+            var p = getSq(bd, fr, fc);
+            if (!p || p === '.' || (!!whiteMap[p] !== byWhite)) continue;
+            if (p.toUpperCase() === 'P') { if (fr + (byWhite ? -1 : 1) === r && Math.abs(fc - c) === 1) return true; }
+            else if (isPseudoLegal(bd, fr, fc, r, c)) return true;
+          }
+        }
+        return false;
+      }
+
+      function isKingInCheck(bd, whiteKing) {
+        var kChar = whiteKing ? 'K' : 'k';
+        for (var r = 0; r < 8; r++) for (var c = 0; c < 8; c++) if (getSq(bd, r, c) === kChar) return isSquareAttacked(bd, r, c, !whiteKing);
+        return false;
+      }
+
+      function applyFullMove(bd, m) {
+        var pc = getSq(bd, m.fr, m.fc);
+        if (pc.toUpperCase() === 'K' && Math.abs(m.tc - m.fc) === 2) {
+          var r = m.fr;
+          setSq(bd, r, m.tc, pc); setSq(bd, r, 4, '.');
+          if (m.tc === 6) { setSq(bd, r, 5, getSq(bd, r, 7)); setSq(bd, r, 7, '.'); }
+          else { setSq(bd, r, 3, getSq(bd, r, 0)); setSq(bd, r, 0, '.'); }
+          return;
+        }
+        if (pc.toUpperCase() === 'P' && m.fc !== m.tc && getSq(bd, m.tr, m.tc) === '.') setSq(bd, m.fr, m.tc, '.');
+        if (pc === 'P' && m.tr === 0) pc = m.promo || 'Q';
+        if (pc === 'p' && m.tr === 7) pc = (m.promo || 'Q').toLowerCase();
+        setSq(bd, m.tr, m.tc, pc);
+        setSq(bd, m.fr, m.fc, '.');
+      }
+
+      function isFullyLegal(bd, fr, fc, tr, tc, promoChar) {
+        if (!isPseudoLegal(bd, fr, fc, tr, tc)) return false;
+        var isW = !!whiteMap[getSq(bd, fr, fc)];
+        var sim = cloneBd(bd);
+        applyFullMove(sim, { fr: fr, fc: fc, tr: tr, tc: tc, promo: promoChar });
+        return !isKingInCheck(sim, isW);
+      }
+
+      function getAllLegalMoves(bd, forWhite) {
+        var list = [];
+        for (var fr = 0; fr < 8; fr++) {
+          for (var fc = 0; fc < 8; fc++) {
+            var p = getSq(bd, fr, fc);
+            if (!p || p === '.' || (!!whiteMap[p] !== forWhite)) continue;
+            for (var tr = 0; tr < 8; tr++) {
+              for (var tc = 0; tc < 8; tc++) {
+                if (isFullyLegal(bd, fr, fc, tr, tc, 'Q')) list.push({ fr: fr, fc: fc, tr: tr, tc: tc });
+              }
+            }
+          }
+        }
+        return list;
+      }
+
+      function isCheckmate(bd, forWhite) { return isKingInCheck(bd, forWhite) && getAllLegalMoves(bd, forWhite).length === 0; }
+
+      function parsePuzzleItem(item) {
+        if (!item || !item.fen || !Array.isArray(item.moves) || item.moves.length < 2) return null;
+        var bd = parseFEN(item.fen);
+        var turnW = ((item.fen.split(' ')[1] || 'w').toLowerCase() === 'w');
+        var blunderMv = uciMove(item.moves[0]);
+        applyFullMove(bd, blunderMv);
+        var playerIsWhite = !turnW;
+        var moves = [];
+        for (var i = 1; i < item.moves.length; i += 2) {
+          var mObj = uciMove(item.moves[i]);
+          if (item.moves[i + 1]) mObj.reply = uciMove(item.moves[i + 1]);
+          moves.push(mObj);
+        }
+        var rawThemes = Array.isArray(item.themes) ? item.themes : String(item.themes || 'Tactics').split(/\s+/);
+        var themeStr = rawThemes.slice(0, 2).map(function(t) {
+          return String(t).replace(/([A-Z])/g, ' $1').replace(/^./, function(c) { return c.toUpperCase(); }).trim();
+        }).join(' · ');
+        return {
+          id: item.id || ('P_' + Math.random()),
+          elo: parseInt(item.rating || 1000, 10),
+          theme: themeStr || 'Tactics',
+          startBd: bd,
+          blunder: blunderMv,
+          moves: moves,
+          playerIsWhite: playerIsWhite
+        };
+      }
+
+      var PUZZLE_POOL = [];
+      var curPuz = null, curBd = null, moveStep = 0, sel = null, lastHl = null, solved = false, busy = false;
+
+      async function loadPool() {
+        var paths = ['puzzles(2).json', 'puzzles.json', './puzzles(2).json', '/puzzles(2).json'];
+        for (var i = 0; i < paths.length; i++) {
+          try {
+            var res = await fetch(paths[i]);
+            if (res && res.ok) {
+              var raw = await res.json();
+              if (Array.isArray(raw) && raw.length > 0) {
+                var parsed = raw.map(parsePuzzleItem).filter(Boolean);
+                var approachable = parsed.filter(function(p) { return p.elo >= 600 && p.elo <= 1350; });
+                PUZZLE_POOL = approachable.length > 0 ? approachable : parsed;
+                if (PUZZLE_POOL.length > 0) break;
+              }
+            }
+          } catch (e) {}
+        }
+        if (PUZZLE_POOL.length === 0) {
+          PUZZLE_POOL = [
+            parsePuzzleItem({ id: 'fb1', rating: 750, themes: 'backRankMate', fen: '6k1/5ppp/8/8/8/8/5PPP/3R2K1 b - - 0 1', moves: ['h7h6', 'd1d8'] })
+          ].filter(Boolean);
+        }
+        pickNextPuzzle();
+      }
+
+      function pickNextPuzzle() {
+        if (!PUZZLE_POOL.length) return;
+        curPuz = PUZZLE_POOL[Math.floor(Math.random() * PUZZLE_POOL.length)];
+        curBd = cloneBd(curPuz.startBd);
+        moveStep = 0;
         sel = null;
+        lastHl = curPuz.blunder;
         solved = false;
-        title.textContent = WARMUPS[idx].name;
+        busy = false;
+        title.textContent = '🧩 ' + curPuz.theme + ' (' + curPuz.elo + ')';
         status.style.color = '#7fffd4';
-        status.textContent = 'Click a White piece to find checkmate!';
+        status.textContent = (curPuz.playerIsWhite ? '⬜ White' : '⬛ Black') + ' to move — Find the best move!';
         render();
       }
 
       function render() {
         brd.innerHTML = '';
-        var w = WARMUPS[idx];
+        if (!curBd || !curPuz) return;
         var lCol = getComputedStyle(document.documentElement).getPropertyValue('--board-light').trim() || '#eeeed2';
         var dCol = getComputedStyle(document.documentElement).getPropertyValue('--board-dark').trim() || '#769656';
+        var flip = !curPuz.playerIsWhite;
 
-        for (var r = 0; r < 8; r++) {
-          for (var c = 0; c < 8; c++) {
+        for (var vr = 0; vr < 8; vr++) {
+          var r = flip ? 7 - vr : vr;
+          for (var vc = 0; vc < 8; vc++) {
+            var c = flip ? 7 - vc : vc;
             var sq = document.createElement('div');
             sq.className = 'hm-sq';
             var isLight = (r + c) % 2 === 0;
-            sq.style.backgroundColor = (sel && sel.r === r && sel.c === c) ? '#7fffd4' : (isLight ? lCol : dCol);
+            var bg = isLight ? lCol : dCol;
+            if (lastHl && ((lastHl.fr === r && lastHl.fc === c) || (lastHl.tr === r && lastHl.tc === c))) {
+              bg = isLight ? '#f6f669' : '#baca2b';
+            }
+            if (sel && sel.r === r && sel.c === c) bg = '#7fffd4';
+            sq.style.backgroundColor = bg;
 
-            if (!solved && sel && r === w.tr && c === w.tc) {
-              sq.classList.add('legal-move-dot');
+            var p = curBd[r][c];
+            if (!solved && !busy && sel && (sel.r !== r || sel.c !== c) && isFullyLegal(curBd, sel.r, sel.c, r, c, 'Q')) {
+              if (p && p !== '.') sq.classList.add('legal-capture-ring');
+              else sq.classList.add('legal-move-dot');
             }
 
-            var p = pos[r][c];
-            if (p !== '.') sq.textContent = syms[p];
+            if (p && p !== '.') sq.textContent = syms[p];
 
             (function(row, col) {
               sq.onclick = function() {
-                if (solved) return;
-                var piece = pos[row][col];
-                if (piece && piece !== '.' && piece === piece.toUpperCase()) {
-                  sel = { r: row, c: col };
-                  status.style.color = '#ffd54f';
-                  status.textContent = 'Now click the dotted square for Checkmate!';
-                  render();
-                } else if (sel) {
-                  if (sel.r === w.fr && sel.c === w.fc && row === w.tr && col === w.tc) {
-                    pos[row][col] = pos[sel.r][sel.c];
-                    pos[sel.r][sel.c] = '.';
-                    sel = null;
+                if (solved || busy || !curPuz) return;
+                var target = curPuz.moves[moveStep];
+                var piece = curBd[row][col];
+                var isOwn = piece && piece !== '.' && (!!whiteMap[piece] === curPuz.playerIsWhite);
+
+                if (!sel) {
+                  if (isOwn) { sel = { r: row, c: col }; render(); }
+                  return;
+                }
+                if (sel.r === row && sel.c === col) {
+                  sel = null; render(); return;
+                }
+
+                var isAltMate = false;
+                if (isFullyLegal(curBd, sel.r, sel.c, row, col, 'Q')) {
+                  var test = cloneBd(curBd);
+                  applyFullMove(test, { fr: sel.r, fc: sel.c, tr: row, tc: col, promo: 'Q' });
+                  if (isCheckmate(test, !curPuz.playerIsWhite)) isAltMate = true;
+                }
+
+                if ((sel.r === target.fr && sel.c === target.fc && row === target.tr && col === target.tc) || isAltMate) {
+                  applyFullMove(curBd, { fr: sel.r, fc: sel.c, tr: row, tc: col, promo: target.promo || 'Q' });
+                  lastHl = { fr: sel.r, fc: sel.c, tr: row, tc: col };
+                  sel = null;
+
+                  if (!isAltMate && moveStep + 1 < curPuz.moves.length) {
+                    var rep = target.reply;
+                    moveStep++;
+                    busy = true;
+                    status.style.color = '#7fffd4';
+                    status.textContent = '✓ Great move! Opponent responding...';
+                    render();
+                    setTimeout(function() {
+                      if (rep) { applyFullMove(curBd, rep); lastHl = rep; }
+                      busy = false;
+                      status.textContent = 'Your turn — finish the tactic!';
+                      render();
+                    }, 350);
+                  } else {
                     solved = true;
                     status.style.color = '#7fffd4';
-                    status.innerHTML = '✅ Checkmate! <a href="Puzzle.html" style="color:#ffd54f; text-decoration:underline;">Play Rated Puzzles →</a>';
-                    render();
-                  } else {
-                    sel = null;
-                    status.style.color = '#ff7f7f';
-                    status.textContent = '❌ Not mate! Click the White piece again.';
+                    status.innerHTML = '✅ Solved! <a href="Puzzle.html" style="color:#ffd54f; text-decoration:underline;">Open Full Trainer →</a>';
                     render();
                   }
+                } else if (isOwn) {
+                  sel = { r: row, c: col };
+                  render();
+                } else {
+                  sel = null;
+                  status.style.color = '#ff7f7f';
+                  status.textContent = '❌ Not the best move! Try again.';
+                  render();
                 }
               };
             })(r, c);
@@ -749,8 +913,8 @@
         }
       }
 
-      nextBtn.onclick = function() { loadWarmup(idx + 1); };
-      loadWarmup(0);
+      nextBtn.onclick = pickNextPuzzle;
+      loadPool();
     })();
 
     // 2. Sync Command Center & Top Club Leaderboard
