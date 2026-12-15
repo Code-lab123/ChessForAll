@@ -523,7 +523,9 @@
             <option value="lichess">Lichess</option>
           </select>
           <input type="text" id="impUserInp" class="form-input" placeholder="Enter your username..." style="flex:1; min-width:160px; margin:0; font-size:16px;" />
-          <button type="button" id="impSyncBtn" class="btn-primary" onclick="importExternalChessProfile()" style="white-space:nowrap;">⚡ Sync Stats &amp; Games</button>
+                    <button type="button" id="impSyncBtn" class="btn-primary" onclick="importExternalChessProfile()" style="white-space:nowrap;">⚡ Sync Stats &amp; Games</button>
+          <button type="button" class="btn-secondary" onclick="clearImportedGamesAndResetElo()" style="white-space:nowrap;">🗑️ Clear Imported</button>
+
         </div>
         <div id="impStatusMsg" class="feedback-msg" style="margin-top:8px;"></div>
 
@@ -2368,6 +2370,33 @@
         return added;
       }
 
+      window.clearImportedGamesAndResetElo = function() {
+        var curName = (localStorage.getItem('chessSiteCurrentUser') || '').toLowerCase();
+        var db = JSON.parse(localStorage.getItem('chessSiteUsersDB') || '{}');
+        var u = db[curName];
+        if (!u) return;
+
+        if ((u.onlineElo || 1000) > 2800) {
+          u.onlineElo = 1000;
+          u.peakOnlineElo = 1000;
+          localStorage.setItem('clubOnlineEloPersistent', '1000');
+          localStorage.setItem('clubPeakOnlineElo', '1000');
+        }
+        delete u.externalElo;
+        delete u.externalPuzElo;
+
+        if (Array.isArray(u.botGames)) {
+          u.botGames = u.botGames.filter(function(g) {
+            return !g.isImported && !(g.pgn && /hikaru/i.test(g.pgn));
+          });
+        }
+        u.lastUpdated = Date.now();
+        saveDbSync(db);
+        try { localStorage.setItem('cfaInsightsLastImportAt', String(Date.now())); } catch (e) {}
+        renderAccountAll();
+        var msg = document.getElementById('impStatusMsg');
+        if (msg) { msg.style.color = '#7fffd4'; msg.textContent = '✓ Cleared all imported games & restored your real rating!'; }
+      };
 
       window.importManualPgnGames = function() {
         var raw = (document.getElementById('impManualPgn').value || '').trim();
