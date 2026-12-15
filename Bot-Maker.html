@@ -299,18 +299,39 @@
       return rows.map(function(r) { return '<div class="bsc-bar-row"><span>' + r.at(0) + '</span><div class="bsc-track"><div class="bsc-fill" style="width:' + r.at(1) + '%;"></div></div><span>' + r.at(1) + '</span></div>'; }).join('');
     }
 
+       window.launchBotByIdx = function(idx) {
+      var bot = ALL_BOTS[idx];
+      if (!bot) return;
+      launchBotMatch(bot);
+    };
+
+    window.copyBotByIdx = function(idx) {
+      var bot = ALL_BOTS[idx];
+      if (!bot) return;
+      if (navigator.clipboard) navigator.clipboard.writeText(encodeBotToUrl(bot));
+      if (byId('bmSyncBadge')) byId('bmSyncBadge').innerText = '🔗 Copied ' + bot.name + ' link!';
+    };
+
     function renderRoster() {
-      var grid = byId('bmRosterGrid'); byId('bmRosterCount').innerText = ALL_BOTS.length; grid.innerHTML = '';
-      ALL_BOTS.forEach(function(b) {
-        var card = document.createElement('div'); card.className = 'bot-showcase-card';
-        card.innerHTML = '<div><div class="bsc-top"><div class="bsc-avatar">' + b.avatar + '</div><div><div class="bsc-name">' + b.name + '</div><div class="bsc-elo">' + b.elo + ' Elo &middot; By ' + (b.author || 'Club') + '</div></div></div><div class="bsc-bio" style="margin-top:8px;">' + b.bio + '</div></div><div class="bsc-bars">' + renderBarsHtml(b) + '</div><div style="display:flex; gap:8px;"><button type="button" class="bm-btn-mint" style="flex:1; padding:9px;">⚔️ Play Bot</button><button type="button" class="bm-btn-dark" style="padding:9px 11px;">🔗</button></div>';
-       var playBtn = card.querySelector('.bm-btn-mint');
-        if (playBtn) playBtn.onclick = function() { launchBotMatch(b); };
-        var btns = card.querySelectorAll('button');
-        btns.item(0).onclick = function() { launchBotMatch(b); };
-        btns.item(1).onclick = function() { if (navigator.clipboard) navigator.clipboard.writeText(encodeBotToUrl(b)); byId('bmSyncBadge').innerText = '🔗 Copied ' + b.name + ' link!'; };
-        grid.appendChild(card);
-      });
+      var grid = byId('bmRosterGrid');
+      if (!grid) return;
+      if (byId('bmRosterCount')) byId('bmRosterCount').innerText = ALL_BOTS.length;
+      grid.innerHTML = ALL_BOTS.map(function(b, idx) {
+        return '<div class="bot-showcase-card">' +
+          '<div>' +
+            '<div class="bsc-top">' +
+              '<div class="bsc-avatar">' + b.avatar + '</div>' +
+              '<div><div class="bsc-name">' + b.name + '</div><div class="bsc-elo">' + b.elo + ' Elo &middot; By ' + (b.author || 'Club') + '</div></div>' +
+            '</div>' +
+            '<div class="bsc-bio" style="margin-top:8px;">' + b.bio + '</div>' +
+          '</div>' +
+          '<div class="bsc-bars">' + renderBarsHtml(b) + '</div>' +
+          '<div style="display:flex; gap:8px;">' +
+            '<button type="button" class="bm-btn-mint" style="flex:1; padding:9px;" onclick="window.launchBotByIdx(' + idx + ')">⚔️ Play Bot</button>' +
+            '<button type="button" class="bm-btn-dark" style="padding:9px 11px;" onclick="window.copyBotByIdx(' + idx + ')">🔗</button>' +
+          '</div>' +
+        '</div>';
+      }).join('');
     }
 
        function mergeAndRenderBots(localBots, cloudBots) {
@@ -892,8 +913,11 @@ if (checkEndState(nextCl)) { drawBoard(); return; }
 turn = nextCl; drawBoard(); setTimeout(executeBotTurn, 260);
 };
 syncSliders();
+ALL_BOTS = BUILTIN_BOTS.slice();
+renderRoster();
 loadAllBots(false).then(function() { var shared = decodeBotFromUrl(); if (shared) launchBotMatch(shared); });
 })();
+
 
 </script>
 </body>
