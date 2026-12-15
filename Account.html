@@ -527,7 +527,12 @@
           <button type="button" class="btn-secondary" onclick="clearImportedGamesAndResetElo()" style="white-space:nowrap;">🗑️ Clear Imported</button>
 
         </div>
+               <div id="impVerifyBox" style="background:#16161b; border:1px dashed #3c4043; border-radius:8px; padding:8px 11px; margin-top:8px; font-size:11.5px; color:#b8becb; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+          <span>🔒 To verify ownership (blocks fake GM imports), put code <strong id="impVerifyCode" style="color:#ffd54f; font-family:monospace; font-size:13px;">CFA-0000</strong> in your profile Bio or Location first.</span>
+          <button type="button" class="btn-secondary" style="padding:3px 8px; font-size:11px;" onclick="copyImpVerifyCode()">📋 Copy Code</button>
+        </div>
         <div id="impStatusMsg" class="feedback-msg" style="margin-top:8px;"></div>
+
 
         <!-- Automatic School-Wi-Fi PGN Fallback -->
         <div id="impPgnFallback" style="display:none; margin-top:10px; padding-top:10px; border-top:1px solid #2b2b36;">
@@ -2436,6 +2441,24 @@
         msg.innerHTML = '✓ Imported ' + count + ' game(s)! <a href="Insights.html" style="color:#ffd54f; font-weight:800; margin-left:6px;">View Updated Insights →</a>';
         document.getElementById('impManualPgn').value = '';
       };
+      function getMyVerifyCode() {
+        var cur = (localStorage.getItem('chessSiteCurrentUser') || 'guest').trim().toLowerCase();
+        var hash = 0;
+        for (var i = 0; i < cur.length; i++) { hash = ((hash << 5) - hash) + cur.charCodeAt(i); hash |= 0; }
+        return 'CFA-' + String(Math.abs(hash) % 9000 + 1000);
+      }
+
+      window.copyImpVerifyCode = function() {
+        var code = getMyVerifyCode();
+        if (navigator.clipboard) navigator.clipboard.writeText(code);
+        var msg = document.getElementById('impStatusMsg');
+        if (msg) { msg.style.color = '#7fffd4'; msg.textContent = '✓ Copied ' + code + '! Paste it into your Chess.com Location/Name or Lichess Bio, then click Sync.'; }
+      };
+
+      setTimeout(function() {
+        var el = document.getElementById('impVerifyCode');
+        if (el) el.textContent = getMyVerifyCode();
+      }, 100);
 
       window.importExternalChessProfile = async function() {
         var plat = document.getElementById('impPlatformSel').value;
@@ -2457,8 +2480,20 @@
           var extPuz = 0;
 
           if (plat === 'chesscom') {
-            var ccHost = 'api.' + 'chess' + '.com';
+                      var ccHost = 'api.' + 'chess' + '.com';
             var ccBase = ['https:', '', ccHost, 'pub', 'player', encodeURIComponent(uname)].join('/');
+            
+            var profRes = await fetch(ccBase);
+            if (!profRes.ok) throw new Error('Chess.com username not found');
+            var profJson = await profRes.json();
+            var myCode = getMyVerifyCode();
+            var profBlob = JSON.stringify(profJson || {});
+            if (profBlob.indexOf(myCode) === -1) {
+              throw new Error('Verification failed: Add "' + myCode + '" to your Chess.com Location or Name field to prove this account is yours!');
+            }
+
+            var statsRes = await fetch(ccBase + '/stats');
+
             
             var statsRes = await fetch(ccBase + '/stats');
             if (!statsRes.ok) throw new Error('Chess.com username not found');
@@ -2501,14 +2536,20 @@
                 }
               }
             }
-          } else {
+                   } else {
             var liHost = 'lichess' + '.org';
             var liUserUrl = ['https:', '', liHost, 'api', 'user', encodeURIComponent(uname)].join('/');
             
             var liRes = await fetch(liUserUrl);
             if (!liRes.ok) throw new Error('Lichess username not found');
             var liUser = await liRes.json();
-                        var pRap = liUser.perfs && liUser.perfs.rapid ? liUser.perfs.rapid.rating : 0;
+            var myCodeLi = getMyVerifyCode();
+            var liBlob = JSON.stringify((liUser && liUser.profile) || {});
+            if (liBlob.indexOf(myCodeLi) === -1) {
+              throw new Error('Verification failed: Add "' + myCodeLi + '" to your Lichess Bio or Location to prove this account is yours!');
+            }
+            var pRap = liUser.perfs && liUser.perfs.rapid ? liUser.perfs.rapid.rating : 0;
+
             var pBlt = liUser.perfs && liUser.perfs.blitz ? liUser.perfs.blitz.rating : 0;
             topRating = Math.max(pRap, pBlt);
             extPuz = liUser.perfs && liUser.perfs.puzzle ? Number(liUser.perfs.puzzle.rating) || 0 : 0;
@@ -2548,13 +2589,18 @@
 
                     var addedCount = mergeImportedGamesIntoAccount(importedGames, topRating, extPuz);
           msg.style.color = '#7fffd4';
-          msg.innerHTML = '✓ Synced External Ratings (Game: ' + (topRating || '—') + ' | Puzzle: ' + (extPuz || '—') + ') &amp; ' + addedCount + ' new games! <a href="Insights.html" style="color:#ffd54f; font-weight:800; margin-left:6px;">Open Insights Now →</a>';
-
-          
+          msg.innerHTML = '✓ Verified &amp; Synced External Ratings (Game: ' + (topRating || '—') + ' | Puzzle: ' + (extPuz || '—') + ') &amp; ' + addedCount + ' new games! <a href="Insights.html" style="color:#ffd54f; font-weight:800; margin-left:6px;">Open Insights Now →</a>';
+        } catch (err) {
           msg.style.color = '#ff7f7f';
-          msg.textContent = '⚠️ Could not reach API (either username not found or School Wi-Fi blocked external API). Use the PGN paste box below!';
-          if (fallback) fallback.style.display = 'block';
+          var errText = (err && err.message) ? err.message : '';
+          if (errText.indexOf('Verification failed') !== -1 || errText.indexOf('not found') !== -1) {
+            msg.textContent = '🔒 ' + errText;
+          } else {
+            msg.textContent = '⚠️ Could not reach API (network blocked). Use the PGN paste box below!';
+            if (fallback) fallback.style.display = 'block';
+          }
         } finally {
+
 btn.disabled = false;
 btn.textContent = '⚡ Sync Stats & Games';
 }
