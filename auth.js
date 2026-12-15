@@ -1313,7 +1313,21 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
     closeModalBtn.type = 'button';
     closeModalBtn.textContent = 'Play as Guest ✕';
     closeModalBtn.style.cssText = 'align-self:flex-end; background:#2b2b36; color:#aaa; border:1px solid #3c4043; border-radius:999px; padding:5px 12px; font-size:12px; font-weight:700; cursor:pointer; margin-bottom:6px;';
-    closeModalBtn.onclick = function() { overlay.remove(); };
+       closeModalBtn.onclick = function() {
+      var p = (window.location.pathname || '').toLowerCase();
+      var lockedPage = (
+        p.indexOf('account.html') !== -1 ||
+        p.indexOf('friends.html') !== -1 ||
+        p.indexOf('puzzle-maker.html') !== -1 ||
+        p.indexOf('bot-maker.html') !== -1
+      );
+      if (lockedPage && !(localStorage.getItem(SESSION_KEY) || '').trim()) {
+        window.location.href = 'index.html';
+        return;
+      }
+      overlay.remove();
+    };
+
     card.appendChild(closeModalBtn);
 
     var logo = document.createElement('div');
@@ -1544,7 +1558,13 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
     function bootAuth() {
     var activeUser = getValidSessionUser();
     var path = (window.location.pathname || '').toLowerCase();
-    var requiresAccount = path.indexOf('account.html') !== -1 || path.indexOf('friends.html') !== -1;
+       var requiresAccount = (
+      path.indexOf('account.html') !== -1 ||
+      path.indexOf('friends.html') !== -1 ||
+      path.indexOf('puzzle-maker.html') !== -1 ||
+      path.indexOf('bot-maker.html') !== -1
+    );
+
     if (activeUser) {
       loadUserStatsIntoWidget(activeUser);
       renderUserBadge(activeUser);
