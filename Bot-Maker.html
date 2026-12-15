@@ -141,7 +141,6 @@
       accent-color: #7fffd4;
       cursor: pointer;
     }
-
     /* Buttons */
     .bm-btn-mint {
       background: #7fffd4;
@@ -165,6 +164,7 @@
       cursor: pointer;
     }
     .bm-btn-dark:hover { border-color: #7fffd4; color: #7fffd4; }
+
     /* Bot Cards Showcase Grid */
     .bm-roster-grid {
       display: grid;
@@ -454,16 +454,25 @@
     <!-- VIEW 3: LIVE BOT BATTLE ARENA -->
     <div id="bmArenaView">
       <div>
+        <div style="display:flex; justify-content:space-between; align-items:center; background:#16161b; border:1px solid #2e3039; border-radius:8px; padding:6px 12px; margin-bottom:8px; font-size:13px;">
+          <span style="font-weight:800; color:#ffd54f;" id="arenaTopLabel">🤖 Bot</span>
+          <span id="arenaTopCaptured" style="letter-spacing:1px; color:#ccc;"></span>
+        </div>
         <div id="bmBoard"></div>
-        <div style="display:flex; gap:8px; margin-top:12px;">
-          <button type="button" class="bm-btn-mint" style="flex:1;" onclick="restartBotMatch('w')">⬜ Play White</button>
-          <button type="button" class="bm-btn-dark" style="flex:1;" onclick="restartBotMatch('b')">⬛ Play Black</button>
-          <button type="button" class="bm-btn-dark" onclick="switchBmView('roster')">◀ All Bots</button>
+        <div style="display:flex; justify-content:space-between; align-items:center; background:#16161b; border:1px solid #2e3039; border-radius:8px; padding:6px 12px; margin-top:8px; font-size:13px;">
+          <span style="font-weight:800; color:#7fffd4;" id="arenaBotLabel">👤 You</span>
+          <span id="arenaBotCaptured" style="letter-spacing:1px; color:#ccc;"></span>
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; margin-top:10px;">
+          <button type="button" class="bm-btn-mint" style="padding:9px 4px; font-size:12px;" onclick="restartBotMatch('w')">⬜ White</button>
+          <button type="button" class="bm-btn-dark" style="padding:9px 4px; font-size:12px;" onclick="restartBotMatch('b')">⬛ Black</button>
+          <button type="button" class="bm-btn-dark" style="padding:9px 4px; font-size:12px; color:#ffd54f;" onclick="showBmMoveHint()">💡 Hint</button>
+          <button type="button" class="bm-btn-dark" style="padding:9px 4px; font-size:12px;" onclick="switchBmView('roster')">◀ Bots</button>
         </div>
       </div>
 
-      <div style="display:flex; flex-direction:column; gap:14px;">
-        <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; border-bottom:1px solid #2e3039; padding-bottom:12px;">
+      <div style="display:flex; flex-direction:column; gap:12px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; border-bottom:1px solid #2e3039; padding-bottom:10px;">
           <div style="display:flex; align-items:center; gap:12px;">
             <div class="bsc-avatar" id="arenaBotAvatar">🤖</div>
             <div>
@@ -476,7 +485,6 @@
 
         <div class="bsc-bars" id="arenaBotBars"></div>
 
-        <!-- Live Trash Talk Bubble -->
         <div class="bm-chat-bubble">
           <div style="font-size:10.5px; font-weight:900; color:#ffd54f; text-transform:uppercase; margin-bottom:3px;" id="arenaChatSpeaker">Bot Says:</div>
           <div id="arenaChatText">Ready when you are!</div>
@@ -487,17 +495,18 @@
         </div>
 
         <div>
-          <div class="bm-lbl">Move Log</div>
+          <div class="bm-lbl">Move Log (SAN)</div>
           <div class="bm-moves-box" id="arenaMoveLog">Game started.</div>
         </div>
       </div>
     </div>
   </div>
+
   <script>
   (function() {
     function byId(id) { return document.getElementById(id); }
 
-    var BUILTIN_BOTS = [
+    var BUILTIN_BOTS = new Array(
       {
         id: 'sys_viper', name: 'Tactical Viper', avatar: '🐍', elo: 1250, author: 'Club Studio',
         bio: 'Hunts your king relentlessly and never turns down a sharp sacrifice.',
@@ -550,13 +559,13 @@
           lose: "Masterful play! You earned that victory."
         }
       }
-    ];
+    );
 
     var LOCAL_BOTS_KEY = 'clubCustomBotsV1';
     var CLOUD_CACHE_KEY = 'clubCloudBotsCacheV1';
     var CLOUD_CACHE_TS = 'clubCloudBotsCacheAt';
-    var ALL_BOTS = [];
-    var activeBot = BUILTIN_BOTS[0];
+    var ALL_BOTS = new Array();
+    var activeBot = BUILTIN_BOTS.at(0);
 
     function sanitizeStr(s, fallback, maxLen) {
       var v = String(s || '').trim().slice(0, maxLen || 90);
@@ -567,12 +576,12 @@
 
     function encodeBotToUrl(bot) {
       try {
-        var compact = [
+        var compact = new Array(
           bot.name, bot.avatar, bot.elo, bot.bio,
           bot.aggr, bot.tac, bot.greed, bot.pos, bot.end,
           bot.talk.start, bot.talk.cap, bot.talk.check, bot.talk.blunder, bot.talk.win, bot.talk.lose,
           bot.author || 'Club'
-        ];
+        );
         var b64 = btoa(unescape(encodeURIComponent(JSON.stringify(compact))));
         return location.origin + location.pathname + '?bot=' + encodeURIComponent(b64);
       } catch (e) { return location.href; }
@@ -587,21 +596,21 @@
         if (!Array.isArray(arr) || arr.length < 15) return null;
         return {
           id: 'shared_' + Date.now(),
-          name: sanitizeStr(arr[0], 'Shared Bot', 24),
-          avatar: String(arr[1] || '🤖').slice(0, 4),
-          elo: Math.max(200, Math.min(2600, parseInt(arr[2], 10) || 1200)),
-          bio: sanitizeStr(arr[3], 'Custom club bot', 80),
-          aggr: Number(arr[4]) || 50, tac: Number(arr[5]) || 50, greed: Number(arr[6]) || 50,
-          pos: Number(arr[7]) || 50, end: Number(arr[8]) || 50,
+          name: sanitizeStr(arr.at(0), 'Shared Bot', 24),
+          avatar: String(arr.at(1) || '🤖').slice(0, 4),
+          elo: Math.max(200, Math.min(2600, parseInt(arr.at(2), 10) || 1200)),
+          bio: sanitizeStr(arr.at(3), 'Custom club bot', 80),
+          aggr: Number(arr.at(4)) || 50, tac: Number(arr.at(5)) || 50, greed: Number(arr.at(6)) || 50,
+          pos: Number(arr.at(7)) || 50, end: Number(arr.at(8)) || 50,
           talk: {
-            start: sanitizeStr(arr[9], 'Good luck!', 90),
-            cap: sanitizeStr(arr[10], 'Nice piece!', 90),
-            check: sanitizeStr(arr[11], 'Check!', 90),
-            blunder: sanitizeStr(arr[12], 'Interesting move...', 90),
-            win: sanitizeStr(arr[13], 'GG!', 90),
-            lose: sanitizeStr(arr[14], 'Well played!', 90)
+            start: sanitizeStr(arr.at(9), 'Good luck!', 90),
+            cap: sanitizeStr(arr.at(10), 'Nice piece!', 90),
+            check: sanitizeStr(arr.at(11), 'Check!', 90),
+            blunder: sanitizeStr(arr.at(12), 'Interesting move...', 90),
+            win: sanitizeStr(arr.at(13), 'GG!', 90),
+            lose: sanitizeStr(arr.at(14), 'Well played!', 90)
           },
-          author: sanitizeStr(arr[15], 'Club Member', 24)
+          author: sanitizeStr(arr.at(15), 'Club Member', 24)
         };
       } catch (e) { return null; }
     }
@@ -640,9 +649,9 @@
     }
 
     function saveLocalBot(bot) {
-      var list = [];
+      var list = new Array();
       try { list = JSON.parse(localStorage.getItem(LOCAL_BOTS_KEY) || '[]'); } catch (e) {}
-      if (!Array.isArray(list)) list = [];
+      if (!Array.isArray(list)) list = new Array();
       list = list.filter(function(b) { return b && b.name !== bot.name; });
       list.unshift(bot);
       localStorage.setItem(LOCAL_BOTS_KEY, JSON.stringify(list.slice(0, 20)));
@@ -674,7 +683,7 @@
       msgEl.innerText = '⏳ Publishing to Club Roster...';
       if (window.ClubDB && window.ClubDB.ready && typeof window.ClubDB.upsertPuzzles === 'function') {
         try {
-          var ok = await window.ClubDB.upsertPuzzles([{ id: bot.id, isBot: true, bot: bot }]);
+          var ok = await window.ClubDB.upsertPuzzles(new Array({ id: bot.id, isBot: true, bot: bot }));
           if (ok) {
             localStorage.removeItem(CLOUD_CACHE_TS);
             await loadAllBots(true);
@@ -688,14 +697,14 @@
     };
 
     function renderBarsHtml(b) {
-      var rows = [
-        ['Aggression', b.aggr], ['Vision', b.tac], ['Greed', b.greed], ['Positional', b.pos], ['Endgame', b.end]
-      ];
+      var rows = new Array(
+        new Array('Aggression', b.aggr), new Array('Vision', b.tac),
+        new Array('Greed', b.greed), new Array('Positional', b.pos), new Array('Endgame', b.end)
+      );
       return rows.map(function(r) {
-        return '<div class="bsc-bar-row"><span>' + r[0] + '</span><div class="bsc-track"><div class="bsc-fill" style="width:' + r[1] + '%;"></div></div><span>' + r[1] + '</span></div>';
+        return '<div class="bsc-bar-row"><span>' + r.at(0) + '</span><div class="bsc-track"><div class="bsc-fill" style="width:' + r.at(1) + '%;"></div></div><span>' + r.at(1) + '</span></div>';
       }).join('');
     }
-
     function renderRoster() {
       var grid = byId('bmRosterGrid');
       byId('bmRosterCount').innerText = ALL_BOTS.length;
@@ -769,12 +778,78 @@
       byId('tabArenaBtn').classList.toggle('active', view === 'arena');
       if (view === 'arena') byId('tabArenaBtn').style.display = 'inline-block';
     };
+
     // =========================================================
-    // SLIDER-DRIVEN CHESS ENGINE & LIVE BATTLE ARENA
+    // TRUE-ELO CHESS ENGINE (UP TO 2600 GM), HINTS & ACCOUNT SYNC
     // =========================================================
     var whiteMap = { K:1, Q:1, R:1, B:1, N:1, P:1 };
     var syms = { K:'♔', Q:'♕', R:'♖', B:'♗', N:'♘', P:'♙', k:'♚', q:'♛', r:'♜', b:'♝', n:'♞', p:'♟' };
-    var PIECE_VAL = { p:100, n:320, b:330, r:500, q:900, k:20000 };
+    var PIECE_VAL = { p:100, n:320, b:330, r:500, q:950, k:20000 };
+
+    var PST_P = new Array(
+       0,  0,  0,  0,  0,  0,  0,  0,
+      55, 55, 55, 60, 60, 55, 55, 55,
+      12, 12, 24, 34, 34, 24, 12, 12,
+       6,  6, 12, 30, 30, 12,  6,  6,
+       0,  0,  0, 26, 26,  0,  0,  0,
+       5, -5,-10,  0,  0,-10, -5,  5,
+       5, 10, 10,-24,-24, 10, 10,  5,
+       0,  0,  0,  0,  0,  0,  0,  0
+    );
+    var PST_N = new Array(
+      -50,-40,-30,-30,-30,-30,-40,-50,
+      -40,-20,  0,  5,  5,  0,-20,-40,
+      -30,  5, 14, 18, 18, 14,  5,-30,
+      -30,  5, 18, 24, 24, 18,  5,-30,
+      -30,  0, 18, 24, 24, 18,  0,-30,
+      -30,  5, 12, 16, 16, 12,  5,-30,
+      -40,-20,  0,  5,  5,  0,-20,-40,
+      -50,-40,-30,-30,-30,-30,-40,-50
+    );
+    var PST_B = new Array(
+      -20,-10,-10,-10,-10,-10,-10,-20,
+      -10,  0,  0,  0,  0,  0,  0,-10,
+      -10,  0,  8, 12, 12,  8,  0,-10,
+      -10,  6,  6, 12, 12,  6,  6,-10,
+      -10,  0, 12, 12, 12, 12,  0,-10,
+      -10, 12, 12, 12, 12, 12, 12,-10,
+      -10,  6,  0,  0,  0,  0,  6,-10,
+      -20,-10,-10,-10,-10,-10,-10,-20
+    );
+    var PST_R = new Array(
+       0,  0,  0,  0,  0,  0,  0,  0,
+       8, 14, 14, 14, 14, 14, 14,  8,
+      -5,  0,  0,  0,  0,  0,  0, -5,
+      -5,  0,  0,  0,  0,  0,  0, -5,
+      -5,  0,  0,  0,  0,  0,  0, -5,
+      -5,  0,  0,  0,  0,  0,  0, -5,
+      -5,  0,  0,  0,  0,  0,  0, -5,
+       0,  0,  0,  6,  6,  0,  0,  0
+    );
+    var PST_Q = new Array(
+      -20,-10,-10, -5, -5,-10,-10,-20,
+      -10,  0,  0,  0,  0,  0,  0,-10,
+      -10,  0,  6,  6,  6,  6,  0,-10,
+       -5,  0,  6,  6,  6,  6,  0, -5,
+        0,  0,  6,  6,  6,  6,  0, -5,
+      -10,  5,  6,  6,  6,  6,  0,-10,
+      -10,  0,  5,  0,  0,  0,  0,-10,
+      -20,-10,-10, -5, -5,-10,-10,-20
+    );
+
+    var OPENING_BOOK = {
+      "": new Array("e2e4", "d2d4", "c2c4", "g1f3"),
+      "e2e4": new Array("e7e5", "c7c5", "e7e6", "c7c6"),
+      "e2e4 e7e5": new Array("g1f3", "f1c4", "b1c3"),
+      "e2e4 e7e5 g1f3": new Array("b8c6", "g8f6"),
+      "e2e4 e7e5 g1f3 b8c6": new Array("f1b5", "f1c4", "d2d4"),
+      "e2e4 c7c5": new Array("g1f3", "c2c3", "b1c3"),
+      "e2e4 c7c5 g1f3": new Array("d7d6", "b8c6", "e7e6"),
+      "d2d4": new Array("g8f6", "d7d5"),
+      "d2d4 d7d5": new Array("c2c4", "c1f4", "g1f3"),
+      "d2d4 g8f6": new Array("c2c4", "c1f4", "c1g5"),
+      "d2d4 g8f6 c2c4": new Array("e7e6", "g7g6", "c7c5")
+    };
 
     function startBoard() {
       return new Array(
@@ -793,6 +868,7 @@
     function getSq(bd, r, c) { return (r >= 0 && r < 8 && c >= 0 && c < 8) ? bd.at(r).at(c) : '.'; }
     function setSq(bd, r, c, ch) { if (r >= 0 && r < 8 && c >= 0 && c < 8) bd.at(r)[c] = ch; }
     function sqName(r, c) { return 'abcdefgh'.charAt(c) + (8 - r); }
+    function uciStr(m) { return sqName(m.fr, m.fc) + sqName(m.tr, m.tc); }
 
     function isPseudoLegal(bd, fr, fc, tr, tc) {
       if (fr < 0 || fr > 7 || fc < 0 || fc > 7 || tr < 0 || tr > 7 || tc < 0 || tc > 7 || (fr === tr && fc === tc)) return false;
@@ -802,7 +878,14 @@
       if (tgt !== '.' && (!!whiteMap[tgt] === isW)) return false;
       var dr = tr - fr, dc = tc - fc, adr = Math.abs(dr), adc = Math.abs(dc), up = p.toUpperCase();
       if (up === 'N') return (adr === 2 && adc === 1) || (adr === 1 && adc === 2);
-      if (up === 'K') return adr <= 1 && adc <= 1;
+      if (up === 'K') {
+        if (adr <= 1 && adc <= 1) return true;
+        if (dr === 0 && adc === 2 && ((isW && fr === 7 && fc === 4) || (!isW && fr === 0 && fc === 4))) {
+          if (tc === 6 && getSq(bd, fr, 5) === '.' && getSq(bd, fr, 6) === '.' && getSq(bd, fr, 7) === (isW ? 'R' : 'r')) return true;
+          if (tc === 2 && getSq(bd, fr, 3) === '.' && getSq(bd, fr, 2) === '.' && getSq(bd, fr, 1) === '.' && getSq(bd, fr, 0) === (isW ? 'R' : 'r')) return true;
+        }
+        return false;
+      }
       if (up === 'P') {
         var dir = isW ? -1 : 1, startR = isW ? 6 : 1;
         if (dc === 0 && tgt === '.') return dr === dir || (fr === startR && dr === 2 * dir && getSq(bd, fr + dir, fc) === '.');
@@ -824,6 +907,8 @@
           if (!p || p === '.' || (!!whiteMap[p] !== byWhite)) continue;
           if (p.toUpperCase() === 'P') {
             if (fr + (byWhite ? -1 : 1) === r && Math.abs(fc - c) === 1) return true;
+          } else if (p.toUpperCase() === 'K') {
+            if (Math.abs(fr - r) <= 1 && Math.abs(fc - c) <= 1) return true;
           } else if (isPseudoLegal(bd, fr, fc, r, c)) return true;
         }
       }
@@ -863,6 +948,11 @@
           for (var tr = 0; tr < 8; tr++) {
             for (var tc = 0; tc < 8; tc++) {
               if (!isPseudoLegal(bd, fr, fc, tr, tc)) continue;
+              if (p.toUpperCase() === 'K' && Math.abs(tc - fc) === 2) {
+                if (isKingInCheck(bd, forWhite)) continue;
+                var passC = tc === 6 ? 5 : 3;
+                if (isSquareAttacked(bd, fr, passC, !forWhite)) continue;
+              }
               var sim = cloneBd(bd);
               applyMove(sim, { fr: fr, fc: fc, tr: tr, tc: tc });
               if (!isKingInCheck(sim, forWhite)) {
@@ -875,14 +965,25 @@
       return list;
     }
 
-    // Evaluate board using the active bot's exact 5 sliders!
-    function evaluateForBot(bd, bot, botIsWhite) {
-      var greedMult = 0.5 + (bot.greed / 100);        // 0.5x to 1.5x material weight
-      var posMult = 0.2 + (bot.pos / 65);             // Center & development weight
-      var aggrMult = (bot.aggr / 50);                 // Enemy king zone & forward pressure
-      var endMult = (bot.end / 50);                   // Endgame king activity & passed pawns
+    function toSan(bd, m) {
+      var pc = getSq(bd, m.fr, m.fc), up = pc.toUpperCase();
+      if (up === 'K' && Math.abs(m.tc - m.fc) === 2) return m.tc === 6 ? 'O-O' : 'O-O-O';
+      var cap = getSq(bd, m.tr, m.tc) !== '.';
+      var dest = sqName(m.tr, m.tc);
+      var prefix = up === 'P' ? (cap ? 'abcdefgh'.charAt(m.fc) : '') : up;
+      var sim = cloneBd(bd); applyMove(sim, m);
+      var oppW = !whiteMap[pc];
+      var chk = isKingInCheck(sim, oppW) ? (getLegalMoves(sim, oppW).length === 0 ? '#' : '+') : '';
+      return prefix + (cap ? 'x' : '') + dest + chk;
+    }
 
-      var score = 0, totalMaterial = 0, wKr = 7, wKc = 4, bKr = 0, bKc = 4;
+    function evaluateForBot(bd, bot, botIsWhite) {
+      var greedMult = 0.85 + (bot.greed / 300);
+      var posMult = 0.65 + (bot.pos / 110);
+      var aggrMult = 0.4 + (bot.aggr / 80);
+      var endMult = 0.5 + (bot.end / 80);
+
+      var score = 0, totalMat = 0, wKr = 7, wKc = 4, bKr = 0, bKc = 4, wBishops = 0, bBishops = 0;
       for (var r = 0; r < 8; r++) {
         for (var c = 0; c < 8; c++) {
           var p = getSq(bd, r, c);
@@ -890,245 +991,376 @@
           var isW = !!whiteMap[p];
           var low = p.toLowerCase();
           var base = (PIECE_VAL[low] || 0) * (low === 'k' ? 1 : greedMult);
-          if (low !== 'k') totalMaterial += (PIECE_VAL[low] || 0);
+          if (low !== 'k') totalMat += (PIECE_VAL[low] || 0);
           if (p === 'K') { wKr = r; wKc = c; }
           if (p === 'k') { bKr = r; bKc = c; }
+          if (p === 'B') wBishops++;
+          if (p === 'b') bBishops++;
 
-          // Center control & advancement bonus
-          var centerDist = Math.abs(3.5 - r) + Math.abs(3.5 - c);
-          var posBonus = (7 - centerDist) * 6 * posMult;
-          var advBonus = (isW ? (7 - r) : r) * 4 * aggrMult;
+          var pstIdx = isW ? (r * 8 + c) : ((7 - r) * 8 + c);
+          var pstBonus = 0;
+          if (low === 'p') pstBonus = PST_P.at(pstIdx) * posMult;
+          else if (low === 'n') pstBonus = PST_N.at(pstIdx) * posMult;
+          else if (low === 'b') pstBonus = PST_B.at(pstIdx) * posMult;
+          else if (low === 'r') pstBonus = PST_R.at(pstIdx) * posMult;
+          else if (low === 'q') pstBonus = PST_Q.at(pstIdx) * posMult;
+          else if (low === 'k' && totalMat > 2400) {
+            if ((isW && r === 7 && (c === 6 || c === 2)) || (!isW && r === 0 && (c === 6 || c === 2))) pstBonus = 50 * posMult;
+            else if ((isW && r === 7 && c === 4) || (!isW && r === 0 && c === 4)) pstBonus = -20 * posMult;
+          }
 
-          var pieceScore = base + posBonus + advBonus;
-          score += (isW === botIsWhite) ? pieceScore : -pieceScore;
+          var pieceTotal = base + pstBonus;
+          score += (isW === botIsWhite) ? pieceTotal : -pieceTotal;
         }
       }
 
-      // Endgame king centralization & pawn push when material is low
-      if (totalMaterial < 2600) {
+      if (wBishops >= 2) score += botIsWhite ? 32 : -32;
+      if (bBishops >= 2) score += !botIsWhite ? 32 : -32;
+
+      if (totalMat < 2600) {
         var botKr = botIsWhite ? wKr : bKr, botKc = botIsWhite ? wKc : bKc;
-        var kCenter = (7 - (Math.abs(3.5 - botKr) + Math.abs(3.5 - botKc))) * 14 * endMult;
-        score += kCenter;
+        var oppKrE = botIsWhite ? bKr : wKr, oppKcE = botIsWhite ? bKc : wKc;
+        score += (7 - (Math.abs(3.5 - botKr) + Math.abs(3.5 - botKc))) * 20 * endMult;
+        score -= (7 - (Math.abs(3.5 - oppKrE) + Math.abs(3.5 - oppKcE))) * 16 * endMult;
       }
 
-      // King-zone aggression bonus
       var oppKr = botIsWhite ? bKr : wKr, oppKc = botIsWhite ? bKc : wKc;
       for (var r2 = 0; r2 < 8; r2++) {
         for (var c2 = 0; c2 < 8; c2++) {
           var p2 = getSq(bd, r2, c2);
           if (p2 === '.' || (!!whiteMap[p2] !== botIsWhite)) continue;
-          var distToEnemyKing = Math.abs(r2 - oppKr) + Math.abs(c2 - oppKc);
-          if (distToEnemyKing <= 3) score += (4 - distToEnemyKing) * 12 * aggrMult;
+          var dist = Math.abs(r2 - oppKr) + Math.abs(c2 - oppKc);
+          if (dist <= 3) score += (4 - dist) * 14 * aggrMult;
         }
       }
       return score;
     }
 
-    function pickBotMove(bd, bot, botIsWhite) {
+    function orderMoves(bd, moves) {
+      return moves.sort(function(a, b) {
+        var tA = getSq(bd, a.tr, a.tc), tB = getSq(bd, b.tr, b.tc);
+        var scA = tA !== '.' ? (PIECE_VAL[tA.toLowerCase()] || 100) * 12 - (PIECE_VAL[getSq(bd, a.fr, a.fc).toLowerCase()] || 100) : 0;
+        var scB = tB !== '.' ? (PIECE_VAL[tB.toLowerCase()] || 100) * 12 - (PIECE_VAL[getSq(bd, b.fr, b.fc).toLowerCase()] || 100) : 0;
+        if (Math.abs(a.tc - a.fc) === 2 && getSq(bd, a.fr, a.fc).toUpperCase() === 'K') scA += 60;
+        if (Math.abs(b.tc - b.fc) === 2 && getSq(bd, b.fr, b.fc).toUpperCase() === 'K') scB += 60;
+        return scB - scA;
+      });
+    }
+
+    var searchDeadline = 0;
+    function quiesce(bd, alpha, beta, sideWhite, bot, botIsWhite, qDepth) {
+      var standPat = (sideWhite === botIsWhite) ? evaluateForBot(bd, bot, botIsWhite) : -evaluateForBot(bd, bot, botIsWhite);
+      if (standPat >= beta) return beta;
+      if (standPat > alpha) alpha = standPat;
+      if (qDepth <= 0 || Date.now() > searchDeadline) return alpha;
+
+      var caps = getLegalMoves(bd, sideWhite).filter(function(m) { return getSq(bd, m.tr, m.tc) !== '.'; });
+      caps = orderMoves(bd, caps);
+      for (var i = 0; i < caps.length; i++) {
+        var sim = cloneBd(bd);
+        applyMove(sim, caps.at(i));
+        var score = -quiesce(sim, -beta, -alpha, !sideWhite, bot, botIsWhite, qDepth - 1);
+        if (score >= beta) return beta;
+        if (score > alpha) alpha = score;
+      }
+      return alpha;
+    }
+
+    function alphaBeta(bd, depth, alpha, beta, sideWhite, bot, botIsWhite) {
+      if (depth <= 0 || Date.now() > searchDeadline) {
+        return quiesce(bd, alpha, beta, sideWhite, bot, botIsWhite, 4);
+      }
+      var moves = getLegalMoves(bd, sideWhite);
+      if (!moves.length) {
+        if (isKingInCheck(bd, sideWhite)) return -90000 - depth * 100;
+        return 0;
+      }
+      moves = orderMoves(bd, moves);
+      for (var i = 0; i < moves.length; i++) {
+        var sim = cloneBd(bd);
+        applyMove(sim, moves.at(i));
+        var score = -alphaBeta(sim, depth - 1, -beta, -alpha, !sideWhite, bot, botIsWhite);
+        if (score >= beta) return beta;
+        if (score > alpha) alpha = score;
+      }
+      return alpha;
+    }
+
+    function findBestEngineMove(bd, bot, sideIsWhite, maxDepth, timeBudgetMs) {
+      var moves = getLegalMoves(bd, sideIsWhite);
+      if (!moves.length) return null;
+      moves = orderMoves(bd, moves);
+      searchDeadline = Date.now() + (timeBudgetMs || 450);
+
+      var bestMove = moves.at(0), bestScore = -9999999;
+      for (var d = 1; d <= maxDepth; d++) {
+        if (d > 1 && Date.now() > searchDeadline) break;
+        var curBest = moves.at(0), curBestSc = -9999999;
+        for (var i = 0; i < moves.length; i++) {
+          var m = moves.at(i);
+          var sim = cloneBd(bd);
+          applyMove(sim, m);
+          var sc = -alphaBeta(sim, d - 1, -999999, 999999, !sideIsWhite, bot, sideIsWhite);
+          if (sc > curBestSc) { curBestSc = sc; curBest = m; }
+          if (d > 1 && Date.now() > searchDeadline) break;
+        }
+        bestMove = curBest;
+        bestScore = curBestSc;
+      }
+      return { move: bestMove, score: bestScore };
+    }
+
+    function pickBotMove(bd, bot, botIsWhite, uciHistory) {
       var moves = getLegalMoves(bd, botIsWhite);
       if (!moves.length) return null;
 
-      // Tactical Vision slider controls lookahead depth & blunder randomness
-      var depth = bot.tac >= 85 ? 2 : (bot.tac >= 45 ? 1 : 0);
-      var blunderChance = Math.max(0, (80 - bot.tac) / 140);
+      if (bot.elo >= 1100 && uciHistory.length <= 4) {
+        var key = uciHistory.join(' ');
+        var bookChoices = OPENING_BOOK[key];
+        if (bookChoices && bookChoices.length) {
+          var pickUci = bookChoices.at(Math.floor(Math.random() * bookChoices.length));
+          var found = moves.find(function(m) { return uciStr(m) === pickUci; });
+          if (found) return found;
+        }
+      }
 
-      if (Math.random() < blunderChance) {
+      var elo = Number(bot.elo) || 1200;
+      var effectiveElo = Math.round(elo * 0.75 + (bot.tac * 26) * 0.25);
+
+      if (effectiveElo < 750 && Math.random() < 0.28) {
+        return moves.at(Math.floor(Math.random() * moves.length));
+      }
+      if (effectiveElo < 1150 && Math.random() < 0.10) {
         return moves.at(Math.floor(Math.random() * moves.length));
       }
 
-      var bestScore = -9999999, bestMove = moves.at(0);
+      var maxDepth = effectiveElo >= 2100 ? 4 : (effectiveElo >= 1500 ? 3 : (effectiveElo >= 950 ? 2 : 1));
+      var timeMs = effectiveElo >= 2100 ? 650 : (effectiveElo >= 1500 ? 350 : 180);
+      var noise = effectiveElo >= 2150 ? 0 : Math.max(0, Math.round((2150 - effectiveElo) / 14));
+
+      if (noise === 0) {
+        var res = findBestEngineMove(bd, bot, botIsWhite, maxDepth, timeMs);
+        return res ? res.move : moves.at(0);
+      }
+
+      moves = orderMoves(bd, moves);
+      searchDeadline = Date.now() + timeMs;
+      var scored = new Array();
       for (var i = 0; i < moves.length; i++) {
         var m = moves.at(i);
         var sim = cloneBd(bd);
-        var wasCap = getSq(sim, m.tr, m.tc) !== '.';
         applyMove(sim, m);
-
-        var sc = evaluateForBot(sim, bot, botIsWhite);
-        if (wasCap) sc += 25 * (bot.greed / 50);
-        if (isKingInCheck(sim, !botIsWhite)) sc += 35 * (bot.aggr / 50);
-
-        // 1-ply opponent reply check for higher Tactical Vision
-        if (depth >= 1) {
-          var oppMoves = getLegalMoves(sim, !botIsWhite);
-          if (!oppMoves.length && isKingInCheck(sim, !botIsWhite)) return m; // Instant mate
-          var worstReply = 9999999;
-          var step = depth >= 2 ? 1 : 2;
-          for (var j = 0; j < oppMoves.length; j += step) {
-            var om = oppMoves.at(j);
-            var sim2 = cloneBd(sim);
-            applyMove(sim2, om);
-            var replySc = evaluateForBot(sim2, bot, botIsWhite);
-            if (replySc < worstReply) worstReply = replySc;
-          }
-          if (oppMoves.length) sc = worstReply;
-        }
-
-        sc += (Math.random() * 14 - 7); // Slight natural variety
-        if (sc > bestScore) { bestScore = sc; bestMove = m; }
+        var sc = -alphaBeta(sim, maxDepth - 1, -999999, 999999, !botIsWhite, bot, botIsWhite);
+        sc += (Math.random() * noise * 2) - noise;
+        scored.push({ move: m, score: sc });
       }
-      return bestMove;
+      scored.sort(function(a, b) { return b.score - a.score; });
+      return scored.at(0).move;
     }
 
-    // Match State
-    var matchBd = startBoard(), playerColor = 'w', turnWhite = true, selSq = null, lastHl = null, gameOver = false, moveList = new Array();
-
-    function botSpeak(line) {
-      if (!line) return;
-      byId('arenaChatSpeaker').innerText = activeBot.avatar + ' ' + activeBot.name + ' Says:';
-      byId('arenaChatText').innerText = '"' + line + '"';
-    }
-
-    window.launchBotMatch = function(bot) {
-      activeBot = bot;
-      byId('arenaBotAvatar').innerText = bot.avatar;
-      byId('arenaBotName').innerText = bot.name;
-      byId('arenaBotMeta').innerText = bot.elo + ' Elo · Created by ' + (bot.author || 'Club');
-      byId('arenaBotBars').innerHTML = renderBarsHtml(bot);
-      switchBmView('arena');
-      restartBotMatch('w');
-    };
-
-    window.restartBotMatch = function(color) {
-      playerColor = color || 'w';
-      matchBd = startBoard();
-      turnWhite = true;
-      selSq = null;
-      lastHl = null;
-      gameOver = false;
-      moveList = new Array();
-      byId('arenaMoveLog').innerText = 'Match started vs. ' + activeBot.name + ' (' + activeBot.elo + ' Elo)';
-      botSpeak(activeBot.talk.start);
-      updateMatchStatus();
-      renderArenaBoard();
-      if (playerColor === 'b') {
-        setTimeout(doBotTurn, 420);
-      }
-    };
-
-    function updateMatchStatus() {
-      var banner = byId('arenaStatusBanner');
-      var legal = getLegalMoves(matchBd, turnWhite);
-      if (!legal.length) {
-        gameOver = true;
-        if (isKingInCheck(matchBd, turnWhite)) {
-          var playerWon = (turnWhite !== (playerColor === 'w'));
-          banner.innerText = playerWon ? ('🏆 Checkmate! You defeated ' + activeBot.name + '!') : ('💀 Checkmate! ' + activeBot.name + ' wins!');
-          banner.style.borderLeftColor = playerWon ? '#7fffd4' : '#ff7f7f';
-          botSpeak(playerWon ? activeBot.talk.lose : activeBot.talk.win);
-          if (typeof window.recordBotGame === 'function') {
-            window.recordBotGame({ botName: activeBot.name, result: playerWon ? 'win' : 'loss', moves: moveList, playerColor: playerColor.toUpperCase() });
-          }
-        } else {
-          banner.innerText = '🤝 Draw by Stalemate!';
-          banner.style.borderLeftColor = '#ffd54f';
-        }
-        return;
-      }
-      var isMyTurn = (turnWhite === (playerColor === 'w'));
-      banner.innerText = isMyTurn ? 'Your turn — make a move!' : (activeBot.name + ' is thinking...');
-      banner.style.borderLeftColor = isMyTurn ? '#7fffd4' : '#ffd54f';
-    }
-
-    function doBotTurn() {
-      if (gameOver) return;
-      var botIsW = (playerColor === 'b');
-      if (turnWhite !== botIsW) return;
-      var mv = pickBotMove(matchBd, activeBot, botIsW);
-      if (!mv) { updateMatchStatus(); return; }
-
-      var captured = getSq(matchBd, mv.tr, mv.tc) !== '.';
-      applyMove(matchBd, mv);
-      lastHl = mv;
-      moveList.push(sqName(mv.fr, mv.fc) + '-' + sqName(mv.tr, mv.tc));
-      byId('arenaMoveLog').innerText = moveList.join('  ');
-      turnWhite = !turnWhite;
-
-      if (isKingInCheck(matchBd, turnWhite)) botSpeak(activeBot.talk.check);
-      else if (captured) botSpeak(activeBot.talk.cap);
-
-      updateMatchStatus();
-      renderArenaBoard();
-    }
-
-    function renderArenaBoard() {
-      var box = byId('bmBoard');
-      if (!box) return;
-      box.innerHTML = '';
-      var flip = (playerColor === 'b');
-      var lCol = getComputedStyle(document.documentElement).getPropertyValue('--board-light').trim() || '#eeeed2';
-      var dCol = getComputedStyle(document.documentElement).getPropertyValue('--board-dark').trim() || '#769656';
-
-      for (var vr = 0; vr < 8; vr++) {
-        var r = flip ? 7 - vr : vr;
-        for (var vc = 0; vc < 8; vc++) {
-          var c = flip ? 7 - vc : vc;
-          var sq = document.createElement('div');
-          sq.className = 'bm-sq';
-          var isLight = (r + c) % 2 === 0;
-          var bg = isLight ? lCol : dCol;
-          if (lastHl && ((lastHl.fr === r && lastHl.fc === c) || (lastHl.tr === r && lastHl.tc === c))) {
-            bg = isLight ? '#f6f669' : '#baca2b';
-          }
-          if (selSq && selSq.r === r && selSq.c === c) bg = '#7fffd4';
-          sq.style.backgroundColor = bg;
-
-          var p = getSq(matchBd, r, c);
-          var isMyTurn = !gameOver && (turnWhite === (playerColor === 'w'));
-          if (isMyTurn && selSq && (selSq.r !== r || selSq.c !== c) && isPseudoLegal(matchBd, selSq.r, selSq.c, r, c)) {
-            var sim = cloneBd(matchBd);
-            applyMove(sim, { fr: selSq.r, fc: selSq.c, tr: r, tc: c });
-            if (!isKingInCheck(sim, turnWhite)) {
-              sq.classList.add(p !== '.' ? 'bm-cap' : 'bm-dot');
-            }
-          }
-
-          if (p !== '.') sq.textContent = syms[p];
-
-          (function(row, col) {
-            sq.onclick = function() {
-              if (gameOver || turnWhite !== (playerColor === 'w')) return;
-              var pc = getSq(matchBd, row, col);
-              var isOwn = pc !== '.' && (!!whiteMap[pc] === turnWhite);
-              if (!selSq) {
-                if (isOwn) { selSq = { r: row, c: col }; renderArenaBoard(); }
-                return;
-              }
-              if (selSq.r === row && selSq.c === col) { selSq = null; renderArenaBoard(); return; }
-              if (isOwn) { selSq = { r: row, c: col }; renderArenaBoard(); return; }
-
-              if (isPseudoLegal(matchBd, selSq.r, selSq.c, row, col)) {
-                var sim2 = cloneBd(matchBd);
-                applyMove(sim2, { fr: selSq.r, fc: selSq.c, tr: row, tc: col });
-                if (!isKingInCheck(sim2, turnWhite)) {
-                  var beforeEval = evaluateForBot(matchBd, activeBot, playerColor === 'b');
-                  applyMove(matchBd, { fr: selSq.r, fc: selSq.c, tr: row, tc: col });
-                  var afterEval = evaluateForBot(matchBd, activeBot, playerColor === 'b');
-                  if (afterEval - beforeEval >= 280) botSpeak(activeBot.talk.blunder);
-
-                  lastHl = { fr: selSq.r, fc: selSq.c, tr: row, tc: col };
-                  moveList.push(sqName(selSq.r, selSq.c) + '-' + sqName(row, col));
-                  byId('arenaMoveLog').innerText = moveList.join('  ');
-                  selSq = null;
-                  turnWhite = !turnWhite;
-                  updateMatchStatus();
-                  renderArenaBoard();
-                  if (!gameOver) setTimeout(doBotTurn, 380);
-                }
-              }
-            };
-          })(r, c);
-          box.appendChild(sq);
-        }
-      }
-    }
-
-    // Boot Studio & Check for Shared ?bot= URL
-    syncSliders();
-    loadAllBots(false).then(function() {
-      var shared = decodeBotFromUrl();
-      if (shared) launchBotMatch(shared);
-    });
-  })();
-  </script>
+var matchBd = startBoard(), playerColor = 'w', turnWhite = true, selSq = null, hintFrom = null, hintTo = null, lastHl = null, gameOver = false;
+var sanHistory = new Array(), uciHistory = new Array(), playerCaptured = new Array(), botCaptured = new Array();
+function updateCapturedUI() {
+var topIsWhite = (playerColor === 'b');
+byId('arenaTopLabel').innerText = activeBot.avatar + ' ' + activeBot.name + ' (' + activeBot.elo + ')';
+byId('arenaBotLabel').innerText = (topIsWhite ? '⬛ ' : '⬜ ') + ((localStorage.getItem('chessSiteCurrentUser') || '').trim() || 'You');
+byId('arenaTopCaptured').innerText = botCaptured.map(function(p) { return syms[p] || ''; }).join('');
+byId('arenaBotCaptured').innerText = playerCaptured.map(function(p) { return syms[p] || ''; }).join('');
+}
+function formatPgn() {
+var out = new Array();
+for (var i = 0; i < sanHistory.length; i += 2) {
+var num = Math.floor(i / 2) + 1;
+out.push(num + '. ' + sanHistory.at(i) + (sanHistory.at(i + 1) ? (' ' + sanHistory.at(i + 1)) : ''));
+}
+return out.join(' ');
+}
+function saveBotMatchToAccount(resultStr) {
+var pgnStr = formatPgn();
+if (typeof window.recordBotGame === 'function') {
+window.recordBotGame({
+botName: activeBot.name + ' (' + activeBot.elo + ')',
+result: resultStr,
+moves: sanHistory.slice(),
+pgn: pgnStr,
+playerColor: playerColor.toUpperCase()
+});
+}
+if (window.calculateEloDelta) {
+var curBotElo = parseInt(localStorage.getItem('clubBotEloPersistent') || '1000', 10);
+var actual = resultStr === 'win' ? 1 : (resultStr === 'draw' ? 0.5 : 0);
+var delta = window.calculateEloDelta(curBotElo, activeBot.elo, actual, 24);
+var nextElo = Math.max(400, curBotElo + delta);
+localStorage.setItem('clubBotEloPersistent', String(nextElo));
+if (window.ChessAuth && typeof window.ChessAuth.saveWidgetStatsToUser === 'function') {
+window.ChessAuth.saveWidgetStatsToUser();
+}
+}
+}
+window.showBmMoveHint = function() {
+if (gameOver || turnWhite !== (playerColor === 'w')) return;
+var banner = byId('arenaStatusBanner');
+banner.innerText = '💡 Calculating best move...';
+setTimeout(function() {
+var gmProfile = { elo: 2500, tac: 100, aggr: 70, greed: 70, pos: 85, end: 85 };
+var res = findBestEngineMove(matchBd, gmProfile, turnWhite, 3, 400);
+if (res && res.move) {
+hintFrom = { r: res.move.fr, c: res.move.fc };
+hintTo = { r: res.move.tr, c: res.move.tc };
+selSq = hintFrom;
+banner.innerText = '💡 Coach Hint: Play ' + toSan(matchBd, res.move) + ' (' + sqName(res.move.fr, res.move.fc) + ' → ' + sqName(res.move.tr, res.move.tc) + ')';
+banner.style.borderLeftColor = '#ffd54f';
+renderArenaBoard();
+}
+}, 30);
+};
+function botSpeak(line) {
+if (!line) return;
+byId('arenaChatSpeaker').innerText = activeBot.avatar + ' ' + activeBot.name + ' Says:';
+byId('arenaChatText').innerText = '"' + line + '"';
+}
+window.launchBotMatch = function(bot) {
+activeBot = bot;
+byId('arenaBotAvatar').innerText = bot.avatar;
+byId('arenaBotName').innerText = bot.name;
+byId('arenaBotMeta').innerText = bot.elo + ' Elo · Created by ' + (bot.author || 'Club');
+byId('arenaBotBars').innerHTML = renderBarsHtml(bot);
+switchBmView('arena');
+restartBotMatch('w');
+};
+window.restartBotMatch = function(color) {
+playerColor = color || 'w';
+matchBd = startBoard();
+turnWhite = true;
+selSq = hintFrom = hintTo = lastHl = null;
+gameOver = false;
+sanHistory = new Array();
+uciHistory = new Array();
+playerCaptured = new Array();
+botCaptured = new Array();
+byId('arenaMoveLog').innerText = 'Match started vs. ' + activeBot.name + ' (' + activeBot.elo + ' Elo)';
+botSpeak(activeBot.talk.start);
+updateCapturedUI();
+updateMatchStatus();
+renderArenaBoard();
+if (playerColor === 'b') {
+setTimeout(doBotTurn, 420);
+}
+};
+function updateMatchStatus() {
+var banner = byId('arenaStatusBanner');
+var legal = getLegalMoves(matchBd, turnWhite);
+if (!legal.length) {
+gameOver = true;
+if (isKingInCheck(matchBd, turnWhite)) {
+var playerWon = (turnWhite !== (playerColor === 'w'));
+banner.innerHTML = (playerWon ? ('🏆 Checkmate! You defeated ' + activeBot.name + '!') : ('💀 Checkmate! ' + activeBot.name + ' wins!')) +
+' View in Account History →';
+banner.style.borderLeftColor = playerWon ? '#7fffd4' : '#ff7f7f';
+botSpeak(playerWon ? activeBot.talk.lose : activeBot.talk.win);
+saveBotMatchToAccount(playerWon ? 'win' : 'loss');
+} else {
+banner.innerHTML = '🤝 Draw by Stalemate! View in Account History →';
+banner.style.borderLeftColor = '#ffd54f';
+saveBotMatchToAccount('draw');
+}
+return;
+}
+var isMyTurn = (turnWhite === (playerColor === 'w'));
+banner.innerText = isMyTurn ? 'Your turn — make a move!' : (activeBot.name + ' (' + activeBot.elo + ') is thinking...');
+banner.style.borderLeftColor = isMyTurn ? '#7fffd4' : '#ffd54f';
+}
+function doBotTurn() {
+if (gameOver) return;
+var botIsW = (playerColor === 'b');
+if (turnWhite !== botIsW) return;
+var mv = pickBotMove(matchBd, activeBot, botIsW, uciHistory);
+if (!mv) { updateMatchStatus(); return; }
+var capPc = getSq(matchBd, mv.tr, mv.tc);
+if (capPc !== '.') botCaptured.push(capPc);
+sanHistory.push(toSan(matchBd, mv));
+uciHistory.push(uciStr(mv));
+applyMove(matchBd, mv);
+lastHl = mv;
+byId('arenaMoveLog').innerText = formatPgn();
+turnWhite = !turnWhite;
+if (isKingInCheck(matchBd, turnWhite)) botSpeak(activeBot.talk.check);
+else if (capPc !== '.') botSpeak(activeBot.talk.cap);
+updateCapturedUI();
+updateMatchStatus();
+renderArenaBoard();
+}
+function renderArenaBoard() {
+var box = byId('bmBoard');
+if (!box) return;
+box.innerHTML = '';
+var flip = (playerColor === 'b');
+var lCol = getComputedStyle(document.documentElement).getPropertyValue('--board-light').trim() || '#eeeed2';
+var dCol = getComputedStyle(document.documentElement).getPropertyValue('--board-dark').trim() || '#769656';
+for (var vr = 0; vr < 8; vr++) {
+var r = flip ? 7 - vr : vr;
+for (var vc = 0; vc < 8; vc++) {
+var c = flip ? 7 - vc : vc;
+var sq = document.createElement('div');
+sq.className = 'bm-sq';
+var isLight = (r + c) % 2 === 0;
+var bg = isLight ? lCol : dCol;
+if (lastHl && ((lastHl.fr === r && lastHl.fc === c) || (lastHl.tr === r && lastHl.tc === c))) bg = isLight ? '#f6f669' : '#baca2b';
+if (hintFrom && hintFrom.r === r && hintFrom.c === c) bg = '#ffd54f';
+if (hintTo && hintTo.r === r && hintTo.c === c) bg = '#ffab40';
+if (selSq && selSq.r === r && selSq.c === c) bg = '#7fffd4';
+sq.style.backgroundColor = bg;
+var p = getSq(matchBd, r, c);
+var isMyTurn = !gameOver && (turnWhite === (playerColor === 'w'));
+if (isMyTurn && selSq && (selSq.r !== r || selSq.c !== c) && isPseudoLegal(matchBd, selSq.r, selSq.c, r, c)) {
+var sim = cloneBd(matchBd);
+applyMove(sim, { fr: selSq.r, fc: selSq.c, tr: r, tc: c });
+if (!isKingInCheck(sim, turnWhite)) sq.classList.add(p !== '.' ? 'bm-cap' : 'bm-dot');
+}
+if (p !== '.') sq.textContent = syms[p];
+(function(row, col) {
+sq.onclick = function() {
+if (gameOver || turnWhite !== (playerColor === 'w')) return;
+var pc = getSq(matchBd, row, col);
+var isOwn = pc !== '.' && (!!whiteMap[pc] === turnWhite);
+if (!selSq) { if (isOwn) { selSq = { r: row, c: col }; renderArenaBoard(); } return; }
+if (selSq.r === row && selSq.c === col) { selSq = null; renderArenaBoard(); return; }
+if (isOwn) { selSq = { r: row, c: col }; renderArenaBoard(); return; }
+if (isPseudoLegal(matchBd, selSq.r, selSq.c, row, col)) {
+var sim2 = cloneBd(matchBd);
+applyMove(sim2, { fr: selSq.r, fc: selSq.c, tr: row, tc: col });
+if (!isKingInCheck(sim2, turnWhite)) {
+var beforeEval = evaluateForBot(matchBd, activeBot, playerColor === 'b');
+var capPc = getSq(matchBd, row, col);
+if (capPc !== '.') playerCaptured.push(capPc);
+var mvObj = { fr: selSq.r, fc: selSq.c, tr: row, tc: col };
+sanHistory.push(toSan(matchBd, mvObj));
+uciHistory.push(uciStr(mvObj));
+applyMove(matchBd, mvObj);
+var afterEval = evaluateForBot(matchBd, activeBot, playerColor === 'b');
+if (afterEval - beforeEval >= 260) botSpeak(activeBot.talk.blunder);
+lastHl = mvObj;
+byId('arenaMoveLog').innerText = formatPgn();
+selSq = hintFrom = hintTo = null;
+turnWhite = !turnWhite;
+updateCapturedUI();
+updateMatchStatus();
+renderArenaBoard();
+if (!gameOver) setTimeout(doBotTurn, 320);
+}
+}
+};
+})(r, c);
+box.appendChild(sq);
+}
+}
+}
+syncSliders();
+loadAllBots(false).then(function() {
+var shared = decodeBotFromUrl();
+if (shared) launchBotMatch(shared);
+});
+})();
+</script>
 </body>
 </html>
