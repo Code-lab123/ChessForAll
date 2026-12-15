@@ -304,6 +304,8 @@
       ALL_BOTS.forEach(function(b) {
         var card = document.createElement('div'); card.className = 'bot-showcase-card';
         card.innerHTML = '<div><div class="bsc-top"><div class="bsc-avatar">' + b.avatar + '</div><div><div class="bsc-name">' + b.name + '</div><div class="bsc-elo">' + b.elo + ' Elo &middot; By ' + (b.author || 'Club') + '</div></div></div><div class="bsc-bio" style="margin-top:8px;">' + b.bio + '</div></div><div class="bsc-bars">' + renderBarsHtml(b) + '</div><div style="display:flex; gap:8px;"><button type="button" class="bm-btn-mint" style="flex:1; padding:9px;">⚔️ Play Bot</button><button type="button" class="bm-btn-dark" style="padding:9px 11px;">🔗</button></div>';
+       var playBtn = card.querySelector('.bm-btn-mint');
+        if (playBtn) playBtn.onclick = function() { launchBotMatch(b); };
         var btns = card.querySelectorAll('button');
         btns.item(0).onclick = function() { launchBotMatch(b); };
         btns.item(1).onclick = function() { if (navigator.clipboard) navigator.clipboard.writeText(encodeBotToUrl(b)); byId('bmSyncBadge').innerText = '🔗 Copied ' + b.name + ' link!'; };
@@ -311,26 +313,50 @@
       });
     }
 
+       function mergeAndRenderBots(localBots, cloudBots) {
+      var merged = new Array(), seen = {};
+      localBots.concat(cloudBots).concat(BUILTIN_BOTS).forEach(function(b) {
+        if (b && b.name && !seen[b.name.toLowerCase()]) {
+          seen[b.name.toLowerCase()] = true;
+          merged.push(b);
+        }
+      });
+      ALL_BOTS = merged;
+      renderRoster();
+    }
+
     window.loadAllBots = async function(forceCloud) {
-      var localBots = new Array(); try { localBots = JSON.parse(localStorage.getItem(LOCAL_BOTS_KEY) || '[]'); } catch (e) {}
+      var localBots = new Array();
+      try { localBots = JSON.parse(localStorage.getItem(LOCAL_BOTS_KEY) || '[]'); } catch (e) {}
       if (!Array.isArray(localBots)) localBots = new Array();
-      var cloudBots = new Array(); try { cloudBots = JSON.parse(localStorage.getItem(CLOUD_CACHE_KEY) || '[]'); } catch (e) {}
+
+      var cloudBots = new Array();
+      try { cloudBots = JSON.parse(localStorage.getItem(CLOUD_CACHE_KEY) || '[]'); } catch (e) {}
+      if (!Array.isArray(cloudBots)) cloudBots = new Array();
+
+      // 1. Render immediately in 0ms from built-in + local + cached cloud bots
+      mergeAndRenderBots(localBots, cloudBots);
+
+      // 2. Refresh from Supabase in the background (if cache > 5 min or forced)
       var lastAt = parseInt(localStorage.getItem(CLOUD_CACHE_TS) || '0', 10);
-      if ((forceCloud || (Date.now() - lastAt > 300000)) && window.ClubDB && window.ClubDB.ready) {
+      if ((forceCloud || (Date.now() - lastAt > 300000)) && window.ClubDB && window.ClubDB.ready && window.ClubDB.url) {
         try {
-          var res = await fetch(window.ClubDB.url + '/rest/v1/club_puzzles?id=like.bot_%25&select=data&limit=25', { headers: window.ClubDB.getHeaders('') });
+          var hdrs = typeof window.ClubDB.getHeaders === 'function'
+            ? window.ClubDB.getHeaders('')
+            : { 'apikey': window.ClubDB.key, 'Authorization': 'Bearer ' + window.ClubDB.key };
+          var res = await fetch(window.ClubDB.url + '/rest/v1/club_puzzles?id=like.bot_%25&select=data&limit=25', { headers: hdrs });
           if (res && res.ok) {
             var rows = await res.json();
             cloudBots = rows.map(function(r) { return r && r.data && r.data.bot; }).filter(Boolean);
             localStorage.setItem(CLOUD_CACHE_KEY, JSON.stringify(cloudBots));
-localStorage.setItem(CLOUD_CACHE_TS, String(Date.now()));
-}
-} catch (e) {}
-}
-var merged = new Array(), seen = {};
-localBots.concat(cloudBots).concat(BUILTIN_BOTS).forEach(function(b) { if (b && b.name && !seen[b.name.toLowerCase()]) { seen[b.name.toLowerCase()] = true; merged.push(b); } });
-ALL_BOTS = merged; renderRoster();
-};
+            localStorage.setItem(CLOUD_CACHE_TS, String(Date.now()));
+            mergeAndRenderBots(localBots, cloudBots);
+            if (byId('bmSyncBadge')) byId('bmSyncBadge').innerText = '☁️ Synced (' + cloudBots.length + ' community bots)';
+          }
+        } catch (e) {}
+      }
+    };
+
 window.switchBmView = function(view) {
 byId('bmRosterView').style.display = view === 'roster' ? 'block' : 'none';
 byId('bmCreateView').style.display = view === 'create' ? 'block' : 'none';
