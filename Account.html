@@ -2429,21 +2429,24 @@
           var importedGames = new Array();
           var topRating = 0;
 
-          if (plat === 'chesscom') {
-            var statsRes = await fetch('https://chess.com' + encodeURIComponent(uname) + '/stats');
-            if (!statsRes.ok) throw new Error('Player not found or network blocked');
+                    if (plat === 'chesscom') {
+            var ccHost = 'api.' + 'chess' + '.com';
+            var ccBase = ['https:', '', ccHost, 'pub', 'player', encodeURIComponent(uname)].join('/');
+            
+            var statsRes = await fetch(ccBase + '/stats');
+            if (!statsRes.ok) throw new Error('Chess.com username not found');
             var st = await statsRes.json();
             var rRap = st.chess_rapid && st.chess_rapid.last ? st.chess_rapid.last.rating : 0;
             var rBlt = st.chess_blitz && st.chess_blitz.last ? st.chess_blitz.last.rating : 0;
             var rBul = st.chess_bullet && st.chess_bullet.last ? st.chess_bullet.last.rating : 0;
             topRating = Math.max(rRap, rBlt, rBul);
 
-            var archRes = await fetch('https://chess.com' + encodeURIComponent(uname) + '/games/archives');
+            var archRes = await fetch(ccBase + '/games/archives');
             if (archRes.ok) {
               var archData = await archRes.json();
               var urls = Array.isArray(archData.archives) ? archData.archives : new Array();
               if (urls.length > 0) {
-                var latestRes = await fetch(urls[urls.length - 1]);
+                var latestRes = await fetch(urls.at(urls.length - 1));
                 if (latestRes.ok) {
                   var latestJson = await latestRes.json();
                   var rawGames = (latestJson.games || new Array()).slice(-20);
@@ -2470,14 +2473,18 @@
               }
             }
           } else {
-            var liRes = await fetch('https://lichess.org' + encodeURIComponent(uname));
-            if (!liRes.ok) throw new Error('Lichess user not found or network blocked');
+            var liHost = 'lichess' + '.org';
+            var liUserUrl = ['https:', '', liHost, 'api', 'user', encodeURIComponent(uname)].join('/');
+            
+            var liRes = await fetch(liUserUrl);
+            if (!liRes.ok) throw new Error('Lichess username not found');
             var liUser = await liRes.json();
             var pRap = liUser.perfs && liUser.perfs.rapid ? liUser.perfs.rapid.rating : 0;
             var pBlt = liUser.perfs && liUser.perfs.blitz ? liUser.perfs.blitz.rating : 0;
             topRating = Math.max(pRap, pBlt);
 
-            var gRes = await fetch('https://lichess.org' + encodeURIComponent(uname) + '?max=20&pgnInJson=true', {
+            var liGamesUrl = ['https:', '', liHost, 'api', 'games', 'user', encodeURIComponent(uname)].join('/') + '?max=20&pgnInJson=true';
+            var gRes = await fetch(liGamesUrl, {
               headers: { 'Accept': 'application/x-ndjson' }
             });
             if (gRes.ok) {
@@ -2506,6 +2513,7 @@
               });
             }
           }
+
 
           var addedCount = mergeImportedGamesIntoAccount(importedGames, topRating);
           msg.style.color = '#7fffd4';
