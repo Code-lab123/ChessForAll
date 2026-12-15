@@ -2520,26 +2520,33 @@
             var rBlt = st.chess_blitz && st.chess_blitz.last ? st.chess_blitz.last.rating : 0;
             var rBul = st.chess_bullet && st.chess_bullet.last ? st.chess_bullet.last.rating : 0;
             topRating = Math.max(rRap, rBlt, rBul);
-            var tacHigh = st.tactics && st.tactics.highest ? Number(st.tactics.highest.rating) || 0 : 0;
+                        var tacHigh = st.tactics && st.tactics.highest ? Number(st.tactics.highest.rating) || 0 : 0;
             var tacLast = st.tactics && st.tactics.last ? Number(st.tactics.last.rating) || 0 : 0;
-            extPuz = Math.max(tacHigh, tacLast);
             var ccRushBest = st.puzzle_rush && st.puzzle_rush.best ? Number(st.puzzle_rush.best.score) || 0 : 0;
+            // Chess.com hides modern puzzle ratings from /stats; estimate from Puzzle Rush best if tactics is 0
+            extPuz = Math.max(tacHigh, tacLast, ccRushBest > 0 ? (900 + ccRushBest * 45) : 0);
             if (ccRushBest > 0) {
               var curR3 = parseInt(localStorage.getItem('clubRushBest_3min') || '0', 10);
               if (ccRushBest > curR3) localStorage.setItem('clubRushBest_3min', String(ccRushBest));
             }
 
-
-
             var archRes = await fetch(ccBase + '/games/archives');
             if (archRes.ok) {
               var archData = await archRes.json();
               var urls = Array.isArray(archData.archives) ? archData.archives : new Array();
-              if (urls.length > 0) {
-                var latestRes = await fetch(urls.at(urls.length - 1));
-                if (latestRes.ok) {
-                  var latestJson = await latestRes.json();
-                  var rawGames = (latestJson.games || new Array()).slice(-20);
+              var recentArchives = urls.slice(-3);
+              var rawGames = new Array();
+              for (var aIdx = 0; aIdx < recentArchives.length; aIdx++) {
+                var mRes = await fetch(recentArchives.at(aIdx));
+                if (mRes.ok) {
+                  var mJson = await mRes.json();
+                  if (Array.isArray(mJson.games)) rawGames = rawGames.concat(mJson.games);
+                }
+              }
+              rawGames = rawGames.slice(-20);
+              if (rawGames.length > 0) {
+                {
+
                   rawGames.forEach(function(g) {
                     if (!g.pgn) return;
                     var isW = g.white && String(g.white.username || '').toLowerCase() === uname;
@@ -2556,13 +2563,13 @@
                         pgn: g.pgn,
                         playerColor: isW ? 'W' : 'B',
                         date: (g.end_time ? g.end_time * 1000 : Date.now())
-                      });
+                                            });
                     }
                   });
                 }
               }
-            }
-                   } else {
+          } else {
+
             var liHost = 'lichess' + '.org';
             var liUserUrl = ['https:', '', liHost, 'api', 'user', encodeURIComponent(uname)].join('/');
             
