@@ -2330,7 +2330,7 @@
         return moves;
       }
 
-      function mergeImportedGamesIntoAccount(newGames, bestRating) {
+           function mergeImportedGamesIntoAccount(newGames, bestRating, bestPuzRating) {
         var curName = localStorage.getItem('chessSiteCurrentUser') || '';
         var db = JSON.parse(localStorage.getItem('chessSiteUsersDB') || '{}');
         var key = curName.toLowerCase();
@@ -2345,7 +2345,7 @@
         });
 
         var added = 0;
-               for (var i = newGames.length - 1; i >= 0; i--) {
+        for (var i = newGames.length - 1; i >= 0; i--) {
           var g = newGames[i];
           var sig = (g.botName || '') + '_' + (g.moves ? g.moves.slice(0, 6).join(',') : '');
           if (existingSigs[sig]) continue;
@@ -2354,28 +2354,20 @@
           user.botGames.push(g);
           added++;
         }
-        if (bestRating && bestRating >= 200) {
-          user.externalElo = bestRating;
-        }
-
         if (user.botGames.length > 80) {
           user.botGames = user.botGames.slice(user.botGames.length - 80);
         }
 
-        if (bestRating && bestRating >= 200) {
-          user.onlineElo = bestRating;
-          user.peakOnlineElo = Math.max(Number(user.peakOnlineElo) || 1000, bestRating);
-          localStorage.setItem('clubOnlineEloPersistent', String(bestRating));
-          localStorage.setItem('clubPeakOnlineElo', String(user.peakOnlineElo));
-        }
+        if (bestRating && bestRating >= 200) user.externalElo = bestRating;
+        if (bestPuzRating && bestPuzRating >= 200) user.externalPuzElo = bestPuzRating;
 
         user.lastUpdated = Date.now();
         saveDbSync(db);
-        // Trigger instantaneous refresh across Account.html & Insights.html
         try { localStorage.setItem('cfaInsightsLastImportAt', String(Date.now())); } catch (e) {}
         renderAccountAll();
         return added;
       }
+
 
       window.importManualPgnGames = function() {
         var raw = (document.getElementById('impManualPgn').value || '').trim();
@@ -2430,11 +2422,12 @@
         msg.textContent = 'Fetching stats & last 20 games...';
         if (fallback) fallback.style.display = 'none';
 
-        try {
+                try {
           var importedGames = new Array();
           var topRating = 0;
+          var extPuz = 0;
 
-                    if (plat === 'chesscom') {
+          if (plat === 'chesscom') {
             var ccHost = 'api.' + 'chess' + '.com';
             var ccBase = ['https:', '', ccHost, 'pub', 'player', encodeURIComponent(uname)].join('/');
             
@@ -2445,6 +2438,8 @@
             var rBlt = st.chess_blitz && st.chess_blitz.last ? st.chess_blitz.last.rating : 0;
             var rBul = st.chess_bullet && st.chess_bullet.last ? st.chess_bullet.last.rating : 0;
             topRating = Math.max(rRap, rBlt, rBul);
+            extPuz = st.tactics && st.tactics.highest ? Number(st.tactics.highest.rating) || 0 : 0;
+
 
             var archRes = await fetch(ccBase + '/games/archives');
             if (archRes.ok) {
@@ -2484,9 +2479,11 @@
             var liRes = await fetch(liUserUrl);
             if (!liRes.ok) throw new Error('Lichess username not found');
             var liUser = await liRes.json();
-            var pRap = liUser.perfs && liUser.perfs.rapid ? liUser.perfs.rapid.rating : 0;
+                        var pRap = liUser.perfs && liUser.perfs.rapid ? liUser.perfs.rapid.rating : 0;
             var pBlt = liUser.perfs && liUser.perfs.blitz ? liUser.perfs.blitz.rating : 0;
             topRating = Math.max(pRap, pBlt);
+            extPuz = liUser.perfs && liUser.perfs.puzzle ? Number(liUser.perfs.puzzle.rating) || 0 : 0;
+
 
             var liGamesUrl = ['https:', '', liHost, 'api', 'games', 'user', encodeURIComponent(uname)].join('/') + '?max=20&pgnInJson=true';
             var gRes = await fetch(liGamesUrl, {
@@ -2520,10 +2517,11 @@
           }
 
 
-          var addedCount = mergeImportedGamesIntoAccount(importedGames, topRating);
+                    var addedCount = mergeImportedGamesIntoAccount(importedGames, topRating, extPuz);
           msg.style.color = '#7fffd4';
-          msg.innerHTML = '✓ Synced Rating (' + (topRating || 'Saved') + ') &amp; ' + addedCount + ' new games! <a href="Insights.html" style="color:#ffd54f; font-weight:800; margin-left:6px;">Open Insights Now →</a>';
-        } catch (err) {
+          msg.innerHTML = '✓ Synced External Ratings (Game: ' + (topRating || '—') + ' | Puzzle: ' + (extPuz || '—') + ') &amp; ' + addedCount + ' new games! <a href="Insights.html" style="color:#ffd54f; font-weight:800; margin-left:6px;">Open Insights Now →</a>';
+
+          
           msg.style.color = '#ff7f7f';
           msg.textContent = '⚠️ Could not reach API (either username not found or School Wi-Fi blocked external API). Use the PGN paste box below!';
           if (fallback) fallback.style.display = 'block';
