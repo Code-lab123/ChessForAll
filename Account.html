@@ -2345,14 +2345,19 @@
         });
 
         var added = 0;
-        for (var i = newGames.length - 1; i >= 0; i--) {
+               for (var i = newGames.length - 1; i >= 0; i--) {
           var g = newGames[i];
           var sig = (g.botName || '') + '_' + (g.moves ? g.moves.slice(0, 6).join(',') : '');
           if (existingSigs[sig]) continue;
           existingSigs[sig] = true;
+          g.isImported = true;
           user.botGames.push(g);
           added++;
         }
+        if (bestRating && bestRating >= 200) {
+          user.externalElo = bestRating;
+        }
+
         if (user.botGames.length > 80) {
           user.botGames = user.botGames.slice(user.botGames.length - 80);
         }
