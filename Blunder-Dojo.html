@@ -366,9 +366,12 @@
       return sc;
     }
 
+        var bdSearchDeadline = 0;
+    var bdNodes = 0;
+
     function quiesce(s, a, b, max, qd) {
       var stand = evalStatic(s);
-      if (qd <= 0) return stand;
+      if (qd <= 0 || ((++bdNodes & 127) === 0 && Date.now() > bdSearchDeadline)) return stand;
       if (max) { if (stand >= b) return b; if (stand > a) a = stand; }
       else { if (stand <= a) return a; if (stand < b) b = stand; }
       var caps = legalMoves(s).filter(function(m) { return !!s.b[m.to] || m.ep || m.promo; });
@@ -376,6 +379,7 @@
         return (s.b[y.to] ? VAL[s.b[y.to].toLowerCase()] : 100) - (s.b[x.to] ? VAL[s.b[x.to].toLowerCase()] : 100);
       });
       for (var i = 0; i < caps.length; i++) {
+        if (Date.now() > bdSearchDeadline) break;
         var v = quiesce(stepMove(s, caps.at(i)), a, b, !max, qd - 1);
         if (max) { if (v > a) a = v; if (a >= b) break; }
         else { if (v < b) b = v; if (b <= a) break; }
@@ -384,15 +388,17 @@
     }
 
     function alphaBeta(s, d, a, b, max) {
+      if ((++bdNodes & 127) === 0 && Date.now() > bdSearchDeadline) return evalStatic(s);
       var ms = legalMoves(s);
       if (!ms.length) return inCheck(s, max) ? (max ? -90000 - d * 100 : 90000 + d * 100) : 0;
-      if (d <= 0) return quiesce(s, a, b, max, 4);
+      if (d <= 0) return quiesce(s, a, b, max, 2);
       ms.sort(function(x, y) {
         var cx = (s.b[x.to] ? 1000 + VAL[s.b[x.to].toLowerCase()] : 0) + (x.promo ? 800 : 0);
         var cy = (s.b[y.to] ? 1000 + VAL[s.b[y.to].toLowerCase()] : 0) + (y.promo ? 800 : 0);
         return cy - cx;
       });
       for (var i = 0; i < ms.length; i++) {
+        if (Date.now() > bdSearchDeadline) break;
         var v = alphaBeta(stepMove(s, ms.at(i)), d - 1, a, b, !max);
         if (max) { if (v > a) a = v; if (a >= b) break; }
         else { if (v < b) b = v; if (b <= a) break; }
@@ -401,10 +407,14 @@
     }
 
     function scoreCandidate(s, m, side) {
+      bdNodes = 0;
+      bdSearchDeadline = Date.now() + 35; // Hard 35ms cap per move — impossible to crash!
       var nx = stepMove(s, m);
-      var wSc = alphaBeta(nx, 3, -999999, 999999, nx.turn === 'w');
+      var wSc = alphaBeta(nx, 2, -999999, 999999, nx.turn === 'w');
       return side === 'w' ? wSc : -wSc;
     }
+
+
 
     function drawArrow(m, flip) {
       var svg = document.getElementById('bd-arrow-svg');
