@@ -2366,10 +2366,23 @@
           user.botGames = user.botGames.slice(user.botGames.length - 80);
         }
 
-        if (bestRating && bestRating >= 200) user.externalElo = bestRating;
-        if (bestPuzRating && bestPuzRating >= 200) user.externalPuzElo = bestPuzRating;
+              if (bestRating && bestRating >= 200) {
+          user.externalElo = bestRating;
+          user.onlineElo = bestRating;
+          user.peakOnlineElo = Math.max(Number(user.peakOnlineElo) || 1000, bestRating);
+          localStorage.setItem('clubOnlineEloPersistent', String(bestRating));
+          localStorage.setItem('clubPeakOnlineElo', String(user.peakOnlineElo));
+        }
+        if (bestPuzRating && bestPuzRating >= 200) {
+          user.externalPuzElo = bestPuzRating;
+          user.elo = bestPuzRating;
+          user.peakPuzElo = Math.max(Number(user.peakPuzElo) || 1100, bestPuzRating);
+          localStorage.setItem('clubPuzEloPersistent', String(bestPuzRating));
+          localStorage.setItem('clubPeakPuzElo', String(user.peakPuzElo));
+        }
 
         user.lastUpdated = Date.now();
+
         saveDbSync(db);
         try { localStorage.setItem('cfaInsightsLastImportAt', String(Date.now())); } catch (e) {}
         renderAccountAll();
