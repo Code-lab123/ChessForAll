@@ -5,629 +5,237 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Chess For All — Custom Bot Studio</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
-    <style>
+  <style>
     * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      padding: 64px 16px 28px 80px;
-      background: #16161b;
-      color: #ffffff;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      min-height: 100vh;
-    }
-    .bm-wrap {
-      max-width: 1180px;
-      margin: 0 auto;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-    .bm-header {
-      background: #1e1e24;
-      border: 1px solid #3c4043;
-      border-radius: 14px;
-      padding: 12px 18px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
-    .bm-header h1 {
-      margin: 0;
-      font-size: clamp(19px, 2.6vw, 24px);
-      font-weight: 900;
-      color: #7fffd4;
-    }
-    .bm-header p {
-      margin: 2px 0 0 0;
-      font-size: 12px;
-      color: #9aa0ad;
-    }
-    .bm-tabs {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-    .bm-tab {
-      background: #25252e;
-      color: #e0e0e0;
-      border: 1px solid #3c4043;
-      border-radius: 9px;
-      padding: 8px 13px;
-      font-size: 12.5px;
-      font-weight: 800;
-      cursor: pointer;
-    }
-    .bm-tab.active, .bm-tab:hover {
-      background: #7fffd4;
-      color: #16161b;
-      border-color: #7fffd4;
-    }
+    body { margin: 0; padding: 62px 14px 24px 78px; background: #16161b; color: #fff; font-family: system-ui, -apple-system, sans-serif; min-height: 100vh; }
+    .bm-wrap { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    .bm-header { background: #1e1e24; border: 1px solid #3c4043; border-radius: 14px; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .bm-header h1 { margin: 0; font-size: clamp(19px, 2.5vw, 24px); font-weight: 900; color: #7fffd4; }
+    .bm-header p { margin: 2px 0 0 0; font-size: 12px; color: #9aa0ad; }
+    .bm-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .bm-tab { background: #25252e; color: #e0e0e0; border: 1px solid #3c4043; border-radius: 9px; padding: 8px 13px; font-size: 12.5px; font-weight: 800; cursor: pointer; }
+    .bm-tab.active, .bm-tab:hover { background: #7fffd4; color: #16161b; border-color: #7fffd4; }
 
-    /* Compact Builder Grid */
-    .bm-builder-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 14px;
-    }
+    .bm-builder-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
     @media (max-width: 860px) { .bm-builder-grid { grid-template-columns: 1fr; } }
-
-    .bm-card {
-      background: #1e1e24;
-      border: 1px solid #3c4043;
-      border-radius: 14px;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .bm-card h2 {
-      margin: 0;
-      font-size: 15.5px;
-      font-weight: 900;
-      color: #ffd54f;
-      border-bottom: 1px solid #2e3039;
-      padding-bottom: 6px;
-    }
-    .bm-row-2 {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
+    .bm-card { background: #1e1e24; border: 1px solid #3c4043; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 9px; }
+    .bm-card h2 { margin: 0; font-size: 15px; font-weight: 900; color: #ffd54f; border-bottom: 1px solid #2e3039; padding-bottom: 6px; }
+    .bm-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     @media (max-width: 500px) { .bm-row-2 { grid-template-columns: 1fr; } }
-
-    .bm-lbl {
-      display: block;
-      font-size: 10.5px;
-      font-weight: 800;
-      color: #9aa0ad;
-      text-transform: uppercase;
-      letter-spacing: 0.4px;
-      margin-bottom: 3px;
-    }
-    .bm-inp, .bm-sel {
-      width: 100%;
-      background: #16161b;
-      color: #ffffff;
-      border: 1px solid #3c4043;
-      border-radius: 8px;
-      padding: 8px 10px;
-      font-size: 16px; /* Prevents iOS Safari auto-zoom */
-      font-family: inherit;
-      outline: none;
-    }
+    .bm-lbl { display: block; font-size: 10.5px; font-weight: 800; color: #9aa0ad; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 3px; }
+    .bm-inp, .bm-sel { width: 100%; background: #16161b; color: #fff; border: 1px solid #3c4043; border-radius: 8px; padding: 7px 10px; font-size: 16px; font-family: inherit; outline: none; }
     .bm-inp:focus, .bm-sel:focus { border-color: #7fffd4; }
 
-    /* Compact Sliders */
-    .bm-slider-box {
-      background: #16161b;
-      border: 1px solid #2e3039;
-      border-radius: 9px;
-      padding: 7px 10px;
-    }
-    .bm-slider-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 12.5px;
-      font-weight: 800;
-    }
+    .bm-slider-box { background: #16161b; border: 1px solid #2e3039; border-radius: 9px; padding: 6px 10px; }
+    .bm-slider-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 800; }
     .bm-slider-val { color: #7fffd4; font-family: monospace; }
-    .bm-slider-hint { font-size: 10.5px; color: #8f96a3; margin: 2px 0 4px 0; }
-    input[type="range"].bm-range {
-      width: 100%;
-      margin: 0;
-      accent-color: #7fffd4;
-      cursor: pointer;
-    }
+    .bm-slider-hint { font-size: 10.5px; color: #8f96a3; margin: 1px 0 3px 0; }
+    input[type="range"].bm-range { width: 100%; margin: 0; accent-color: #7fffd4; cursor: pointer; }
 
-    /* Buttons */
-    .bm-btn-mint {
-      background: #7fffd4;
-      color: #16161b;
-      border: none;
-      border-radius: 9px;
-      padding: 10px 12px;
-      font-size: 13px;
-      font-weight: 900;
-      cursor: pointer;
-    }
+    .bm-btn-mint { background: #7fffd4; color: #16161b; border: none; border-radius: 9px; padding: 10px 12px; font-size: 13px; font-weight: 900; cursor: pointer; }
     .bm-btn-mint:hover { background: #64e6bc; }
-    .bm-btn-dark {
-      background: #25252e;
-      color: #ffffff;
-      border: 1px solid #3c4043;
-      border-radius: 9px;
-      padding: 9px 11px;
-      font-size: 12.5px;
-      font-weight: 800;
-      cursor: pointer;
-    }
+    .bm-btn-dark { background: #25252e; color: #fff; border: 1px solid #3c4043; border-radius: 9px; padding: 9px 11px; font-size: 12.5px; font-weight: 800; cursor: pointer; }
     .bm-btn-dark:hover { border-color: #7fffd4; color: #7fffd4; }
-    .bm-btn-danger {
-      background: #2e1d22;
-      color: #ff7f7f;
-      border: 1px solid #5c2b33;
-      border-radius: 9px;
-      padding: 9px 11px;
-      font-size: 12.5px;
-      font-weight: 800;
-      cursor: pointer;
-    }
-    .bm-btn-danger:hover { background: #ca3431; color: #ffffff; border-color: #ca3431; }
+    .bm-btn-danger { background: #2e1d22; color: #ff7f7f; border: 1px solid #5c2b33; border-radius: 9px; padding: 9px 11px; font-size: 12.5px; font-weight: 800; cursor: pointer; }
+    .bm-btn-danger:hover { background: #ca3431; color: #fff; border-color: #ca3431; }
 
-    /* Bot Cards Showcase Grid */
-    .bm-roster-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 12px;
-    }
-    .bot-showcase-card {
-      background: #1e1e24;
-      border: 1px solid #3c4043;
-      border-radius: 14px;
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 10px;
-      transition: transform 0.14s, border-color 0.14s;
-    }
+    .bm-roster-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(255px, 1fr)); gap: 12px; }
+    .bot-showcase-card { background: #1e1e24; border: 1px solid #3c4043; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 9px; transition: transform 0.12s, border-color 0.12s; }
     .bot-showcase-card:hover { transform: translateY(-2px); border-color: #7fffd4; }
     .bsc-top { display: flex; align-items: center; gap: 10px; }
-    .bsc-avatar {
-      width: 42px;
-      height: 42px;
-      border-radius: 10px;
-      background: #16161b;
-      border: 1.5px solid #7fffd4;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 22px;
-      flex-shrink: 0;
-    }
-    .bsc-name { font-size: 16px; font-weight: 900; color: #ffffff; }
+    .bsc-avatar { width: 40px; height: 40px; border-radius: 10px; background: #16161b; border: 1.5px solid #7fffd4; display: flex; align-items: center; justify-content: center; font-size: 21px; flex-shrink: 0; }
+    .bsc-name { font-size: 15.5px; font-weight: 900; color: #fff; }
     .bsc-elo { font-size: 11.5px; font-weight: 800; color: #ffd54f; }
-    .bsc-bio { font-size: 12px; color: #b8becb; line-height: 1.4; }
-    .bsc-bars {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      background: #16161b;
-      border: 1px solid #2e3039;
-      border-radius: 9px;
-      padding: 7px 9px;
-      font-size: 10.5px;
-    }
-    .bsc-bar-row {
-      display: grid;
-      grid-template-columns: 70px 1fr 24px;
-      align-items: center;
-      gap: 6px;
-      color: #9aa0ad;
-      font-weight: 700;
-    }
+    .bsc-bio { font-size: 12px; color: #b8becb; line-height: 1.35; }
+    .bsc-bars { display: flex; flex-direction: column; gap: 3px; background: #16161b; border: 1px solid #2e3039; border-radius: 8px; padding: 6px 8px; font-size: 10.5px; }
+    .bsc-bar-row { display: grid; grid-template-columns: 68px 1fr 24px; align-items: center; gap: 6px; color: #9aa0ad; font-weight: 700; }
     .bsc-track { height: 5px; background: #25252e; border-radius: 999px; overflow: hidden; }
     .bsc-fill { height: 100%; background: #7fffd4; border-radius: 999px; }
 
-    /* Zero-Scroll Live Arena Panel */
-    #bmArenaView {
-      display: none;
-      background: #1e1e24;
-      border: 1px solid #3c4043;
-      border-radius: 14px;
-      padding: 16px;
-      grid-template-columns: minmax(300px, 430px) 1fr;
-      gap: 18px;
-      align-items: start;
-    }
+    #bmArenaView { display: none; background: #1e1e24; border: 1px solid #3c4043; border-radius: 14px; padding: 14px; grid-template-columns: minmax(290px, 420px) 1fr; gap: 16px; align-items: start; position: relative; }
     @media (max-width: 860px) { #bmArenaView { grid-template-columns: 1fr; } }
-
-    #bmBoard {
-      width: 100%;
-      max-width: 430px;
-      aspect-ratio: 1 / 1;
-      margin: 0 auto;
-      display: grid;
-      grid-template-columns: repeat(8, 1fr);
-      grid-template-rows: repeat(8, 1fr);
-      border: 2px solid #3c4043;
-      border-radius: 8px;
-      overflow: hidden;
-    }
-    .bm-sq {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: clamp(22px, 5vw, 34px);
-      cursor: pointer;
-      position: relative;
-      user-select: none;
-    }
-    .bm-dot::after {
-      content: "";
-      position: absolute;
-      width: 28%;
-      height: 28%;
-      border-radius: 50%;
-      background: rgba(0, 0, 0, 0.28);
-      pointer-events: none;
-    }
-    .bm-cap::after {
-      content: "";
-      position: absolute;
-      inset: 7%;
-      border-radius: 50%;
-      border: 4px solid rgba(0, 0, 0, 0.28);
-      pointer-events: none;
-    }
-    .bm-controls-row {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 5px;
-      margin-top: 8px;
-    }
-    .bm-controls-row button {
-      padding: 8px 2px !important;
-      font-size: 11.5px !important;
-    }
-    .bm-chat-bubble {
-      background: #16161b;
-      border-left: 3px solid #ffd54f;
-      border-radius: 9px;
-      padding: 9px 12px;
-      font-size: 13px;
-      line-height: 1.4;
-      color: #ffffff;
-    }
-    .bm-moves-box {
-      background: #16161b;
-      border: 1px solid #2e3039;
-      border-radius: 9px;
-      padding: 8px 10px;
-      height: 82px;
-      overflow-y: auto;
-      font-family: monospace;
-      font-size: 12px;
-      color: #cfd4e0;
-    }
+    #bmBoard { width: 100%; max-width: 420px; aspect-ratio: 1 / 1; margin: 0 auto; display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); border: 2px solid #3c4043; border-radius: 8px; overflow: hidden; }
+    .bm-sq { display: flex; align-items: center; justify-content: center; font-size: clamp(22px, 5vw, 33px); cursor: pointer; position: relative; user-select: none; }
+    .bm-dot::after { content: ""; position: absolute; width: 28%; height: 28%; border-radius: 50%; background: rgba(0,0,0,0.25); pointer-events: none; }
+    .bm-cap::after { content: ""; position: absolute; inset: 7%; border-radius: 50%; border: 4px solid rgba(0,0,0,0.25); pointer-events: none; }
+    .bm-controls-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin-top: 7px; }
+    .bm-controls-row button { padding: 8px 2px !important; font-size: 11.5px !important; }
+    .bm-chat-bubble { background: #16161b; border-left: 3px solid #ffd54f; border-radius: 8px; padding: 8px 11px; font-size: 13px; line-height: 1.35; color: #fff; }
+    .bm-moves-box { background: #16161b; border: 1px solid #2e3039; border-radius: 8px; padding: 7px 9px; height: 74px; overflow-y: auto; font-family: monospace; font-size: 12px; color: #cfd4e0; }
 
     @media (max-width: 680px) {
-      body { padding: 58px 8px 24px 8px !important; }
+      body { padding: 56px 8px 22px 8px !important; }
       .bm-header { padding: 10px 12px; }
       .bm-tabs { width: 100%; }
-      .bm-tabs .bm-tab { flex: 1; text-align: center; padding: 8px 6px; font-size: 12px; }
-      #bmArenaView { padding: 10px; gap: 12px; }
-      #bmBoard { max-width: min(92vw, 370px); }
+      .bm-tabs .bm-tab { flex: 1; text-align: center; padding: 8px 4px; font-size: 12px; }
+      #bmArenaView { padding: 10px; gap: 10px; }
+      #bmBoard { max-width: min(92vw, 360px); }
     }
   </style>
-
 </head>
 <body>
   <script src="auth.js"></script>
   <script src="sidebar.js"></script>
 
   <div class="bm-wrap">
-    <!-- Top Header & View Switcher -->
     <div class="bm-header">
       <div>
         <h1>🧬 Club Bot Studio</h1>
-        <p>Design custom AI personalities with playstyle sliders &amp; trash talk—or battle bots built by the club.</p>
+        <p>Create custom bots with playstyle sliders &amp; trash talk—and battle them right here.</p>
       </div>
       <div class="bm-tabs">
         <button type="button" class="bm-tab active" id="tabRosterBtn" onclick="switchBmView('roster')">🤖 Bot Roster (<span id="bmRosterCount">0</span>)</button>
-        <button type="button" class="bm-tab" id="tabCreateBtn" onclick="switchBmView('create')">🛠️ Create / Edit Bot</button>
+        <button type="button" class="bm-tab" id="tabCreateBtn" onclick="switchBmView('create')">🛠️ Create Bot</button>
         <button type="button" class="bm-tab" id="tabArenaBtn" onclick="switchBmView('arena')" style="display:none;">⚔️ Live Match</button>
       </div>
     </div>
 
-    <!-- VIEW 1: BOT CARDS ROSTER -->
     <div id="bmRosterView">
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
-        <div style="font-size:13px; color:#9aa0ad; font-weight:700;">
-          Click <strong style="color:#7fffd4;">⚔️ Play Bot</strong> on any card to battle that exact slider configuration!
-        </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+        <div style="font-size:12.5px; color:#9aa0ad; font-weight:700;">Click <strong style="color:#7fffd4;">⚔️ Play Bot</strong> on any card to battle that exact slider profile!</div>
         <div style="display:flex; gap:8px; align-items:center;">
-          <span id="bmSyncBadge" style="font-size:11.5px; color:#8f96a3;">⚡ Zero-Egress Cache Active</span>
-          <button type="button" class="bm-btn-dark" style="padding:6px 12px; font-size:12px;" onclick="loadAllBots(true)">↻ Refresh Club Bots</button>
+          <span id="bmSyncBadge" style="font-size:11px; color:#8f96a3;">⚡ Zero-Egress Cache</span>
+          <button type="button" class="bm-btn-dark" style="padding:5px 10px; font-size:11.5px;" onclick="loadAllBots(true)">↻ Refresh</button>
         </div>
       </div>
       <div class="bm-roster-grid" id="bmRosterGrid"></div>
     </div>
 
-    <!-- VIEW 2: BOT CREATOR STUDIO -->
     <div id="bmCreateView" style="display:none;">
       <div class="bm-builder-grid">
         <div class="bm-card">
           <h2>1. Identity &amp; Engine Playstyle Sliders</h2>
           <div class="bm-row-2">
-            <div>
-              <label class="bm-lbl">Bot Name</label>
-              <input type="text" id="bNameInp" class="bm-inp" maxlength="24" placeholder="e.g. Captain Blunder" value="Tactical Viper" />
-            </div>
-            <div>
-              <label class="bm-lbl">Avatar Icon</label>
+            <div><label class="bm-lbl">Bot Name</label><input type="text" id="bNameInp" class="bm-inp" maxlength="24" value="Tactical Viper" /></div>
+            <div><label class="bm-lbl">Avatar</label>
               <select id="bAvatarSel" class="bm-sel">
-                <option value="🤖">🤖 Classic Bot</option>
-                <option value="🐍">🐍 Viper</option>
-                <option value="🐉">🐉 Dragon</option>
-                <option value="👑">👑 Grandmaster</option>
-                <option value="🔥">🔥 Chaos Demon</option>
-                <option value="🧠">🧠 Strategist</option>
-                <option value="🏴‍☠️">🏴‍☠️ Pirate</option>
-                <option value="🦉">🦉 Night Owl</option>
-                <option value="⚡">⚡ Blitz Bolt</option>
-                <option value="🛡️">🛡️ Iron Wall</option>
+                <option value="🤖">🤖 Classic Bot</option><option value="🐍">🐍 Viper</option><option value="🐉">🐉 Dragon</option>
+                <option value="👑">👑 Grandmaster</option><option value="🔥">🔥 Chaos Demon</option><option value="🧠">🧠 Strategist</option>
+                <option value="🏴‍☠️">🏴‍☠️ Pirate</option><option value="🦉">🦉 Night Owl</option><option value="⚡">⚡ Blitz</option><option value="🛡️">🛡️ Iron Wall</option>
               </select>
             </div>
           </div>
-
           <div class="bm-row-2">
-            <div>
-              <label class="bm-lbl">Bot Rating (200 – 2600 Elo)</label>
-              <input type="number" id="bEloInp" class="bm-inp" min="200" max="2600" step="50" value="1250" />
-            </div>
-            <div>
-              <label class="bm-lbl">Short Tagline / Bio</label>
-              <input type="text" id="bBioInp" class="bm-inp" maxlength="80" placeholder="Attacks your king on move 4!" value="Hunts your king and never turns down a sacrifice." />
-            </div>
+            <div><label class="bm-lbl">Rating (200 – 2600 Elo)</label><input type="number" id="bEloInp" class="bm-inp" min="200" max="2600" step="50" value="1250" /></div>
+            <div><label class="bm-lbl">Tagline / Bio</label><input type="text" id="bBioInp" class="bm-inp" maxlength="80" value="Hunts your king and never turns down a sacrifice." /></div>
           </div>
-
-          <!-- 5 Engine Sliders -->
-          <div class="bm-slider-box">
-            <div class="bm-slider-head"><span>⚔️ Aggression &amp; King Attack</span><span class="bm-slider-val" id="valAggr">85%</span></div>
-            <div class="bm-slider-hint">High = prioritizes checks, forward pushes, and enemy king-zone attacks.</div>
-            <input type="range" id="slAggr" class="bm-range" min="0" max="100" value="85" oninput="syncSliders()" />
-          </div>
-
-          <div class="bm-slider-box">
-            <div class="bm-slider-head"><span>🎯 Tactical Vision (Accuracy)</span><span class="bm-slider-val" id="valTac">70%</span></div>
-            <div class="bm-slider-hint">Low = hangs pieces &amp; misses forks; High = deep lookahead with zero blunders.</div>
-            <input type="range" id="slTac" class="bm-range" min="0" max="100" value="70" oninput="syncSliders()" />
-          </div>
-
-          <div class="bm-slider-box">
-            <div class="bm-slider-head"><span>💰 Greed &amp; Materialism</span><span class="bm-slider-val" id="valGreed">75%</span></div>
-            <div class="bm-slider-hint">High = grabs every free pawn/piece even if it risks king safety.</div>
-            <input type="range" id="slGreed" class="bm-range" min="0" max="100" value="75" oninput="syncSliders()" />
-          </div>
-
-          <div class="bm-slider-box">
-            <div class="bm-slider-head"><span>🏛️ Positional &amp; Center Control</span><span class="bm-slider-val" id="valPos">60%</span></div>
-            <div class="bm-slider-hint">High = develops pieces harmoniously, castles early, and dominates central squares.</div>
-            <input type="range" id="slPos" class="bm-range" min="0" max="100" value="60" oninput="syncSliders()" />
-          </div>
-
-          <div class="bm-slider-box">
-            <div class="bm-slider-head"><span>🏁 Endgame Technique</span><span class="bm-slider-val" id="valEnd">65%</span></div>
-            <div class="bm-slider-hint">High = activates the king and pushes passed pawns aggressively in endgames.</div>
-            <input type="range" id="slEnd" class="bm-range" min="0" max="100" value="65" oninput="syncSliders()" />
-          </div>
+          <div class="bm-slider-box"><div class="bm-slider-head"><span>⚔️ Aggression &amp; King Attack</span><span class="bm-slider-val" id="valAggr">85%</span></div><div class="bm-slider-hint">Boosts enemy king-zone attack weights &amp; checks.</div><input type="range" id="slAggr" class="bm-range" min="0" max="100" value="85" oninput="syncSliders()" /></div>
+          <div class="bm-slider-box"><div class="bm-slider-head"><span>🎯 Tactical Vision</span><span class="bm-slider-val" id="valTac">70%</span></div><div class="bm-slider-hint">Controls search depth, quiescence &amp; blunder avoidance.</div><input type="range" id="slTac" class="bm-range" min="0" max="100" value="70" oninput="syncSliders()" /></div>
+          <div class="bm-slider-box"><div class="bm-slider-head"><span>💰 Greed &amp; Materialism</span><span class="bm-slider-val" id="valGreed">75%</span></div><div class="bm-slider-hint">Boosts material value priority over positional sacrifices.</div><input type="range" id="slGreed" class="bm-range" min="0" max="100" value="75" oninput="syncSliders()" /></div>
+          <div class="bm-slider-box"><div class="bm-slider-head"><span>🏛️ Positional Control</span><span class="bm-slider-val" id="valPos">60%</span></div><div class="bm-slider-hint">Boosts Piece-Square Tables, mobility &amp; bishop pair.</div><input type="range" id="slPos" class="bm-range" min="0" max="100" value="60" oninput="syncSliders()" /></div>
+          <div class="bm-slider-box"><div class="bm-slider-head"><span>🏁 Endgame Technique</span><span class="bm-slider-val" id="valEnd">65%</span></div><div class="bm-slider-hint">Boosts endgame king centralization &amp; passed pawns.</div><input type="range" id="slEnd" class="bm-range" min="0" max="100" value="65" oninput="syncSliders()" /></div>
         </div>
 
-        <!-- Right Column: Custom Trash Talk & Publish Controls -->
         <div class="bm-card">
-          <h2>2. Custom Trash-Talk &amp; Personality Lines</h2>
-          <div>
-            <label class="bm-lbl">Opening / Game Start Line</label>
-            <input type="text" id="tStartInp" class="bm-inp" maxlength="90" value="Hope you studied your openings—I'm coming straight for your king!" />
-          </div>
-          <div>
-            <label class="bm-lbl">When Bot Captures Your Piece</label>
-            <input type="text" id="tCapInp" class="bm-inp" maxlength="90" value="Yoink! Thanks for the free material!" />
-          </div>
-          <div>
-            <label class="bm-lbl">When Bot Puts You in Check</label>
-            <input type="text" id="tCheckInp" class="bm-inp" maxlength="90" value="Check! Nowhere to hide now!" />
-          </div>
-          <div>
-            <label class="bm-lbl">When You Hang a Piece / Blunder</label>
-            <input type="text" id="tBlunderInp" class="bm-inp" maxlength="90" value="Oof... are you sure you meant to leave that undefended?" />
-          </div>
-          <div>
-            <label class="bm-lbl">When Bot Wins</label>
-            <input type="text" id="tWinInp" class="bm-inp" maxlength="90" value="GG! Better luck next time—want a rematch?" />
-          </div>
-          <div>
-            <label class="bm-lbl">When You Beat the Bot</label>
-            <input type="text" id="tLoseInp" class="bm-inp" maxlength="90" value="Whoa, nice tactics! You actually outcalculated me." />
-          </div>
+          <h2>2. Custom Trash-Talk Lines</h2>
+          <div><label class="bm-lbl">Game Start</label><input type="text" id="tStartInp" class="bm-inp" maxlength="90" value="Hope you studied your openings—I'm coming straight for your king!" /></div>
+          <div><label class="bm-lbl">Bot Captures Piece</label><input type="text" id="tCapInp" class="bm-inp" maxlength="90" value="Yoink! Thanks for the free material!" /></div>
+          <div><label class="bm-lbl">Bot Puts You in Check</label><input type="text" id="tCheckInp" class="bm-inp" maxlength="90" value="Check! Nowhere to hide now!" /></div>
+          <div><label class="bm-lbl">You Blunder</label><input type="text" id="tBlunderInp" class="bm-inp" maxlength="90" value="Oof... are you sure you meant to leave that undefended?" /></div>
+          <div><label class="bm-lbl">Bot Wins</label><input type="text" id="tWinInp" class="bm-inp" maxlength="90" value="GG! Better luck next time—want a rematch?" /></div>
+          <div><label class="bm-lbl">You Beat Bot</label><input type="text" id="tLoseInp" class="bm-inp" maxlength="90" value="Whoa, nice tactics! You actually outcalculated me." /></div>
+          <div id="bmFormMsg" style="font-size:12px; font-weight:800; color:#7fffd4; min-height:16px;"></div>
+                    <button type="button" class="bm-btn-mint" style="width:100%;" onclick="publishAndGoToRoster()">🚀 Publish to Club &amp; View Roster</button>
 
-          <div id="bmFormMsg" style="font-size:12.5px; font-weight:800; color:#7fffd4; min-height:18px;"></div>
-
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:4px;">
-            <button type="button" class="bm-btn-mint" onclick="saveAndPlayFormBot()">⚔️ Save &amp; Play Bot</button>
-            <button type="button" class="bm-btn-dark" onclick="publishFormBotToClub()">🌐 Publish to Club Roster</button>
-          </div>
           <button type="button" class="bm-btn-dark" onclick="copyFormBotLink()">🔗 Copy Zero-Egress Share Link</button>
         </div>
       </div>
     </div>
 
-    <!-- VIEW 3: LIVE BOT BATTLE ARENA -->
     <div id="bmArenaView">
+      <div id="bmPromoModal" style="display:none; position:absolute; inset:0; background:rgba(0,0,0,0.85); border-radius:14px; flex-direction:column; justify-content:center; align-items:center; z-index:100;">
+        <div style="font-weight:900; margin-bottom:12px; font-size:17px; color:#7fffd4;">Promote Pawn:</div>
+        <div style="display:flex; gap:10px;">
+          <button type="button" onclick="finishBmPromo('Q')" style="font-size:28px; width:50px; height:50px; cursor:pointer; border-radius:8px; border:1px solid #3c4043; background:#25252e; color:#fff;">♕</button>
+          <button type="button" onclick="finishBmPromo('R')" style="font-size:28px; width:50px; height:50px; cursor:pointer; border-radius:8px; border:1px solid #3c4043; background:#25252e; color:#fff;">♖</button>
+          <button type="button" onclick="finishBmPromo('B')" style="font-size:28px; width:50px; height:50px; cursor:pointer; border-radius:8px; border:1px solid #3c4043; background:#25252e; color:#fff;">♗</button>
+          <button type="button" onclick="finishBmPromo('N')" style="font-size:28px; width:50px; height:50px; cursor:pointer; border-radius:8px; border:1px solid #3c4043; background:#25252e; color:#fff;">♘</button>
+        </div>
+      </div>
+
       <div>
-        <div style="display:flex; justify-content:space-between; align-items:center; background:#16161b; border:1px solid #2e3039; border-radius:8px; padding:6px 12px; margin-bottom:8px; font-size:13px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; background:#16161b; border:1px solid #2e3039; border-radius:8px; padding:4px 9px; margin-bottom:6px; font-size:12px;">
           <span style="font-weight:800; color:#ffd54f;" id="arenaTopLabel">🤖 Bot</span>
-          <span id="arenaTopCaptured" style="letter-spacing:1px; color:#ccc;"></span>
+          <span id="arenaTopCaptured" style="letter-spacing:1px; color:#ff7f7f; font-weight:800;"></span>
         </div>
         <div id="bmBoard"></div>
-        <div style="display:flex; justify-content:space-between; align-items:center; background:#16161b; border:1px solid #2e3039; border-radius:8px; padding:6px 12px; margin-top:8px; font-size:13px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; background:#16161b; border:1px solid #2e3039; border-radius:8px; padding:4px 9px; margin-top:6px; font-size:12px;">
           <span style="font-weight:800; color:#7fffd4;" id="arenaBotLabel">👤 You</span>
-          <span id="arenaBotCaptured" style="letter-spacing:1px; color:#ccc;"></span>
+          <span id="arenaBotCaptured" style="letter-spacing:1px; color:#7fffd4; font-weight:800;"></span>
         </div>
-                <div class="bm-controls-row">
+        <div class="bm-controls-row">
           <button type="button" class="bm-btn-mint" onclick="restartBotMatch('w')">⬜ White</button>
           <button type="button" class="bm-btn-dark" onclick="restartBotMatch('b')">⬛ Black</button>
           <button type="button" class="bm-btn-dark" style="color:#ffd54f;" onclick="showBmMoveHint()">💡 Hint</button>
-          <button type="button" class="bm-btn-danger" id="bmResignBtn" onclick="resignBotMatch()">🏳️ Resign</button>
+          <button type="button" class="bm-btn-danger" onclick="resignBotMatch()">🏳️ Resign</button>
           <button type="button" class="bm-btn-dark" onclick="switchBmView('roster')">◀ Bots</button>
         </div>
-
       </div>
 
-      <div style="display:flex; flex-direction:column; gap:12px;">
-        <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; border-bottom:1px solid #2e3039; padding-bottom:10px;">
-          <div style="display:flex; align-items:center; gap:12px;">
+      <div style="display:flex; flex-direction:column; gap:9px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; border-bottom:1px solid #2e3039; padding-bottom:7px;">
+          <div style="display:flex; align-items:center; gap:9px;">
             <div class="bsc-avatar" id="arenaBotAvatar">🤖</div>
             <div>
-              <div style="font-size:20px; font-weight:900; color:#7fffd4;" id="arenaBotName">Custom Bot</div>
-              <div style="font-size:12.5px; font-weight:800; color:#ffd54f;" id="arenaBotMeta">1250 Elo &middot; Built by Club</div>
+              <div style="font-size:17px; font-weight:900; color:#7fffd4;" id="arenaBotName">Custom Bot</div>
+              <div style="font-size:11.5px; font-weight:800; color:#ffd54f;" id="arenaBotMeta">1250 Elo</div>
             </div>
           </div>
-          <button type="button" class="bm-btn-dark" style="padding:7px 12px; font-size:12px;" onclick="copyActiveBotLink()">🔗 Share Bot</button>
+          <div style="display:flex; gap:5px; align-items:center;">
+            <span id="arenaEvalBadge" style="background:#16161b; border:1px solid #3c4043; color:#7fffd4; padding:4px 7px; border-radius:6px; font-family:monospace; font-size:11px; font-weight:800;">0.00</span>
+            <button type="button" class="bm-btn-dark" style="padding:5px 9px; font-size:11px;" onclick="copyActiveBotLink()">🔗 Share</button>
+          </div>
         </div>
-
         <div class="bsc-bars" id="arenaBotBars"></div>
-
         <div class="bm-chat-bubble">
-          <div style="font-size:10.5px; font-weight:900; color:#ffd54f; text-transform:uppercase; margin-bottom:3px;" id="arenaChatSpeaker">Bot Says:</div>
+          <div style="font-size:10px; font-weight:900; color:#ffd54f; text-transform:uppercase; margin-bottom:2px;" id="arenaChatSpeaker">Bot Says:</div>
           <div id="arenaChatText">Ready when you are!</div>
         </div>
-
-        <div id="arenaStatusBanner" style="background:#25252e; border-left:3px solid #7fffd4; border-radius:8px; padding:10px 12px; font-size:13.5px; font-weight:800;">
-          Your turn! Make your first move.
-        </div>
-
-        <div>
-          <div class="bm-lbl">Move Log (SAN)</div>
-          <div class="bm-moves-box" id="arenaMoveLog">Game started.</div>
-        </div>
+        <div id="arenaStatusBanner" style="background:#25252e; border-left:3px solid #7fffd4; border-radius:8px; padding:8px 10px; font-size:13px; font-weight:800;">Your turn!</div>
+        <div><div class="bm-lbl">Move Log (PGN)</div><div class="bm-moves-box" id="arenaMoveLog">Game started.</div></div>
       </div>
     </div>
   </div>
-
   <script>
   (function() {
     function byId(id) { return document.getElementById(id); }
 
     var BUILTIN_BOTS = new Array(
-      {
-        id: 'sys_viper', name: 'Tactical Viper', avatar: '🐍', elo: 1250, author: 'Club Studio',
-        bio: 'Hunts your king relentlessly and never turns down a sharp sacrifice.',
-        aggr: 90, tac: 70, greed: 75, pos: 55, end: 60,
-        talk: {
-          start: "Hope you studied your openings—I'm coming straight for your king!",
-          cap: "Yoink! Thanks for the free material!",
-          check: "Check! Nowhere to hide now!",
-          blunder: "Oof... are you sure you meant to leave that undefended?",
-          win: "GG! Better luck next time—want a rematch?",
-          lose: "Whoa, nice tactics! You actually outcalculated me."
-        }
-      },
-      {
-        id: 'sys_wall', name: 'Iron Fortress', avatar: '🛡️', elo: 1500, author: 'Club Studio',
-        bio: 'Ultra-solid positional grinder that locks down the center and wins endgames.',
-        aggr: 35, tac: 82, greed: 60, pos: 95, end: 90,
-        talk: {
-          start: "Good luck breaking through my defenses.",
-          cap: "A clean trade in my favor.",
-          check: "Careful—my pieces control every square.",
-          blunder: "A structural flaw I will exploit all the way to the endgame.",
-          win: "Solid technique always prevails. Well played!",
-          lose: "Impressive breakthrough! You cracked my fortress."
-        }
-      },
-      {
-        id: 'sys_goblin', name: 'Pawn Goblin', avatar: '🏴‍☠️', elo: 800, author: 'Club Studio',
-        bio: '100% greed—will grab any pawn on the board even if it walks into checkmate!',
-        aggr: 65, tac: 30, greed: 100, pos: 25, end: 30,
-        talk: {
-          start: "Ooh, shiny pawns! Hand them over!",
-          cap: "MINE! Into the treasure chest it goes!",
-          check: "Haha! Didn't see that coming, did ya?",
-          blunder: "Free loot! Don't mind if I do!",
-          win: "I won AND kept all your pawns!",
-          lose: "Wait... you checkmated me while I was counting my pawns?!"
-        }
-      },
-      {
-        id: 'sys_gm', name: 'Aurelius 2200', avatar: '👑', elo: 2200, author: 'Club Studio',
-        bio: 'Balanced tournament master with deep tactical vision and ruthless endgame precision.',
-        aggr: 75, tac: 96, greed: 70, pos: 90, end: 95,
-        talk: {
-          start: "Show me your best preparation.",
-          cap: "Precision is everything.",
-          check: "Your king is running out of squares.",
-          blunder: "That slip gives me a decisive initiative.",
-          win: "A clean game. Analyze the critical moments in Blunder Dojo!",
-          lose: "Masterful play! You earned that victory."
-        }
-      }
+      { id: 'sys_viper', name: 'Tactical Viper', avatar: '🐍', elo: 1250, author: 'Club Studio', bio: 'Hunts your king relentlessly and never turns down a sharp sacrifice.', aggr: 90, tac: 70, greed: 75, pos: 55, end: 60, talk: { start: "Hope you studied your openings—I'm coming straight for your king!", cap: "Yoink! Thanks for the free material!", check: "Check! Nowhere to hide now!", blunder: "Oof... are you sure you meant to leave that undefended?", win: "GG! Better luck next time!", lose: "Whoa, nice tactics! You actually outcalculated me." } },
+      { id: 'sys_wall', name: 'Iron Fortress', avatar: '🛡️', elo: 1550, author: 'Club Studio', bio: 'Ultra-solid positional grinder that locks down the center and wins endgames.', aggr: 35, tac: 82, greed: 60, pos: 95, end: 90, talk: { start: "Good luck breaking through my defenses.", cap: "A clean trade in my favor.", check: "Careful—my pieces control every square.", blunder: "A structural flaw I will exploit into the endgame.", win: "Solid technique always prevails!", lose: "Impressive breakthrough! You cracked my fortress." } },
+      { id: 'sys_goblin', name: 'Pawn Goblin', avatar: '🏴‍☠️', elo: 800, author: 'Club Studio', bio: '100% greed—will grab any pawn on the board even if it walks into checkmate!', aggr: 65, tac: 30, greed: 100, pos: 25, end: 30, talk: { start: "Ooh, shiny pawns! Hand them over!", cap: "MINE! Into the treasure chest!", check: "Haha! Didn't see that coming?", blunder: "Free loot! Don't mind if I do!", win: "I won AND kept all your pawns!", lose: "You checkmated me while I was counting my pawns?!" } },
+      { id: 'sys_gm', name: 'Aurelius 2600', avatar: '👑', elo: 2600, author: 'Club Studio', bio: 'Full Zobrist + Null-Move + LMR Grandmaster engine tuned to maximum strength.', aggr: 80, tac: 100, greed: 75, pos: 95, end: 98, talk: { start: "Show me your best preparation.", cap: "Precision is everything.", check: "Your king is running out of squares.", blunder: "That slip gives me a decisive advantage.", win: "A clean game. Review the critical moments in Analysis!", lose: "Masterful play! You earned that victory." } }
     );
 
-    var LOCAL_BOTS_KEY = 'clubCustomBotsV1';
-    var CLOUD_CACHE_KEY = 'clubCloudBotsCacheV1';
-    var CLOUD_CACHE_TS = 'clubCloudBotsCacheAt';
-    var ALL_BOTS = new Array();
-    var activeBot = BUILTIN_BOTS.at(0);
+    var LOCAL_BOTS_KEY = 'clubCustomBotsV1', CLOUD_CACHE_KEY = 'clubCloudBotsCacheV1', CLOUD_CACHE_TS = 'clubCloudBotsCacheAt';
+    var ALL_BOTS = new Array(), activeBot = BUILTIN_BOTS.at(0);
 
-    function sanitizeStr(s, fallback, maxLen) {
-      var v = String(s || '').trim().slice(0, maxLen || 90);
-      if (!v) return fallback;
-      if (typeof window.isCleanClubText === 'function' && !window.isCleanClubText(v)) return fallback;
+    function sanitizeStr(s, fb, max) {
+      var v = String(s || '').trim().slice(0, max || 90);
+      if (!v) return fb;
+      if (typeof window.isCleanClubText === 'function' && !window.isCleanClubText(v)) return fb;
       return v;
     }
 
     function encodeBotToUrl(bot) {
       try {
-        var compact = new Array(
-          bot.name, bot.avatar, bot.elo, bot.bio,
-          bot.aggr, bot.tac, bot.greed, bot.pos, bot.end,
-          bot.talk.start, bot.talk.cap, bot.talk.check, bot.talk.blunder, bot.talk.win, bot.talk.lose,
-          bot.author || 'Club'
-        );
-        var b64 = btoa(unescape(encodeURIComponent(JSON.stringify(compact))));
-        return location.origin + location.pathname + '?bot=' + encodeURIComponent(b64);
+        var c = new Array(bot.name, bot.avatar, bot.elo, bot.bio, bot.aggr, bot.tac, bot.greed, bot.pos, bot.end, bot.talk.start, bot.talk.cap, bot.talk.check, bot.talk.blunder, bot.talk.win, bot.talk.lose, bot.author || 'Club');
+        return location.origin + location.pathname + '?bot=' + encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(c)))));
       } catch (e) { return location.href; }
     }
 
     function decodeBotFromUrl() {
       try {
-        var params = new URLSearchParams(location.search);
-        var raw = params.get('bot');
+        var raw = new URLSearchParams(location.search).get('bot');
         if (!raw) return null;
-        var arr = JSON.parse(decodeURIComponent(escape(atob(raw))));
-        if (!Array.isArray(arr) || arr.length < 15) return null;
+        var a = JSON.parse(decodeURIComponent(escape(atob(raw))));
+        if (!Array.isArray(a) || a.length < 15) return null;
         return {
-          id: 'shared_' + Date.now(),
-          name: sanitizeStr(arr.at(0), 'Shared Bot', 24),
-          avatar: String(arr.at(1) || '🤖').slice(0, 4),
-          elo: Math.max(200, Math.min(2600, parseInt(arr.at(2), 10) || 1200)),
-          bio: sanitizeStr(arr.at(3), 'Custom club bot', 80),
-          aggr: Number(arr.at(4)) || 50, tac: Number(arr.at(5)) || 50, greed: Number(arr.at(6)) || 50,
-          pos: Number(arr.at(7)) || 50, end: Number(arr.at(8)) || 50,
-          talk: {
-            start: sanitizeStr(arr.at(9), 'Good luck!', 90),
-            cap: sanitizeStr(arr.at(10), 'Nice piece!', 90),
-            check: sanitizeStr(arr.at(11), 'Check!', 90),
-            blunder: sanitizeStr(arr.at(12), 'Interesting move...', 90),
-            win: sanitizeStr(arr.at(13), 'GG!', 90),
-            lose: sanitizeStr(arr.at(14), 'Well played!', 90)
-          },
-          author: sanitizeStr(arr.at(15), 'Club Member', 24)
+          id: 'shared_' + Date.now(), name: sanitizeStr(a.at(0), 'Shared Bot', 24), avatar: String(a.at(1) || '🤖').slice(0, 4),
+          elo: Math.max(200, Math.min(2600, parseInt(a.at(2), 10) || 1200)), bio: sanitizeStr(a.at(3), 'Custom club bot', 80),
+          aggr: Number(a.at(4)) || 50, tac: Number(a.at(5)) || 50, greed: Number(a.at(6)) || 50, pos: Number(a.at(7)) || 50, end: Number(a.at(8)) || 50,
+          talk: { start: sanitizeStr(a.at(9), 'Good luck!', 90), cap: sanitizeStr(a.at(10), 'Captured!', 90), check: sanitizeStr(a.at(11), 'Check!', 90), blunder: sanitizeStr(a.at(12), 'Interesting...', 90), win: sanitizeStr(a.at(13), 'GG!', 90), lose: sanitizeStr(a.at(14), 'Well played!', 90) },
+          author: sanitizeStr(a.at(15), 'Club Member', 24)
         };
       } catch (e) { return null; }
     }
@@ -644,24 +252,13 @@
       var curUser = (localStorage.getItem('chessSiteCurrentUser') || '').trim() || 'Guest Creator';
       return {
         id: 'bot_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
-        name: sanitizeStr(byId('bNameInp').value, 'Custom Bot', 24),
-        avatar: byId('bAvatarSel').value || '🤖',
+        name: sanitizeStr(byId('bNameInp').value, 'Custom Bot', 24), avatar: byId('bAvatarSel').value || '🤖',
         elo: Math.max(200, Math.min(2600, parseInt(byId('bEloInp').value, 10) || 1200)),
         bio: sanitizeStr(byId('bBioInp').value, 'Custom playstyle bot.', 80),
-        aggr: parseInt(byId('slAggr').value, 10),
-        tac: parseInt(byId('slTac').value, 10),
-        greed: parseInt(byId('slGreed').value, 10),
-        pos: parseInt(byId('slPos').value, 10),
-        end: parseInt(byId('slEnd').value, 10),
+        aggr: parseInt(byId('slAggr').value, 10), tac: parseInt(byId('slTac').value, 10),
+        greed: parseInt(byId('slGreed').value, 10), pos: parseInt(byId('slPos').value, 10), end: parseInt(byId('slEnd').value, 10),
         author: curUser,
-        talk: {
-          start: sanitizeStr(byId('tStartInp').value, 'Good luck!', 90),
-          cap: sanitizeStr(byId('tCapInp').value, 'Captured!', 90),
-          check: sanitizeStr(byId('tCheckInp').value, 'Check!', 90),
-          blunder: sanitizeStr(byId('tBlunderInp').value, 'Are you sure about that?', 90),
-          win: sanitizeStr(byId('tWinInp').value, 'GG!', 90),
-          lose: sanitizeStr(byId('tLoseInp').value, 'Well played!', 90)
-        }
+        talk: { start: sanitizeStr(byId('tStartInp').value, 'Good luck!', 90), cap: sanitizeStr(byId('tCapInp').value, 'Captured!', 90), check: sanitizeStr(byId('tCheckInp').value, 'Check!', 90), blunder: sanitizeStr(byId('tBlunderInp').value, 'Are you sure?', 90), win: sanitizeStr(byId('tWinInp').value, 'GG!', 90), lose: sanitizeStr(byId('tLoseInp').value, 'Well played!', 90) }
       };
     }
 
@@ -674,710 +271,582 @@
       localStorage.setItem(LOCAL_BOTS_KEY, JSON.stringify(list.slice(0, 20)));
     }
 
-    window.saveAndPlayFormBot = function() {
-      var bot = readFormBot();
-      saveLocalBot(bot);
-      loadAllBots(false);
-      launchBotMatch(bot);
-    };
-
-    window.copyFormBotLink = function() {
-      var url = encodeBotToUrl(readFormBot());
-      if (navigator.clipboard) navigator.clipboard.writeText(url);
-      byId('bmFormMsg').innerText = '✅ Zero-egress bot link copied! Anyone with the link can play it.';
-    };
-
-    window.copyActiveBotLink = function() {
-      var url = encodeBotToUrl(activeBot);
-      if (navigator.clipboard) navigator.clipboard.writeText(url);
-      byId('arenaStatusBanner').innerText = '🔗 Bot share link copied to clipboard!';
-    };
+    window.saveAndPlayFormBot = function() { var bot = readFormBot(); saveLocalBot(bot); loadAllBots(false); launchBotMatch(bot); };
+    window.copyFormBotLink = function() { if (navigator.clipboard) navigator.clipboard.writeText(encodeBotToUrl(readFormBot())); byId('bmFormMsg').innerText = '✅ Zero-egress bot link copied!'; };
+    window.copyActiveBotLink = function() { if (navigator.clipboard) navigator.clipboard.writeText(encodeBotToUrl(activeBot)); byId('arenaStatusBanner').innerText = '🔗 Bot share link copied!'; };
 
     window.publishFormBotToClub = async function() {
-      var bot = readFormBot();
-      saveLocalBot(bot);
-      var msgEl = byId('bmFormMsg');
-      msgEl.innerText = '⏳ Publishing to Club Roster...';
+      var bot = readFormBot(); saveLocalBot(bot);
+      var msgEl = byId('bmFormMsg'); msgEl.innerText = '⏳ Publishing...';
       if (window.ClubDB && window.ClubDB.ready && typeof window.ClubDB.upsertPuzzles === 'function') {
         try {
           var ok = await window.ClubDB.upsertPuzzles(new Array({ id: bot.id, isBot: true, bot: bot }));
-          if (ok) {
-            localStorage.removeItem(CLOUD_CACHE_TS);
-            await loadAllBots(true);
-            msgEl.innerText = '✅ Published to Club Roster (0-byte return egress)!';
-            return;
-          }
+          if (ok) { localStorage.removeItem(CLOUD_CACHE_TS); await loadAllBots(true); msgEl.innerText = '✅ Published to Club Roster!'; return; }
         } catch (e) {}
       }
-      await loadAllBots(false);
-      msgEl.innerText = '✅ Saved locally! (Connect Supabase to share with all club members.)';
+           await loadAllBots(false); msgEl.innerText = '✅ Saved locally!';
+    };
+
+    window.publishAndGoToRoster = async function() {
+      await window.publishFormBotToClub();
+      switchBmView('roster');
+      var badge = byId('bmSyncBadge');
+      if (badge) badge.innerText = '✅ Published! Click ⚔️ Play Bot on your new card.';
     };
 
     function renderBarsHtml(b) {
-      var rows = new Array(
-        new Array('Aggression', b.aggr), new Array('Vision', b.tac),
-        new Array('Greed', b.greed), new Array('Positional', b.pos), new Array('Endgame', b.end)
-      );
-      return rows.map(function(r) {
-        return '<div class="bsc-bar-row"><span>' + r.at(0) + '</span><div class="bsc-track"><div class="bsc-fill" style="width:' + r.at(1) + '%;"></div></div><span>' + r.at(1) + '</span></div>';
-      }).join('');
+      var rows = new Array(new Array('Aggression', b.aggr), new Array('Vision', b.tac), new Array('Greed', b.greed), new Array('Positional', b.pos), new Array('Endgame', b.end));
+      return rows.map(function(r) { return '<div class="bsc-bar-row"><span>' + r.at(0) + '</span><div class="bsc-track"><div class="bsc-fill" style="width:' + r.at(1) + '%;"></div></div><span>' + r.at(1) + '</span></div>'; }).join('');
     }
+
     function renderRoster() {
-      var grid = byId('bmRosterGrid');
-      byId('bmRosterCount').innerText = ALL_BOTS.length;
-      grid.innerHTML = '';
+      var grid = byId('bmRosterGrid'); byId('bmRosterCount').innerText = ALL_BOTS.length; grid.innerHTML = '';
       ALL_BOTS.forEach(function(b) {
-        var card = document.createElement('div');
-        card.className = 'bot-showcase-card';
-        card.innerHTML =
-          '<div>' +
-            '<div class="bsc-top">' +
-              '<div class="bsc-avatar">' + b.avatar + '</div>' +
-              '<div><div class="bsc-name">' + b.name + '</div><div class="bsc-elo">' + b.elo + ' Elo &middot; By ' + (b.author || 'Club') + '</div></div>' +
-            '</div>' +
-            '<div class="bsc-bio" style="margin-top:10px;">' + b.bio + '</div>' +
-          '</div>' +
-          '<div class="bsc-bars">' + renderBarsHtml(b) + '</div>' +
-          '<div style="display:flex; gap:8px;">' +
-            '<button type="button" class="bm-btn-mint" style="flex:1; padding:10px;">⚔️ Play Bot</button>' +
-            '<button type="button" class="bm-btn-dark" style="padding:10px 12px;" title="Copy Share Link">🔗</button>' +
-          '</div>';
+        var card = document.createElement('div'); card.className = 'bot-showcase-card';
+        card.innerHTML = '<div><div class="bsc-top"><div class="bsc-avatar">' + b.avatar + '</div><div><div class="bsc-name">' + b.name + '</div><div class="bsc-elo">' + b.elo + ' Elo &middot; By ' + (b.author || 'Club') + '</div></div></div><div class="bsc-bio" style="margin-top:8px;">' + b.bio + '</div></div><div class="bsc-bars">' + renderBarsHtml(b) + '</div><div style="display:flex; gap:8px;"><button type="button" class="bm-btn-mint" style="flex:1; padding:9px;">⚔️ Play Bot</button><button type="button" class="bm-btn-dark" style="padding:9px 11px;">🔗</button></div>';
         var btns = card.querySelectorAll('button');
         btns.item(0).onclick = function() { launchBotMatch(b); };
-        btns.item(1).onclick = function() {
-          if (navigator.clipboard) navigator.clipboard.writeText(encodeBotToUrl(b));
-          byId('bmSyncBadge').innerText = '🔗 Copied ' + b.name + ' link!';
-        };
+        btns.item(1).onclick = function() { if (navigator.clipboard) navigator.clipboard.writeText(encodeBotToUrl(b)); byId('bmSyncBadge').innerText = '🔗 Copied ' + b.name + ' link!'; };
         grid.appendChild(card);
       });
     }
 
     window.loadAllBots = async function(forceCloud) {
-      var localBots = new Array();
-      try { localBots = JSON.parse(localStorage.getItem(LOCAL_BOTS_KEY) || '[]'); } catch (e) {}
+      var localBots = new Array(); try { localBots = JSON.parse(localStorage.getItem(LOCAL_BOTS_KEY) || '[]'); } catch (e) {}
       if (!Array.isArray(localBots)) localBots = new Array();
-
-      var cloudBots = new Array();
-      try { cloudBots = JSON.parse(localStorage.getItem(CLOUD_CACHE_KEY) || '[]'); } catch (e) {}
+      var cloudBots = new Array(); try { cloudBots = JSON.parse(localStorage.getItem(CLOUD_CACHE_KEY) || '[]'); } catch (e) {}
       var lastAt = parseInt(localStorage.getItem(CLOUD_CACHE_TS) || '0', 10);
-
       if ((forceCloud || (Date.now() - lastAt > 300000)) && window.ClubDB && window.ClubDB.ready) {
         try {
-          var res = await fetch(window.ClubDB.url + '/rest/v1/club_puzzles?id=like.bot_%25&select=data&limit=25', {
-            headers: window.ClubDB.getHeaders('')
-          });
+          var res = await fetch(window.ClubDB.url + '/rest/v1/club_puzzles?id=like.bot_%25&select=data&limit=25', { headers: window.ClubDB.getHeaders('') });
           if (res && res.ok) {
             var rows = await res.json();
             cloudBots = rows.map(function(r) { return r && r.data && r.data.bot; }).filter(Boolean);
             localStorage.setItem(CLOUD_CACHE_KEY, JSON.stringify(cloudBots));
-            localStorage.setItem(CLOUD_CACHE_TS, String(Date.now()));
-            byId('bmSyncBadge').innerText = '☁️ Synced (' + cloudBots.length + ' community bots)';
-          }
-        } catch (e) {}
+localStorage.setItem(CLOUD_CACHE_TS, String(Date.now()));
+}
+} catch (e) {}
+}
+var merged = new Array(), seen = {};
+localBots.concat(cloudBots).concat(BUILTIN_BOTS).forEach(function(b) { if (b && b.name && !seen[b.name.toLowerCase()]) { seen[b.name.toLowerCase()] = true; merged.push(b); } });
+ALL_BOTS = merged; renderRoster();
+};
+window.switchBmView = function(view) {
+byId('bmRosterView').style.display = view === 'roster' ? 'block' : 'none';
+byId('bmCreateView').style.display = view === 'create' ? 'block' : 'none';
+byId('bmArenaView').style.display = view === 'arena' ? 'grid' : 'none';
+byId('tabRosterBtn').classList.toggle('active', view === 'roster');
+byId('tabCreateBtn').classList.toggle('active', view === 'create');
+byId('tabArenaBtn').classList.toggle('active', view === 'arena');
+if (view === 'arena') byId('tabArenaBtn').style.display = 'inline-block';
+};
+// EXACT PLAY-BOT.HTML ZOBRIST + ALPHA-BETA + LMR ENGINE
+var start = new Array(
+new Array("r","n","b","q","k","b","n","r"), new Array("p","p","p","p","p","p","p","p"),
+new Array("","","","","","","",""), new Array("","","","","","","",""),
+new Array("","","","","","","",""), new Array("","","","","","","",""),
+new Array("P","P","P","P","P","P","P","P"), new Array("R","N","B","Q","K","B","N","R")
+);
+var bd = JSON.parse(JSON.stringify(start)), sel = null, moves = new Array(), turn = 'W', playerColor = 'W';
+var syms = { R:'♜', N:'♞', B:'♝', Q:'♛', K:'♚', P:'♟', r:'♜', n:'♞', b:'♝', q:'♛', k:'♚', p:'♟', '':'' };
+var vals = { p:100, n:310, b:330, r:500, q:920, k:100000, P:100, N:310, B:330, R:500, Q:920, K:100000 };
+var isWhiteMap = { P:1, N:1, B:1, R:1, Q:1, K:1 }, isBlackMap = { p:1, n:1, b:1, r:1, q:1, k:1 };
+var boardHistory = new Array(), moveHistory = new Array(), lastMove = null, halfMoves = 0, gameResult = '*', gameSavedToAccount = false, hintFrom = null, hintTo = null;
+var epSquare = null, hasMoved = { W_K:false, W_R1:false, W_R8:false, B_K:false, B_R1:false, B_R8:false };
+var N_DR = new Array(-2,-2,-1,-1,1,1,2,2), N_DC = new Array(-1,1,-2,2,-2,2,-1,1);
+var B_DR = new Array(-1,-1,1,1), B_DC = new Array(-1,1,-1,1);
+var R_DR = new Array(-1,1,0,0), R_DC = new Array(0,0,-1,1);
+var K_DR = new Array(-1,-1,-1,0,0,1,1,1), K_DC = new Array(-1,0,1,-1,1,-1,0,1);
+var pPST = new Array(0,0,0,0,0,0,0,0, 5,10,10,-25,-25,10,10,5, 5,-5,-10,0,0,-10,-5,5, 0,0,0,28,28,0,0,0, 5,5,12,32,32,12,5,5, 14,14,22,32,32,22,14,14, 55,55,55,55,55,55,55,55, 0,0,0,0,0,0,0,0);
+var nPST = new Array(-50,-40,-30,-30,-30,-30,-40,-50, -40,-20,0,5,5,0,-20,-40, -30,5,18,22,22,18,5,-30, -30,5,22,30,30,22,5,-30, -30,5,22,30,30,22,5,-30, -30,5,18,22,22,18,5,-30, -40,-20,0,5,5,0,-20,-40, -50,-40,-30,-30,-30,-30,-40,-50);
+var bPST = new Array(-20,-10,-15,-10,-10,-15,-10,-20, -10,8,0,5,5,0,8,-10, -10,10,12,15,15,12,10,-10, -10,5,15,18,18,15,5,-10, -10,8,12,18,18,12,8,-10, -10,5,10,12,12,10,5,-10, -10,0,0,0,0,0,0,-10, -20,-10,-15,-10,-10,-15,-10,-20);
+var rPST = new Array(0,0,5,10,10,5,0,0, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, 8,14,14,14,14,14,14,8, 0,0,0,0,0,0,0,0);
+var qPST = new Array(-20,-10,-10,-5,-5,-10,-10,-20, -10,0,5,0,0,0,0,-10, -10,5,5,5,5,5,0,-10, -5,0,5,5,5,5,0,-5, 0,0,5,5,5,5,0,-5, -10,0,5,5,5,5,0,-10, -10,0,0,0,0,0,0,-10, -20,-10,-10,-5,-5,-10,-10,-20);
+var kMidPST = new Array(20,35,15,-15,-5,-15,35,20, 15,15,-10,-20,-20,-10,15,15, -20,-30,-30,-40,-40,-30,-30,-20, -30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30);
+var kEndPST = new Array(-50,-30,-20,-20,-20,-20,-30,-50, -30,-10,0,0,0,0,-10,-30, -20,0,15,20,20,15,0,-20, -20,0,20,28,28,20,0,-20, -20,0,20,28,28,20,0,-20, -20,0,15,20,20,15,0,-20, -30,-10,0,0,0,0,-10,-30, -50,-30,-20,-20,-20,-20,-30,-50);
+var zobristHi = new Int32Array(781), zobristLo = new Int32Array(781);
+(function() { var s = 1070372; function r32() { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return s | 0; } for (var i = 0; i < 781; i++) { zobristHi.set(new Array(r32()), i); zobristLo.set(new Array(r32()), i); } })();
+function getColor(p) { return !p ? null : (isWhiteMap[p] ? 'W' : 'B'); }
+function saveState() { boardHistory.push(JSON.stringify({ bd: bd, hasMoved: hasMoved, epSquare: epSquare, moveHistory: moveHistory, lastMove: lastMove, halfMoves: halfMoves })); }
+function botSpeak(line) { if (!line) return; byId('arenaChatSpeaker').innerText = activeBot.avatar + ' ' + activeBot.name + ' Says:'; byId('arenaChatText').innerText = '"' + line + '"'; }
+        function evalBoardWithSliders(b, bot) {
+      var greedW = 0.7 + (bot.greed / 160), posW = 0.45 + (bot.pos / 90), aggrW = 0.35 + (bot.aggr / 65), endW = 0.45 + (bot.end / 70);
+      var score = 0, phase = 0, bKIdx = 4, wKIdx = 60, bKR = 0, bKC = 4, wKR = 7, wKC = 4, wBishops = 0, bBishops = 0;
+      var wPawnCols = new Array(8).fill(0), bPawnCols = new Array(8).fill(0), wMinPawnRow = new Array(8).fill(8), bMaxPawnRow = new Array(8).fill(-1);
+      var wMob = 0, bMob = 0, wKingAtk = 0, bKingAtk = 0;
+
+      for (var r = 0; r < 8; r++) for (var c = 0; c < 8; c++) {
+        var p = b.at(r).at(c); if (p === '') continue;
+        if (p === 'p') { bPawnCols[c]++; if (r > bMaxPawnRow[c]) bMaxPawnRow[c] = r; }
+        else if (p === 'P') { wPawnCols[c]++; if (r < wMinPawnRow[c]) wMinPawnRow[c] = r; }
+        else if (p === 'k') { bKIdx = r * 8 + c; bKR = r; bKC = c; }
+        else if (p === 'K') { wKIdx = (7 - r) * 8 + c; wKR = r; wKC = c; }
       }
 
-      var merged = new Array(), seenNames = {};
-      localBots.concat(cloudBots).concat(BUILTIN_BOTS).forEach(function(b) {
-        if (!b || !b.name) return;
-        var k = b.name.toLowerCase();
-        if (!seenNames[k]) { seenNames[k] = true; merged.push(b); }
-      });
-      ALL_BOTS = merged;
-      renderRoster();
-    };
-
-    window.switchBmView = function(view) {
-      byId('bmRosterView').style.display = view === 'roster' ? 'block' : 'none';
-      byId('bmCreateView').style.display = view === 'create' ? 'block' : 'none';
-      byId('bmArenaView').style.display = view === 'arena' ? 'grid' : 'none';
-      byId('tabRosterBtn').classList.toggle('active', view === 'roster');
-      byId('tabCreateBtn').classList.toggle('active', view === 'create');
-      byId('tabArenaBtn').classList.toggle('active', view === 'arena');
-      if (view === 'arena') byId('tabArenaBtn').style.display = 'inline-block';
-    };
-
-    // =========================================================
-    // TRUE-ELO CHESS ENGINE (UP TO 2600 GM), HINTS & ACCOUNT SYNC
-    // =========================================================
-    var whiteMap = { K:1, Q:1, R:1, B:1, N:1, P:1 };
-    var syms = { K:'♔', Q:'♕', R:'♖', B:'♗', N:'♘', P:'♙', k:'♚', q:'♛', r:'♜', b:'♝', n:'♞', p:'♟' };
-    var PIECE_VAL = { p:100, n:320, b:330, r:500, q:950, k:20000 };
-
-    var PST_P = new Array(
-       0,  0,  0,  0,  0,  0,  0,  0,
-      55, 55, 55, 60, 60, 55, 55, 55,
-      12, 12, 24, 34, 34, 24, 12, 12,
-       6,  6, 12, 30, 30, 12,  6,  6,
-       0,  0,  0, 26, 26,  0,  0,  0,
-       5, -5,-10,  0,  0,-10, -5,  5,
-       5, 10, 10,-24,-24, 10, 10,  5,
-       0,  0,  0,  0,  0,  0,  0,  0
-    );
-    var PST_N = new Array(
-      -50,-40,-30,-30,-30,-30,-40,-50,
-      -40,-20,  0,  5,  5,  0,-20,-40,
-      -30,  5, 14, 18, 18, 14,  5,-30,
-      -30,  5, 18, 24, 24, 18,  5,-30,
-      -30,  0, 18, 24, 24, 18,  0,-30,
-      -30,  5, 12, 16, 16, 12,  5,-30,
-      -40,-20,  0,  5,  5,  0,-20,-40,
-      -50,-40,-30,-30,-30,-30,-40,-50
-    );
-    var PST_B = new Array(
-      -20,-10,-10,-10,-10,-10,-10,-20,
-      -10,  0,  0,  0,  0,  0,  0,-10,
-      -10,  0,  8, 12, 12,  8,  0,-10,
-      -10,  6,  6, 12, 12,  6,  6,-10,
-      -10,  0, 12, 12, 12, 12,  0,-10,
-      -10, 12, 12, 12, 12, 12, 12,-10,
-      -10,  6,  0,  0,  0,  0,  6,-10,
-      -20,-10,-10,-10,-10,-10,-10,-20
-    );
-    var PST_R = new Array(
-       0,  0,  0,  0,  0,  0,  0,  0,
-       8, 14, 14, 14, 14, 14, 14,  8,
-      -5,  0,  0,  0,  0,  0,  0, -5,
-      -5,  0,  0,  0,  0,  0,  0, -5,
-      -5,  0,  0,  0,  0,  0,  0, -5,
-      -5,  0,  0,  0,  0,  0,  0, -5,
-      -5,  0,  0,  0,  0,  0,  0, -5,
-       0,  0,  0,  6,  6,  0,  0,  0
-    );
-    var PST_Q = new Array(
-      -20,-10,-10, -5, -5,-10,-10,-20,
-      -10,  0,  0,  0,  0,  0,  0,-10,
-      -10,  0,  6,  6,  6,  6,  0,-10,
-       -5,  0,  6,  6,  6,  6,  0, -5,
-        0,  0,  6,  6,  6,  6,  0, -5,
-      -10,  5,  6,  6,  6,  6,  0,-10,
-      -10,  0,  5,  0,  0,  0,  0,-10,
-      -20,-10,-10, -5, -5,-10,-10,-20
-    );
-
-    var OPENING_BOOK = {
-      "": new Array("e2e4", "d2d4", "c2c4", "g1f3"),
-      "e2e4": new Array("e7e5", "c7c5", "e7e6", "c7c6"),
-      "e2e4 e7e5": new Array("g1f3", "f1c4", "b1c3"),
-      "e2e4 e7e5 g1f3": new Array("b8c6", "g8f6"),
-      "e2e4 e7e5 g1f3 b8c6": new Array("f1b5", "f1c4", "d2d4"),
-      "e2e4 c7c5": new Array("g1f3", "c2c3", "b1c3"),
-      "e2e4 c7c5 g1f3": new Array("d7d6", "b8c6", "e7e6"),
-      "d2d4": new Array("g8f6", "d7d5"),
-      "d2d4 d7d5": new Array("c2c4", "c1f4", "g1f3"),
-      "d2d4 g8f6": new Array("c2c4", "c1f4", "c1g5"),
-      "d2d4 g8f6 c2c4": new Array("e7e6", "g7g6", "c7c5")
-    };
-
-    function startBoard() {
-      return new Array(
-        new Array('r','n','b','q','k','b','n','r'),
-        new Array('p','p','p','p','p','p','p','p'),
-        new Array('.','.','.','.','.','.','.','.'),
-        new Array('.','.','.','.','.','.','.','.'),
-        new Array('.','.','.','.','.','.','.','.'),
-        new Array('.','.','.','.','.','.','.','.'),
-        new Array('P','P','P','P','P','P','P','P'),
-        new Array('R','N','B','Q','K','B','N','R')
-      );
-    }
-
-    function cloneBd(bd) { return bd.map(function(r) { return r.slice(); }); }
-    function getSq(bd, r, c) { return (r >= 0 && r < 8 && c >= 0 && c < 8) ? bd.at(r).at(c) : '.'; }
-    function setSq(bd, r, c, ch) { if (r >= 0 && r < 8 && c >= 0 && c < 8) bd.at(r)[c] = ch; }
-    function sqName(r, c) { return 'abcdefgh'.charAt(c) + (8 - r); }
-    function uciStr(m) { return sqName(m.fr, m.fc) + sqName(m.tr, m.tc); }
-
-    function isPseudoLegal(bd, fr, fc, tr, tc) {
-      if (fr < 0 || fr > 7 || fc < 0 || fc > 7 || tr < 0 || tr > 7 || tc < 0 || tc > 7 || (fr === tr && fc === tc)) return false;
-      var p = getSq(bd, fr, fc), tgt = getSq(bd, tr, tc);
-      if (!p || p === '.') return false;
-      var isW = !!whiteMap[p];
-      if (tgt !== '.' && (!!whiteMap[tgt] === isW)) return false;
-      var dr = tr - fr, dc = tc - fc, adr = Math.abs(dr), adc = Math.abs(dc), up = p.toUpperCase();
-      if (up === 'N') return (adr === 2 && adc === 1) || (adr === 1 && adc === 2);
-      if (up === 'K') {
-        if (adr <= 1 && adc <= 1) return true;
-        if (dr === 0 && adc === 2 && ((isW && fr === 7 && fc === 4) || (!isW && fr === 0 && fc === 4))) {
-          if (tc === 6 && getSq(bd, fr, 5) === '.' && getSq(bd, fr, 6) === '.' && getSq(bd, fr, 7) === (isW ? 'R' : 'r')) return true;
-          if (tc === 2 && getSq(bd, fr, 3) === '.' && getSq(bd, fr, 2) === '.' && getSq(bd, fr, 1) === '.' && getSq(bd, fr, 0) === (isW ? 'R' : 'r')) return true;
-        }
-        return false;
-      }
-      if (up === 'P') {
-        var dir = isW ? -1 : 1, startR = isW ? 6 : 1;
-        if (dc === 0 && tgt === '.') return dr === dir || (fr === startR && dr === 2 * dir && getSq(bd, fr + dir, fc) === '.');
-        return adc === 1 && dr === dir && tgt !== '.';
-      }
-      if (up === 'R' && dr !== 0 && dc !== 0) return false;
-      if (up === 'B' && adr !== adc) return false;
-      if (up === 'Q' && dr !== 0 && dc !== 0 && adr !== adc) return false;
-      var sr = dr === 0 ? 0 : (dr > 0 ? 1 : -1), sc = dc === 0 ? 0 : (dc > 0 ? 1 : -1);
-      var cr = fr + sr, cc = fc + sc;
-      while (cr !== tr || cc !== tc) { if (getSq(bd, cr, cc) !== '.') return false; cr += sr; cc += sc; }
-      return true;
-    }
-
-    function isSquareAttacked(bd, r, c, byWhite) {
-      for (var fr = 0; fr < 8; fr++) {
-        for (var fc = 0; fc < 8; fc++) {
-          var p = getSq(bd, fr, fc);
-          if (!p || p === '.' || (!!whiteMap[p] !== byWhite)) continue;
-          if (p.toUpperCase() === 'P') {
-            if (fr + (byWhite ? -1 : 1) === r && Math.abs(fc - c) === 1) return true;
-          } else if (p.toUpperCase() === 'K') {
-            if (Math.abs(fr - r) <= 1 && Math.abs(fc - c) <= 1) return true;
-          } else if (isPseudoLegal(bd, fr, fc, r, c)) return true;
-        }
-      }
-      return false;
-    }
-
-    function isKingInCheck(bd, whiteKing) {
-      var kChar = whiteKing ? 'K' : 'k';
-      for (var r = 0; r < 8; r++) {
-        for (var c = 0; c < 8; c++) {
-          if (getSq(bd, r, c) === kChar) return isSquareAttacked(bd, r, c, !whiteKing);
-        }
-      }
-      return false;
-    }
-
-    function applyMove(bd, m) {
-      var pc = getSq(bd, m.fr, m.fc);
-      if (pc.toUpperCase() === 'K' && Math.abs(m.tc - m.fc) === 2) {
-        var r = m.fr; setSq(bd, r, m.tc, pc); setSq(bd, r, 4, '.');
-        if (m.tc === 6) { setSq(bd, r, 5, getSq(bd, r, 7)); setSq(bd, r, 7, '.'); }
-        else { setSq(bd, r, 3, getSq(bd, r, 0)); setSq(bd, r, 0, '.'); }
-        return;
-      }
-      if (pc === 'P' && m.tr === 0) pc = 'Q';
-      if (pc === 'p' && m.tr === 7) pc = 'q';
-      setSq(bd, m.tr, m.tc, pc);
-      setSq(bd, m.fr, m.fc, '.');
-    }
-
-    function getLegalMoves(bd, forWhite) {
-      var list = new Array();
-      for (var fr = 0; fr < 8; fr++) {
-        for (var fc = 0; fc < 8; fc++) {
-          var p = getSq(bd, fr, fc);
-          if (!p || p === '.' || (!!whiteMap[p] !== forWhite)) continue;
-          for (var tr = 0; tr < 8; tr++) {
-            for (var tc = 0; tc < 8; tc++) {
-              if (!isPseudoLegal(bd, fr, fc, tr, tc)) continue;
-              if (p.toUpperCase() === 'K' && Math.abs(tc - fc) === 2) {
-                if (isKingInCheck(bd, forWhite)) continue;
-                var passC = tc === 6 ? 5 : 3;
-                if (isSquareAttacked(bd, fr, passC, !forWhite)) continue;
-              }
-              var sim = cloneBd(bd);
-              applyMove(sim, { fr: fr, fc: fc, tr: tr, tc: tc });
-              if (!isKingInCheck(sim, forWhite)) {
-                list.push({ fr: fr, fc: fc, tr: tr, tc: tc });
-              }
-            }
-          }
-        }
-      }
-      return list;
-    }
-
-    function toSan(bd, m) {
-      var pc = getSq(bd, m.fr, m.fc), up = pc.toUpperCase();
-      if (up === 'K' && Math.abs(m.tc - m.fc) === 2) return m.tc === 6 ? 'O-O' : 'O-O-O';
-      var cap = getSq(bd, m.tr, m.tc) !== '.';
-      var dest = sqName(m.tr, m.tc);
-      var prefix = up === 'P' ? (cap ? 'abcdefgh'.charAt(m.fc) : '') : up;
-      var sim = cloneBd(bd); applyMove(sim, m);
-      var oppW = !whiteMap[pc];
-      var chk = isKingInCheck(sim, oppW) ? (getLegalMoves(sim, oppW).length === 0 ? '#' : '+') : '';
-      return prefix + (cap ? 'x' : '') + dest + chk;
-    }
-
-    function evaluateForBot(bd, bot, botIsWhite) {
-      var greedMult = 0.85 + (bot.greed / 300);
-      var posMult = 0.65 + (bot.pos / 110);
-      var aggrMult = 0.4 + (bot.aggr / 80);
-      var endMult = 0.5 + (bot.end / 80);
-
-      var score = 0, totalMat = 0, wKr = 7, wKc = 4, bKr = 0, bKc = 4, wBishops = 0, bBishops = 0;
-      for (var r = 0; r < 8; r++) {
-        for (var c = 0; c < 8; c++) {
-          var p = getSq(bd, r, c);
-          if (p === '.') continue;
-          var isW = !!whiteMap[p];
-          var low = p.toLowerCase();
-          var base = (PIECE_VAL[low] || 0) * (low === 'k' ? 1 : greedMult);
-          if (low !== 'k') totalMat += (PIECE_VAL[low] || 0);
-          if (p === 'K') { wKr = r; wKc = c; }
-          if (p === 'k') { bKr = r; bKc = c; }
-          if (p === 'B') wBishops++;
-          if (p === 'b') bBishops++;
-
-          var pstIdx = isW ? (r * 8 + c) : ((7 - r) * 8 + c);
-          var pstBonus = 0;
-          if (low === 'p') pstBonus = PST_P.at(pstIdx) * posMult;
-          else if (low === 'n') pstBonus = PST_N.at(pstIdx) * posMult;
-          else if (low === 'b') pstBonus = PST_B.at(pstIdx) * posMult;
-          else if (low === 'r') pstBonus = PST_R.at(pstIdx) * posMult;
-          else if (low === 'q') pstBonus = PST_Q.at(pstIdx) * posMult;
-          else if (low === 'k' && totalMat > 2400) {
-            if ((isW && r === 7 && (c === 6 || c === 2)) || (!isW && r === 0 && (c === 6 || c === 2))) pstBonus = 50 * posMult;
-            else if ((isW && r === 7 && c === 4) || (!isW && r === 0 && c === 4)) pstBonus = -20 * posMult;
-          }
-
-          var pieceTotal = base + pstBonus;
-          score += (isW === botIsWhite) ? pieceTotal : -pieceTotal;
+      for (var r = 0; r < 8; r++) for (var c = 0; c < 8; c++) {
+        var p = b.at(r).at(c); if (p === '') continue;
+        var idx = r * 8 + c, flipIdx = (7 - r) * 8 + c;
+        if (p === 'p') score += 100 * greedW + pPST.at(idx) * posW;
+        else if (p === 'P') score -= 100 * greedW + pPST.at(flipIdx) * posW;
+        else if (p === 'n') {
+          score += 315 * greedW + nPST.at(idx) * posW; phase += 1;
+          for (var i = 0; i < 8; i++) { var nr = r + N_DR.at(i), nc = c + N_DC.at(i); if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && !isBlackMap[b.at(nr).at(nc)]) { bMob += 4; if (Math.abs(nr - wKR) <= 2 && Math.abs(nc - wKC) <= 2) bKingAtk += 10; } }
+        } else if (p === 'N') {
+          score -= 315 * greedW + nPST.at(flipIdx) * posW; phase += 1;
+          for (var i = 0; i < 8; i++) { var nr = r + N_DR.at(i), nc = c + N_DC.at(i); if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && !isWhiteMap[b.at(nr).at(nc)]) { wMob += 4; if (Math.abs(nr - bKR) <= 2 && Math.abs(nc - bKC) <= 2) wKingAtk += 10; } }
+        } else if (p === 'b') {
+          score += 335 * greedW + bPST.at(idx) * posW; phase += 1; bBishops++;
+          for (var i = 0; i < 4; i++) { var nr = r + B_DR.at(i), nc = c + B_DC.at(i); while (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) { var sq = b.at(nr).at(nc); if (!isBlackMap[sq]) { bMob += 3; if (Math.abs(nr - wKR) <= 2 && Math.abs(nc - wKC) <= 2) bKingAtk += 9; } if (sq !== '') break; nr += B_DR.at(i); nc += B_DC.at(i); } }
+        } else if (p === 'B') {
+          score -= 335 * greedW + bPST.at(flipIdx) * posW; phase += 1; wBishops++;
+          for (var i = 0; i < 4; i++) { var nr = r + B_DR.at(i), nc = c + B_DC.at(i); while (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) { var sq = b.at(nr).at(nc); if (!isWhiteMap[sq]) { wMob += 3; if (Math.abs(nr - bKR) <= 2 && Math.abs(nc - bKC) <= 2) wKingAtk += 9; } if (sq !== '') break; nr += B_DR.at(i); nc += B_DC.at(i); } }
+        } else if (p === 'r') {
+          score += 505 * greedW + rPST.at(idx) * posW; phase += 2;
+          for (var i = 0; i < 4; i++) { var nr = r + R_DR.at(i), nc = c + R_DC.at(i); while (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) { var sq = b.at(nr).at(nc); if (!isBlackMap[sq]) { bMob += 2; if (Math.abs(nr - wKR) <= 2 && Math.abs(nc - wKC) <= 2) bKingAtk += 12; } if (sq !== '') break; nr += R_DR.at(i); nc += R_DC.at(i); } }
+        } else if (p === 'R') {
+          score -= 505 * greedW + rPST.at(flipIdx) * posW; phase += 2;
+          for (var i = 0; i < 4; i++) { var nr = r + R_DR.at(i), nc = c + R_DC.at(i); while (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) { var sq = b.at(nr).at(nc); if (!isWhiteMap[sq]) { wMob += 2; if (Math.abs(nr - bKR) <= 2 && Math.abs(nc - bKC) <= 2) wKingAtk += 12; } if (sq !== '') break; nr += R_DR.at(i); nc += R_DC.at(i); } }
+        } else if (p === 'q') {
+          score += 930 * greedW + qPST.at(idx) * posW; phase += 4;
+          for (var i = 0; i < 8; i++) { var nr = r + K_DR.at(i), nc = c + K_DC.at(i); while (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) { var sq = b.at(nr).at(nc); if (!isBlackMap[sq]) { bMob += 1; if (Math.abs(nr - wKR) <= 2 && Math.abs(nc - wKC) <= 2) bKingAtk += 16; } if (sq !== '') break; nr += K_DR.at(i); nc += K_DC.at(i); } }
+        } else if (p === 'Q') {
+          score -= 930 * greedW + qPST.at(flipIdx) * posW; phase += 4;
+          for (var i = 0; i < 8; i++) { var nr = r + K_DR.at(i), nc = c + K_DC.at(i); while (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) { var sq = b.at(nr).at(nc); if (!isWhiteMap[sq]) { wMob += 1; if (Math.abs(nr - bKR) <= 2 && Math.abs(nc - bKC) <= 2) wKingAtk += 16; } if (sq !== '') break; nr += K_DR.at(i); nc += K_DC.at(i); } }
         }
       }
 
-      if (wBishops >= 2) score += botIsWhite ? 32 : -32;
-      if (bBishops >= 2) score += !botIsWhite ? 32 : -32;
+      score += (bMob - wMob) * posW;
+      if (phase > 8) score += (bKingAtk - wKingAtk) * aggrW;
+      if (bBishops >= 2) score += 48 * posW;
+      if (wBishops >= 2) score -= 48 * posW;
 
-      if (totalMat < 2600) {
-        var botKr = botIsWhite ? wKr : bKr, botKc = botIsWhite ? wKc : bKc;
-        var oppKrE = botIsWhite ? bKr : wKr, oppKcE = botIsWhite ? bKc : wKc;
-        score += (7 - (Math.abs(3.5 - botKr) + Math.abs(3.5 - botKc))) * 20 * endMult;
-        score -= (7 - (Math.abs(3.5 - oppKrE) + Math.abs(3.5 - oppKcE))) * 16 * endMult;
+      for (var c = 0; c < 8; c++) {
+        if (bPawnCols.at(c) > 0 && (wMinPawnRow.at(c) > bMaxPawnRow.at(c))) score += (bMaxPawnRow.at(c) * bMaxPawnRow.at(c)) * 3.5 * endW;
+        if (wPawnCols.at(c) > 0 && (bMaxPawnRow.at(c) === -1 || bMaxPawnRow.at(c) < wMinPawnRow.at(c))) { var adv = 7 - wMinPawnRow.at(c); score -= (adv * adv) * 3.5 * endW; }
       }
 
-      var oppKr = botIsWhite ? bKr : wKr, oppKc = botIsWhite ? bKc : wKc;
-      for (var r2 = 0; r2 < 8; r2++) {
-        for (var c2 = 0; c2 < 8; c2++) {
-          var p2 = getSq(bd, r2, c2);
-          if (p2 === '.' || (!!whiteMap[p2] !== botIsWhite)) continue;
-          var dist = Math.abs(r2 - oppKr) + Math.abs(c2 - oppKc);
-          if (dist <= 3) score += (4 - dist) * 14 * aggrMult;
-        }
-      }
+      var clampedPhase = phase > 24 ? 24 : phase;
+      var bKingScore = ((kMidPST.at(bKIdx) * clampedPhase) + (kEndPST.at(bKIdx) * endW * (24 - clampedPhase))) / 24;
+      var wKingScore = ((kMidPST.at(wKIdx) * clampedPhase) + (kEndPST.at(wKIdx) * endW * (24 - clampedPhase))) / 24;
+      score += bKingScore - wKingScore;
       return score;
     }
 
-    function orderMoves(bd, moves) {
-      return moves.sort(function(a, b) {
-        var tA = getSq(bd, a.tr, a.tc), tB = getSq(bd, b.tr, b.tc);
-        var scA = tA !== '.' ? (PIECE_VAL[tA.toLowerCase()] || 100) * 12 - (PIECE_VAL[getSq(bd, a.fr, a.fc).toLowerCase()] || 100) : 0;
-        var scB = tB !== '.' ? (PIECE_VAL[tB.toLowerCase()] || 100) * 12 - (PIECE_VAL[getSq(bd, b.fr, b.fc).toLowerCase()] || 100) : 0;
-        if (Math.abs(a.tc - a.fc) === 2 && getSq(bd, a.fr, a.fc).toUpperCase() === 'K') scA += 60;
-        if (Math.abs(b.tc - b.fc) === 2 && getSq(bd, b.fr, b.fc).toUpperCase() === 'K') scB += 60;
-        return scB - scA;
-      });
+    function isSquareAttacked(kr, kc, byColor, b) {
+      var isW = (byColor === 'W'), pAtt = isW ? 'P' : 'p', nAtt = isW ? 'N' : 'n', bAtt = isW ? 'B' : 'b', rAtt = isW ? 'R' : 'r', qAtt = isW ? 'Q' : 'q', kAtt = isW ? 'K' : 'k';
+      var pRow = isW ? kr + 1 : kr - 1;
+      if (pRow >= 0 && pRow < 8) { if (kc > 0 && b.at(pRow).at(kc - 1) === pAtt) return true; if (kc < 7 && b.at(pRow).at(kc + 1) === pAtt) return true; }
+      for (var i = 0; i < 8; i++) { var nr = kr + N_DR.at(i), nc = kc + N_DC.at(i); if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && b.at(nr).at(nc) === nAtt) return true; }
+      for (var i = 0; i < 8; i++) { var nr = kr + K_DR.at(i), nc = kc + K_DC.at(i); if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && b.at(nr).at(nc) === kAtt) return true; }
+      for (var i = 0; i < 4; i++) { var dr = R_DR.at(i), dc = R_DC.at(i), nr = kr + dr, nc = kc + dc; while (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) { var sq = b.at(nr).at(nc); if (sq !== '') { if (sq === rAtt || sq === qAtt) return true; break; } nr += dr; nc += dc; } }
+      for (var i = 0; i < 4; i++) { var dr = B_DR.at(i), dc = B_DC.at(i), nr = kr + dr, nc = kc + dc; while (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) { var sq = b.at(nr).at(nc); if (sq !== '') { if (sq === bAtt || sq === qAtt) return true; break; } nr += dr; nc += dc; } }
+      return false;
     }
 
-    var searchDeadline = 0;
-    function quiesce(bd, alpha, beta, sideWhite, bot, botIsWhite, qDepth) {
-      var standPat = (sideWhite === botIsWhite) ? evaluateForBot(bd, bot, botIsWhite) : -evaluateForBot(bd, bot, botIsWhite);
-      if (standPat >= beta) return beta;
-      if (standPat > alpha) alpha = standPat;
-      if (qDepth <= 0 || Date.now() > searchDeadline) return alpha;
-
-      var caps = getLegalMoves(bd, sideWhite).filter(function(m) { return getSq(bd, m.tr, m.tc) !== '.'; });
-      caps = orderMoves(bd, caps);
-      for (var i = 0; i < caps.length; i++) {
-        var sim = cloneBd(bd);
-        applyMove(sim, caps.at(i));
-        var score = -quiesce(sim, -beta, -alpha, !sideWhite, bot, botIsWhite, qDepth - 1);
-        if (score >= beta) return beta;
-        if (score > alpha) alpha = score;
-      }
-      return alpha;
+    function check(cl, b) {
+      var tk = cl === 'W' ? 'K' : 'k';
+      for (var r = 0; r < 8; r++) for (var c = 0; c < 8; c++) if (b.at(r).at(c) === tk) return isSquareAttacked(r, c, cl === 'W' ? 'B' : 'W', b);
+      return false;
     }
 
-    function alphaBeta(bd, depth, alpha, beta, sideWhite, bot, botIsWhite) {
-      if (depth <= 0 || Date.now() > searchDeadline) {
-        return quiesce(bd, alpha, beta, sideWhite, bot, botIsWhite, 4);
-      }
-      var moves = getLegalMoves(bd, sideWhite);
-      if (!moves.length) {
-        if (isKingInCheck(bd, sideWhite)) return -90000 - depth * 100;
-        return 0;
-      }
-      moves = orderMoves(bd, moves);
-      for (var i = 0; i < moves.length; i++) {
-        var sim = cloneBd(bd);
-        applyMove(sim, moves.at(i));
-        var score = -alphaBeta(sim, depth - 1, -beta, -alpha, !sideWhite, bot, botIsWhite);
-        if (score >= beta) return beta;
-        if (score > alpha) alpha = score;
-      }
-      return alpha;
-    }
-
-    function findBestEngineMove(bd, bot, sideIsWhite, maxDepth, timeBudgetMs) {
-      var moves = getLegalMoves(bd, sideIsWhite);
-      if (!moves.length) return null;
-      moves = orderMoves(bd, moves);
-      searchDeadline = Date.now() + (timeBudgetMs || 450);
-
-      var bestMove = moves.at(0), bestScore = -9999999;
-      for (var d = 1; d <= maxDepth; d++) {
-        if (d > 1 && Date.now() > searchDeadline) break;
-        var curBest = moves.at(0), curBestSc = -9999999;
-        for (var i = 0; i < moves.length; i++) {
-          var m = moves.at(i);
-          var sim = cloneBd(bd);
-          applyMove(sim, m);
-          var sc = -alphaBeta(sim, d - 1, -999999, 999999, !sideIsWhite, bot, sideIsWhite);
-          if (sc > curBestSc) { curBestSc = sc; curBest = m; }
-          if (d > 1 && Date.now() > searchDeadline) break;
+    function getPseudo(r, c, b, checkCastle, inSim) {
+      var p = b.at(r).at(c), isW = !!isWhiteMap[p], cl = isW ? 'W' : 'B', emap = isW ? isBlackMap : isWhiteMap, m = new Array();
+      if (p === 'P' || p === 'p') {
+        var d = isW ? -1 : 1, s = isW ? 6 : 1, r1 = r + d;
+        if (r1 >= 0 && r1 < 8) {
+          if (b.at(r1).at(c) === '') { m.push({ r: r1, c: c }); if (r === s && b.at(r + 2 * d).at(c) === '') m.push({ r: r + 2 * d, c: c, isDouble: true }); }
+          if (c > 0) { if (emap[b.at(r1).at(c - 1)]) m.push({ r: r1, c: c - 1 }); else if (!inSim && epSquare && epSquare.r === r1 && epSquare.c === c - 1) m.push({ r: r1, c: c - 1, isENPassant: true }); }
+          if (c < 7) { if (emap[b.at(r1).at(c + 1)]) m.push({ r: r1, c: c + 1 }); else if (!inSim && epSquare && epSquare.r === r1 && epSquare.c === c + 1) m.push({ r: r1, c: c + 1, isENPassant: true }); }
         }
-        bestMove = curBest;
-        bestScore = curBestSc;
+        return m;
       }
-      return { move: bestMove, score: bestScore };
-    }
-
-    function pickBotMove(bd, bot, botIsWhite, uciHistory) {
-      var moves = getLegalMoves(bd, botIsWhite);
-      if (!moves.length) return null;
-
-      if (bot.elo >= 1100 && uciHistory.length <= 4) {
-        var key = uciHistory.join(' ');
-        var bookChoices = OPENING_BOOK[key];
-        if (bookChoices && bookChoices.length) {
-          var pickUci = bookChoices.at(Math.floor(Math.random() * bookChoices.length));
-          var found = moves.find(function(m) { return uciStr(m) === pickUci; });
-          if (found) return found;
+      if (p === 'N' || p === 'n') { for (var i = 0; i < 8; i++) { var nr = r + N_DR.at(i), nc = c + N_DC.at(i); if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && (b.at(nr).at(nc) === '' || emap[b.at(nr).at(nc)])) m.push({ r: nr, c: nc }); } return m; }
+      if (p === 'B' || p === 'b' || p === 'Q' || p === 'q') { for (var i = 0; i < 4; i++) { var dr = B_DR.at(i), dc = B_DC.at(i), nr = r + dr, nc = c + dc; while (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) { var t = b.at(nr).at(nc); if (t === '') m.push({ r: nr, c: nc }); else { if (emap[t]) m.push({ r: nr, c: nc }); break; } nr += dr; nc += dc; } } }
+      if (p === 'R' || p === 'r' || p === 'Q' || p === 'q') { for (var i = 0; i < 4; i++) { var dr = R_DR.at(i), dc = R_DC.at(i), nr = r + dr, nc = c + dc; while (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) { var t = b.at(nr).at(nc); if (t === '') m.push({ r: nr, c: nc }); else { if (emap[t]) m.push({ r: nr, c: nc }); break; } nr += dr; nc += dc; } } }
+      if (p === 'K' || p === 'k') {
+        for (var i = 0; i < 8; i++) { var nr = r + K_DR.at(i), nc = c + K_DC.at(i); if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && (b.at(nr).at(nc) === '' || emap[b.at(nr).at(nc)])) m.push({ r: nr, c: nc }); }
+        if (!inSim && checkCastle) {
+          var row = isW ? 7 : 0, opp = isW ? 'B' : 'W', kRow = b.at(row);
+          if (r === row && c === 4 && !hasMoved[cl + '_K'] && !isSquareAttacked(row, 4, opp, b)) {
+            if (!hasMoved[cl + '_R8'] && kRow.at(7) === (isW ? 'R' : 'r') && kRow.at(5) === '' && kRow.at(6) === '' && !isSquareAttacked(row, 5, opp, b) && !isSquareAttacked(row, 6, opp, b)) m.push({ r: row, c: 6, isCastle: true });
+            if (!hasMoved[cl + '_R1'] && kRow.at(0) === (isW ? 'R' : 'r') && kRow.at(3) === '' && kRow.at(2) === '' && kRow.at(1) === '' && !isSquareAttacked(row, 3, opp, b) && !isSquareAttacked(row, 2, opp, b)) m.push({ r: row, c: 2, isCastle: true });
+          }
         }
       }
-
-      var elo = Number(bot.elo) || 1200;
-      var effectiveElo = Math.round(elo * 0.75 + (bot.tac * 26) * 0.25);
-
-      if (effectiveElo < 750 && Math.random() < 0.28) {
-        return moves.at(Math.floor(Math.random() * moves.length));
-      }
-      if (effectiveElo < 1150 && Math.random() < 0.10) {
-        return moves.at(Math.floor(Math.random() * moves.length));
-      }
-
-      var maxDepth = effectiveElo >= 2100 ? 4 : (effectiveElo >= 1500 ? 3 : (effectiveElo >= 950 ? 2 : 1));
-      var timeMs = effectiveElo >= 2100 ? 650 : (effectiveElo >= 1500 ? 350 : 180);
-      var noise = effectiveElo >= 2150 ? 0 : Math.max(0, Math.round((2150 - effectiveElo) / 14));
-
-      if (noise === 0) {
-        var res = findBestEngineMove(bd, bot, botIsWhite, maxDepth, timeMs);
-        return res ? res.move : moves.at(0);
-      }
-
-      moves = orderMoves(bd, moves);
-      searchDeadline = Date.now() + timeMs;
-      var scored = new Array();
-      for (var i = 0; i < moves.length; i++) {
-        var m = moves.at(i);
-        var sim = cloneBd(bd);
-        applyMove(sim, m);
-        var sc = -alphaBeta(sim, maxDepth - 1, -999999, 999999, !botIsWhite, bot, botIsWhite);
-        sc += (Math.random() * noise * 2) - noise;
-        scored.push({ move: m, score: sc });
-      }
-      scored.sort(function(a, b) { return b.score - a.score; });
-      return scored.at(0).move;
+      return m;
     }
 
-var matchBd = startBoard(), playerColor = 'w', turnWhite = true, selSq = null, hintFrom = null, hintTo = null, lastHl = null, gameOver = false;
-var sanHistory = new Array(), uciHistory = new Array(), playerCaptured = new Array(), botCaptured = new Array();
-function updateCapturedUI() {
-var topIsWhite = (playerColor === 'b');
-byId('arenaTopLabel').innerText = activeBot.avatar + ' ' + activeBot.name + ' (' + activeBot.elo + ')';
-byId('arenaBotLabel').innerText = (topIsWhite ? '⬛ ' : '⬜ ') + ((localStorage.getItem('chessSiteCurrentUser') || '').trim() || 'You');
-byId('arenaTopCaptured').innerText = botCaptured.map(function(p) { return syms[p] || ''; }).join('');
-byId('arenaBotCaptured').innerText = playerCaptured.map(function(p) { return syms[p] || ''; }).join('');
+function getLegal(r, c, b, inSim) {
+var p = b.at(r).at(c); if (!p) return new Array();
+var cl = getColor(p), pseudo = getPseudo(r, c, b, true, inSim), legal = new Array();
+for (var i = 0; i < pseudo.length; i++) {
+var m = pseudo.at(i), savedTo = b.at(m.r).at(m.c), savedEp = '';
+if (m.isENPassant) { savedEp = b.at(r).at(m.c); b.at(r).splice(m.c, 1, ''); }
+b.at(m.r).splice(m.c, 1, p); b.at(r).splice(c, 1, '');
+if (!check(cl, b)) legal.push(m);
+b.at(r).splice(c, 1, p); b.at(m.r).splice(m.c, 1, savedTo);
+if (m.isENPassant) b.at(r).splice(m.c, 1, savedEp);
 }
-function formatPgn() {
+return legal;
+}
+function buildSAN(fr, fc, tr, tc, mObj) {
+var pc = bd.at(fr).at(fc), up = pc.toUpperCase(), fcStr = 'abcdefgh', toSq = fcStr.charAt(tc) + (8 - tr);
+if (up === 'K' && Math.abs(tc - fc) === 2) return tc === 6 ? 'O-O' : 'O-O-O';
+var isCap = (bd.at(tr).at(tc) !== '' || (mObj && mObj.isENPassant));
+if (up === 'P') return (isCap ? fcStr.charAt(fc) + 'x' : '') + toSq;
+return up + (isCap ? 'x' : '') + toSq;
+}
+function renderMoveList() {
+var box = byId('arenaMoveLog');
+if (!moveHistory.length) { box.innerText = 'Game started.'; return; }
 var out = new Array();
-for (var i = 0; i < sanHistory.length; i += 2) {
-var num = Math.floor(i / 2) + 1;
-out.push(num + '. ' + sanHistory.at(i) + (sanHistory.at(i + 1) ? (' ' + sanHistory.at(i + 1)) : ''));
+for (var i = 0; i < moveHistory.length; i += 2) out.push((i / 2 + 1) + '. ' + moveHistory.at(i) + (moveHistory.at(i + 1) ? ' ' + moveHistory.at(i + 1) : ''));
+box.innerText = out.join('  '); box.scrollTop = box.scrollHeight;
 }
-return out.join(' ');
-}
-function saveBotMatchToAccount(resultStr) {
-var pgnStr = formatPgn();
-if (typeof window.recordBotGame === 'function') {
-window.recordBotGame({
-botName: activeBot.name + ' (' + activeBot.elo + ')',
-result: resultStr,
-moves: sanHistory.slice(),
-pgn: pgnStr,
-playerColor: playerColor.toUpperCase()
+function updateCapturedUI() {
+var startCnt = { P:8, N:2, B:2, R:2, Q:1, p:8, n:2, b:2, r:2, q:1 }, curCnt = { P:0, N:0, B:0, R:0, Q:0, p:0, n:0, b:0, r:0, q:0 };
+for (var r = 0; r < 8; r++) for (var c = 0; c < 8; c++) if (curCnt[bd.at(r).at(c)] !== undefined) curCnt[bd.at(r).at(c)]++;
+var wTook = '', bTook = '';
+new Array('Q','R','B','N','P').forEach(function(k) {
+var lb = Math.max(0, startCnt[k.toLowerCase()] - curCnt[k.toLowerCase()]), lw = Math.max(0, startCnt[k] - curCnt[k]);
+var sB = { Q:'♛', R:'♜', B:'♝', N:'♞', P:'♟' }[k], sW = { Q:'♕', R:'♖', B:'♗', N:'♘', P:'♙' }[k];
+for (var i = 0; i < lb; i++) wTook += sB; for (var j = 0; j < lw; j++) bTook += sW;
 });
+var pIsW = (playerColor === 'W');
+byId('arenaTopLabel').innerText = activeBot.avatar + ' ' + activeBot.name + ' (' + activeBot.elo + ')';
+byId('arenaBotLabel').innerText = (pIsW ? '♔ ' : '♚ ') + ((localStorage.getItem('chessSiteCurrentUser') || '').trim() || 'You');
+byId('arenaBotCaptured').innerText = pIsW ? wTook : bTook;
+byId('arenaTopCaptured').innerText = pIsW ? bTook : wTook;
 }
-if (window.calculateEloDelta) {
-var curBotElo = parseInt(localStorage.getItem('clubBotEloPersistent') || '1000', 10);
-var actual = resultStr === 'win' ? 1 : (resultStr === 'draw' ? 0.5 : 0);
-var delta = window.calculateEloDelta(curBotElo, activeBot.elo, actual, 24);
-var nextElo = Math.max(400, curBotElo + delta);
-localStorage.setItem('clubBotEloPersistent', String(nextElo));
-        if (window.ChessAuth && typeof window.ChessAuth.saveWidgetStatsToUser === 'function') {
-          window.ChessAuth.saveWidgetStatsToUser();
-        }
-      }
-    }
-
-    window.resignBotMatch = function() {
-      if (gameOver) return;
-      gameOver = true;
-      var banner = byId('arenaStatusBanner');
-      banner.innerHTML = '🏳️ You resigned vs. ' + activeBot.name + '.' +
-        ' <a href="Account.html" style="color:#ffd54f; margin-left:6px;">Account History →</a>';
-      banner.style.borderLeftColor = '#ff7f7f';
-      botSpeak(activeBot.talk.win);
-      if (sanHistory.length > 0) saveBotMatchToAccount('loss');
-    };
-
-    window.showBmMoveHint = function() {
-
-if (gameOver || turnWhite !== (playerColor === 'w')) return;
-var banner = byId('arenaStatusBanner');
-banner.innerText = '💡 Calculating best move...';
-setTimeout(function() {
-var gmProfile = { elo: 2500, tac: 100, aggr: 70, greed: 70, pos: 85, end: 85 };
-var res = findBestEngineMove(matchBd, gmProfile, turnWhite, 3, 400);
-if (res && res.move) {
-hintFrom = { r: res.move.fr, c: res.move.fc };
-hintTo = { r: res.move.tr, c: res.move.tc };
-selSq = hintFrom;
-banner.innerText = '💡 Coach Hint: Play ' + toSan(matchBd, res.move) + ' (' + sqName(res.move.fr, res.move.fc) + ' → ' + sqName(res.move.tr, res.move.tc) + ')';
-banner.style.borderLeftColor = '#ffd54f';
-renderArenaBoard();
+function runZobristSearch(botColor, eloSetting, tacSetting, botProfile, isHintMode) {
+var dNum = parseInt(eloSetting, 10) || 1200;
+var effElo = isHintMode ? 2600 : Math.round(dNum * 0.8 + (tacSetting * 26) * 0.2);
+var isHighGM = (effElo >= 2200);
+var maxDepth = isHintMode ? 6 : (effElo >= 2400 ? 12 : (effElo >= 2000 ? 8 : (effElo >= 1600 ? 5 : (effElo >= 1300 ? 4 : (effElo >= 1000 ? 3 : 2)))));
+var maxQDepth = effElo >= 2000 ? 8 : (effElo >= 1500 ? 6 : 4);
+var timeLimitMs = isHintMode ? 450 : (effElo >= 2400 ? 1800 : (effElo >= 2000 ? 950 : (effElo >= 1600 ? 400 : (effElo >= 1200 ? 220 : 90))));
+var startTime = Date.now(), timeUp = false, isBotBlack = (botColor === 'B');
+var simBoard = new Array(); for (var r = 0; r < 8; r++) simBoard.push(bd.at(r).slice());
+var wKing = { r: 7, c: 4 }, bKing = { r: 0, c: 4 };
+for (var r = 0; r < 8; r++) for (var c = 0; c < 8; c++) { if (simBoard.at(r).at(c) === 'K') { wKing.r = r; wKing.c = c; } else if (simBoard.at(r).at(c) === 'k') { bKing.r = r; bKing.c = c; } }
+function encodeMove(fr, fc, tr, tc, isEP, isCastle) { return (fr << 9) | (fc << 6) | (tr << 3) | tc | (isEP ? 4096 : 0) | (isCastle ? 8192 : 0); }
+var pHashMap = { P:0, N:1, B:2, R:3, Q:4, K:5, p:6, n:7, b:8, r:9, q:10, k:11 };
+function computeHash(b, isMax) {
+var hi = isMax ? zobristHi.at(768) : 0, lo = isMax ? zobristLo.at(768) : 0;
+for (var r = 0; r < 8; r++) { var row = b.at(r), base = r << 3; for (var c = 0; c < 8; c++) { var p = row.at(c); if (p !== '') { var idx = pHashMap[p] * 64 + base + c; hi ^= zobristHi.at(idx); lo ^= zobristLo.at(idx); } } }
+return (hi >>> 0).toString(36) + '_' + (lo >>> 0).toString(36);
 }
-}, 30);
+var ttTable = Object.create(null), ttSize = 0, killers1 = new Int32Array(128), killers2 = new Int32Array(128);
+function genMoves(cl, b, capOnly, ply, ttBest, rootMode) {
+var moves = new Array(), scores = new Array(), isW = (cl === 'W'), cmap = isW ? isWhiteMap : isBlackMap, emap = isW ? isBlackMap : isWhiteMap, backRank = isW ? 7 : 0;
+var sp = ply < 127 ? ply : 127, k1 = killers1.at(sp), k2 = killers2.at(sp);
+function pushM(fr, fc, tr, tc, isEP, isCastle) {
+var tgt = b.at(tr).at(tc), pc = b.at(fr).at(fc), isP = (pc === 'P' && tr === 0) || (pc === 'p' && tr === 7), isC = (tgt !== '' || isEP);
+if (capOnly && !isC && !isP) return;
+var code = encodeMove(fr, fc, tr, tc, isEP, isCastle);
+var s = (code === ttBest) ? 300000 : (isC ? (60000 + (tgt !== '' ? vals[tgt] : 100) * 12 - vals[pc]) : (isP ? 55000 : (code === k1 ? 30000 : (code === k2 ? 28000 : (isCastle ? 18000 : 0)))));
+moves.push(code); scores.push(s);
+}
+for (var r = 0; r < 8; r++) for (var c = 0; c < 8; c++) {
+var p = b.at(r).at(c); if (p === '' || !cmap[p]) continue;
+if (p === 'P' || p === 'p') {
+var d = isW ? -1 : 1, sr = isW ? 6 : 1, r1 = r + d;
+if (r1 >= 0 && r1 < 8) {
+if (b.at(r1).at(c) === '') { pushM(r, c, r1, c, false, false); if (r === sr && b.at(r + 2 * d).at(c) === '') pushM(r, c, r + 2 * d, c, false, false); }
+if (c > 0 && emap[b.at(r1).at(c - 1)]) pushM(r, c, r1, c - 1, false, false);
+if (c < 7 && emap[b.at(r1).at(c + 1)]) pushM(r, c, r1, c + 1, false, false);
+}
+} else if (p === 'N' || p === 'n') { for (var i = 0; i < 8; i++) { var nr = r + N_DR.at(i), nc = c + N_DC.at(i); if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && (b.at(nr).at(nc) === '' || emap[b.at(nr).at(nc)])) pushM(r, c, nr, nc, false, false); } }
+else if (p === 'B' || p === 'b' || p === 'Q' || p === 'q') { for (var i = 0; i < 4; i++) { var nr = r + B_DR.at(i), nc = c + B_DC.at(i); while (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) { var sq = b.at(nr).at(nc); if (sq === '') pushM(r, c, nr, nc, false, false); else { if (emap[sq]) pushM(r, c, nr, nc, false, false); break; } nr += B_DR.at(i); nc += B_DC.at(i); } } }
+if (p === 'R' || p === 'r' || p === 'Q' || p === 'q') { for (var i = 0; i < 4; i++) { var nr = r + R_DR.at(i), nc = c + R_DC.at(i); while (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) { var sq = b.at(nr).at(nc); if (sq === '') pushM(r, c, nr, nc, false, false); else { if (emap[sq]) pushM(r, c, nr, nc, false, false); break; } nr += R_DR.at(i); nc += R_DC.at(i); } } }
+if (p === 'K' || p === 'k') {
+for (var i = 0; i < 8; i++) { var nr = r + K_DR.at(i), nc = c + K_DC.at(i); if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && (b.at(nr).at(nc) === '' || emap[b.at(nr).at(nc)])) pushM(r, c, nr, nc, false, false); }
+if (rootMode && !capOnly) {
+var opp = isW ? 'B' : 'W', rRow = b.at(backRank);
+if (r === backRank && c === 4 && !hasMoved[cl + '_K'] && !isSquareAttacked(backRank, 4, opp, b)) {
+if (!hasMoved[cl + '_R8'] && rRow.at(7) === (isW ? 'R' : 'r') && rRow.at(5) === '' && rRow.at(6) === '' && !isSquareAttacked(backRank, 5, opp, b) && !isSquareAttacked(backRank, 6, opp, b)) pushM(backRank, 4, backRank, 6, false, true);
+if (!hasMoved[cl + '_R1'] && rRow.at(0) === (isW ? 'R' : 'r') && rRow.at(3) === '' && rRow.at(2) === '' && rRow.at(1) === '' && !isSquareAttacked(backRank, 3, opp, b) && !isSquareAttacked(backRank, 2, opp, b)) pushM(backRank, 4, backRank, 2, false, true);
+}
+}
+}
+}
+return { moves: moves, scores: scores };
+}
+function pickNext(gen, idx) {
+var bestI = idx, bestS = gen.scores.at(idx);
+for (var j = idx + 1; j < gen.moves.length; j++) if (gen.scores.at(j) > bestS) { bestS = gen.scores.at(j); bestI = j; }
+if (bestI !== idx) {
+var tm = gen.moves.at(idx); gen.moves.splice(idx, 1, gen.moves.at(bestI)); gen.moves.splice(bestI, 1, tm);
+var ts = gen.scores.at(idx); gen.scores.splice(idx, 1, gen.scores.at(bestI)); gen.scores.splice(bestI, 1, ts);
+}
+return gen.moves.at(idx);
+}
+function makeSim(b, code) {
+var fr = (code >> 9) & 7, fc = (code >> 6) & 7, tr = (code >> 3) & 7, tc = code & 7, op = b.at(fr).at(fc), cap = b.at(tr).at(tc);
+b.at(tr).splice(tc, 1, (tr === 7 && op === 'p') ? 'q' : ((tr === 0 && op === 'P') ? 'Q' : op)); b.at(fr).splice(fc, 1, '');
+if (op === 'K') { wKing.r = tr; wKing.c = tc; } else if (op === 'k') { bKing.r = tr; bKing.c = tc; }
+if ((code & 8192) !== 0) { var cr = b.at(tr); if (tc === 6) { cr.splice(5, 1, cr.at(7)); cr.splice(7, 1, ''); } else { cr.splice(3, 1, cr.at(0)); cr.splice(0, 1, ''); } }
+return { op: op, cap: cap };
+}
+function unmakeSim(b, code, u) {
+var fr = (code >> 9) & 7, fc = (code >> 6) & 7, tr = (code >> 3) & 7, tc = code & 7;
+b.at(fr).splice(fc, 1, u.op); b.at(tr).splice(tc, 1, u.cap);
+if (u.op === 'K') { wKing.r = fr; wKing.c = fc; } else if (u.op === 'k') { bKing.r = fr; bKing.c = fc; }
+if ((code & 8192) !== 0) { var cr = b.at(tr); if (tc === 6) { cr.splice(7, 1, cr.at(5)); cr.splice(5, 1, ''); } else { cr.splice(0, 1, cr.at(3)); cr.splice(3, 1, ''); } }
+}
+var nodes = 0;
+function quiesce(b, alpha, beta, isMax, qd) {
+if ((++nodes & 511) === 0 && Date.now() - startTime > timeLimitMs) { timeUp = true; return 0; }
+var cl = isMax ? 'B' : 'W', ecl = isMax ? 'W' : 'B', mk = isMax ? bKing : wKing, inC = isSquareAttacked(mk.r, mk.c, ecl, b);
+var best = isMax ? -999999 : 999999;
+if (!inC) {
+var sp = evalBoardWithSliders(b, botProfile);
+if (qd <= 0) return sp;
+best = sp;
+if (isMax) { if (sp >= beta) return sp; if (sp > alpha) alpha = sp; } else { if (sp <= alpha) return sp; if (sp < beta) beta = sp; }
+} else if (qd <= -2) return evalBoardWithSliders(b, botProfile);
+var g = genMoves(cl, b, !inC, 127, 0, false), leg = 0;
+for (var i = 0; i < g.moves.length; i++) {
+var code = pickNext(g, i), u = makeSim(b, code);
+if (isSquareAttacked(mk.r, mk.c, ecl, b)) { unmakeSim(b, code, u); continue; }
+leg++; var sc = quiesce(b, alpha, beta, !isMax, qd - 1); unmakeSim(b, code, u);
+if (timeUp) return 0;
+if (isMax) { if (sc > best) best = sc; if (sc >= beta) return best; if (sc > alpha) alpha = sc; } else { if (sc < best) best = sc; if (sc <= alpha) return best; if (sc < beta) beta = sc; }
+}
+return (inC && leg === 0) ? (isMax ? -999999 : 999999) : best;
+}
+function minimax(b, depth, alpha, beta, isMax, ply, allowNull) {
+if ((++nodes & 511) === 0 && Date.now() - startTime > timeLimitMs) { timeUp = true; return 0; }
+var key = computeHash(b, isMax), sp = ply < 127 ? ply : 127, cl = isMax ? 'B' : 'W', ecl = isMax ? 'W' : 'B', mk = isMax ? bKing : wKing, inC = isSquareAttacked(mk.r, mk.c, ecl, b);
+if (isHighGM && inC && ply < 10 && depth <= 3) depth += 1;
+var aOrig = alpha, bOrig = beta, ttHit = ttTable[key], ttBest = ttHit ? ttHit.best : 0;
+if (ttHit && ply > 0 && ttHit.depth >= depth) {
+if (ttHit.flag === 0) return ttHit.score;
+if (ttHit.flag === 1 && ttHit.score > alpha) alpha = ttHit.score; else if (ttHit.flag === 2 && ttHit.score < beta) beta = ttHit.score;
+if (alpha >= beta) return ttHit.score;
+}
+if (depth <= 0) return quiesce(b, alpha, beta, isMax, maxQDepth);
+if (isHighGM && allowNull && !inC && depth >= 3 && ply > 1) {
+var nullSc = isMax ? minimax(b, depth - 3, beta - 1, beta, false, ply + 1, false) : minimax(b, depth - 3, alpha, alpha + 1, true, ply + 1, false);
+if (timeUp) return 0;
+if (isMax && nullSc >= beta) return beta; if (!isMax && nullSc <= alpha) return alpha;
+}
+var g = genMoves(cl, b, false, sp, ttBest, false), leg = 0, bestCode = 0, bestVal = isMax ? -Infinity : Infinity;
+for (var i = 0; i < g.moves.length; i++) {
+var code = pickNext(g, i), fr = (code >> 9) & 7, fc = (code >> 6) & 7, tr = (code >> 3) & 7, tc = code & 7, isQuiet = (b.at(tr).at(tc) === '');
+var u = makeSim(b, code);
+if (isSquareAttacked(mk.r, mk.c, ecl, b)) { unmakeSim(b, code, u); continue; }
+leg++; var sc;
+if (leg === 1) sc = minimax(b, depth - 1, alpha, beta, !isMax, ply + 1, true);
+else {
+var red = (isHighGM && depth >= 3 && leg > 5 && isQuiet && !inC) ? 1 : 0;
+sc = isMax ? minimax(b, depth - 1 - red, alpha, alpha + 1, false, ply + 1, true) : minimax(b, depth - 1 - red, beta - 1, beta, true, ply + 1, true);
+if (!timeUp && ((isMax && sc > alpha) || (!isMax && sc < beta))) sc = minimax(b, depth - 1, alpha, beta, !isMax, ply + 1, true);
+}
+unmakeSim(b, code, u);
+if (timeUp) return 0;
+if (isMax) { if (sc > bestVal) { bestVal = sc; bestCode = code; } if (sc > alpha) alpha = sc; }
+else { if (sc < bestVal) { bestVal = sc; bestCode = code; } if (sc < beta) beta = sc; }
+if (beta <= alpha) { if (isQuiet && killers1.at(sp) !== code) { killers2.set(new Array(killers1.at(sp)), sp); killers1.set(new Array(code), sp); } break; }
+}
+if (leg === 0) return inC ? (isMax ? -999999 - depth : 999999 + depth) : 0;
+if (ttSize < 200000 && !timeUp && bestVal !== 0) { if (!ttHit) ttSize++; ttTable[key] = { depth: depth, score: bestVal, flag: bestVal <= aOrig ? 2 : (bestVal >= bOrig ? 1 : 0), best: bestCode }; }
+return bestVal;
+}
+var rootGen = genMoves(botColor, simBoard, false, 0, 0, true), topCodes = new Array(), myRK = isBotBlack ? bKing : wKing, enCl = isBotBlack ? 'W' : 'B';
+for (var i = 0; i < rootGen.moves.length; i++) { var code = pickNext(rootGen, i), uR = makeSim(simBoard, code); if (!isSquareAttacked(myRK.r, myRK.c, enCl, simBoard)) topCodes.push(code); unmakeSim(simBoard, code, uR); }
+if (!topCodes.length) return null;
+var bestEvalMoves = new Array();
+for (var d = 1; d <= maxDepth; d++) {
+var curMoves = new Array(), rAlpha = -Infinity, rBeta = Infinity;
+for (var i = 0; i < topCodes.length; i++) {
+var code = topCodes.at(i), uD = makeSim(simBoard, code);
+var baseVal = minimax(simBoard, d - 1, rAlpha, rBeta, !isBotBlack, 1, true);
+unmakeSim(simBoard, code, uD);
+if (timeUp) break;
+var jitter = isHighGM ? 0 : Math.max(0, (2200 - effElo) / 18);
+var jVal = jitter > 0 ? (Math.random() * jitter - jitter / 2) : 0;
+curMoves.push({ code: code, score: baseVal + jVal });
+if (isBotBlack && baseVal > rAlpha) rAlpha = baseVal;
+if (!isBotBlack && baseVal < rBeta) rBeta = baseVal;
+}
+if (timeUp) break;
+curMoves.sort(function(a, b) { return isBotBlack ? b.score - a.score : a.score - b.score; });
+bestEvalMoves = curMoves;
+topCodes = bestEvalMoves.map(function(it) { return it.code; });
+}
+if (!bestEvalMoves.length) bestEvalMoves = new Array({ code: topCodes.at(0), score: evalBoardWithSliders(simBoard, botProfile) });
+var targetIdx = 0, roll = Math.random() * 100;
+if (!isHintMode && effElo < 1500 && bestEvalMoves.length > 1) {
+if (effElo < 800 && roll > 45) targetIdx = Math.floor(Math.random() * Math.min(3, bestEvalMoves.length));
+else if (effElo < 1200 && roll > 65) targetIdx = 1;
+}
+var chosen = bestEvalMoves.at(targetIdx);
+return {
+fr: (chosen.code >> 9) & 7, fc: (chosen.code >> 6) & 7, tr: (chosen.code >> 3) & 7, tc: chosen.code & 7,
+isENPassant: (chosen.code & 4096) !== 0, isCastle: (chosen.code & 8192) !== 0, score: chosen.score
 };
-function botSpeak(line) {
-if (!line) return;
-byId('arenaChatSpeaker').innerText = activeBot.avatar + ' ' + activeBot.name + ' Says:';
-byId('arenaChatText').innerText = '"' + line + '"';
 }
+function executeBotTurn() {
+if (gameResult !== '*') return;
+var botColor = playerColor === 'W' ? 'B' : 'W';
+if (turn !== botColor) return;
+var mv = runZobristSearch(botColor, activeBot.elo, activeBot.tac, activeBot, false);
+if (!mv) { checkEndState(botColor); drawBoard(); return; }
+var pc = bd.at(mv.fr).at(mv.fc), isCap = (bd.at(mv.tr).at(mv.tc) !== '' || mv.isENPassant);
+var san = buildSAN(mv.fr, mv.fc, mv.tr, mv.tc, mv);
+if (mv.isENPassant) bd.at(mv.fr).splice(mv.tc, 1, '');
+bd.at(mv.tr).splice(mv.tc, 1, pc); bd.at(mv.fr).splice(mv.fc, 1, '');
+if (pc === 'p' && mv.tr === 7) bd.at(mv.tr).splice(mv.tc, 1, 'q');
+if (pc === 'P' && mv.tr === 0) bd.at(mv.tr).splice(mv.tc, 1, 'Q');
+if ((pc === 'K' || pc === 'k') && Math.abs(mv.tc - mv.fc) === 2) {
+var cr = bd.at(mv.tr); if (mv.tc === 6) { cr.splice(5, 1, cr.at(7)); cr.splice(7, 1, ''); } else { cr.splice(3, 1, cr.at(0)); cr.splice(0, 1, ''); }
+}
+if (pc === 'K') hasMoved.W_K = true; if (pc === 'k') hasMoved.B_K = true;
+lastMove = { fr: mv.fr, fc: mv.fc, tr: mv.tr, tc: mv.tc };
+epSquare = ((pc === 'p' || pc === 'P') && Math.abs(mv.tr - mv.fr) === 2) ? { r: (mv.fr + mv.tr) / 2, c: mv.tc } : null;
+if (check(playerColor, bd)) { san += '+'; botSpeak(activeBot.talk.check); }
+else if (isCap) botSpeak(activeBot.talk.cap);
+var wp = (-mv.score / 100).toFixed(2);
+byId('arenaEvalBadge').innerText = (wp > 0 ? '+' : '') + wp;
+moveHistory.push(san); renderMoveList(); saveState();
+turn = playerColor; checkEndState(playerColor); drawBoard();
+}
+function saveBotMatchToAccount(outcomeStr) {
+if (gameSavedToAccount || !moveHistory.length) return;
+gameSavedToAccount = true;
+var pgnOut = new Array();
+for (var i = 0; i < moveHistory.length; i += 2) pgnOut.push((i / 2 + 1) + '. ' + moveHistory.at(i) + (moveHistory.at(i + 1) ? ' ' + moveHistory.at(i + 1) : ''));
+if (typeof window.recordBotGame === 'function') {
+window.recordBotGame({ botName: activeBot.name + ' (' + activeBot.elo + ')', result: outcomeStr, moves: moveHistory.slice(), pgn: pgnOut.join(' '), playerColor: playerColor });
+}
+if (window.ChessAuth) {
+var me = window.ChessAuth.getCurrentAccount(), db = window.ChessAuth.getUsers() || {};
+var myKey = me && me.displayName ? me.displayName.toLowerCase() : '';
+if (myKey && db[myKey]) {
+var curElo = typeof db[myKey].botElo === 'number' ? db[myKey].botElo : 1000;
+var actual = outcomeStr === 'win' ? 1 : (outcomeStr === 'draw' ? 0.5 : 0);
+var expected = 1 / (1 + Math.pow(10, (activeBot.elo - curElo) / 400));
+db[myKey].botElo = Math.max(100, curElo + Math.round(32 * (actual - expected)));
+window.ChessAuth.saveUsers(db);
+}
+}
+}
+function checkEndState(cl) {
+var any = false;
+for (var r = 0; r < 8; r++) for (var c = 0; c < 8; c++) if (bd.at(r).at(c) && getColor(bd.at(r).at(c)) === cl && getLegal(r, c, bd, false).length > 0) { any = true; break; }
+var banner = byId('arenaStatusBanner');
+if (!any) {
+if (check(cl, bd)) {
+var pWon = (cl !== playerColor);
+gameResult = (cl === 'W') ? '0-1' : '1-0';
+banner.innerHTML = (pWon ? ('🏆 Checkmate! You beat ' + activeBot.name + '!') : ('💀 Checkmate! ' + activeBot.name + ' wins!')) + ' Account History →';
+banner.style.borderLeftColor = pWon ? '#7fffd4' : '#ff7f7f';
+botSpeak(pWon ? activeBot.talk.lose : activeBot.talk.win);
+saveBotMatchToAccount(pWon ? 'win' : 'loss');
+} else {
+gameResult = '1/2-1/2';
+banner.innerHTML = '🤝 Draw by Stalemate! Account History →';
+banner.style.borderLeftColor = '#ffd54f';
+saveBotMatchToAccount('draw');
+}
+return true;
+}
+banner.innerText = check(cl, bd) ? '⚠️ CHECK! Defend your King!' : (cl === playerColor ? 'Your turn (' + (playerColor === 'W' ? 'White' : 'Black') + ')' : activeBot.name + ' is thinking...');
+banner.style.borderLeftColor = cl === playerColor ? '#7fffd4' : '#ffd54f';
+return false;
+}
+window.showBmMoveHint = function() {
+if (gameResult !== '*' || turn !== playerColor) return;
+byId('arenaStatusBanner').innerText = '💡 Grandmaster Coach calculating best move...';
+setTimeout(function() {
+var gm = { elo: 2600, tac: 100, aggr: 75, greed: 75, pos: 90, end: 90 };
+var best = runZobristSearch(playerColor, 2600, 100, gm, true);
+if (best) {
+hintFrom = { r: best.fr, c: best.fc }; hintTo = { r: best.tr, c: best.tc };
+sel = hintFrom; moves = getLegal(best.fr, best.fc, bd, false);
+byId('arenaStatusBanner').innerText = '💡 Coach Hint: Play ' + buildSAN(best.fr, best.fc, best.tr, best.tc, best);
+byId('arenaStatusBanner').style.borderLeftColor = '#ffd54f';
+drawBoard();
+}
+}, 25);
+};
+window.resignBotMatch = function() {
+if (gameResult !== '*') return;
+gameResult = playerColor === 'W' ? '0-1' : '1-0';
+byId('arenaStatusBanner').innerHTML = '🏳️ You resigned vs. ' + activeBot.name + '. Account History →';
+byId('arenaStatusBanner').style.borderLeftColor = '#ff7f7f';
+botSpeak(activeBot.talk.win);
+saveBotMatchToAccount('loss');
+drawBoard();
+};
 window.launchBotMatch = function(bot) {
 activeBot = bot;
-byId('arenaBotAvatar').innerText = bot.avatar;
-byId('arenaBotName').innerText = bot.name;
-byId('arenaBotMeta').innerText = bot.elo + ' Elo · Created by ' + (bot.author || 'Club');
+byId('arenaBotAvatar').innerText = bot.avatar; byId('arenaBotName').innerText = bot.name;
+byId('arenaBotMeta').innerText = bot.elo + ' Elo · By ' + (bot.author || 'Club');
 byId('arenaBotBars').innerHTML = renderBarsHtml(bot);
 switchBmView('arena');
 restartBotMatch('w');
 };
-window.restartBotMatch = function(color) {
-playerColor = color || 'w';
-matchBd = startBoard();
-turnWhite = true;
-selSq = hintFrom = hintTo = lastHl = null;
-gameOver = false;
-sanHistory = new Array();
-uciHistory = new Array();
-playerCaptured = new Array();
-botCaptured = new Array();
-byId('arenaMoveLog').innerText = 'Match started vs. ' + activeBot.name + ' (' + activeBot.elo + ' Elo)';
-botSpeak(activeBot.talk.start);
-updateCapturedUI();
-updateMatchStatus();
-renderArenaBoard();
-if (playerColor === 'b') {
-setTimeout(doBotTurn, 420);
-}
+window.restartBotMatch = function(sideChar) {
+playerColor = (sideChar === 'b' || sideChar === 'B') ? 'B' : 'W';
+bd = JSON.parse(JSON.stringify(start)); sel = hintFrom = hintTo = lastMove = epSquare = null; moves = new Array();
+turn = 'W'; halfMoves = 0; gameResult = '*'; gameSavedToAccount = false; moveHistory = new Array(); boardHistory = new Array();
+hasMoved = { W_K:false, W_R1:false, W_R8:false, B_K:false, B_R1:false, B_R8:false };
+saveState(); renderMoveList(); botSpeak(activeBot.talk.start); checkEndState('W'); drawBoard();
+if (playerColor === 'B') setTimeout(executeBotTurn, 380);
 };
-function updateMatchStatus() {
-var banner = byId('arenaStatusBanner');
-var legal = getLegalMoves(matchBd, turnWhite);
-if (!legal.length) {
-gameOver = true;
-if (isKingInCheck(matchBd, turnWhite)) {
-var playerWon = (turnWhite !== (playerColor === 'w'));
-banner.innerHTML = (playerWon ? ('🏆 Checkmate! You defeated ' + activeBot.name + '!') : ('💀 Checkmate! ' + activeBot.name + ' wins!')) +
-' View in Account History →';
-banner.style.borderLeftColor = playerWon ? '#7fffd4' : '#ff7f7f';
-botSpeak(playerWon ? activeBot.talk.lose : activeBot.talk.win);
-saveBotMatchToAccount(playerWon ? 'win' : 'loss');
-} else {
-banner.innerHTML = '🤝 Draw by Stalemate! View in Account History →';
-banner.style.borderLeftColor = '#ffd54f';
-saveBotMatchToAccount('draw');
-}
-return;
-}
-var isMyTurn = (turnWhite === (playerColor === 'w'));
-banner.innerText = isMyTurn ? 'Your turn — make a move!' : (activeBot.name + ' (' + activeBot.elo + ') is thinking...');
-banner.style.borderLeftColor = isMyTurn ? '#7fffd4' : '#ffd54f';
-}
-function doBotTurn() {
-if (gameOver) return;
-var botIsW = (playerColor === 'b');
-if (turnWhite !== botIsW) return;
-var mv = pickBotMove(matchBd, activeBot, botIsW, uciHistory);
-if (!mv) { updateMatchStatus(); return; }
-var capPc = getSq(matchBd, mv.tr, mv.tc);
-if (capPc !== '.') botCaptured.push(capPc);
-sanHistory.push(toSan(matchBd, mv));
-uciHistory.push(uciStr(mv));
-applyMove(matchBd, mv);
-lastHl = mv;
-byId('arenaMoveLog').innerText = formatPgn();
-turnWhite = !turnWhite;
-if (isKingInCheck(matchBd, turnWhite)) botSpeak(activeBot.talk.check);
-else if (capPc !== '.') botSpeak(activeBot.talk.cap);
+function drawBoard() {
 updateCapturedUI();
-updateMatchStatus();
-renderArenaBoard();
-}
-function renderArenaBoard() {
-var box = byId('bmBoard');
-if (!box) return;
-box.innerHTML = '';
-var flip = (playerColor === 'b');
+var box = byId('bmBoard'); if (!box) return; box.innerHTML = '';
+var flip = (playerColor === 'B');
 var lCol = getComputedStyle(document.documentElement).getPropertyValue('--board-light').trim() || '#eeeed2';
 var dCol = getComputedStyle(document.documentElement).getPropertyValue('--board-dark').trim() || '#769656';
 for (var vr = 0; vr < 8; vr++) {
 var r = flip ? 7 - vr : vr;
 for (var vc = 0; vc < 8; vc++) {
-var c = flip ? 7 - vc : vc;
-var sq = document.createElement('div');
+var c = flip ? 7 - vc : vc, sq = document.createElement('div'), isLight = (r + c) % 2 === 0;
 sq.className = 'bm-sq';
-var isLight = (r + c) % 2 === 0;
 var bg = isLight ? lCol : dCol;
-if (lastHl && ((lastHl.fr === r && lastHl.fc === c) || (lastHl.tr === r && lastHl.tc === c))) bg = isLight ? '#f6f669' : '#baca2b';
+if (lastMove && ((lastMove.fr === r && lastMove.fc === c) || (lastMove.tr === r && lastMove.tc === c))) bg = isLight ? '#f6f669' : '#baca2b';
 if (hintFrom && hintFrom.r === r && hintFrom.c === c) bg = '#ffd54f';
 if (hintTo && hintTo.r === r && hintTo.c === c) bg = '#ffab40';
-if (selSq && selSq.r === r && selSq.c === c) bg = '#7fffd4';
+if (sel && sel.r === r && sel.c === c) bg = '#7fffd4';
 sq.style.backgroundColor = bg;
-var p = getSq(matchBd, r, c);
-var isMyTurn = !gameOver && (turnWhite === (playerColor === 'w'));
-if (isMyTurn && selSq && (selSq.r !== r || selSq.c !== c) && isPseudoLegal(matchBd, selSq.r, selSq.c, r, c)) {
-var sim = cloneBd(matchBd);
-applyMove(sim, { fr: selSq.r, fc: selSq.c, tr: r, tc: c });
-if (!isKingInCheck(sim, turnWhite)) sq.classList.add(p !== '.' ? 'bm-cap' : 'bm-dot');
-}
-if (p !== '.') sq.textContent = syms[p];
+for (var i = 0; i < moves.length; i++) if (moves.at(i).r === r && moves.at(i).c === c) sq.classList.add(bd.at(r).at(c) !== '' ? 'bm-cap' : 'bm-dot');
+if (bd.at(r).at(c)) sq.innerText = syms[bd.at(r).at(c)];
 (function(row, col) {
 sq.onclick = function() {
-if (gameOver || turnWhite !== (playerColor === 'w')) return;
-var pc = getSq(matchBd, row, col);
-var isOwn = pc !== '.' && (!!whiteMap[pc] === turnWhite);
-if (!selSq) { if (isOwn) { selSq = { r: row, c: col }; renderArenaBoard(); } return; }
-if (selSq.r === row && selSq.c === col) { selSq = null; renderArenaBoard(); return; }
-if (isOwn) { selSq = { r: row, c: col }; renderArenaBoard(); return; }
-if (isPseudoLegal(matchBd, selSq.r, selSq.c, row, col)) {
-var sim2 = cloneBd(matchBd);
-applyMove(sim2, { fr: selSq.r, fc: selSq.c, tr: row, tc: col });
-if (!isKingInCheck(sim2, turnWhite)) {
-var beforeEval = evaluateForBot(matchBd, activeBot, playerColor === 'b');
-var capPc = getSq(matchBd, row, col);
-if (capPc !== '.') playerCaptured.push(capPc);
-var mvObj = { fr: selSq.r, fc: selSq.c, tr: row, tc: col };
-sanHistory.push(toSan(matchBd, mvObj));
-uciHistory.push(uciStr(mvObj));
-applyMove(matchBd, mvObj);
-var afterEval = evaluateForBot(matchBd, activeBot, playerColor === 'b');
-if (afterEval - beforeEval >= 260) botSpeak(activeBot.talk.blunder);
-lastHl = mvObj;
-byId('arenaMoveLog').innerText = formatPgn();
-selSq = hintFrom = hintTo = null;
-turnWhite = !turnWhite;
-updateCapturedUI();
-updateMatchStatus();
-renderArenaBoard();
-if (!gameOver) setTimeout(doBotTurn, 320);
+if (gameResult !== '*' || turn !== playerColor) return;
+var p = bd.at(row).at(col), isOwn = p && getColor(p) === playerColor;
+if (!sel) { if (isOwn) { sel = { r: row, c: col }; moves = getLegal(row, col, bd, false); drawBoard(); } return; }
+var m = moves.find(function(x) { return x.r === row && x.c === col; });
+if (m) {
+var mvPc = bd.at(sel.r).at(sel.c), san = buildSAN(sel.r, sel.c, row, col, m);
+if (m.isENPassant) bd.at(sel.r).splice(col, 1, '');
+bd.at(row).splice(col, 1, mvPc); bd.at(sel.r).splice(sel.c, 1, '');
+if ((mvPc === 'P' && row === 0) || (mvPc === 'p' && row === 7)) {
+window._bmPromo = { r: row, c: col, san: san };
+byId('bmPromoModal').style.display = 'flex';
+sel = null; moves = new Array(); drawBoard(); return;
 }
+if ((mvPc === 'K' || mvPc === 'k') && Math.abs(col - sel.c) === 2) {
+var cr = bd.at(row); if (col === 6) { cr.splice(5, 1, cr.at(7)); cr.splice(7, 1, ''); } else { cr.splice(3, 1, cr.at(0)); cr.splice(0, 1, ''); }
+}
+if (mvPc === 'K') hasMoved.W_K = true; if (mvPc === 'k') hasMoved.B_K = true;
+lastMove = { fr: sel.r, fc: sel.c, tr: row, tc: col };
+epSquare = m.isDouble ? { r: (sel.r + row) / 2, c: col } : null;
+var nextCl = playerColor === 'W' ? 'B' : 'W';
+if (check(nextCl, bd)) san += '+';
+moveHistory.push(san); renderMoveList(); saveState();
+sel = hintFrom = hintTo = null; moves = new Array();
+if (checkEndState(nextCl)) { drawBoard(); return; }
+turn = nextCl; drawBoard();
+setTimeout(executeBotTurn, 260);
+} else {
+sel = isOwn ? { r: row, c: col } : null;
+moves = sel ? getLegal(row, col, bd, false) : new Array();
+drawBoard();
 }
 };
 })(r, c);
@@ -1385,12 +854,21 @@ box.appendChild(sq);
 }
 }
 }
+window.finishBmPromo = function(ch) {
+if (!window._bmPromo) return;
+var pr = window._bmPromo;
+bd.at(pr.r).splice(pr.c, 1, playerColor === 'W' ? ch.toUpperCase() : ch.toLowerCase());
+byId('bmPromoModal').style.display = 'none'; window._bmPromo = null;
+var nextCl = playerColor === 'W' ? 'B' : 'W';
+moveHistory.push(pr.san + '=' + ch.toUpperCase() + (check(nextCl, bd) ? '+' : ''));
+renderMoveList(); saveState();
+if (checkEndState(nextCl)) { drawBoard(); return; }
+turn = nextCl; drawBoard(); setTimeout(executeBotTurn, 260);
+};
 syncSliders();
-loadAllBots(false).then(function() {
-var shared = decodeBotFromUrl();
-if (shared) launchBotMatch(shared);
-});
+loadAllBots(false).then(function() { var shared = decodeBotFromUrl(); if (shared) launchBotMatch(shared); });
 })();
+
 </script>
 </body>
 </html>
