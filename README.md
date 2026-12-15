@@ -3,6 +3,12 @@
 **ChessForAll** is a 100% static, firewall-safe, zero-paywall school and club chess platform built in pure HTML5, CSS3, and Vanilla ES5/ES6 JavaScript. Designed and engineered for **Sage Ridge School Chess Club** (contact: `psmith@sageridge.org`) to **surpass Chess.com Diamond** without paid subscriptions, external servers, CDNs, or heavy cloud database reads.
 
 ---
+## 🌐 Live Website & Direct Mode Links
+- **Play & Home:** [Chess For All Homepage](https://code-lab123.github.io/ChessForAll/index.html)
+- **Live Multiplayer:** [Play Online](https://code-lab123.github.io/ChessForAll/Play-Online.html) · [Club Tournaments](https://code-lab123.github.io/ChessForAll/Arena.html) · [Chess Variants](https://code-lab123.github.io/ChessForAll/Variants.html)
+- **Puzzles & Arcade:** [Rated Tactics](https://code-lab123.github.io/ChessForAll/Puzzle.html) · [Unlimited Puzzle Rush](https://code-lab123.github.io/ChessForAll/Puzzle-Rush.html) · [Daily Puzzle](https://code-lab123.github.io/ChessForAll/Daily-Puzzle.html) · [Puzzle Studio](https://code-lab123.github.io/ChessForAll/Puzzle-Maker.html) · [Guess the Elo](https://code-lab123.github.io/ChessForAll/Guess-Elo.html)
+- **Analysis & Coaching:** [Depth-16 Game Review](https://code-lab123.github.io/ChessForAll/Analysis.html) · [Blunder Dojo](https://code-lab123.github.io/ChessForAll/Blunder-Dojo.html) · [Chess Insights](https://code-lab123.github.io/ChessForAll/Insights.html) · [Training Center](https://code-lab123.github.io/ChessForAll/Train.html) · [Lessons](https://code-lab123.github.io/ChessForAll/Lessons.html)
+- **Opening Explorer (41 Guides):** [Browse All Openings](https://code-lab123.github.io/ChessForAll/Openings.html) · [Evans Gambit](https://code-lab123.github.io/ChessForAll/Evans-Gambit.html) · [King's Indian Defense](https://code-lab123.github.io/ChessForAll/kings-indian-defense.html) · [Smith-Morra Gambit](https://code-lab123.github.io/ChessForAll/smith-morra-gambit.html) · [Catalan Opening](https://code-lab123.github.io/ChessForAll/Catalan.html) · [Grünfeld Defense](https://code-lab123.github.io/ChessForAll/Grunfeld.html)
 
 ## 1. Product Vision & Strategic Philosophy
 
