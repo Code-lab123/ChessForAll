@@ -345,8 +345,19 @@ var html = '';
               '</a>';
     }
 
-    nav.innerHTML = html;
+        nav.innerHTML = html;
     document.body.insertBefore(nav, document.body.firstChild);
+
+    nav.querySelectorAll('a[href="Puzzle-Maker.html"], a[href="Bot-Maker.html"]').forEach(function(lk) {
+      lk.addEventListener('click', function(e) {
+        var curUser = (localStorage.getItem('chessSiteCurrentUser') || '').trim();
+        if (!curUser) {
+          e.preventDefault();
+          if (typeof window.showAuthModal === 'function') window.showAuthModal();
+        }
+      });
+    });
+
 
            function positionFlyout(wrapEl) {
       if (window.innerWidth <= 680) return;
