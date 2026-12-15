@@ -508,6 +508,32 @@
         <div id="accCrestsShelf" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px;"></div>
         <div id="accMedalsHistory" style="font-size:12px; color:#b0b5c0;"></div>
       </div>
+      <!-- 1-Click External Stats & Game Importer (Zero Egress + Instant Insights) -->
+      <div class="account-card" style="border-color:#3c4043;">
+        <h2 class="section-heading" style="margin-bottom:8px;">
+          <span>📥 Sync External Stats &amp; Games</span>
+          <span style="font-size:11px; color:#7fffd4; font-weight:700;">Instant Insights &amp; Analysis</span>
+        </h2>
+        <p style="font-size:12px; color:#aaa; margin:0 0 10px 0;">
+          Already have ratings and games on another chess site? Enter your username to pull your rating and last 20 games straight into your profile and <a href="Insights.html" style="color:#7fffd4; font-weight:700;">Insights</a>.
+        </p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <select id="impPlatformSel" class="form-select" style="width:auto; min-width:125px; margin:0; font-size:16px;">
+            <option value="chesscom">Chess.com</option>
+            <option value="lichess">Lichess</option>
+          </select>
+          <input type="text" id="impUserInp" class="form-input" placeholder="Enter your username..." style="flex:1; min-width:160px; margin:0; font-size:16px;" />
+          <button type="button" id="impSyncBtn" class="btn-primary" onclick="importExternalChessProfile()" style="white-space:nowrap;">⚡ Sync Stats &amp; Games</button>
+        </div>
+        <div id="impStatusMsg" class="feedback-msg" style="margin-top:8px;"></div>
+
+        <!-- Automatic School-Wi-Fi PGN Fallback -->
+        <div id="impPgnFallback" style="display:none; margin-top:10px; padding-top:10px; border-top:1px solid #2b2b36;">
+          <label class="form-label">School Wi-Fi blocked live lookup — Paste PGN(s) below to import manually:</label>
+          <textarea id="impManualPgn" rows="4" class="form-input" placeholder="[Event &quot;...&quot;]&#10;1. e4 e5 2. Nf3 Nc6 ..." style="font-family:monospace; font-size:13px; margin-bottom:8px;"></textarea>
+          <button type="button" class="btn-primary" onclick="importManualPgnGames()">📥 Import Pasted PGN</button>
+        </div>
+      </div>
 
       <div class="account-card">
         <h2 class="section-heading">
@@ -2292,7 +2318,207 @@
         };
         reader.readAsDataURL(file);
       };
+      function parsePgnMovesList(pgnText) {
+        var body = String(pgnText || '').replace(/\[[^\]]*\]/g, ' ').replace(/\{[^}]*\}/g, ' ').replace(/\([^)]*\)/g, ' ');
+        var tokens = body.split(/\s+/);
+        var moves = new Array();
+        for (var i = 0; i < tokens.length; i++) {
+          var t = tokens[i].replace(/^\d+\.+/, '').trim();
+          if (!t || t === '1-0' || t === '0-1' || t === '1/2-1/2' || t === '*' || /^\d+$/.test(t)) continue;
+          moves.push(t);
+        }
+        return moves;
+      }
 
+      function mergeImportedGamesIntoAccount(newGames, bestRating) {
+        var curName = localStorage.getItem('chessSiteCurrentUser') || '';
+        var db = JSON.parse(localStorage.getItem('chessSiteUsersDB') || '{}');
+        var key = curName.toLowerCase();
+        var user = db[key];
+        if (!user) return 0;
+
+        if (!Array.isArray(user.botGames)) user.botGames = new Array();
+        var existingSigs = {};
+        user.botGames.forEach(function(g) {
+          var sig = (g.botName || '') + '_' + (g.moves ? g.moves.slice(0, 6).join(',') : '');
+          existingSigs[sig] = true;
+        });
+
+        var added = 0;
+        for (var i = newGames.length - 1; i >= 0; i--) {
+          var g = newGames[i];
+          var sig = (g.botName || '') + '_' + (g.moves ? g.moves.slice(0, 6).join(',') : '');
+          if (existingSigs[sig]) continue;
+          existingSigs[sig] = true;
+          user.botGames.push(g);
+          added++;
+        }
+        if (user.botGames.length > 80) {
+          user.botGames = user.botGames.slice(user.botGames.length - 80);
+        }
+
+        if (bestRating && bestRating >= 200) {
+          user.onlineElo = bestRating;
+          user.peakOnlineElo = Math.max(Number(user.peakOnlineElo) || 1000, bestRating);
+          localStorage.setItem('clubOnlineEloPersistent', String(bestRating));
+          localStorage.setItem('clubPeakOnlineElo', String(user.peakOnlineElo));
+        }
+
+        user.lastUpdated = Date.now();
+        saveDbSync(db);
+        // Trigger instantaneous refresh across Account.html & Insights.html
+        try { localStorage.setItem('cfaInsightsLastImportAt', String(Date.now())); } catch (e) {}
+        renderAccountAll();
+        return added;
+      }
+
+      window.importManualPgnGames = function() {
+        var raw = (document.getElementById('impManualPgn').value || '').trim();
+        var msg = document.getElementById('impStatusMsg');
+        if (!raw) { msg.style.color = '#ff7f7f'; msg.textContent = 'Please paste a PGN first.'; return; }
+
+        var blocks = raw.split(/\n\s*\n(?=\[Event)/);
+        var parsed = new Array();
+        var curName = (localStorage.getItem('chessSiteCurrentUser') || '').toLowerCase();
+
+        blocks.forEach(function(blk) {
+          var wMatch = blk.match(/\[White\s+"([^"]+)"\]/i);
+          var bMatch = blk.match(/\[Black\s+"([^"]+)"\]/i);
+          var rMatch = blk.match(/\[Result\s+"([^"]+)"\]/i);
+          var wName = wMatch ? wMatch[1] : 'White';
+          var bName = bMatch ? bMatch[1] : 'Black';
+          var resTag = rMatch ? rMatch[1] : '*';
+          var pIsB = (bName.toLowerCase().indexOf(curName) !== -1 && curName.length >= 2);
+          var outcome = 'draw';
+          if (resTag === '1-0') outcome = pIsB ? 'loss' : 'win';
+          else if (resTag === '0-1') outcome = pIsB ? 'win' : 'loss';
+          var mvs = parsePgnMovesList(blk);
+          if (mvs.length >= 2) {
+            parsed.push({
+              botName: pIsB ? wName : bName,
+              result: outcome,
+              moves: mvs,
+              pgn: blk.trim(),
+              playerColor: pIsB ? 'B' : 'W',
+              date: Date.now()
+            });
+          }
+        });
+
+        var count = mergeImportedGamesIntoAccount(parsed, 0);
+        msg.style.color = '#7fffd4';
+        msg.innerHTML = '✓ Imported ' + count + ' game(s)! <a href="Insights.html" style="color:#ffd54f; font-weight:800; margin-left:6px;">View Updated Insights →</a>';
+        document.getElementById('impManualPgn').value = '';
+      };
+
+      window.importExternalChessProfile = async function() {
+        var plat = document.getElementById('impPlatformSel').value;
+        var uname = (document.getElementById('impUserInp').value || '').trim().toLowerCase();
+        var msg = document.getElementById('impStatusMsg');
+        var btn = document.getElementById('impSyncBtn');
+        var fallback = document.getElementById('impPgnFallback');
+
+        if (!uname) { msg.style.color = '#ff7f7f'; msg.textContent = 'Enter a username first.'; return; }
+        btn.disabled = true;
+        btn.textContent = '⏳ Syncing...';
+        msg.style.color = '#ffd54f';
+        msg.textContent = 'Fetching stats & last 20 games...';
+        if (fallback) fallback.style.display = 'none';
+
+        try {
+          var importedGames = new Array();
+          var topRating = 0;
+
+          if (plat === 'chesscom') {
+            var statsRes = await fetch('https://chess.com' + encodeURIComponent(uname) + '/stats');
+            if (!statsRes.ok) throw new Error('Player not found or network blocked');
+            var st = await statsRes.json();
+            var rRap = st.chess_rapid && st.chess_rapid.last ? st.chess_rapid.last.rating : 0;
+            var rBlt = st.chess_blitz && st.chess_blitz.last ? st.chess_blitz.last.rating : 0;
+            var rBul = st.chess_bullet && st.chess_bullet.last ? st.chess_bullet.last.rating : 0;
+            topRating = Math.max(rRap, rBlt, rBul);
+
+            var archRes = await fetch('https://chess.com' + encodeURIComponent(uname) + '/games/archives');
+            if (archRes.ok) {
+              var archData = await archRes.json();
+              var urls = Array.isArray(archData.archives) ? archData.archives : new Array();
+              if (urls.length > 0) {
+                var latestRes = await fetch(urls[urls.length - 1]);
+                if (latestRes.ok) {
+                  var latestJson = await latestRes.json();
+                  var rawGames = (latestJson.games || new Array()).slice(-20);
+                  rawGames.forEach(function(g) {
+                    if (!g.pgn) return;
+                    var isW = g.white && String(g.white.username || '').toLowerCase() === uname;
+                    var meSide = isW ? g.white : g.black;
+                    var oppSide = isW ? g.black : g.white;
+                    var resCode = meSide ? meSide.result : '';
+                    var outcome = resCode === 'win' ? 'win' : ((resCode === 'agreed' || resCode === 'stalemate' || resCode === 'repetition' || resCode === 'insufficient' || resCode === '50move') ? 'draw' : 'loss');
+                    var mvs = parsePgnMovesList(g.pgn);
+                    if (mvs.length >= 2) {
+                      importedGames.push({
+                        botName: (oppSide ? oppSide.username : 'Opponent') + ' (' + (oppSide ? oppSide.rating : '?') + ')',
+                        result: outcome,
+                        moves: mvs,
+                        pgn: g.pgn,
+                        playerColor: isW ? 'W' : 'B',
+                        date: (g.end_time ? g.end_time * 1000 : Date.now())
+                      });
+                    }
+                  });
+                }
+              }
+            }
+          } else {
+            var liRes = await fetch('https://lichess.org' + encodeURIComponent(uname));
+            if (!liRes.ok) throw new Error('Lichess user not found or network blocked');
+            var liUser = await liRes.json();
+            var pRap = liUser.perfs && liUser.perfs.rapid ? liUser.perfs.rapid.rating : 0;
+            var pBlt = liUser.perfs && liUser.perfs.blitz ? liUser.perfs.blitz.rating : 0;
+            topRating = Math.max(pRap, pBlt);
+
+            var gRes = await fetch('https://lichess.org' + encodeURIComponent(uname) + '?max=20&pgnInJson=true', {
+              headers: { 'Accept': 'application/x-ndjson' }
+            });
+            if (gRes.ok) {
+              var ndText = await gRes.text();
+              ndText.split('\n').forEach(function(line) {
+                if (!line.trim()) return;
+                try {
+                  var g = JSON.parse(line);
+                  var wUser = g.players && g.players.white && g.players.white.user ? g.players.white.user.id : '';
+                  var isW = (String(wUser).toLowerCase() === uname);
+                  var oppObj = isW ? g.players.black : g.players.white;
+                  var oppName = (oppObj && oppObj.user ? oppObj.user.name : 'Lichess Player') + ' (' + (oppObj && oppObj.rating ? oppObj.rating : '?') + ')';
+                  var outcome = !g.winner ? 'draw' : ((g.winner === 'white' && isW) || (g.winner === 'black' && !isW) ? 'win' : 'loss');
+                  var mvs = g.moves ? g.moves.split(/\s+/).filter(Boolean) : parsePgnMovesList(g.pgn || '');
+                  if (mvs.length >= 2) {
+                    importedGames.push({
+                      botName: oppName,
+                      result: outcome,
+                      moves: mvs,
+                      pgn: g.pgn || '',
+                      playerColor: isW ? 'W' : 'B',
+                      date: g.createdAt || Date.now()
+                    });
+                  }
+                } catch (e) {}
+              });
+            }
+          }
+
+          var addedCount = mergeImportedGamesIntoAccount(importedGames, topRating);
+          msg.style.color = '#7fffd4';
+          msg.innerHTML = '✓ Synced Rating (' + (topRating || 'Saved') + ') &amp; ' + addedCount + ' new games! <a href="Insights.html" style="color:#ffd54f; font-weight:800; margin-left:6px;">Open Insights Now →</a>';
+        } catch (err) {
+          msg.style.color = '#ff7f7f';
+          msg.textContent = '⚠️ Could not reach API (either username not found or School Wi-Fi blocked external API). Use the PGN paste box below!';
+          if (fallback) fallback.style.display = 'block';
+        } finally {
+btn.disabled = false;
+btn.textContent = '⚡ Sync Stats & Games';
+}
+};
       renderAvatarPicker();
       renderThemesGrid();
       renderAccountAll();
