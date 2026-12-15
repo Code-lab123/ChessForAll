@@ -1766,6 +1766,9 @@
         document.getElementById('profRank').textContent = getRank(Math.max(elo, onlineElo));
         document.getElementById('profOnlineElo').textContent = onlineElo;
         document.getElementById('profPuzElo').textContent = elo;
+                var peakPuzEl = document.getElementById('peakPuzStat');
+        if (peakPuzEl) peakPuzEl.textContent = Math.max(elo, parseInt(localStorage.getItem('clubPeakPuzElo') || '1100', 10));
+
         var botEl = document.getElementById('profBotElo');
         if (botEl) botEl.textContent = (typeof user.botElo === 'number') ? user.botElo : 1000;
         document.getElementById('profAcc').textContent = attempts === 0 ? '—' : (acc + '%');
@@ -2513,11 +2516,19 @@
             var statsRes = await fetch(ccBase + '/stats');
             if (!statsRes.ok) throw new Error('Chess.com username not found');
             var st = await statsRes.json();
-            var rRap = st.chess_rapid && st.chess_rapid.last ? st.chess_rapid.last.rating : 0;
+                       var rRap = st.chess_rapid && st.chess_rapid.last ? st.chess_rapid.last.rating : 0;
             var rBlt = st.chess_blitz && st.chess_blitz.last ? st.chess_blitz.last.rating : 0;
             var rBul = st.chess_bullet && st.chess_bullet.last ? st.chess_bullet.last.rating : 0;
             topRating = Math.max(rRap, rBlt, rBul);
-            extPuz = st.tactics && st.tactics.highest ? Number(st.tactics.highest.rating) || 0 : 0;
+            var tacHigh = st.tactics && st.tactics.highest ? Number(st.tactics.highest.rating) || 0 : 0;
+            var tacLast = st.tactics && st.tactics.last ? Number(st.tactics.last.rating) || 0 : 0;
+            extPuz = Math.max(tacHigh, tacLast);
+            var ccRushBest = st.puzzle_rush && st.puzzle_rush.best ? Number(st.puzzle_rush.best.score) || 0 : 0;
+            if (ccRushBest > 0) {
+              var curR3 = parseInt(localStorage.getItem('clubRushBest_3min') || '0', 10);
+              if (ccRushBest > curR3) localStorage.setItem('clubRushBest_3min', String(ccRushBest));
+            }
+
 
 
             var archRes = await fetch(ccBase + '/games/archives');
