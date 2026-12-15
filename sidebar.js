@@ -228,7 +228,8 @@
     '}' +
     'body { padding-left: 68px; }';
   (document.head || document.documentElement).appendChild(style);
-    var links = new Array(
+ 
+       var links = new Array(
     { href: 'index.html', icon: '🏠', label: 'Home' },
     {
       icon: HAND_PIECE_SVG,
@@ -245,10 +246,18 @@
       items: new Array(
         { href: 'Puzzle.html', icon: '🧩', label: 'Puzzles' },
         { href: 'Puzzle-Rush.html', icon: '⚡', label: 'Puzzle Rush' },
-        { href: 'Daily-Puzzle.html', icon: '📅', label: 'Daily Puzzle' },
-        { href: 'Puzzle-Maker.html', icon: '🛠️', label: 'Puzzle Studio' }
+        { href: 'Daily-Puzzle.html', icon: '📅', label: 'Daily Puzzle' }
       )
     },
+    {
+      icon: '🛠️',
+      label: 'Create',
+      items: new Array(
+        { href: 'Puzzle-Maker.html', icon: '🛠️', label: 'Puzzle Studio' },
+        { href: 'Bot-Maker.html', icon: '🧬', label: 'Bot Studio' }
+      )
+    },
+
     {
       icon: '🎓',
       label: 'Learn',
@@ -1507,7 +1516,8 @@ boardSnapshots.set(brd, curMap);
   if (window.__cfaProBoardErgoInstalled) return;
   window.__cfaProBoardErgoInstalled = true;
 
-  var BOARD_SEL = '#onlineBoard, #tbl, #puzBoard, #rushBoard, #dailyBoard, #dp-board, #tr-board, #ca-board, #ls-board, #theaterBoard, #cfaOpBoard, .pm-board, .vr-board, #board';
+    var BOARD_SEL = '#onlineBoard, #tbl, #puzBoard, #rushBoard, #dailyBoard, #dp-board, #tr-board, #ca-board, #ls-board, #theaterBoard, #cfaOpBoard, #bmBoard, .pm-board, .vr-board, #board';
+
   var PREMOVE_BOARDS = '#onlineBoard, #tbl, .vr-board';
   var SVG_NS = new Array('http:', '', 'www.w3.org', '2000', 'svg').join('/');
 
