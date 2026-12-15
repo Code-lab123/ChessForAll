@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chess For All — Custom Bot Studio</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 78px 20px 56px 84px;
+      background: #16161b;
+      color: #ffffff;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      min-height: 100vh;
+    }
+    .bm-wrap {
+      max-width: 1240px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+    .bm-header {
+      background: #1e1e24;
+      border: 1px solid #3c4043;
+      border-radius: 16px;
+      padding: 20px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+    .bm-header h1 {
+      margin: 0 0 4px 0;
+      font-size: clamp(22px, 3vw, 30px);
+      font-weight: 900;
+      color: #7fffd4;
+    }
+    .bm-header p {
+      margin: 0;
+      font-size: 13.5px;
+      color: #b8becb;
+    }
+    .bm-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .bm-tab {
+      background: #25252e;
+      color: #e0e0e0;
+      border: 1px solid #3c4043;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .bm-tab.active, .bm-tab:hover {
+      background: #7fffd4;
+      color: #16161b;
+      border-color: #7fffd4;
+    }
+
+    /* Builder Grid */
+    .bm-builder-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 860px) { .bm-builder-grid { grid-template-columns: 1fr; } }
+
+    .bm-card {
+      background: #1e1e24;
+      border: 1px solid #3c4043;
+      border-radius: 16px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .bm-card h2 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 900;
+      color: #ffd54f;
+      border-bottom: 1px solid #2e3039;
+      padding-bottom: 8px;
+    }
+    .bm-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    @media (max-width: 500px) { .bm-row-2 { grid-template-columns: 1fr; } }
+
+    .bm-lbl {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #9aa0ad;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      margin-bottom: 5px;
+    }
+    .bm-inp, .bm-sel {
+      width: 100%;
+      background: #16161b;
+      color: #ffffff;
+      border: 1px solid #3c4043;
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-size: 14px;
+      font-family: inherit;
+      outline: none;
+    }
+    .bm-inp:focus, .bm-sel:focus { border-color: #7fffd4; }
+
+    /* Sliders */
+    .bm-slider-box {
+      background: #16161b;
+      border: 1px solid #2e3039;
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .bm-slider-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+    .bm-slider-val { color: #7fffd4; font-family: monospace; }
+    .bm-slider-hint { font-size: 11px; color: #8f96a3; margin-bottom: 6px; }
+    input[type="range"].bm-range {
+      width: 100%;
+      accent-color: #7fffd4;
+      cursor: pointer;
+    }
+
+    /* Buttons */
+    .bm-btn-mint {
+      background: #7fffd4;
+      color: #16161b;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 14px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .bm-btn-mint:hover { background: #64e6bc; }
+    .bm-btn-dark {
+      background: #25252e;
+      color: #ffffff;
+      border: 1px solid #3c4043;
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .bm-btn-dark:hover { border-color: #7fffd4; color: #7fffd4; }
+    /* Bot Cards Showcase Grid */
+    .bm-roster-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+    }
+    .bot-showcase-card {
+      background: #1e1e24;
+      border: 1px solid #3c4043;
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      transition: transform 0.14s, border-color 0.14s;
+    }
+    .bot-showcase-card:hover { transform: translateY(-2px); border-color: #7fffd4; }
+    .bsc-top {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .bsc-avatar {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      background: #16161b;
+      border: 1.5px solid #7fffd4;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      flex-shrink: 0;
+    }
+    .bsc-name { font-size: 17px; font-weight: 900; color: #ffffff; }
+    .bsc-elo { font-size: 12px; font-weight: 800; color: #ffd54f; }
+    .bsc-bio { font-size: 12.5px; color: #b8becb; line-height: 1.45; }
+    .bsc-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      background: #16161b;
+      border: 1px solid #2e3039;
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 11px;
+    }
+    .bsc-bar-row {
+      display: grid;
+      grid-template-columns: 78px 1fr 28px;
+      align-items: center;
+      gap: 6px;
+      color: #9aa0ad;
+      font-weight: 700;
+    }
+    .bsc-track {
+      height: 6px;
+      background: #25252e;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bsc-fill {
+      height: 100%;
+      background: #7fffd4;
+      border-radius: 999px;
+    }
+
+    /* Live Arena Panel */
+    #bmArenaView {
+      display: none;
+      background: #1e1e24;
+      border: 1px solid #3c4043;
+      border-radius: 16px;
+      padding: 22px;
+      grid-template-columns: 500px 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+    @media (max-width: 920px) { #bmArenaView { grid-template-columns: 1fr; } }
+
+    #bmBoard {
+      width: 100%;
+      max-width: 480px;
+      aspect-ratio: 1 / 1;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      grid-template-rows: repeat(8, 1fr);
+      border: 2px solid #3c4043;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .bm-sq {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(24px, 4.5vw, 38px);
+      cursor: pointer;
+      position: relative;
+      user-select: none;
+    }
+    .bm-dot::after {
+      content: "";
+      position: absolute;
+      width: 28%;
+      height: 28%;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.28);
+      pointer-events: none;
+    }
+    .bm-cap::after {
+      content: "";
+      position: absolute;
+      inset: 7%;
+      border-radius: 50%;
+      border: 4px solid rgba(0, 0, 0, 0.28);
+      pointer-events: none;
+    }
+    .bm-chat-bubble {
+      background: #16161b;
+      border-left: 3px solid #ffd54f;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 14px;
+      line-height: 1.45;
+      color: #ffffff;
+    }
+    .bm-moves-box {
+      background: #16161b;
+      border: 1px solid #2e3039;
+      border-radius: 10px;
+      padding: 10px;
+      height: 120px;
+      overflow-y: auto;
+      font-family: monospace;
+      font-size: 12.5px;
+      color: #cfd4e0;
+    }
+    @media (max-width: 680px) {
+      body { padding: 66px 10px 84px 10px !important; }
+      #bmArenaView { padding: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <script src="auth.js"></script>
+  <script src="sidebar.js"></script>
+
+  <div class="bm-wrap">
+    <!-- Top Header & View Switcher -->
+    <div class="bm-header">
+      <div>
+        <h1>🧬 Club Bot Studio</h1>
+        <p>Design custom AI personalities with playstyle sliders &amp; trash talk—or battle bots built by the club.</p>
+      </div>
+      <div class="bm-tabs">
+        <button type="button" class="bm-tab active" id="tabRosterBtn" onclick="switchBmView('roster')">🤖 Bot Roster (<span id="bmRosterCount">0</span>)</button>
+        <button type="button" class="bm-tab" id="tabCreateBtn" onclick="switchBmView('create')">🛠️ Create / Edit Bot</button>
+        <button type="button" class="bm-tab" id="tabArenaBtn" onclick="switchBmView('arena')" style="display:none;">⚔️ Live Match</button>
+      </div>
+    </div>
+
+    <!-- VIEW 1: BOT CARDS ROSTER -->
+    <div id="bmRosterView">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+        <div style="font-size:13px; color:#9aa0ad; font-weight:700;">
+          Click <strong style="color:#7fffd4;">⚔️ Play Bot</strong> on any card to battle that exact slider configuration!
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <span id="bmSyncBadge" style="font-size:11.5px; color:#8f96a3;">⚡ Zero-Egress Cache Active</span>
+          <button type="button" class="bm-btn-dark" style="padding:6px 12px; font-size:12px;" onclick="loadAllBots(true)">↻ Refresh Club Bots</button>
+        </div>
+      </div>
+      <div class="bm-roster-grid" id="bmRosterGrid"></div>
+    </div>
+
+    <!-- VIEW 2: BOT CREATOR STUDIO -->
+    <div id="bmCreateView" style="display:none;">
+      <div class="bm-builder-grid">
+        <div class="bm-card">
+          <h2>1. Identity &amp; Engine Playstyle Sliders</h2>
+          <div class="bm-row-2">
+            <div>
+              <label class="bm-lbl">Bot Name</label>
+              <input type="text" id="bNameInp" class="bm-inp" maxlength="24" placeholder="e.g. Captain Blunder" value="Tactical Viper" />
+            </div>
+            <div>
+              <label class="bm-lbl">Avatar Icon</label>
+              <select id="bAvatarSel" class="bm-sel">
+                <option value="🤖">🤖 Classic Bot</option>
+                <option value="🐍">🐍 Viper</option>
+                <option value="🐉">🐉 Dragon</option>
+                <option value="👑">👑 Grandmaster</option>
+                <option value="🔥">🔥 Chaos Demon</option>
+                <option value="🧠">🧠 Strategist</option>
+                <option value="🏴‍☠️">🏴‍☠️ Pirate</option>
+                <option value="🦉">🦉 Night Owl</option>
+                <option value="⚡">⚡ Blitz Bolt</option>
+                <option value="🛡️">🛡️ Iron Wall</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="bm-row-2">
+            <div>
+              <label class="bm-lbl">Bot Rating (200 – 2600 Elo)</label>
+              <input type="number" id="bEloInp" class="bm-inp" min="200" max="2600" step="50" value="1250" />
+            </div>
+            <div>
+              <label class="bm-lbl">Short Tagline / Bio</label>
+              <input type="text" id="bBioInp" class="bm-inp" maxlength="80" placeholder="Attacks your king on move 4!" value="Hunts your king and never turns down a sacrifice." />
+            </div>
+          </div>
+
+          <!-- 5 Engine Sliders -->
+          <div class="bm-slider-box">
+            <div class="bm-slider-head"><span>⚔️ Aggression &amp; King Attack</span><span class="bm-slider-val" id="valAggr">85%</span></div>
+            <div class="bm-slider-hint">High = prioritizes checks, forward pushes, and enemy king-zone attacks.</div>
+            <input type="range" id="slAggr" class="bm-range" min="0" max="100" value="85" oninput="syncSliders()" />
+          </div>
+
+          <div class="bm-slider-box">
+            <div class="bm-slider-head"><span>🎯 Tactical Vision (Accuracy)</span><span class="bm-slider-val" id="valTac">70%</span></div>
+            <div class="bm-slider-hint">Low = hangs pieces &amp; misses forks; High = deep lookahead with zero blunders.</div>
+            <input type="range" id="slTac" class="bm-range" min="0" max="100" value="70" oninput="syncSliders()" />
+          </div>
+
+          <div class="bm-slider-box">
+            <div class="bm-slider-head"><span>💰 Greed &amp; Materialism</span><span class="bm-slider-val" id="valGreed">75%</span></div>
+            <div class="bm-slider-hint">High = grabs every free pawn/piece even if it risks king safety.</div>
+            <input type="range" id="slGreed" class="bm-range" min="0" max="100" value="75" oninput="syncSliders()" />
+          </div>
+
+          <div class="bm-slider-box">
+            <div class="bm-slider-head"><span>🏛️ Positional &amp; Center Control</span><span class="bm-slider-val" id="valPos">60%</span></div>
+            <div class="bm-slider-hint">High = develops pieces harmoniously, castles early, and dominates central squares.</div>
+            <input type="range" id="slPos" class="bm-range" min="0" max="100" value="60" oninput="syncSliders()" />
+          </div>
+
+          <div class="bm-slider-box">
+            <div class="bm-slider-head"><span>🏁 Endgame Technique</span><span class="bm-slider-val" id="valEnd">65%</span></div>
+            <div class="bm-slider-hint">High = activates the king and pushes passed pawns aggressively in endgames.</div>
+            <input type="range" id="slEnd" class="bm-range" min="0" max="100" value="65" oninput="syncSliders()" />
+          </div>
+        </div>
+
+        <!-- Right Column: Custom Trash Talk & Publish Controls -->
+        <div class="bm-card">
+          <h2>2. Custom Trash-Talk &amp; Personality Lines</h2>
+          <div>
+            <label class="bm-lbl">Opening / Game Start Line</label>
+            <input type="text" id="tStartInp" class="bm-inp" maxlength="90" value="Hope you studied your openings—I'm coming straight for your king!" />
+          </div>
+          <div>
+            <label class="bm-lbl">When Bot Captures Your Piece</label>
+            <input type="text" id="tCapInp" class="bm-inp" maxlength="90" value="Yoink! Thanks for the free material!" />
+          </div>
+          <div>
+            <label class="bm-lbl">When Bot Puts You in Check</label>
+            <input type="text" id="tCheckInp" class="bm-inp" maxlength="90" value="Check! Nowhere to hide now!" />
+          </div>
+          <div>
+            <label class="bm-lbl">When You Hang a Piece / Blunder</label>
+            <input type="text" id="tBlunderInp" class="bm-inp" maxlength="90" value="Oof... are you sure you meant to leave that undefended?" />
+          </div>
+          <div>
+            <label class="bm-lbl">When Bot Wins</label>
+            <input type="text" id="tWinInp" class="bm-inp" maxlength="90" value="GG! Better luck next time—want a rematch?" />
+          </div>
+          <div>
+            <label class="bm-lbl">When You Beat the Bot</label>
+            <input type="text" id="tLoseInp" class="bm-inp" maxlength="90" value="Whoa, nice tactics! You actually outcalculated me." />
+          </div>
+
+          <div id="bmFormMsg" style="font-size:12.5px; font-weight:800; color:#7fffd4; min-height:18px;"></div>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:4px;">
+            <button type="button" class="bm-btn-mint" onclick="saveAndPlayFormBot()">⚔️ Save &amp; Play Bot</button>
+            <button type="button" class="bm-btn-dark" onclick="publishFormBotToClub()">🌐 Publish to Club Roster</button>
+          </div>
+          <button type="button" class="bm-btn-dark" onclick="copyFormBotLink()">🔗 Copy Zero-Egress Share Link</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW 3: LIVE BOT BATTLE ARENA -->
+    <div id="bmArenaView">
+      <div>
+        <div id="bmBoard"></div>
+        <div style="display:flex; gap:8px; margin-top:12px;">
+          <button type="button" class="bm-btn-mint" style="flex:1;" onclick="restartBotMatch('w')">⬜ Play White</button>
+          <button type="button" class="bm-btn-dark" style="flex:1;" onclick="restartBotMatch('b')">⬛ Play Black</button>
+          <button type="button" class="bm-btn-dark" onclick="switchBmView('roster')">◀ All Bots</button>
+        </div>
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:14px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; border-bottom:1px solid #2e3039; padding-bottom:12px;">
+          <div style="display:flex; align-items:center; gap:12px;">
+            <div class="bsc-avatar" id="arenaBotAvatar">🤖</div>
+            <div>
+              <div style="font-size:20px; font-weight:900; color:#7fffd4;" id="arenaBotName">Custom Bot</div>
+              <div style="font-size:12.5px; font-weight:800; color:#ffd54f;" id="arenaBotMeta">1250 Elo &middot; Built by Club</div>
+            </div>
+          </div>
+          <button type="button" class="bm-btn-dark" style="padding:7px 12px; font-size:12px;" onclick="copyActiveBotLink()">🔗 Share Bot</button>
+        </div>
+
+        <div class="bsc-bars" id="arenaBotBars"></div>
+
+        <!-- Live Trash Talk Bubble -->
+        <div class="bm-chat-bubble">
+          <div style="font-size:10.5px; font-weight:900; color:#ffd54f; text-transform:uppercase; margin-bottom:3px;" id="arenaChatSpeaker">Bot Says:</div>
+          <div id="arenaChatText">Ready when you are!</div>
+        </div>
+
+        <div id="arenaStatusBanner" style="background:#25252e; border-left:3px solid #7fffd4; border-radius:8px; padding:10px 12px; font-size:13.5px; font-weight:800;">
+          Your turn! Make your first move.
+        </div>
+
+        <div>
+          <div class="bm-lbl">Move Log</div>
+          <div class="bm-moves-box" id="arenaMoveLog">Game started.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+  (function() {
+    function byId(id) { return document.getElementById(id); }
+
+    var BUILTIN_BOTS = [
+      {
+        id: 'sys_viper', name: 'Tactical Viper', avatar: '🐍', elo: 1250, author: 'Club Studio',
+        bio: 'Hunts your king relentlessly and never turns down a sharp sacrifice.',
+        aggr: 90, tac: 70, greed: 75, pos: 55, end: 60,
+        talk: {
+          start: "Hope you studied your openings—I'm coming straight for your king!",
+          cap: "Yoink! Thanks for the free material!",
+          check: "Check! Nowhere to hide now!",
+          blunder: "Oof... are you sure you meant to leave that undefended?",
+          win: "GG! Better luck next time—want a rematch?",
+          lose: "Whoa, nice tactics! You actually outcalculated me."
+        }
+      },
+      {
+        id: 'sys_wall', name: 'Iron Fortress', avatar: '🛡️', elo: 1500, author: 'Club Studio',
+        bio: 'Ultra-solid positional grinder that locks down the center and wins endgames.',
+        aggr: 35, tac: 82, greed: 60, pos: 95, end: 90,
+        talk: {
+          start: "Good luck breaking through my defenses.",
+          cap: "A clean trade in my favor.",
+          check: "Careful—my pieces control every square.",
+          blunder: "A structural flaw I will exploit all the way to the endgame.",
+          win: "Solid technique always prevails. Well played!",
+          lose: "Impressive breakthrough! You cracked my fortress."
+        }
+      },
+      {
+        id: 'sys_goblin', name: 'Pawn Goblin', avatar: '🏴‍☠️', elo: 800, author: 'Club Studio',
+        bio: '100% greed—will grab any pawn on the board even if it walks into checkmate!',
+        aggr: 65, tac: 30, greed: 100, pos: 25, end: 30,
+        talk: {
+          start: "Ooh, shiny pawns! Hand them over!",
+          cap: "MINE! Into the treasure chest it goes!",
+          check: "Haha! Didn't see that coming, did ya?",
+          blunder: "Free loot! Don't mind if I do!",
+          win: "I won AND kept all your pawns!",
+          lose: "Wait... you checkmated me while I was counting my pawns?!"
+        }
+      },
+      {
+        id: 'sys_gm', name: 'Aurelius 2200', avatar: '👑', elo: 2200, author: 'Club Studio',
+        bio: 'Balanced tournament master with deep tactical vision and ruthless endgame precision.',
+        aggr: 75, tac: 96, greed: 70, pos: 90, end: 95,
+        talk: {
+          start: "Show me your best preparation.",
+          cap: "Precision is everything.",
+          check: "Your king is running out of squares.",
+          blunder: "That slip gives me a decisive initiative.",
+          win: "A clean game. Analyze the critical moments in Blunder Dojo!",
+          lose: "Masterful play! You earned that victory."
+        }
+      }
+    ];
+
+    var LOCAL_BOTS_KEY = 'clubCustomBotsV1';
+    var CLOUD_CACHE_KEY = 'clubCloudBotsCacheV1';
+    var CLOUD_CACHE_TS = 'clubCloudBotsCacheAt';
+    var ALL_BOTS = [];
+    var activeBot = BUILTIN_BOTS[0];
+
+    function sanitizeStr(s, fallback, maxLen) {
+      var v = String(s || '').trim().slice(0, maxLen || 90);
+      if (!v) return fallback;
+      if (typeof window.isCleanClubText === 'function' && !window.isCleanClubText(v)) return fallback;
+      return v;
+    }
+
+    function encodeBotToUrl(bot) {
+      try {
+        var compact = [
+          bot.name, bot.avatar, bot.elo, bot.bio,
+          bot.aggr, bot.tac, bot.greed, bot.pos, bot.end,
+          bot.talk.start, bot.talk.cap, bot.talk.check, bot.talk.blunder, bot.talk.win, bot.talk.lose,
+          bot.author || 'Club'
+        ];
+        var b64 = btoa(unescape(encodeURIComponent(JSON.stringify(compact))));
+        return location.origin + location.pathname + '?bot=' + encodeURIComponent(b64);
+      } catch (e) { return location.href; }
+    }
+
+    function decodeBotFromUrl() {
+      try {
+        var params = new URLSearchParams(location.search);
+        var raw = params.get('bot');
+        if (!raw) return null;
+        var arr = JSON.parse(decodeURIComponent(escape(atob(raw))));
+        if (!Array.isArray(arr) || arr.length < 15) return null;
+        return {
+          id: 'shared_' + Date.now(),
+          name: sanitizeStr(arr[0], 'Shared Bot', 24),
+          avatar: String(arr[1] || '🤖').slice(0, 4),
+          elo: Math.max(200, Math.min(2600, parseInt(arr[2], 10) || 1200)),
+          bio: sanitizeStr(arr[3], 'Custom club bot', 80),
+          aggr: Number(arr[4]) || 50, tac: Number(arr[5]) || 50, greed: Number(arr[6]) || 50,
+          pos: Number(arr[7]) || 50, end: Number(arr[8]) || 50,
+          talk: {
+            start: sanitizeStr(arr[9], 'Good luck!', 90),
+            cap: sanitizeStr(arr[10], 'Nice piece!', 90),
+            check: sanitizeStr(arr[11], 'Check!', 90),
+            blunder: sanitizeStr(arr[12], 'Interesting move...', 90),
+            win: sanitizeStr(arr[13], 'GG!', 90),
+            lose: sanitizeStr(arr[14], 'Well played!', 90)
+          },
+          author: sanitizeStr(arr[15], 'Club Member', 24)
+        };
+      } catch (e) { return null; }
+    }
+
+    window.syncSliders = function() {
+      byId('valAggr').innerText = byId('slAggr').value + '%';
+      byId('valTac').innerText = byId('slTac').value + '%';
+      byId('valGreed').innerText = byId('slGreed').value + '%';
+      byId('valPos').innerText = byId('slPos').value + '%';
+      byId('valEnd').innerText = byId('slEnd').value + '%';
+    };
+
+    function readFormBot() {
+      var curUser = (localStorage.getItem('chessSiteCurrentUser') || '').trim() || 'Guest Creator';
+      return {
+        id: 'bot_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+        name: sanitizeStr(byId('bNameInp').value, 'Custom Bot', 24),
+        avatar: byId('bAvatarSel').value || '🤖',
+        elo: Math.max(200, Math.min(2600, parseInt(byId('bEloInp').value, 10) || 1200)),
+        bio: sanitizeStr(byId('bBioInp').value, 'Custom playstyle bot.', 80),
+        aggr: parseInt(byId('slAggr').value, 10),
+        tac: parseInt(byId('slTac').value, 10),
+        greed: parseInt(byId('slGreed').value, 10),
+        pos: parseInt(byId('slPos').value, 10),
+        end: parseInt(byId('slEnd').value, 10),
+        author: curUser,
+        talk: {
+          start: sanitizeStr(byId('tStartInp').value, 'Good luck!', 90),
+          cap: sanitizeStr(byId('tCapInp').value, 'Captured!', 90),
+          check: sanitizeStr(byId('tCheckInp').value, 'Check!', 90),
+          blunder: sanitizeStr(byId('tBlunderInp').value, 'Are you sure about that?', 90),
+          win: sanitizeStr(byId('tWinInp').value, 'GG!', 90),
+          lose: sanitizeStr(byId('tLoseInp').value, 'Well played!', 90)
+        }
+      };
+    }
+
+    function saveLocalBot(bot) {
+      var list = [];
+      try { list = JSON.parse(localStorage.getItem(LOCAL_BOTS_KEY) || '[]'); } catch (e) {}
+      if (!Array.isArray(list)) list = [];
+      list = list.filter(function(b) { return b && b.name !== bot.name; });
+      list.unshift(bot);
+      localStorage.setItem(LOCAL_BOTS_KEY, JSON.stringify(list.slice(0, 20)));
+    }
+
+    window.saveAndPlayFormBot = function() {
+      var bot = readFormBot();
+      saveLocalBot(bot);
+      loadAllBots(false);
+      launchBotMatch(bot);
+    };
+
+    window.copyFormBotLink = function() {
+      var url = encodeBotToUrl(readFormBot());
+      if (navigator.clipboard) navigator.clipboard.writeText(url);
+      byId('bmFormMsg').innerText = '✅ Zero-egress bot link copied! Anyone with the link can play it.';
+    };
+
+    window.copyActiveBotLink = function() {
+      var url = encodeBotToUrl(activeBot);
+      if (navigator.clipboard) navigator.clipboard.writeText(url);
+      byId('arenaStatusBanner').innerText = '🔗 Bot share link copied to clipboard!';
+    };
+
+    window.publishFormBotToClub = async function() {
+      var bot = readFormBot();
+      saveLocalBot(bot);
+      var msgEl = byId('bmFormMsg');
+      msgEl.innerText = '⏳ Publishing to Club Roster...';
+      if (window.ClubDB && window.ClubDB.ready && typeof window.ClubDB.upsertPuzzles === 'function') {
+        try {
+          var ok = await window.ClubDB.upsertPuzzles([{ id: bot.id, isBot: true, bot: bot }]);
+          if (ok) {
+            localStorage.removeItem(CLOUD_CACHE_TS);
+            await loadAllBots(true);
+            msgEl.innerText = '✅ Published to Club Roster (0-byte return egress)!';
+            return;
+          }
+        } catch (e) {}
+      }
+      await loadAllBots(false);
+      msgEl.innerText = '✅ Saved locally! (Connect Supabase to share with all club members.)';
+    };
+
+    function renderBarsHtml(b) {
+      var rows = [
+        ['Aggression', b.aggr], ['Vision', b.tac], ['Greed', b.greed], ['Positional', b.pos], ['Endgame', b.end]
+      ];
+      return rows.map(function(r) {
+        return '<div class="bsc-bar-row"><span>' + r[0] + '</span><div class="bsc-track"><div class="bsc-fill" style="width:' + r[1] + '%;"></div></div><span>' + r[1] + '</span></div>';
+      }).join('');
+    }
+
+    function renderRoster() {
+      var grid = byId('bmRosterGrid');
+      byId('bmRosterCount').innerText = ALL_BOTS.length;
+      grid.innerHTML = '';
+      ALL_BOTS.forEach(function(b) {
+        var card = document.createElement('div');
+        card.className = 'bot-showcase-card';
+        card.innerHTML =
+          '<div>' +
+            '<div class="bsc-top">' +
+              '<div class="bsc-avatar">' + b.avatar + '</div>' +
+              '<div><div class="bsc-name">' + b.name + '</div><div class="bsc-elo">' + b.elo + ' Elo &middot; By ' + (b.author || 'Club') + '</div></div>' +
+            '</div>' +
+            '<div class="bsc-bio" style="margin-top:10px;">' + b.bio + '</div>' +
+          '</div>' +
+          '<div class="bsc-bars">' + renderBarsHtml(b) + '</div>' +
+          '<div style="display:flex; gap:8px;">' +
+            '<button type="button" class="bm-btn-mint" style="flex:1; padding:10px;">⚔️ Play Bot</button>' +
+            '<button type="button" class="bm-btn-dark" style="padding:10px 12px;" title="Copy Share Link">🔗</button>' +
+          '</div>';
+        var btns = card.querySelectorAll('button');
+        btns.item(0).onclick = function() { launchBotMatch(b); };
+        btns.item(1).onclick = function() {
+          if (navigator.clipboard) navigator.clipboard.writeText(encodeBotToUrl(b));
+          byId('bmSyncBadge').innerText = '🔗 Copied ' + b.name + ' link!';
+        };
+        grid.appendChild(card);
+      });
+    }
+
+    window.loadAllBots = async function(forceCloud) {
+      var localBots = new Array();
+      try { localBots = JSON.parse(localStorage.getItem(LOCAL_BOTS_KEY) || '[]'); } catch (e) {}
+      if (!Array.isArray(localBots)) localBots = new Array();
+
+      var cloudBots = new Array();
+      try { cloudBots = JSON.parse(localStorage.getItem(CLOUD_CACHE_KEY) || '[]'); } catch (e) {}
+      var lastAt = parseInt(localStorage.getItem(CLOUD_CACHE_TS) || '0', 10);
+
+      if ((forceCloud || (Date.now() - lastAt > 300000)) && window.ClubDB && window.ClubDB.ready) {
+        try {
+          var res = await fetch(window.ClubDB.url + '/rest/v1/club_puzzles?id=like.bot_%25&select=data&limit=25', {
+            headers: window.ClubDB.getHeaders('')
+          });
+          if (res && res.ok) {
+            var rows = await res.json();
+            cloudBots = rows.map(function(r) { return r && r.data && r.data.bot; }).filter(Boolean);
+            localStorage.setItem(CLOUD_CACHE_KEY, JSON.stringify(cloudBots));
+            localStorage.setItem(CLOUD_CACHE_TS, String(Date.now()));
+            byId('bmSyncBadge').innerText = '☁️ Synced (' + cloudBots.length + ' community bots)';
+          }
+        } catch (e) {}
+      }
+
+      var merged = new Array(), seenNames = {};
+      localBots.concat(cloudBots).concat(BUILTIN_BOTS).forEach(function(b) {
+        if (!b || !b.name) return;
+        var k = b.name.toLowerCase();
+        if (!seenNames[k]) { seenNames[k] = true; merged.push(b); }
+      });
+      ALL_BOTS = merged;
+      renderRoster();
+    };
+
+    window.switchBmView = function(view) {
+      byId('bmRosterView').style.display = view === 'roster' ? 'block' : 'none';
+      byId('bmCreateView').style.display = view === 'create' ? 'block' : 'none';
+      byId('bmArenaView').style.display = view === 'arena' ? 'grid' : 'none';
+      byId('tabRosterBtn').classList.toggle('active', view === 'roster');
+      byId('tabCreateBtn').classList.toggle('active', view === 'create');
+      byId('tabArenaBtn').classList.toggle('active', view === 'arena');
+      if (view === 'arena') byId('tabArenaBtn').style.display = 'inline-block';
+    };
+    // =========================================================
+    // SLIDER-DRIVEN CHESS ENGINE & LIVE BATTLE ARENA
+    // =========================================================
+    var whiteMap = { K:1, Q:1, R:1, B:1, N:1, P:1 };
+    var syms = { K:'♔', Q:'♕', R:'♖', B:'♗', N:'♘', P:'♙', k:'♚', q:'♛', r:'♜', b:'♝', n:'♞', p:'♟' };
+    var PIECE_VAL = { p:100, n:320, b:330, r:500, q:900, k:20000 };
+
+    function startBoard() {
+      return new Array(
+        new Array('r','n','b','q','k','b','n','r'),
+        new Array('p','p','p','p','p','p','p','p'),
+        new Array('.','.','.','.','.','.','.','.'),
+        new Array('.','.','.','.','.','.','.','.'),
+        new Array('.','.','.','.','.','.','.','.'),
+        new Array('.','.','.','.','.','.','.','.'),
+        new Array('P','P','P','P','P','P','P','P'),
+        new Array('R','N','B','Q','K','B','N','R')
+      );
+    }
+
+    function cloneBd(bd) { return bd.map(function(r) { return r.slice(); }); }
+    function getSq(bd, r, c) { return (r >= 0 && r < 8 && c >= 0 && c < 8) ? bd.at(r).at(c) : '.'; }
+    function setSq(bd, r, c, ch) { if (r >= 0 && r < 8 && c >= 0 && c < 8) bd.at(r)[c] = ch; }
+    function sqName(r, c) { return 'abcdefgh'.charAt(c) + (8 - r); }
+
+    function isPseudoLegal(bd, fr, fc, tr, tc) {
+      if (fr < 0 || fr > 7 || fc < 0 || fc > 7 || tr < 0 || tr > 7 || tc < 0 || tc > 7 || (fr === tr && fc === tc)) return false;
+      var p = getSq(bd, fr, fc), tgt = getSq(bd, tr, tc);
+      if (!p || p === '.') return false;
+      var isW = !!whiteMap[p];
+      if (tgt !== '.' && (!!whiteMap[tgt] === isW)) return false;
+      var dr = tr - fr, dc = tc - fc, adr = Math.abs(dr), adc = Math.abs(dc), up = p.toUpperCase();
+      if (up === 'N') return (adr === 2 && adc === 1) || (adr === 1 && adc === 2);
+      if (up === 'K') return adr <= 1 && adc <= 1;
+      if (up === 'P') {
+        var dir = isW ? -1 : 1, startR = isW ? 6 : 1;
+        if (dc === 0 && tgt === '.') return dr === dir || (fr === startR && dr === 2 * dir && getSq(bd, fr + dir, fc) === '.');
+        return adc === 1 && dr === dir && tgt !== '.';
+      }
+      if (up === 'R' && dr !== 0 && dc !== 0) return false;
+      if (up === 'B' && adr !== adc) return false;
+      if (up === 'Q' && dr !== 0 && dc !== 0 && adr !== adc) return false;
+      var sr = dr === 0 ? 0 : (dr > 0 ? 1 : -1), sc = dc === 0 ? 0 : (dc > 0 ? 1 : -1);
+      var cr = fr + sr, cc = fc + sc;
+      while (cr !== tr || cc !== tc) { if (getSq(bd, cr, cc) !== '.') return false; cr += sr; cc += sc; }
+      return true;
+    }
+
+    function isSquareAttacked(bd, r, c, byWhite) {
+      for (var fr = 0; fr < 8; fr++) {
+        for (var fc = 0; fc < 8; fc++) {
+          var p = getSq(bd, fr, fc);
+          if (!p || p === '.' || (!!whiteMap[p] !== byWhite)) continue;
+          if (p.toUpperCase() === 'P') {
+            if (fr + (byWhite ? -1 : 1) === r && Math.abs(fc - c) === 1) return true;
+          } else if (isPseudoLegal(bd, fr, fc, r, c)) return true;
+        }
+      }
+      return false;
+    }
+
+    function isKingInCheck(bd, whiteKing) {
+      var kChar = whiteKing ? 'K' : 'k';
+      for (var r = 0; r < 8; r++) {
+        for (var c = 0; c < 8; c++) {
+          if (getSq(bd, r, c) === kChar) return isSquareAttacked(bd, r, c, !whiteKing);
+        }
+      }
+      return false;
+    }
+
+    function applyMove(bd, m) {
+      var pc = getSq(bd, m.fr, m.fc);
+      if (pc.toUpperCase() === 'K' && Math.abs(m.tc - m.fc) === 2) {
+        var r = m.fr; setSq(bd, r, m.tc, pc); setSq(bd, r, 4, '.');
+        if (m.tc === 6) { setSq(bd, r, 5, getSq(bd, r, 7)); setSq(bd, r, 7, '.'); }
+        else { setSq(bd, r, 3, getSq(bd, r, 0)); setSq(bd, r, 0, '.'); }
+        return;
+      }
+      if (pc === 'P' && m.tr === 0) pc = 'Q';
+      if (pc === 'p' && m.tr === 7) pc = 'q';
+      setSq(bd, m.tr, m.tc, pc);
+      setSq(bd, m.fr, m.fc, '.');
+    }
+
+    function getLegalMoves(bd, forWhite) {
+      var list = new Array();
+      for (var fr = 0; fr < 8; fr++) {
+        for (var fc = 0; fc < 8; fc++) {
+          var p = getSq(bd, fr, fc);
+          if (!p || p === '.' || (!!whiteMap[p] !== forWhite)) continue;
+          for (var tr = 0; tr < 8; tr++) {
+            for (var tc = 0; tc < 8; tc++) {
+              if (!isPseudoLegal(bd, fr, fc, tr, tc)) continue;
+              var sim = cloneBd(bd);
+              applyMove(sim, { fr: fr, fc: fc, tr: tr, tc: tc });
+              if (!isKingInCheck(sim, forWhite)) {
+                list.push({ fr: fr, fc: fc, tr: tr, tc: tc });
+              }
+            }
+          }
+        }
+      }
+      return list;
+    }
+
+    // Evaluate board using the active bot's exact 5 sliders!
+    function evaluateForBot(bd, bot, botIsWhite) {
+      var greedMult = 0.5 + (bot.greed / 100);        // 0.5x to 1.5x material weight
+      var posMult = 0.2 + (bot.pos / 65);             // Center & development weight
+      var aggrMult = (bot.aggr / 50);                 // Enemy king zone & forward pressure
+      var endMult = (bot.end / 50);                   // Endgame king activity & passed pawns
+
+      var score = 0, totalMaterial = 0, wKr = 7, wKc = 4, bKr = 0, bKc = 4;
+      for (var r = 0; r < 8; r++) {
+        for (var c = 0; c < 8; c++) {
+          var p = getSq(bd, r, c);
+          if (p === '.') continue;
+          var isW = !!whiteMap[p];
+          var low = p.toLowerCase();
+          var base = (PIECE_VAL[low] || 0) * (low === 'k' ? 1 : greedMult);
+          if (low !== 'k') totalMaterial += (PIECE_VAL[low] || 0);
+          if (p === 'K') { wKr = r; wKc = c; }
+          if (p === 'k') { bKr = r; bKc = c; }
+
+          // Center control & advancement bonus
+          var centerDist = Math.abs(3.5 - r) + Math.abs(3.5 - c);
+          var posBonus = (7 - centerDist) * 6 * posMult;
+          var advBonus = (isW ? (7 - r) : r) * 4 * aggrMult;
+
+          var pieceScore = base + posBonus + advBonus;
+          score += (isW === botIsWhite) ? pieceScore : -pieceScore;
+        }
+      }
+
+      // Endgame king centralization & pawn push when material is low
+      if (totalMaterial < 2600) {
+        var botKr = botIsWhite ? wKr : bKr, botKc = botIsWhite ? wKc : bKc;
+        var kCenter = (7 - (Math.abs(3.5 - botKr) + Math.abs(3.5 - botKc))) * 14 * endMult;
+        score += kCenter;
+      }
+
+      // King-zone aggression bonus
+      var oppKr = botIsWhite ? bKr : wKr, oppKc = botIsWhite ? bKc : wKc;
+      for (var r2 = 0; r2 < 8; r2++) {
+        for (var c2 = 0; c2 < 8; c2++) {
+          var p2 = getSq(bd, r2, c2);
+          if (p2 === '.' || (!!whiteMap[p2] !== botIsWhite)) continue;
+          var distToEnemyKing = Math.abs(r2 - oppKr) + Math.abs(c2 - oppKc);
+          if (distToEnemyKing <= 3) score += (4 - distToEnemyKing) * 12 * aggrMult;
+        }
+      }
+      return score;
+    }
+
+    function pickBotMove(bd, bot, botIsWhite) {
+      var moves = getLegalMoves(bd, botIsWhite);
+      if (!moves.length) return null;
+
+      // Tactical Vision slider controls lookahead depth & blunder randomness
+      var depth = bot.tac >= 85 ? 2 : (bot.tac >= 45 ? 1 : 0);
+      var blunderChance = Math.max(0, (80 - bot.tac) / 140);
+
+      if (Math.random() < blunderChance) {
+        return moves.at(Math.floor(Math.random() * moves.length));
+      }
+
+      var bestScore = -9999999, bestMove = moves.at(0);
+      for (var i = 0; i < moves.length; i++) {
+        var m = moves.at(i);
+        var sim = cloneBd(bd);
+        var wasCap = getSq(sim, m.tr, m.tc) !== '.';
+        applyMove(sim, m);
+
+        var sc = evaluateForBot(sim, bot, botIsWhite);
+        if (wasCap) sc += 25 * (bot.greed / 50);
+        if (isKingInCheck(sim, !botIsWhite)) sc += 35 * (bot.aggr / 50);
+
+        // 1-ply opponent reply check for higher Tactical Vision
+        if (depth >= 1) {
+          var oppMoves = getLegalMoves(sim, !botIsWhite);
+          if (!oppMoves.length && isKingInCheck(sim, !botIsWhite)) return m; // Instant mate
+          var worstReply = 9999999;
+          var step = depth >= 2 ? 1 : 2;
+          for (var j = 0; j < oppMoves.length; j += step) {
+            var om = oppMoves.at(j);
+            var sim2 = cloneBd(sim);
+            applyMove(sim2, om);
+            var replySc = evaluateForBot(sim2, bot, botIsWhite);
+            if (replySc < worstReply) worstReply = replySc;
+          }
+          if (oppMoves.length) sc = worstReply;
+        }
+
+        sc += (Math.random() * 14 - 7); // Slight natural variety
+        if (sc > bestScore) { bestScore = sc; bestMove = m; }
+      }
+      return bestMove;
+    }
+
+    // Match State
+    var matchBd = startBoard(), playerColor = 'w', turnWhite = true, selSq = null, lastHl = null, gameOver = false, moveList = new Array();
+
+    function botSpeak(line) {
+      if (!line) return;
+      byId('arenaChatSpeaker').innerText = activeBot.avatar + ' ' + activeBot.name + ' Says:';
+      byId('arenaChatText').innerText = '"' + line + '"';
+    }
+
+    window.launchBotMatch = function(bot) {
+      activeBot = bot;
+      byId('arenaBotAvatar').innerText = bot.avatar;
+      byId('arenaBotName').innerText = bot.name;
+      byId('arenaBotMeta').innerText = bot.elo + ' Elo · Created by ' + (bot.author || 'Club');
+      byId('arenaBotBars').innerHTML = renderBarsHtml(bot);
+      switchBmView('arena');
+      restartBotMatch('w');
+    };
+
+    window.restartBotMatch = function(color) {
+      playerColor = color || 'w';
+      matchBd = startBoard();
+      turnWhite = true;
+      selSq = null;
+      lastHl = null;
+      gameOver = false;
+      moveList = new Array();
+      byId('arenaMoveLog').innerText = 'Match started vs. ' + activeBot.name + ' (' + activeBot.elo + ' Elo)';
+      botSpeak(activeBot.talk.start);
+      updateMatchStatus();
+      renderArenaBoard();
+      if (playerColor === 'b') {
+        setTimeout(doBotTurn, 420);
+      }
+    };
+
+    function updateMatchStatus() {
+      var banner = byId('arenaStatusBanner');
+      var legal = getLegalMoves(matchBd, turnWhite);
+      if (!legal.length) {
+        gameOver = true;
+        if (isKingInCheck(matchBd, turnWhite)) {
+          var playerWon = (turnWhite !== (playerColor === 'w'));
+          banner.innerText = playerWon ? ('🏆 Checkmate! You defeated ' + activeBot.name + '!') : ('💀 Checkmate! ' + activeBot.name + ' wins!');
+          banner.style.borderLeftColor = playerWon ? '#7fffd4' : '#ff7f7f';
+          botSpeak(playerWon ? activeBot.talk.lose : activeBot.talk.win);
+          if (typeof window.recordBotGame === 'function') {
+            window.recordBotGame({ botName: activeBot.name, result: playerWon ? 'win' : 'loss', moves: moveList, playerColor: playerColor.toUpperCase() });
+          }
+        } else {
+          banner.innerText = '🤝 Draw by Stalemate!';
+          banner.style.borderLeftColor = '#ffd54f';
+        }
+        return;
+      }
+      var isMyTurn = (turnWhite === (playerColor === 'w'));
+      banner.innerText = isMyTurn ? 'Your turn — make a move!' : (activeBot.name + ' is thinking...');
+      banner.style.borderLeftColor = isMyTurn ? '#7fffd4' : '#ffd54f';
+    }
+
+    function doBotTurn() {
+      if (gameOver) return;
+      var botIsW = (playerColor === 'b');
+      if (turnWhite !== botIsW) return;
+      var mv = pickBotMove(matchBd, activeBot, botIsW);
+      if (!mv) { updateMatchStatus(); return; }
+
+      var captured = getSq(matchBd, mv.tr, mv.tc) !== '.';
+      applyMove(matchBd, mv);
+      lastHl = mv;
+      moveList.push(sqName(mv.fr, mv.fc) + '-' + sqName(mv.tr, mv.tc));
+      byId('arenaMoveLog').innerText = moveList.join('  ');
+      turnWhite = !turnWhite;
+
+      if (isKingInCheck(matchBd, turnWhite)) botSpeak(activeBot.talk.check);
+      else if (captured) botSpeak(activeBot.talk.cap);
+
+      updateMatchStatus();
+      renderArenaBoard();
+    }
+
+    function renderArenaBoard() {
+      var box = byId('bmBoard');
+      if (!box) return;
+      box.innerHTML = '';
+      var flip = (playerColor === 'b');
+      var lCol = getComputedStyle(document.documentElement).getPropertyValue('--board-light').trim() || '#eeeed2';
+      var dCol = getComputedStyle(document.documentElement).getPropertyValue('--board-dark').trim() || '#769656';
+
+      for (var vr = 0; vr < 8; vr++) {
+        var r = flip ? 7 - vr : vr;
+        for (var vc = 0; vc < 8; vc++) {
+          var c = flip ? 7 - vc : vc;
+          var sq = document.createElement('div');
+          sq.className = 'bm-sq';
+          var isLight = (r + c) % 2 === 0;
+          var bg = isLight ? lCol : dCol;
+          if (lastHl && ((lastHl.fr === r && lastHl.fc === c) || (lastHl.tr === r && lastHl.tc === c))) {
+            bg = isLight ? '#f6f669' : '#baca2b';
+          }
+          if (selSq && selSq.r === r && selSq.c === c) bg = '#7fffd4';
+          sq.style.backgroundColor = bg;
+
+          var p = getSq(matchBd, r, c);
+          var isMyTurn = !gameOver && (turnWhite === (playerColor === 'w'));
+          if (isMyTurn && selSq && (selSq.r !== r || selSq.c !== c) && isPseudoLegal(matchBd, selSq.r, selSq.c, r, c)) {
+            var sim = cloneBd(matchBd);
+            applyMove(sim, { fr: selSq.r, fc: selSq.c, tr: r, tc: c });
+            if (!isKingInCheck(sim, turnWhite)) {
+              sq.classList.add(p !== '.' ? 'bm-cap' : 'bm-dot');
+            }
+          }
+
+          if (p !== '.') sq.textContent = syms[p];
+
+          (function(row, col) {
+            sq.onclick = function() {
+              if (gameOver || turnWhite !== (playerColor === 'w')) return;
+              var pc = getSq(matchBd, row, col);
+              var isOwn = pc !== '.' && (!!whiteMap[pc] === turnWhite);
+              if (!selSq) {
+                if (isOwn) { selSq = { r: row, c: col }; renderArenaBoard(); }
+                return;
+              }
+              if (selSq.r === row && selSq.c === col) { selSq = null; renderArenaBoard(); return; }
+              if (isOwn) { selSq = { r: row, c: col }; renderArenaBoard(); return; }
+
+              if (isPseudoLegal(matchBd, selSq.r, selSq.c, row, col)) {
+                var sim2 = cloneBd(matchBd);
+                applyMove(sim2, { fr: selSq.r, fc: selSq.c, tr: row, tc: col });
+                if (!isKingInCheck(sim2, turnWhite)) {
+                  var beforeEval = evaluateForBot(matchBd, activeBot, playerColor === 'b');
+                  applyMove(matchBd, { fr: selSq.r, fc: selSq.c, tr: row, tc: col });
+                  var afterEval = evaluateForBot(matchBd, activeBot, playerColor === 'b');
+                  if (afterEval - beforeEval >= 280) botSpeak(activeBot.talk.blunder);
+
+                  lastHl = { fr: selSq.r, fc: selSq.c, tr: row, tc: col };
+                  moveList.push(sqName(selSq.r, selSq.c) + '-' + sqName(row, col));
+                  byId('arenaMoveLog').innerText = moveList.join('  ');
+                  selSq = null;
+                  turnWhite = !turnWhite;
+                  updateMatchStatus();
+                  renderArenaBoard();
+                  if (!gameOver) setTimeout(doBotTurn, 380);
+                }
+              }
+            };
+          })(r, c);
+          box.appendChild(sq);
+        }
+      }
+    }
+
+    // Boot Studio & Check for Shared ?bot= URL
+    syncSliders();
+    loadAllBots(false).then(function() {
+      var shared = decodeBotFromUrl();
+      if (shared) launchBotMatch(shared);
+    });
+  })();
+  </script>
+</body>
+</html>
