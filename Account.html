@@ -2510,20 +2510,16 @@
               throw new Error('Verification failed: Add "' + myCode + '" to your Chess.com Location or Name field to prove this account is yours!');
             }
 
-            var statsRes = await fetch(ccBase + '/stats');
-
-            
-            var statsRes = await fetch(ccBase + '/stats');
+                        var statsRes = await fetch(ccBase + '/stats');
             if (!statsRes.ok) throw new Error('Chess.com username not found');
             var st = await statsRes.json();
-                       var rRap = st.chess_rapid && st.chess_rapid.last ? st.chess_rapid.last.rating : 0;
+            var rRap = st.chess_rapid && st.chess_rapid.last ? st.chess_rapid.last.rating : 0;
             var rBlt = st.chess_blitz && st.chess_blitz.last ? st.chess_blitz.last.rating : 0;
             var rBul = st.chess_bullet && st.chess_bullet.last ? st.chess_bullet.last.rating : 0;
             topRating = Math.max(rRap, rBlt, rBul);
-                        var tacHigh = st.tactics && st.tactics.highest ? Number(st.tactics.highest.rating) || 0 : 0;
+            var tacHigh = st.tactics && st.tactics.highest ? Number(st.tactics.highest.rating) || 0 : 0;
             var tacLast = st.tactics && st.tactics.last ? Number(st.tactics.last.rating) || 0 : 0;
             var ccRushBest = st.puzzle_rush && st.puzzle_rush.best ? Number(st.puzzle_rush.best.score) || 0 : 0;
-            // Chess.com hides modern puzzle ratings from /stats; estimate from Puzzle Rush best if tactics is 0
             extPuz = Math.max(tacHigh, tacLast, ccRushBest > 0 ? (900 + ccRushBest * 45) : 0);
             if (ccRushBest > 0) {
               var curR3 = parseInt(localStorage.getItem('clubRushBest_3min') || '0', 10);
@@ -2545,28 +2541,27 @@
               }
               rawGames = rawGames.slice(-20);
               if (rawGames.length > 0) {
-                {
-
-                  rawGames.forEach(function(g) {
-                    if (!g.pgn) return;
-                    var isW = g.white && String(g.white.username || '').toLowerCase() === uname;
-                    var meSide = isW ? g.white : g.black;
-                    var oppSide = isW ? g.black : g.white;
-                    var resCode = meSide ? meSide.result : '';
-                    var outcome = resCode === 'win' ? 'win' : ((resCode === 'agreed' || resCode === 'stalemate' || resCode === 'repetition' || resCode === 'insufficient' || resCode === '50move') ? 'draw' : 'loss');
-                    var mvs = parsePgnMovesList(g.pgn);
-                    if (mvs.length >= 2) {
-                      importedGames.push({
-                        botName: (oppSide ? oppSide.username : 'Opponent') + ' (' + (oppSide ? oppSide.rating : '?') + ')',
-                        result: outcome,
-                        moves: mvs,
-                        pgn: g.pgn,
-                        playerColor: isW ? 'W' : 'B',
-                        date: (g.end_time ? g.end_time * 1000 : Date.now())
-                                                                });
-                    }
-                  });
+                rawGames.forEach(function(g) {
+                  if (!g.pgn) return;
+                  var isW = g.white && String(g.white.username || '').toLowerCase() === uname;
+                  var meSide = isW ? g.white : g.black;
+                  var oppSide = isW ? g.black : g.white;
+                  var resCode = meSide ? meSide.result : '';
+                  var outcome = resCode === 'win' ? 'win' : ((resCode === 'agreed' || resCode === 'stalemate' || resCode === 'repetition' || resCode === 'insufficient' || resCode === '50move') ? 'draw' : 'loss');
+                  var mvs = parsePgnMovesList(g.pgn);
+                  if (mvs.length >= 2) {
+                    importedGames.push({
+                      botName: (oppSide ? oppSide.username : 'Opponent') + ' (' + (oppSide ? oppSide.rating : '?') + ')',
+                      result: outcome,
+                      moves: mvs,
+                      pgn: g.pgn,
+                      playerColor: isW ? 'W' : 'B',
+                      date: (g.end_time ? g.end_time * 1000 : Date.now())
+                    });
+                  }
+                });
               }
+            }
           } else {
 
 
