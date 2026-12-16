@@ -205,7 +205,7 @@
     <p class="pp-footnote" id="pp-data-note">Your practice plan updates instantaneously from your Chess For All profile.</p>
   </main>
 
-  <script>
+    <script>
     (function() {
       var SYMS = { K:'♔', Q:'♕', R:'♖', B:'♗', N:'♘', P:'♙', k:'♚', q:'♛', r:'♜', b:'♝', n:'♞', p:'♟' };
 
@@ -223,291 +223,379 @@
 
       function todayKey() {
         var d = new Date();
-return 'cfaPracticePlan_' + d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-}
-function resultOf(game) {
-var result = String(game.result || '').toLowerCase();
-if (result === 'win') return 'win';
-if (result === '1-0' || result === '0-1') {
-var whiteWon = result === '1-0';
-var playerIsWhite = String(game.playerColor || 'W').toUpperCase() !== 'B';
-return whiteWon === playerIsWhite ? 'win' : 'loss';
-}
-if (result === 'draw' || result === '1/2-1/2' || result === 'agreed' || result === 'stalemate' || result === 'repetition' || result === 'insufficient' || result === '50move') return 'draw';
-if (result === 'loss') return 'loss';
-return '';
-}
-function detectOpening(mvs) {
-if (!Array.isArray(mvs) || !mvs.length) return null;
-var clean = mvs.map(function(m) { return String(m || '').replace(/^\d+.+\s*/, '').replace(/[+#?!]/g, '').trim(); }).filter(Boolean);
-var rules = [
-{ seq: ['e4','c5'], name: 'Sicilian Defense', url: 'Sicillian.html' },
-{ seq: ['e4','e5','Nf3','Nc6','Bb5'], name: 'Ruy Lopez', url: 'Ruy-Lopez.html' },
-{ seq: ['e4','e5','Nf3','Nc6','Bc4'], name: 'Italian Game', url: 'Italian.html' },
-{ seq: ['e4','e5','Nf3','Nc6','d4'], name: 'Scotch Game', url: 'Scotch.html' },
-{ seq: ['e4','e5','Nf3','Nf6'], name: "Petrov's Defense", url: 'Petrov.html' },
-{ seq: ['e4','e5','f4'], name: "King's Gambit", url: 'Kings-Gambit.html' },
-{ seq: ['e4','e6'], name: 'French Defense', url: 'French.html' },
-{ seq: ['e4','c6'], name: 'Caro-Kann Defense', url: 'Caro-Kann.html' },
-{ seq: ['e4','d5'], name: 'Scandinavian Defense', url: 'Scandinavian.html' },
-{ seq: ['e4','d6'], name: 'Pirc Defense', url: 'Pirc.html' },
-{ seq: ['d4','d5','Bf4'], name: 'London System', url: 'London.html' },
-{ seq: ['d4','d5','c4','c6'], name: 'Slav Defense', url: 'Slav.html' },
-{ seq: ['d4','d5','c4'], name: "Queen's Gambit", url: 'Queens-Gambit.html' },
-{ seq: ['d4','Nf6','c4','g6'], name: "King's Indian Defense", url: 'Kings-Indian.html' },
-{ seq: ['d4','Nf6','c4','e6','Nc3','Bb4'], name: 'Nimzo-Indian Defense', url: 'Nimzo-Indian.html' },
-{ seq: ['c4'], name: 'English Opening', url: 'English.html' },
-{ seq: ['Nf3'], name: 'Réti Opening', url: 'Reti.html' }
-];
-for (var i = 0; i < rules.length; i++) {
-var r = rules[i];
-if (clean.length >= r.seq.length && r.seq.every(function(mv, idx) { return clean[idx] === mv; })) return r;
-}
-return null;
-}
-function renderMiniFen(fen) {
-var box = document.getElementById('pp-focus-board');
-if (!box) return;
-var rows = String(fen || '').split(' ')[0].split('/');
-if (rows.length !== 8) return;
-box.innerHTML = '';
-for (var r = 0; r < 8; r++) {
-var line = rows[r], c = 0;
-for (var i = 0; i < line.length; i++) {
-var ch = line[i];
-if (ch >= '1' && ch <= '8') {
-var n = parseInt(ch, 10);
-for (var k = 0; k < n; k++) {
-var sq = document.createElement('div');
-sq.className = 'pp-msq';
-sq.style.background = ((r + c) % 2 === 0) ? '#eeeed2' : '#769656';
-box.appendChild(sq);
-c++;
-}
-} else {
-var sq2 = document.createElement('div');
-sq2.className = 'pp-msq';
-sq2.style.background = ((r + c) % 2 === 0) ? '#eeeed2' : '#769656';
-sq2.style.color = (ch === ch.toUpperCase()) ? '#fff' : '#151515';
-if (ch === ch.toUpperCase()) sq2.style.textShadow = '0 1px 1px #000';
-sq2.textContent = SYMS[ch] || '';
-box.appendChild(sq2);
-c++;
-}
-}
-}
-}
-function addRecommendation(list, tag, title, copy, href, action) {
-list.push({ tag: tag, title: title, copy: copy, href: href, action: action });
-}
-function renderRecommendation(item) {
-var card = document.createElement('article');
-card.className = 'pp-recommendation';
-card.innerHTML =
-'' + item.title + '' + item.tag + '' +
-'' + item.copy + '' +
-'' + item.action + '';
-return card;
-}
-function renderDailyRoutine(hasBlunders, weakOpUrl, weakOpName) {
-var storageKey = todayKey();
-var doneMap = readJson(storageKey, {});
-var steps = [
-{
-id: 'step_tac',
-title: '5 mins · Warm-Up Tactics',
-desc: 'Solve 5 rated puzzles or a 3-minute Rush round, checking every forcing move first.',
-linkText: 'Open Puzzles →',
-href: 'Puzzles.html'
-},
-{
-id: 'step_fix',
-title: hasBlunders ? '5 mins · Clear Blunder Dojo' : '5 mins · ' + (weakOpName ? ('Drill ' + weakOpName) : 'Endgame Technique'),
-desc: hasBlunders
-? 'Replay and solve 2 unmastered mistakes from your real games.'
-: (weakOpName ? ('Practice the key plans and traps of the ' + weakOpName + '.') : 'Complete one interactive Endgame or Opening drill.'),
-linkText: hasBlunders ? 'Open Blunder Dojo →' : (weakOpName ? 'Study Opening →' : 'Open Drill Studio →'),
-href: hasBlunders ? 'Blunder-Dojo.html' : (weakOpUrl || 'Train.html')
-},
-{
-id: 'step_play',
-title: '10 mins · Focused Match + Review',
-desc: 'Play 1 game against a rated bot or online opponent, then review your biggest swing.',
-linkText: 'Play a Bot →',
-href: 'Play-Bot.html'
-}
-];
-function paint() {
-var list = document.getElementById('pp-routine-list');
-list.innerHTML = '';
-var doneCount = 0;
-steps.forEach(function(st) {
-var isDone = !!doneMap[st.id];
-if (isDone) doneCount++;
-var row = document.createElement('div');
-row.className = 'pp-step' + (isDone ? ' done' : '');
-row.innerHTML =
-'' + (isDone ? '✓' : '') + '' +
-'' + st.title + '' + st.desc + ' ' + st.linkText + '';
-row.onclick = function() {
-doneMap[st.id] = !doneMap[st.id];
-localStorage.setItem(storageKey, JSON.stringify(doneMap));
-paint();
-};
-list.appendChild(row);
-});
-document.getElementById('pp-daily-score').textContent = doneCount + ' / ' + steps.length + ' Done';
-document.getElementById('pp-daily-bar').style.width = Math.round((doneCount / steps.length) * 100) + '%';
-}
-paint();
-}
-function buildPlan() {
-var currentUser = String(localStorage.getItem('chessSiteCurrentUser') || '').trim().toLowerCase();
-var users = readJson('chessSiteUsersDB', {});
-var user = currentUser && users[currentUser] ? users[currentUser] : {};
-var rawGames = Array.isArray(user.botGames) ? user.botGames : [];
-var games = rawGames.filter(function(g) { return g && resultOf(g); });
-var wins = games.filter(function(g) { return resultOf(g) === 'win'; }).length;
-var winRate = games.length ? Math.round((wins / games.length) * 100) : 0;
-var white = { games: 0, score: 0 }, black = { games: 0, score: 0 }, longGames = { games: 0, wins: 0 };
-var opStats = {};
-games.forEach(function(game) {
-var res = resultOf(game);
-var score = res === 'win' ? 1 : (res === 'draw' ? 0.5 : 0);
-var side = String(game.playerColor || 'W').toUpperCase() === 'B' ? black : white;
-side.games++;
-side.score += score;
-var moveCount = Array.isArray(game.moves) ? game.moves.length : 0;
-if (moveCount > 56) {
-longGames.games++;
-if (score === 1) longGames.wins++;
-}
-var op = detectOpening(game.moves);
-if (op) {
-if (!opStats[op.name]) opStats[op.name] = { name: op.name, url: op.url, games: 0, score: 0, losses: 0 };
-opStats[op.name].games++;
-opStats[op.name].score += score;
-if (res === 'loss') opStats[op.name].losses++;
-}
-});
-var weakOp = Object.keys(opStats).map(function(k) { return opStats[k]; })
-.filter(function(x) { return x.games >= 2 && (x.score / x.games) < 0.45; })
-.sort(function(a, b) { return (a.score / a.games) - (b.score / b.games); })[0] || null;
-var vault = Array.isArray(user.blunderVault) ? user.blunderVault : [];
-if (!vault.length) {
-var localVault = readJson('clubBlunderVault', []);
-vault = Array.isArray(localVault) ? localVault : [];
-}
-var removed = Array.isArray(user.removedBlunders) ? user.removedBlunders.slice() : [];
-var localRem = readJson('clubRemovedBlunders', []);
-if (Array.isArray(localRem)) localRem.forEach(function(id) { if (removed.indexOf(id) === -1) removed.push(id); });
-vault = vault.filter(function(item) {
-return item && !item.mastered && (!item.id || removed.indexOf(item.id) === -1);
-});
-var mistakePieces = { Knight: 0, Queen: 0, Rook: 0, Bishop: 0, Pawn: 0, King: 0 };
-vault.forEach(function(item) {
-var san = String(item && item.playedSan || '').trim();
-var first = san.charAt(0);
-if (first === 'N') mistakePieces.Knight++;
-else if (first === 'Q') mistakePieces.Queen++;
-else if (first === 'R') mistakePieces.Rook++;
-else if (first === 'B') mistakePieces.Bishop++;
-else if (first === 'K' || first === 'O') mistakePieces.King++;
-else if (san) mistakePieces.Pawn++;
-});
-var topPiece = Object.keys(mistakePieces).sort(function(a, b) { return mistakePieces[b] - mistakePieces[a]; })[0];
-var topPieceCount = mistakePieces[topPiece] || 0;
-var puzzleRating = Number(user.elo) || readNumber('clubPuzEloPersistent', 1100);
-var puzzlesSolved = Number(user.solved) || readNumber('clubPuzSolvedPersistent', 0);
-var lessonData = Object.assign({}, user.lessonsDone || {});
-if (currentUser) lessonData = Object.assign({}, lessonData, readJson('cfaLessonsDone_' + currentUser, {}));
-var lessonsDone = Object.keys(lessonData).filter(function(k) { return !!lessonData[k]; }).length;
-document.getElementById('pp-games').textContent = String(games.length);
-document.getElementById('pp-winrate').textContent = games.length ? winRate + '%' : '—';
-document.getElementById('pp-puzzle-elo').textContent = String(puzzleRating);
-document.getElementById('pp-dojo-count').textContent = String(vault.length);
-document.getElementById('pp-lessons').textContent = String(lessonsDone);
-var recs = [];
-if (vault.length > 0) {
-addRecommendation(recs, 'High Impact',
-'Fix your ' + vault.length + ' saved blunder' + (vault.length === 1 ? '' : 's') + ' (' + topPiece + ' focus)',
-topPieceCount > 0
-? (topPieceCount + ' of your unmastered blunders involve ' + topPiece.toLowerCase() + ' moves. Re-solve them in Blunder Dojo to eliminate repeat mistakes.')
-: 'You have unmastered mistakes waiting in your vault. Re-solving them builds instant pattern recognition.',
-'Blunder-Dojo.html', 'Open Blunder Dojo →');
-}
-if (weakOp) {
-var opPct = Math.round((weakOp.score / weakOp.games) * 100);
-addRecommendation(recs, 'Opening Leak',
-'Patch your ' + weakOp.name + ' (' + opPct + '% score)',
-'You scored ' + opPct + '% across ' + weakOp.games + ' games in the ' + weakOp.name + '. Review the main plans and common traps in the interactive opening guide.',
-weakOp.url, 'Study ' + weakOp.name + ' →');
-}
-if (white.games >= 3 && black.games >= 3) {
-var wScore = white.score / white.games, bScore = black.score / black.games;
-if (wScore + 0.15 < bScore) {
-addRecommendation(recs, 'Color Balance',
-'Boost your White repertoire (' + Math.round(wScore * 100) + '% vs ' + Math.round(bScore * 100) + '% Black)',
-'Your win rate with the White pieces trails your Black games. Pick one reliable 1.e4 or 1.d4 setup and drill the first 6 moves.',
-'Train.html', 'Drill White Openings →');
-} else if (bScore + 0.15 < wScore) {
-addRecommendation(recs, 'Color Balance',
-'Strengthen your Black defenses (' + Math.round(bScore * 100) + '% vs ' + Math.round(wScore * 100) + '% White)',
-'Your score with Black trails your White results. Lock in one solid defense against 1.e4 and one against 1.d4.',
-'Openings.html', 'Explore Black Defenses →');
-}
-}
-if (longGames.games >= 3 && (longGames.wins / longGames.games) < 0.45) {
-addRecommendation(recs, 'Endgame Conversion',
-'Convert more long games (29+ moves)',
-'Your win rate drops below 45% in games reaching move 29+. Practice king activation, opposition, and rook endgames.',
-'Train.html', 'Practice Endgames →');
-}
-if (puzzlesSolved < 15) {
-addRecommendation(recs, 'Tactical Foundation',
-'Reach 15 solved rated puzzles (' + puzzlesSolved + ' / 15)',
-'Building a daily calculation habit is the fastest way to spot 2-move forks, pins, and back-rank mates.',
-'Puzzle.html', 'Solve Puzzles →');
-}
-if (lessonsDone < 5) {
-addRecommendation(recs, 'Academy Milestone',
-'Complete 5 interactive lessons (' + lessonsDone + ' / 5)',
-'Short guided lessons walk you through tactical motifs and positional rules move-by-move.',
-'Lessons.html', 'Open Academy →');
-}
-if (!recs.length) {
-addRecommendation(recs, 'Balanced Growth',
-'Challenge a stronger bot or test Guess the Elo',
-'Your stats are balanced with zero unmastered blunders! Step up to a higher-rated bot in Bot Studio or test your positional intuition.',
-'Bot-Maker.html', 'Open Bot Studio →');
-}
-var focus = recs[0];
-document.getElementById('pp-focus-title').textContent = focus.title;
-document.getElementById('pp-focus-copy').textContent = focus.copy;
-var cta = document.getElementById('pp-focus-cta');
-cta.href = focus.href;
-cta.textContent = focus.action;
-var boardWrap = document.getElementById('pp-focus-board-wrap');
-if (vault.length > 0 && vault[0].fen) {
-boardWrap.style.display = 'block';
-renderMiniFen(vault[0].fen);
-document.getElementById('pp-focus-board-cap').textContent = 'Played ' + (vault[0].playedSan || '??') + ' · Find Best Move';
-} else {
-boardWrap.style.display = 'none';
-}
-var list = document.getElementById('pp-recommendations');
-list.innerHTML = '';
-recs.slice(0, 4).forEach(function(item) { list.appendChild(renderRecommendation(item)); });
-renderDailyRoutine(vault.length > 0, weakOp ? weakOp.url : null, weakOp ? weakOp.name : null);
-if (!currentUser) {
-document.getElementById('pp-data-note').textContent = 'Sign in to automatically sync your Practice Plan across devices.';
-}
-}
-buildPlan();
-if (window.ChessAuth && typeof window.ChessAuth.syncFromCloud === 'function') {
-window.ChessAuth.syncFromCloud().then(buildPlan);
-}
-})();
-</script>
+        return 'cfaPracticePlan_' + d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      }
+
+      function resultOf(game) {
+        var result = String(game.result || '').toLowerCase();
+        if (result === 'win') return 'win';
+        if (result === '1-0' || result === '0-1') {
+          var whiteWon = result === '1-0';
+          var playerIsWhite = String(game.playerColor || 'W').toUpperCase() !== 'B';
+          return whiteWon === playerIsWhite ? 'win' : 'loss';
+        }
+        if (result === 'draw' || result === '1/2-1/2' || result === 'agreed' || result === 'stalemate' || result === 'repetition' || result === 'insufficient' || result === '50move') return 'draw';
+        if (result === 'loss') return 'loss';
+        return '';
+      }
+
+      function detectOpening(mvs) {
+        if (!Array.isArray(mvs) || !mvs.length) return null;
+        var clean = mvs.map(function(m) {
+          return String(m || '').replace(/^\d+\.+\s*/, '').replace(/[+#?!]/g, '').trim();
+        }).filter(Boolean);
+        var rules = new Array(
+          { seq: new Array('e4','c5'), name: 'Sicilian Defense', url: 'Sicillian.html' },
+          { seq: new Array('e4','e5','Nf3','Nc6','Bb5'), name: 'Ruy Lopez', url: 'Ruy-Lopez.html' },
+          { seq: new Array('e4','e5','Nf3','Nc6','Bc4'), name: 'Italian Game', url: 'Italian.html' },
+          { seq: new Array('e4','e5','Nf3','Nc6','d4'), name: 'Scotch Game', url: 'Scotch.html' },
+          { seq: new Array('e4','e5','Nf3','Nf6'), name: "Petrov's Defense", url: 'Petrov.html' },
+          { seq: new Array('e4','e5','f4'), name: "King's Gambit", url: 'Kings-Gambit.html' },
+          { seq: new Array('e4','e6'), name: 'French Defense', url: 'French.html' },
+          { seq: new Array('e4','c6'), name: 'Caro-Kann Defense', url: 'Caro-Kann.html' },
+          { seq: new Array('e4','d5'), name: 'Scandinavian Defense', url: 'Scandinavian.html' },
+          { seq: new Array('e4','d6'), name: 'Pirc Defense', url: 'Pirc.html' },
+          { seq: new Array('d4','d5','Bf4'), name: 'London System', url: 'London.html' },
+          { seq: new Array('d4','d5','c4','c6'), name: 'Slav Defense', url: 'Slav.html' },
+          { seq: new Array('d4','d5','c4'), name: "Queen's Gambit", url: 'Queens-Gambit.html' },
+          { seq: new Array('d4','Nf6','c4','g6'), name: "King's Indian Defense", url: 'Kings-Indian.html' },
+          { seq: new Array('d4','Nf6','c4','e6','Nc3','Bb4'), name: 'Nimzo-Indian Defense', url: 'Nimzo-Indian.html' },
+          { seq: new Array('c4'), name: 'English Opening', url: 'English.html' },
+          { seq: new Array('Nf3'), name: 'Réti Opening', url: 'Reti.html' }
+        );
+        for (var i = 0; i < rules.length; i++) {
+          var r = rules[i];
+          if (clean.length >= r.seq.length && r.seq.every(function(mv, idx) { return clean[idx] === mv; })) return r;
+        }
+        return null;
+      }
+
+      function renderMiniFen(fen) {
+        var box = document.getElementById('pp-focus-board');
+        if (!box) return;
+        var rows = String(fen || '').split(' ').at(0).split('/');
+        if (rows.length !== 8) return;
+        box.innerHTML = '';
+        for (var r = 0; r < 8; r++) {
+          var line = rows[r], c = 0;
+          for (var i = 0; i < line.length; i++) {
+            var ch = line[i];
+            if (ch >= '1' && ch <= '8') {
+              var n = parseInt(ch, 10);
+              for (var k = 0; k < n; k++) {
+                var sq = document.createElement('div');
+                sq.className = 'pp-msq';
+                sq.style.background = ((r + c) % 2 === 0) ? '#eeeed2' : '#769656';
+                box.appendChild(sq);
+                c++;
+              }
+            } else {
+              var sq2 = document.createElement('div');
+              sq2.className = 'pp-msq';
+              sq2.style.background = ((r + c) % 2 === 0) ? '#eeeed2' : '#769656';
+              sq2.style.color = (ch === ch.toUpperCase()) ? '#fff' : '#151515';
+              if (ch === ch.toUpperCase()) sq2.style.textShadow = '0 1px 1px #000';
+              sq2.textContent = SYMS[ch] || '';
+              box.appendChild(sq2);
+              c++;
+            }
+          }
+        }
+      }
+
+      function addRecommendation(list, tag, title, copy, href, action) {
+        list.push({ tag: tag, title: title, copy: copy, href: href, action: action });
+      }
+
+      function renderRecommendation(item) {
+        var card = document.createElement('article');
+        card.className = 'pp-recommendation';
+
+        var top = document.createElement('div');
+        top.className = 'pp-recommendation-top';
+
+        var title = document.createElement('h3');
+        title.textContent = item.title;
+
+        var badge = document.createElement('span');
+        badge.className = 'pp-pill-badge';
+        badge.textContent = item.tag;
+
+        top.appendChild(title);
+        top.appendChild(badge);
+
+        var copy = document.createElement('p');
+        copy.textContent = item.copy;
+
+        var link = document.createElement('a');
+        link.href = item.href;
+        link.textContent = item.action;
+
+        card.appendChild(top);
+        card.appendChild(copy);
+        card.appendChild(link);
+        return card;
+      }
+
+      function renderDailyRoutine(hasBlunders, weakOpUrl, weakOpName) {
+        var storageKey = todayKey();
+        var doneMap = readJson(storageKey, {});
+        var steps = new Array(
+          {
+            id: 'step_tac',
+            title: '5 mins · Warm-Up Tactics',
+            desc: 'Solve 5 rated puzzles or a 3-minute Rush round, checking every forcing move first. ',
+            linkText: 'Open Puzzles →',
+            href: 'Puzzles.html'
+          },
+          {
+            id: 'step_fix',
+            title: hasBlunders ? '5 mins · Clear Blunder Dojo' : ('5 mins · ' + (weakOpName ? ('Drill ' + weakOpName) : 'Endgame & Opening Drills')),
+            desc: hasBlunders
+              ? 'Replay and solve 2 unmastered mistakes from your real games. '
+              : (weakOpName ? ('Practice the key plans and traps of the ' + weakOpName + '. ') : 'Complete one interactive Endgame or Opening drill. '),
+            linkText: hasBlunders ? 'Open Blunder Dojo →' : (weakOpName ? 'Study Opening →' : 'Open Drill Studio →'),
+            href: hasBlunders ? 'Blunder-Dojo.html' : (weakOpUrl || 'Train.html')
+          },
+          {
+            id: 'step_play',
+            title: '10 mins · Focused Match + Review',
+            desc: 'Play 1 game against a rated bot or online opponent, then review your biggest swing. ',
+            linkText: 'Play a Bot →',
+            href: 'Play-Bot.html'
+          }
+        );
+
+        function paint() {
+          var list = document.getElementById('pp-routine-list');
+          if (!list) return;
+          list.innerHTML = '';
+          var doneCount = 0;
+
+          steps.forEach(function(st) {
+            var isDone = !!doneMap[st.id];
+            if (isDone) doneCount++;
+
+            var row = document.createElement('div');
+            row.className = 'pp-step' + (isDone ? ' done' : '');
+
+            var chk = document.createElement('div');
+            chk.className = 'pp-chk';
+            chk.textContent = isDone ? '✓' : '';
+
+            var body = document.createElement('div');
+            var h3 = document.createElement('h3');
+            h3.textContent = st.title;
+
+            var p = document.createElement('p');
+            p.textContent = st.desc;
+
+            var a = document.createElement('a');
+            a.href = st.href;
+            a.textContent = st.linkText;
+            a.onclick = function(e) { e.stopPropagation(); };
+
+            p.appendChild(a);
+            body.appendChild(h3);
+            body.appendChild(p);
+            row.appendChild(chk);
+            row.appendChild(body);
+
+            row.onclick = function() {
+              doneMap[st.id] = !doneMap[st.id];
+              localStorage.setItem(storageKey, JSON.stringify(doneMap));
+              paint();
+            };
+            list.appendChild(row);
+          });
+
+          document.getElementById('pp-daily-score').textContent = doneCount + ' / ' + steps.length + ' Done';
+          document.getElementById('pp-daily-bar').style.width = Math.round((doneCount / steps.length) * 100) + '%';
+        }
+        paint();
+      }
+
+      function buildPlan() {
+        var currentUser = String(localStorage.getItem('chessSiteCurrentUser') || '').trim().toLowerCase();
+        var users = readJson('chessSiteUsersDB', {});
+        var user = currentUser && users[currentUser] ? users[currentUser] : {};
+        var rawGames = Array.isArray(user.botGames) ? user.botGames : new Array();
+        var games = rawGames.filter(function(g) { return g && resultOf(g); });
+        var wins = games.filter(function(g) { return resultOf(g) === 'win'; }).length;
+        var winRate = games.length ? Math.round((wins / games.length) * 100) : 0;
+
+        var white = { games: 0, score: 0 }, black = { games: 0, score: 0 }, longGames = { games: 0, wins: 0 };
+        var opStats = {};
+
+        games.forEach(function(game) {
+          var res = resultOf(game);
+          var score = res === 'win' ? 1 : (res === 'draw' ? 0.5 : 0);
+          var side = String(game.playerColor || 'W').toUpperCase() === 'B' ? black : white;
+
+          side.games++;
+          side.score += score;
+
+          var moveCount = Array.isArray(game.moves) ? game.moves.length : 0;
+          if (moveCount > 56) {
+            longGames.games++;
+            if (score === 1) longGames.wins++;
+          }
+
+          var op = detectOpening(game.moves);
+          if (op) {
+            if (!opStats[op.name]) opStats[op.name] = { name: op.name, url: op.url, games: 0, score: 0 };
+            opStats[op.name].games++;
+            opStats[op.name].score += score;
+          }
+        });
+
+        var weakOp = Object.keys(opStats).map(function(k) { return opStats[k]; })
+          .filter(function(x) { return x.games >= 2 && (x.score / x.games) < 0.45; })
+          .sort(function(a, b) { return (a.score / a.games) - (b.score / b.games); }).at(0) || null;
+
+        var vault = Array.isArray(user.blunderVault) ? user.blunderVault : Array.of();
+        if (!vault.length) {
+          var localVault = readJson('clubBlunderVault', Array.of());
+          vault = Array.isArray(localVault) ? localVault : Array.of();
+        }
+        var removed = Array.isArray(user.removedBlunders) ? user.removedBlunders.slice() : Array.of();
+        var localRem = readJson('clubRemovedBlunders', Array.of());
+        if (Array.isArray(localRem)) {
+          localRem.forEach(function(id) { if (removed.indexOf(id) === -1) removed.push(id); });
+        }
+
+        vault = vault.filter(function(item) {
+          return item && !item.mastered && (!item.id || removed.indexOf(item.id) === -1);
+        });
+
+        var mistakePieces = { Knight: 0, Queen: 0, Rook: 0, Bishop: 0, Pawn: 0, King: 0 };
+        vault.forEach(function(item) {
+          var san = String(item && item.playedSan || '').trim();
+          var first = san.charAt(0);
+          if (first === 'N') mistakePieces.Knight++;
+          else if (first === 'Q') mistakePieces.Queen++;
+          else if (first === 'R') mistakePieces.Rook++;
+          else if (first === 'B') mistakePieces.Bishop++;
+          else if (first === 'K' || first === 'O') mistakePieces.King++;
+          else if (san) mistakePieces.Pawn++;
+        });
+        var topPiece = Object.keys(mistakePieces).sort(function(a, b) { return mistakePieces[b] - mistakePieces[a]; }).at(0);
+        var topPieceCount = mistakePieces[topPiece] || 0;
+
+        var puzzleRating = Number(user.elo) || readNumber('clubPuzEloPersistent', 1100);
+        var puzzlesSolved = Number(user.solved) || readNumber('clubPuzSolvedPersistent', 0);
+        var onlineElo = Number(user.onlineElo) || readNumber('clubOnlineEloPersistent', 1000);
+        var lessonData = Object.assign({}, user.lessonsDone || {});
+        if (currentUser) lessonData = Object.assign({}, lessonData, readJson('cfaLessonsDone_' + currentUser, {}));
+        var lessonsDone = Object.keys(lessonData).filter(function(k) { return !!lessonData[k]; }).length;
+
+        document.getElementById('pp-games').textContent = String(games.length);
+        document.getElementById('pp-winrate').textContent = games.length ? winRate + '%' : '—';
+        document.getElementById('pp-puzzle-elo').textContent = String(puzzleRating);
+        document.getElementById('pp-dojo-count').textContent = String(vault.length);
+        document.getElementById('pp-lessons').textContent = String(lessonsDone);
+
+        var recs = Array.of();
+
+        if (vault.length > 0) {
+          addRecommendation(recs, 'High Impact',
+            'Fix your ' + vault.length + ' saved blunder' + (vault.length === 1 ? '' : 's') + (topPieceCount > 0 ? (' (' + topPiece + ' focus)') : ''),
+            topPieceCount > 0
+              ? (topPieceCount + ' of your unmastered blunders involve ' + topPiece.toLowerCase() + ' moves. Re-solve them in Blunder Dojo to eliminate repeat mistakes.')
+              : 'You have unmastered mistakes waiting in your vault. Re-solving them builds instant pattern recognition.',
+            'Blunder-Dojo.html', 'Open Blunder Dojo →');
+        }
+
+        if (weakOp) {
+          var opPct = Math.round((weakOp.score / weakOp.games) * 100);
+          addRecommendation(recs, 'Opening Leak',
+            'Patch your ' + weakOp.name + ' (' + opPct + '% score)',
+            'You scored ' + opPct + '% across ' + weakOp.games + ' games in the ' + weakOp.name + '. Review the main plans and common traps in the interactive opening guide.',
+            weakOp.url, 'Study ' + weakOp.name + ' →');
+        } else {
+          addRecommendation(recs, 'Opening Repertoire',
+            puzzleRating < 1300 ? 'Master the Italian Game & London System' : 'Sharpen Sicilian & Queen’s Gambit Plans',
+            puzzleRating < 1300
+              ? 'Build a rock-solid, low-theory repertoire with clear piece development and kingside safety.'
+              : 'Learn key pawn breaks, minority attacks, and central tension in critical mainlines.',
+            puzzleRating < 1300 ? 'Italian.html' : 'Sicillian.html', 'Open Opening Guide →');
+        }
+
+        if (white.games >= 3 && black.games >= 3) {
+          var wScore = white.score / white.games, bScore = black.score / black.games;
+          if (wScore + 0.15 < bScore) {
+            addRecommendation(recs, 'Color Balance',
+              'Boost your White repertoire (' + Math.round(wScore * 100) + '% vs ' + Math.round(bScore * 100) + '% Black)',
+              'Your win rate with White trails your Black games. Drill the first 6 moves of your main White opening.',
+              'Train.html', 'Drill White Openings →');
+          } else if (bScore + 0.15 < wScore) {
+            addRecommendation(recs, 'Color Balance',
+              'Strengthen your Black defenses (' + Math.round(bScore * 100) + '% vs ' + Math.round(wScore * 100) + '% White)',
+              'Your score with Black trails your White results. Lock in one solid defense against 1.e4 and one against 1.d4.',
+              'Openings.html', 'Explore Black Defenses →');
+          }
+        }
+
+        var egTopic = puzzleRating < 1200
+          ? 'King & Pawn Opposition + Ladder Mates'
+          : (puzzleRating < 1600 ? 'Lucena & Philidor Rook Endgames' : 'Minor Piece Endgames & Zugzwang');
+        addRecommendation(recs, 'Endgame Mastery',
+          'Next Endgame Step: ' + egTopic,
+          longGames.games >= 3 && (longGames.wins / longGames.games) < 0.45
+            ? 'Your win rate drops below 45% in long games (29+ moves). Practicing endgame technique will convert drawn positions into wins.'
+            : 'At ' + puzzleRating + ' rating, mastering ' + egTopic.toLowerCase() + ' gives you a decisive edge when queens come off.',
+          'Train.html', 'Practice Endgames →');
+
+        addRecommendation(recs, 'Tactical Vision',
+          puzzlesSolved < 20 ? ('Reach 20 Solved Puzzles (' + puzzlesSolved + ' / 20)') : ('Push Toward ' + (Math.ceil((puzzleRating + 100) / 100) * 100) + ' Puzzle Elo'),
+          'Train forks, pins, skewers, and back-rank mates—then test your pattern speed in 3-Minute Puzzle Rush.',
+          'Puzzles.html', 'Solve Rated Puzzles →');
+
+        addRecommendation(recs, 'Academy Lesson',
+          lessonsDone < 5 ? ('Complete 5 Interactive Lessons (' + lessonsDone + ' / 5)') : 'Continue Your Academy Curriculum',
+          'Step-by-step interactive lessons break down strategic rules, pawn structures, and attacking patterns.',
+          'Learn.html', 'Open Academy →');
+
+        var targetBotElo = Math.min(2600, Math.max(800, Math.round((onlineElo + 100) / 100) * 100));
+        addRecommendation(recs, 'Practical Sparring',
+          'Test Your Skills vs. a ~' + targetBotElo + ' Elo Bot',
+          'Apply what you learned in a full game—or customize a sparring bot in Bot Studio to test your openings.',
+          'Bot-Maker.html', 'Challenge a Bot →');
+
+        var focus = recs.at(0);
+        document.getElementById('pp-focus-title').textContent = focus.title;
+        document.getElementById('pp-focus-copy').textContent = focus.copy;
+        var cta = document.getElementById('pp-focus-cta');
+        cta.href = focus.href;
+        cta.textContent = focus.action;
+
+        var boardWrap = document.getElementById('pp-focus-board-wrap');
+        if (vault.length > 0 && vault.at(0).fen) {
+          boardWrap.style.display = 'block';
+          renderMiniFen(vault.at(0).fen);
+          document.getElementById('pp-focus-board-cap').textContent = 'Played ' + (vault.at(0).playedSan || '??') + ' · Find Best Move';
+        } else {
+          boardWrap.style.display = 'none';
+        }
+
+        var list = document.getElementById('pp-recommendations');
+        list.innerHTML = '';
+        recs.slice(0, 5).forEach(function(item) { list.appendChild(renderRecommendation(item)); });
+
+        renderDailyRoutine(vault.length > 0, weakOp ? weakOp.url : null, weakOp ? weakOp.name : null);
+
+        if (!currentUser) {
+          document.getElementById('pp-data-note').textContent = 'Sign in to automatically sync your Practice Plan across devices.';
+        }
+      }
+
+      buildPlan();
+      if (window.ChessAuth && typeof window.ChessAuth.syncFromCloud === 'function') {
+        window.ChessAuth.syncFromCloud().then(buildPlan);
+      }
+    })();
+  </script>
 </body>
 </html>
+
+
