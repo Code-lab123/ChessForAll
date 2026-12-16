@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="A complete, self-contained guide to standard chess rules, legal moves, special moves, draws, clocks, and tournament play.">
+  <title>Chess Rules — Chess For All</title>
+  <style>
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      padding: 28px 24px 64px 88px;
+      min-height: 100vh;
+      background: #16161b;
+      color: #e6e6e6;
+      font: 15px/1.7 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .rules-wrap { max-width: 1080px; margin: 0 auto; }
+    .rules-hero, .rules-card, .rules-toc {
+      background: #1e1e24;
+      border: 1px solid #3c4043;
+      border-radius: 14px;
+    }
+    .rules-hero { padding: 28px; margin-bottom: 18px; }
+    .rules-badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #7fffd4;
+      color: #16161b;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: .7px;
+      text-transform: uppercase;
+    }
+    h1 { margin: 10px 0 4px; color: #fff; font-size: clamp(26px, 4vw, 38px); line-height: 1.2; }
+    .rules-intro { max-width: 850px; margin: 10px 0 0; color: #c9cbd1; }
+    .rules-note {
+      margin-top: 16px;
+      padding: 12px 15px;
+      border-left: 3px solid #ffd54f;
+      border-radius: 6px;
+      background: #252530;
+      color: #e6e6e6;
+      font-size: 13px;
+    }
+    .rules-toc { padding: 18px 22px; margin-bottom: 18px; }
+    .rules-toc h2 { margin: 0 0 10px; color: #7fffd4; font-size: 17px; }
+    .rules-toc ol {
+      columns: 2;
+      column-gap: 34px;
+      margin: 0;
+      padding-left: 22px;
+    }
+    .rules-toc li { break-inside: avoid; margin: 3px 0; }
+    a { color: #7fffd4; text-underline-offset: 3px; }
+    a:hover { color: #fff; }
+    .rules-card { padding: 22px 26px; margin-bottom: 16px; scroll-margin-top: 16px; }
+    .rules-card h2 {
+      margin: 0 0 14px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #34343f;
+      color: #7fffd4;
+      font-size: 21px;
+      line-height: 1.3;
+    }
+    .rules-card h3 { margin: 20px 0 6px; color: #ffd54f; font-size: 16px; line-height: 1.4; }
+    .rules-card h3:first-of-type { margin-top: 8px; }
+    .rules-card p { margin: 7px 0 11px; }
+    .rules-card ul, .rules-card ol { margin: 7px 0 13px; padding-left: 24px; }
+    .rules-card li { margin: 5px 0; padding-left: 2px; }
+    .rules-card strong { color: #fff; }
+    .rules-table-wrap { overflow-x: auto; margin: 12px 0 16px; }
+    .rules-table { width: 100%; border-collapse: collapse; min-width: 560px; font-size: 13.5px; }
+    .rules-table th, .rules-table td { padding: 10px 12px; border: 1px solid #3c4043; text-align: left; vertical-align: top; }
+    .rules-table th { background: #2b2b36; color: #7fffd4; }
+    .rules-table td { background: #19191f; }
+    .rules-end { text-align: center; padding: 12px; color: #aeb2bd; font-size: 13px; }
+    @media (max-width: 680px) {
+      body { padding: 76px 12px 36px !important; }
+      .rules-hero { padding: 21px 18px; }
+      .rules-card { padding: 18px 17px; }
+      .rules-card h2 { font-size: 19px; }
+      .rules-toc { padding: 16px 18px; }
+      .rules-toc ol { columns: 1; }
+    }
+  </style>
+</head>
+<body>
+  <script src="auth.js"></script>
+  <script src="sidebar.js"></script>
+
+  <main class="rules-wrap">
+    <header class="rules-hero">
+      <span class="rules-badge">Standard Chess · Complete Player's Reference</span>
+      <h1>♟ Chess Rules</h1>
+      <p class="rules-intro">A self-contained guide to setting up, moving, checking, capturing, ending, and playing a standard game of chess. It covers the rules used in ordinary play and the main procedures used in over-the-board competitions.</p>
+      <aside class="rules-note"><strong>Scope:</strong> This page explains standard chess in original wording. Event organizers can set additional time-control procedures, and an arbiter's ruling governs a formal event. Chess960 and other variants use different setup or move rules and are not covered here.</aside>
+    </header>
+
+    <nav class="rules-toc" aria-label="Chess rules contents">
+      <h2>On this page</h2>
+      <ol>
+        <li><a href="#object">Object and setup</a></li>
+        <li><a href="#pieces">How each piece moves</a></li>
+        <li><a href="#check">Check and king safety</a></li>
+        <li><a href="#special-moves">Special moves</a></li>
+        <li><a href="#game-end">How a game ends</a></li>
+        <li><a href="#draws">Draws and claims</a></li>
+        <li><a href="#clock">Clocks and time</a></li>
+        <li><a href="#play">Making moves and touch-move</a></li>
+        <li><a href="#competition">Competition, conduct, and records</a></li>
+        <li><a href="#irregularities">Errors and irregular positions</a></li>
+        <li><a href="#quick-check">Quick legal-move check</a></li>
+      </ol>
+    </nav>
+
+    <section class="rules-card" id="object">
+      <h2>1. Object of the game and starting position</h2>
+      <p>Chess is played by two people on a square board of 64 squares: eight files (columns, named a–h) and eight ranks (rows, numbered 1–8). Each player begins with 16 pieces. White moves first; players then alternate one move at a time. A player may not pass a turn.</p>
+      <h3>Set up the board</h3>
+      <ul>
+        <li>Place the board so that the corner square on each player's right is light. The files are labeled a through h from White's left to right; ranks 1 through 8 run from White's side to Black's side.</li>
+        <li>White's back rank is rank 1 and Black's is rank 8. Each back rank is arranged, from the a-file to the h-file, rook, knight, bishop, queen, king, bishop, knight, rook.</li>
+        <li>The queen starts on a square of her own color: White's queen on d1, Black's queen on d8. The kings start on e1 and e8.</li>
+        <li>Each player places eight pawns on the rank directly in front of their pieces: White on rank 2 and Black on rank 7.</li>
+      </ul>
+      <p>White controls the light pieces and Black the dark pieces. A square holds at most one piece. The kings are never captured; the game ends when a king is checkmated or another ending rule applies.</p>
+    </section>
+
+    <section class="rules-card" id="pieces">
+      <h2>2. How each piece moves</h2>
+      <p>Except for the knight, pieces cannot jump over pieces. A move must end on a square that is empty or occupied by an opposing piece. Capturing means removing that opposing piece and occupying its square. A player cannot capture their own piece or make a move that leaves their own king in check.</p>
+      <div class="rules-table-wrap">
+        <table class="rules-table">
+          <thead><tr><th>Piece</th><th>Movement</th><th>Capture</th></tr></thead>
+          <tbody>
+            <tr><td><strong>King</strong></td><td>One square in any direction, if the destination is safe. It also has the special castling move.</td><td>Captures one opposing piece on an adjacent square only when that square is not protected by an enemy piece.</td></tr>
+            <tr><td><strong>Queen</strong></td><td>Any number of squares horizontally, vertically, or diagonally along an unobstructed line.</td><td>Captures on the destination square along any of those lines.</td></tr>
+            <tr><td><strong>Rook</strong></td><td>Any number of squares horizontally or vertically along an unobstructed line.</td><td>Captures on the destination square along a rank or file.</td></tr>
+            <tr><td><strong>Bishop</strong></td><td>Any number of squares diagonally along an unobstructed line. A bishop stays on the same square color for the entire game.</td><td>Captures on the destination square along a diagonal.</td></tr>
+            <tr><td><strong>Knight</strong></td><td>Moves in an L shape: two squares along a rank or file, then one square at a right angle. It is the only piece that jumps over intervening pieces.</td><td>Captures an opposing piece on its destination square; intervening squares do not matter.</td></tr>
+            <tr><td><strong>Pawn</strong></td><td>Moves one square straight forward into an empty square. From its starting rank only, it may instead move two squares forward if both squares are empty.</td><td>Captures one square diagonally forward. It cannot capture straight ahead or move backward. En passant is a special pawn capture.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <h3>Blocked paths and attacks</h3>
+      <p>A rook, bishop, or queen cannot pass through an occupied square. A piece attacks the squares where it could capture an opposing piece, subject to the movement rules. A pinned piece still attacks squares even if moving it would expose its own king; however, that piece cannot make such an illegal move.</p>
+    </section>
+
+    <section class="rules-card" id="check">
+      <h2>3. Check and king safety</h2>
+      <p>A king is <strong>in check</strong> when an opposing piece attacks its square. A player must never leave their own king in check, and must answer a check immediately with a legal move. A king is not actually taken: the game stops at checkmate.</p>
+      <h3>Ways to answer a check</h3>
+      <ul>
+        <li><strong>Move the king</strong> to a square that is not attacked.</li>
+        <li><strong>Capture the checking piece</strong> with the king or another piece, provided the capture leaves the king safe.</li>
+        <li><strong>Block the attack</strong> by placing a piece between the attacker and the king. This works against a rook, bishop, or queen on a line, but not against a knight, pawn, adjacent king, or a nearby attacker with no intervening square.</li>
+      </ul>
+      <p>If two pieces give check at once (double check), the king must move; capturing or blocking only one attacker cannot remove both checks. Kings may never stand on adjacent squares because each king attacks the squares around it. A player also may not move a pinned piece if doing so exposes their king.</p>
+    </section>
+
+    <section class="rules-card" id="special-moves">
+      <h2>4. Special moves</h2>
+      <h3>Castling</h3>
+      <p>Castling is one move of the king and a rook. The king moves two squares toward a rook on its original corner; that rook crosses over the king and lands on the square immediately beside it. On the kingside, White's king goes e1–g1 and the rook h1–f1; on the queenside, White's king goes e1–c1 and the rook a1–d1. Black castles in the same pattern on rank 8.</p>
+      <p>Castling is legal only when all of the following are true:</p>
+      <ul>
+        <li>The king has never moved, and the rook used is the original rook on that corner and has never moved.</li>
+        <li>Every square between the king and that rook is empty. On queenside castling, the b-file square must also be empty even though the king does not cross it.</li>
+        <li>The king is not currently in check, does not cross an attacked square, and does not finish on an attacked square.</li>
+      </ul>
+      <p>The king moves first in notation and in the move's effect. Castling rights are permanently lost for that king after it moves, and for a rook after that rook moves or is captured. Moving a rook back to its original square does not restore the right. A promoted rook cannot be used to castle.</p>
+      <h3>En passant</h3>
+      <p>If a pawn on its starting square advances two squares and lands beside an opposing pawn, that opposing pawn may capture it as if it had advanced only one square. The capturing pawn moves diagonally to the square the double-stepping pawn crossed, and the double-stepping pawn is removed. This capture is legal only on the very next move; if not taken then, the right expires. En passant is not allowed if it leaves the capturing side's king in check.</p>
+      <h3>Pawn promotion</h3>
+      <p>When a pawn reaches the farthest rank, it must be replaced immediately, as part of that move, by a queen, rook, bishop, or knight of its own color. The player may choose any of those pieces regardless of which pieces have been captured; having two or more queens is legal. The pawn does not remain on the board, and it cannot become a king or another pawn. Promotion may give check or checkmate.</p>
+    </section>
+
+    <section class="rules-card" id="game-end">
+      <h2>5. How a game ends</h2>
+      <h3>Checkmate and victory</h3>
+      <p>A player is checkmated when their king is in check and they have no legal move that removes the check. Checkmate ends the game immediately: the player giving mate wins. A player also wins if the opponent resigns or loses on time, unless the timeout-draw rule below applies. A game can also be decided by an event penalty or forfeit under the competition's regulations.</p>
+      <h3>Stalemate</h3>
+      <p>Stalemate occurs when the player to move is not in check but has no legal move. The game is a draw, not a win for the player who caused the stalemate.</p>
+      <h3>Resignation</h3>
+      <p>A player may resign when it is their turn or the opponent's turn; a recognized resignation ends the game and awards the opponent a win. In a formal event, make the resignation clear to the opponent or arbiter and follow the event's procedure.</p>
+    </section>
+
+    <section class="rules-card" id="draws">
+      <h2>6. Draws and draw claims</h2>
+      <p>A draw gives each player half a point in competitions that use the usual scoring system. It can happen in these ways:</p>
+      <ul>
+        <li><strong>Agreement:</strong> Players may agree to a draw after each has made at least one move. A draw offer should be made after moving and before pressing the clock in a timed game. It must not be conditional. The opponent may accept, decline, or let the game continue.</li>
+        <li><strong>Stalemate:</strong> The player to move has no legal move and is not in check.</li>
+        <li><strong>Dead position:</strong> No legal sequence of moves by either player can ever lead to checkmate. This is the general rule; material counts alone are not always enough to decide every unusual position.</li>
+        <li><strong>Threefold repetition claim:</strong> A player whose turn it is may claim a draw when the same position has occurred for the third time, or by recording a legal intended move that would make it occur for the third time. The same side must be to move, and the same kinds of legal moves must be available. In particular, castling rights and an available en-passant capture must match.</li>
+        <li><strong>Fivefold repetition:</strong> If the same position occurs five times under the same-position test, the game is drawn automatically.</li>
+        <li><strong>Fifty-move claim:</strong> A player may claim a draw after each side has made 50 moves without a pawn move or capture. A player may also claim by specifying a legal move that would complete that threshold.</li>
+        <li><strong>Seventy-five-move rule:</strong> The game is drawn automatically after 75 moves by each side with no pawn move or capture. If the last move checkmates, checkmate takes precedence.</li>
+        <li><strong>Timeout with no possible mate:</strong> If a player's time expires, the game is drawn when the opponent cannot checkmate by any possible series of legal moves. Otherwise, the player who still has time wins.</li>
+      </ul>
+      <p>Threefold repetition and the 50-move rule generally require a timely claim; they do not automatically end the game at the first qualifying moment. Fivefold repetition, the 75-move rule, stalemate, and dead position end it without a claim. In a tournament, stop the clock and call the arbiter if you need to make a claim.</p>
+    </section>
+
+    <section class="rules-card" id="clock">
+      <h2>7. Clocks and time limits</h2>
+      <p>A chess clock has two linked displays. Only one side runs at a time: the player whose turn it is. Time controls may give each player a fixed amount for the whole game, a set amount for a number of moves, extra time after each move (increment), or a delay before the main time is reduced. The event or game settings must state the control.</p>
+      <ul>
+        <li>Make the move on the board first, then press your side of the clock to stop your clock and start the opponent's. In formal play, make and clock the move with the same hand.</li>
+        <li>Do not press the clock before moving, press it with the other hand, hold or hover over the button, or stop the clock without a valid reason. Stop both clocks and call the arbiter if equipment fails or a ruling is needed.</li>
+        <li>A player's time is over when their flag falls or the clock otherwise indicates that the allotted time has expired. If no one notices immediately, an arbiter may rule according to the event's clock and claim procedures.</li>
+        <li>Running out of time normally loses the game, unless the opponent has no possible legal sequence that can produce checkmate, in which case it is a draw.</li>
+        <li>Clock rules and penalties differ between classical, rapid, blitz, and online play. Follow the announced time control and the applicable event rules.</li>
+      </ul>
+    </section>
+
+    <section class="rules-card" id="play">
+      <h2>8. Making moves and touch-move</h2>
+      <h3>Completing a move</h3>
+      <p>On your turn, choose one legal move and complete it before the opponent moves. In a physical game, once a piece is released on a legal destination square, the move normally stands and cannot be taken back. In a clocked game, press the clock after completing the move. Online play uses the site's interface, but the same legal-move and turn rules apply.</p>
+      <h3>Touch-move in formal over-the-board play</h3>
+      <ul>
+        <li>If you deliberately touch one of your pieces while it is your turn, you must move that piece if it has a legal move.</li>
+        <li>If you deliberately touch an opponent's piece, you must capture it if a legal capture is available.</li>
+        <li>If you touch one of your pieces and then an opponent's piece, you must capture the touched opposing piece with the touched piece if that capture is legal. If not, the applicable touched-piece obligation still applies.</li>
+        <li>If the touched piece has no legal move, or the touched opposing piece cannot legally be captured, the touch does not create an impossible move obligation; continue under the event's rules or ask the arbiter.</li>
+        <li>To adjust a piece on its square without being required to move it, first clearly announce an adjustment (for example, “adjust”) and do so only on your own turn. An adjustment is not a move.</li>
+        <li>For castling, touch the king first. Touching the rook first may create an obligation to move that rook instead, where legal. If the king is touched and castling is legal, castling is the required king move.</li>
+      </ul>
+      <p>Touch-move applies to deliberate contact; if there is a dispute about intent, ask the arbiter before continuing. Casual players can agree to takebacks before a game, but a takeback is not a standard tournament right.</p>
+    </section>
+
+    <section class="rules-card" id="competition">
+      <h2>9. Competition, conduct, and game records</h2>
+      <h3>Player conduct</h3>
+      <ul>
+        <li>Players must not distract, deceive, harass, or deliberately disturb the opponent. Keep conversation and movement respectful and quiet.</li>
+        <li>During a game, do not use outside help, a chess engine, another person's advice, notes, or an unauthorized electronic device to choose moves. Event-specific regulations govern permitted devices and accessibility accommodations.</li>
+        <li>Do not analyze on another board, leave the playing area without permission where event rules prohibit it, or interfere with another game. Do not stop a clock except to summon the arbiter or address an allowed problem.</li>
+        <li>Follow the arbiter's instructions, venue rules, time-control procedures, and the event's rules for arrival, default time, scoring, and appeals.</li>
+      </ul>
+      <h3>Recording moves</h3>
+      <p>In competitions that require scoresheets, each player records both players' moves in algebraic notation, usually as the game is played. A move is written with the piece letter (pawns normally have none), destination square, and capture or check symbols where appropriate. For example, “Nf3” is a knight move to f3 and “exd5” is a pawn from the e-file capturing on d5. Castling is recorded “O-O” or “O-O-O”; promotion includes the chosen piece, such as “e8=Q”.</p>
+      <p>Keep the record legible and use only the recording method allowed by the event. When a time-control exception allows a player to stop recording, follow the arbiter's instruction. A scoresheet is evidence of the game, but the actual board position and arbiter's decision govern when records conflict.</p>
+      <h3>Offers, claims, and the arbiter</h3>
+      <p>Make draw offers and claims clearly and at the correct time; do not distract the opponent with repeated offers. When a claim, illegal move, clock issue, or disagreement arises, stop the clock if the rules allow and summon the arbiter. Players should not settle a disputed tournament position by silently changing it themselves.</p>
+    </section>
+
+    <section class="rules-card" id="irregularities">
+      <h2>10. Errors and irregular positions</h2>
+      <p>In casual play, players can agree how to correct an accidental setup or move error. In a tournament, do not continue from a disputed position without the arbiter's direction. The correction depends on what happened, when it was noticed, the time control, and the event's rules.</p>
+      <ul>
+        <li><strong>Illegal move:</strong> A move that violates movement rules, leaves one's king in check, or fails to complete a required promotion is illegal. In clocked competition, an illegal move is generally treated as completed when the player presses the clock. Call the arbiter; do not assume a takeback or a particular penalty.</li>
+        <li><strong>Penalty:</strong> Under standard over-the-board competition rules, the first completed illegal move generally gives the opponent extra time; a second completed illegal move by the same player generally loses the game, except when the opponent has no possible way to checkmate. Rapid and blitz rules can change how illegal moves are claimed or penalized, so the announced event rules control.</li>
+        <li><strong>Wrong piece or square:</strong> If an illegal move is corrected, the arbiter restores the position as required and directs a legal move. The player may have to move the same piece if it still has a legal move; otherwise the arbiter applies the relevant rule.</li>
+        <li><strong>Incorrect setup or position:</strong> If the starting position or board orientation was wrong, or pieces were displaced, the arbiter decides whether to restart, reconstruct, or continue and how to handle elapsed time.</li>
+        <li><strong>Disturbance or clock fault:</strong> Pause only as permitted and call the arbiter. The arbiter may adjust clocks, restore a position, apply a penalty, or award a result under the event rules.</li>
+      </ul>
+      <p>When no arbiter is present, agree on the correction with your opponent before making another move. For a rated or recorded event, preserve the position and clock state and request an official ruling.</p>
+    </section>
+
+    <section class="rules-card" id="quick-check">
+      <h2>11. Quick legal-move check</h2>
+      <p>Before you release a piece, check each point:</p>
+      <ol>
+        <li>It is your turn, and the chosen piece belongs to you.</li>
+        <li>The piece moves in a way allowed for its type, with no blocked path (except a knight's jump).</li>
+        <li>The destination is empty or contains an opponent's piece; it does not contain one of your pieces.</li>
+        <li>Your king will not be in check after the move. If already in check, the move must remove every check.</li>
+        <li>If castling, all castling rights, empty-square, and king-safety conditions are satisfied.</li>
+        <li>If a pawn reaches the last rank, choose a queen, rook, bishop, or knight immediately.</li>
+        <li>In formal over-the-board play, follow touch-move and clock procedures.</li>
+      </ol>
+      <p>When you cannot identify a legal move, do not move the king into check or capture it. If the king is safe, the position is stalemate; if it is in check, the position is checkmate.</p>
+    </section>
+
+    <footer class="rules-end">Chess For All · Standard chess reference · No external links</footer>
+  </main>
+</body>
+</html>

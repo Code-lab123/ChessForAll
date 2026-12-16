@@ -288,6 +288,7 @@
           { href: 'Guess-Elo.html', icon: '🎭', label: 'Guess the Elo' },
           { href: 'Insights.html', icon: '📊', label: 'Chess Insights' },
           { href: 'History-of-Chess.html', icon: '📜', label: 'History of Chess' },
+          { href: 'Chess-Rules.html', icon: '♟️', label: 'Chess Rules' },
           { href: 'Legal.html', icon: '⚖️', label: 'Privacy & Terms' },
           { href: 'mailto:psmith@sageridge.org?subject=ChessForAll%20Club%20%26%20Tournament%20Inquiry', icon: '✉️', label: 'Contact & Host' }
         )
