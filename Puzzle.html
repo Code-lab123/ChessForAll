@@ -65,6 +65,23 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Chess Club — Rated Tactics Trainer</title>
+<style>
+  @media (max-width: 680px) {
+    html body { padding: 60px 10px 84px 10px !important; overflow-x: hidden; }
+    #tacticsTrainerWidget { grid-template-columns: 1fr !important; gap: 12px !important; padding: 10px !important; }
+    #puzBoard {
+      --mobile-board-size: min(92vw, 380px);
+      width: var(--mobile-board-size) !important;
+      height: var(--mobile-board-size) !important;
+      grid-template-columns: 22px repeat(8, calc((var(--mobile-board-size) - 22px) / 8)) !important;
+      grid-template-rows: repeat(8, calc((var(--mobile-board-size) - 22px) / 8)) 22px !important;
+    }
+    #puzBoard > div { width: 100% !important; height: 100% !important; line-height: 1 !important; }
+    #puzBoard > div:not(:nth-child(9n + 1)):not(:nth-last-child(-n + 9)) { font-size: clamp(22px, 8vw, 36px) !important; }
+    #puzzleStatsGrid { grid-template-columns: 1fr !important; }
+    input, select, textarea { font-size: 16px !important; }
+  }
+</style>
 </head>
 <body style="margin:0; padding:68px 24px 36px 88px; background:#16161b; color:#ffffff; font-family:system-ui,-apple-system,sans-serif; min-height:100vh; box-sizing:border-box;">
 
@@ -92,7 +109,7 @@
             </div>
         </div>
 
-        <div style="display: grid !important; grid-template-columns: repeat(4, 1fr) !important; gap: 8px !important; text-align: center !important;">
+        <div id="puzzleStatsGrid" style="display: grid !important; grid-template-columns: repeat(4, 1fr); gap: 8px !important; text-align: center !important;">
             <div style="background: #2b2b36 !important; border-radius: 8px !important; padding: 8px 6px !important;">
                 <div style="font-size: 10px !important; color: #aaa !important; text-transform: uppercase !important;">Puzzle Elo</div>
                 <div id="puzzleEloDisplay" style="font-size: 16px !important; font-weight: 800 !important; color: #ffd54f !important;">800</div>
@@ -113,7 +130,7 @@
         </div>
 
         <div style="display: flex !important; justify-content: space-between !important; align-items: center !important; gap: 6px !important; flex-wrap: wrap !important;">
-            <select id="puzDiff" onchange="loadNewPuzzle()" style="padding: 5px 8px !important; border-radius: 4px !important; border: 1px solid #3c4043 !important; background: #2b2b36 !important; color: #fff !important; font-weight: 700 !important; cursor: pointer !important; font-size: 12px !important;">
+            <select id="puzDiff" onchange="loadNewPuzzle()" style="padding: 5px 8px !important; border-radius: 4px !important; border: 1px solid #3c4043 !important; background: #2b2b36 !important; color: #fff !important; font-weight: 700 !important; cursor: pointer !important; font-size: 12px;">
                 <option value="easy" selected>Easy (600–1100)</option>
                 <option value="normal">Normal (1100–1600)</option>
                 <option value="hard">Hard (1600–2200)</option>
