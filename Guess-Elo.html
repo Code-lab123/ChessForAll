@@ -25,6 +25,11 @@
     .ge-wrap { max-width: 1060px; margin: 0 auto; background: #1e1e24; border: 1px solid #3c4043; border-radius: 14px; padding: 18px; display: grid; grid-template-columns: auto 1fr; gap: 20px; align-items: start; box-sizing: border-box; }
     .ge-board-col { display: flex; flex-direction: column; gap: 6px; width: min(86vw, 460px); }
     .ge-pbar { display: flex; justify-content: space-between; align-items: center; background: #16161b; border: 1px solid #2e3039; border-radius: 8px; padding: 7px 11px; font-size: 12.5px; font-weight: 800; }
+    .ge-eval-meter { display: inline-flex; align-items: center; gap: 5px; font: 10px monospace; color: #ddd; }
+    .ge-eval-track { display: inline-block; width: 58px; height: 7px; background: #111; border: 1px solid #555; border-radius: 99px; overflow: hidden; }
+    .ge-eval-fill { display: block; height: 100%; width: 50%; background: #eee; transition: width 0.2s ease; }
+    .ge-engine-pill { display: inline-flex; align-items: center; white-space: nowrap; font-size: 10px; font-weight: 800; color: #aaa; background: #16161b; border: 1px solid #3c4043; padding: 3px 8px; border-radius: 999px; }
+    .ge-blunder-last { box-shadow: inset 0 0 0 3px #ca3431; }
     .ge-board { width: min(86vw, 460px); height: min(86vw, 460px); display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); border: 2px solid #3c4043; border-radius: 8px; overflow: hidden; user-select: none; box-sizing: border-box; }
     .ge-sq { display: flex; align-items: center; justify-content: center; font-size: clamp(24px, 6.2vw, 38px); line-height: 1; position: relative; }
     .ge-l { background: var(--board-light, #eeeed2); }
@@ -65,6 +70,7 @@
       <div class="ge-pbar" id="ge-top-bar">
         <span id="ge-top-lbl">♚ Mystery Black</span>
         <span id="ge-top-elo" style="color:#ffd54f;">Elo: ???</span>
+        <span class="ge-eval-meter" title="White-relative position evaluation"><span id="ge-eval-label">0.0</span><span class="ge-eval-track"><span class="ge-eval-fill" id="ge-eval-fill"></span></span></span>
       </div>
       <div class="ge-board" id="ge-board"></div>
       <div class="ge-pbar" id="ge-bot-bar">
@@ -77,6 +83,7 @@
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
         <h1 style="margin:0; font-size:20px; font-weight:900; color:#7fffd4;">🎭 Guess the Elo</h1>
         <span id="ge-source-tag" style="font-size:11px; font-weight:800; color:#ffd54f; background:#16161b; border:1px solid #3c4043; padding:3px 9px; border-radius:999px;">Auto-Playing</span>
+        <span class="ge-engine-pill" id="ge-engine-pill" aria-live="polite">🧠 JS engine</span>
       </div>
 
       <div class="ge-target-banner" id="ge-target-banner">
@@ -129,6 +136,9 @@
     var curGame = null, gePool = new Array(), geScore = 0, geRounds = 0, geBullseyes = 0, geGuessed = false;
     var geAutoTimer = null, gePlaying = true;
     var geBest = parseInt(localStorage.getItem('cfaGuessEloBest') || '0', 10);
+    var geStockfishWorker = null, geStockfishReady = false, geStockfishUnavailable = false;
+    var geStockfishPending = null, geStockfishQueue = new Array(), geStockfishReadyTimer = null;
+    var geAnalysisGeneration = 0;
 
     function loadGePersistent() {
       try {
@@ -181,7 +191,8 @@
               function buildFrames(sanList, skipEval) {
 
       var b = fenToBd(START);
-      var frames = new Array({ bd: b.map(function(r) { return r.slice(); }), from: -1, to: -1 });
+      var castlingRights = 'KQkq', enPassant = '-';
+      var frames = new Array({ bd: b.map(function(r) { return r.slice(); }), from: -1, to: -1, castling: castlingRights, ep: enPassant });
       var cleanSans = new Array();
       var files = 'abcdefgh';
       var validMoves = 0;
@@ -190,7 +201,7 @@
         var isW = (i % 2 === 0);
         var raw = String(sanList.at(i) || '').replace(/[+#?!]/g, '').trim();
         if (!raw) continue;
-        var fromSq = -1, toSq = -1, niceSan = raw;
+        var fromSq = -1, toSq = -1, niceSan = raw, movingPiece = '', capturedPiece = '';
 
         if (/^[a-h][1-8][a-h][1-8][qrbn]?$/i.test(raw)) {
           var fc = files.indexOf(raw.charAt(0).toLowerCase()), fr = 8 - parseInt(raw.charAt(1), 10);
@@ -198,6 +209,8 @@
           var pc = b[fr][fc];
           if (!pc || (pc === pc.toUpperCase()) !== isW) continue;
           var cap = !!b[tr][tc];
+          movingPiece = pc;
+          capturedPiece = b[tr][tc];
           var pr = raw.charAt(4) ? (isW ? raw.charAt(4).toUpperCase() : raw.charAt(4).toLowerCase()) : null;
           if (pc.toLowerCase() === 'k' && Math.abs(tc - fc) === 2) {
             var ks = tc > fc;
@@ -215,12 +228,14 @@
           validMoves++;
         } else if (raw === 'O-O' || raw === '0-0') {
           var r1 = isW ? 7 : 0;
+          movingPiece = isW ? 'K' : 'k';
           b[r1][6] = isW ? 'K' : 'k'; b[r1][4] = '';
           b[r1][5] = isW ? 'R' : 'r'; b[r1][7] = '';
           fromSq = r1 * 8 + 4; toSq = r1 * 8 + 6;
           niceSan = 'O-O'; validMoves++;
         } else if (raw === 'O-O-O' || raw === '0-0-0') {
           var r2 = isW ? 7 : 0;
+          movingPiece = isW ? 'K' : 'k';
           b[r2][2] = isW ? 'K' : 'k'; b[r2][4] = '';
           b[r2][3] = isW ? 'R' : 'r'; b[r2][0] = '';
           fromSq = r2 * 8 + 4; toSq = r2 * 8 + 2;
@@ -271,6 +286,8 @@
             if (chosen) break;
           }
           if (chosen) {
+            movingPiece = b[chosen.r][chosen.c];
+            capturedPiece = b[dr][dc] || (pCh === 'P' && isCap ? b[chosen.r][dc] : '');
             if (pCh === 'P' && isCap && chosen.c !== dc && !b[dr][dc]) b[chosen.r][dc] = '';
             b[dr][dc] = promo || tgt;
             b[chosen.r][chosen.c] = '';
@@ -278,8 +295,21 @@
             validMoves++;
           }
         }
+        if (movingPiece === 'K') castlingRights = castlingRights.replace(/[KQ]/g, '');
+        else if (movingPiece === 'k') castlingRights = castlingRights.replace(/[kq]/g, '');
+        if (fromSq === 63) castlingRights = castlingRights.replace('K', '');
+        else if (fromSq === 56) castlingRights = castlingRights.replace('Q', '');
+        else if (fromSq === 7) castlingRights = castlingRights.replace('k', '');
+        else if (fromSq === 0) castlingRights = castlingRights.replace('q', '');
+        if (capturedPiece === 'R' && toSq === 63) castlingRights = castlingRights.replace('K', '');
+        else if (capturedPiece === 'R' && toSq === 56) castlingRights = castlingRights.replace('Q', '');
+        else if (capturedPiece === 'r' && toSq === 7) castlingRights = castlingRights.replace('k', '');
+        else if (capturedPiece === 'r' && toSq === 0) castlingRights = castlingRights.replace('q', '');
+        enPassant = movingPiece && movingPiece.toLowerCase() === 'p' && Math.abs(toSq - fromSq) === 16
+          ? files.charAt((toSq % 8)) + (8 - Math.floor((fromSq + toSq) / 2 / 8))
+          : '-';
         cleanSans.push(niceSan);
-        frames.push({ bd: b.map(function(r) { return r.slice(); }), from: fromSq, to: toSq });
+        frames.push({ bd: b.map(function(r) { return r.slice(); }), from: fromSq, to: toSq, castling: castlingRights || '-', ep: enPassant });
       }
                if (skipEval) {
         return { frames: frames, cleanSans: cleanSans, validRatio: sanList.length ? (validMoves / sanList.length) : 0, wGameElo: 1000, bGameElo: 1000 };
@@ -470,10 +500,211 @@
         cleanSans: cleanSans,
         validRatio: sanList.length ? (validMoves / sanList.length) : 0,
         wGameElo: wPerf,
-        bGameElo: bPerf
+        bGameElo: bPerf,
+        getPosCp: getPosCp
       };
     }
 
+    function setEnginePill(active) {
+      var pill = document.getElementById('ge-engine-pill');
+      if (pill) pill.textContent = active ? '⚡ SF19' : '🧠 JS engine';
+    }
+
+    function geWinPct(cp) {
+      var cl = Math.max(-1000, Math.min(1000, cp));
+      return 50 + 50 * (2 / (1 + Math.exp(-0.0042 * cl)) - 1);
+    }
+
+    function frameToFen(frame, index) {
+      var rows = frame.bd.map(function(row) {
+        var result = '', empty = 0;
+        for (var c = 0; c < 8; c++) {
+          if (!row[c]) empty++;
+          else {
+            if (empty) { result += empty; empty = 0; }
+            result += row[c];
+          }
+        }
+        if (empty) result += empty;
+        return result;
+      });
+      return rows.join('/') + (index % 2 === 0 ? ' w ' : ' b ') + (frame.castling || '-') + ' ' + (frame.ep || '-') + ' 0 1';
+    }
+
+    function renderEvalBar(frame) {
+      var label = document.getElementById('ge-eval-label');
+      var fill = document.getElementById('ge-eval-fill');
+      if (!label || !fill || !frame || typeof frame.evalCp !== 'number') return;
+      var cp = frame.evalCp, value = cp / 100, pct = geWinPct(cp);
+      label.textContent = (value > 0 ? '+' : '') + value.toFixed(1);
+      fill.style.width = pct + '%';
+    }
+
+    function currentKeyMoments() {
+      var moments = new Array();
+      for (var i = 1; i < geFrames.length; i++) {
+        var before = geFrames[i - 1], after = geFrames[i];
+        if (typeof before.evalCp !== 'number' || typeof after.evalCp !== 'number') continue;
+        var whiteMove = i % 2 === 1;
+        var beforeChance = whiteMove ? geWinPct(before.evalCp) : 100 - geWinPct(before.evalCp);
+        var afterChance = whiteMove ? geWinPct(after.evalCp) : 100 - geWinPct(after.evalCp);
+        var loss = Math.max(0, beforeChance - afterChance);
+        after.moment = loss >= 18 ? { kind: 'blunder', loss: loss } : (loss >= 9 ? { kind: 'mistake', loss: loss } : null);
+        if (after.moment) moments.push({ index: i, kind: after.moment.kind, loss: loss });
+      }
+      moments.sort(function(a, b) { return b.loss - a.loss; });
+      return moments.slice(0, 3);
+    }
+
+    function renderKeyMoments() {
+      var summary = document.getElementById('ge-key-moments');
+      if (!summary) return;
+      var moments = currentKeyMoments();
+      if (moments.length) {
+        summary.textContent = moments.map(function(moment) {
+          var frameNo = (curGame && curGame._clipStart || 0) + moment.index;
+          var moveNo = Math.ceil(frameNo / 2);
+          var side = moment.index % 2 === 1 ? 'White' : 'Black';
+          return (moment.kind === 'blunder' ? 'Blunder' : 'Mistake') + ' · ' + side + ' move ' + moveNo + ' · ' + moment.loss.toFixed(1) + '%';
+        }).join(' | ');
+      } else {
+        var complete = geFrames.length && geFrames.every(function(frame) { return typeof frame.evalCp === 'number'; });
+        summary.textContent = complete ? 'No major blunders or mistakes found.' : 'Analyzing key moments…';
+      }
+    }
+
+    function applyFrameEvaluation(job, cp) {
+      if (job.generation !== geAnalysisGeneration || !geFrames[job.index]) return;
+      geFrames[job.index].evalCp = cp;
+      currentKeyMoments();
+      if (geIdx === job.index) {
+        renderEvalBar(geFrames[job.index]);
+        window.geDraw();
+      }
+      renderKeyMoments();
+    }
+
+    function fallbackFrameEvaluation(job) {
+      if (job.generation !== geAnalysisGeneration || !curGame || typeof curGame._getPosCp !== 'function') return;
+      try {
+        applyFrameEvaluation(job, curGame._getPosCp(curGame._clipStart + job.index));
+      } catch (error) {
+        applyFrameEvaluation(job, 0);
+      }
+    }
+
+    function fallbackFrameQueue(jobs) {
+      var queue = jobs.slice();
+      function next() {
+        if (!queue.length) return;
+        fallbackFrameEvaluation(queue.shift());
+        setTimeout(next, 0);
+      }
+      next();
+    }
+
+    function startGameAnalysis() {
+      if (!geFrames.length || !curGame) return;
+      geStockfishQueue = geStockfishQueue.filter(function(job) { return job.generation === geAnalysisGeneration; });
+      var jobs = new Array();
+      for (var i = 0; i < geFrames.length; i++) {
+        jobs.push({ generation: geAnalysisGeneration, index: i, fen: frameToFen(geFrames[i], curGame._clipStart + i) });
+      }
+      if (geStockfishReady) {
+        geStockfishQueue = jobs;
+        runNextStockfishJob();
+      } else if (geStockfishUnavailable) {
+        fallbackFrameQueue(jobs);
+      }
+    }
+
+    function stockfishWhiteCp(score, fen) {
+      if (!score) return 0;
+      var whiteSign = fen.split(/\s+/)[1] === 'w' ? 1 : -1;
+      if (score.type === 'mate') {
+        if (!score.value) return 0;
+        return (score.value > 0 ? 1 : -1) * (25000 - Math.min(1000, Math.abs(score.value) * 2)) * whiteSign;
+      }
+      return score.value * whiteSign;
+    }
+
+    function disableStockfish() {
+      if (geStockfishUnavailable) return;
+      geStockfishUnavailable = true;
+      geStockfishReady = false;
+      clearTimeout(geStockfishReadyTimer);
+      if (geStockfishWorker) {
+        try { geStockfishWorker.terminate(); } catch (error) {}
+        geStockfishWorker = null;
+      }
+      setEnginePill(false);
+      var jobs = geStockfishQueue.slice();
+      geStockfishQueue = new Array();
+      if (geStockfishPending) {
+        clearTimeout(geStockfishPending.timer);
+        jobs.unshift(geStockfishPending);
+        geStockfishPending = null;
+      }
+      fallbackFrameQueue(jobs);
+      if (!jobs.length) startGameAnalysis();
+    }
+
+    function runNextStockfishJob() {
+      if (!geStockfishReady || geStockfishPending || !geStockfishQueue.length) return;
+      var job = geStockfishQueue.shift();
+      geStockfishPending = job;
+      job.timer = setTimeout(disableStockfish, 5000);
+      try {
+        geStockfishWorker.postMessage('position fen ' + job.fen);
+        geStockfishWorker.postMessage('go movetime 350');
+      } catch (error) {
+        disableStockfish();
+      }
+    }
+
+    function initializeStockfish() {
+      try {
+        geStockfishWorker = new Worker('stockfish-19-lite-single.js');
+        geStockfishWorker.onmessage = function(event) {
+          var message = String(event.data || '');
+          if (message.indexOf('uciok') !== -1) {
+            try {
+              geStockfishWorker.postMessage('isready');
+            } catch (error) {
+              disableStockfish();
+            }
+            return;
+          }
+          if (message.indexOf('readyok') !== -1) {
+            if (!geStockfishReady && !geStockfishUnavailable) {
+              clearTimeout(geStockfishReadyTimer);
+              geStockfishReady = true;
+              setEnginePill(true);
+              startGameAnalysis();
+            }
+            return;
+          }
+          var job = geStockfishPending;
+          if (!job) return;
+          var scoreMatch = message.match(/\bscore\s+(cp|mate)\s+(-?\d+)/);
+          if (scoreMatch) job.score = { type: scoreMatch[1], value: parseInt(scoreMatch[2], 10) };
+          if (message.match(/^bestmove\s+\S+/)) {
+            clearTimeout(job.timer);
+            geStockfishPending = null;
+            applyFrameEvaluation(job, stockfishWhiteCp(job.score, job.fen));
+            runNextStockfishJob();
+          }
+        };
+        geStockfishWorker.onerror = function(event) {
+          if (event && event.preventDefault) event.preventDefault();
+          disableStockfish();
+        };
+        geStockfishReadyTimer = setTimeout(disableStockfish, 1500);
+        geStockfishWorker.postMessage('uci');
+      } catch (error) {
+        disableStockfish();
+      }
+    }
 
     function parseRealOppElo(bg, fallbackElo) {
       if (typeof bg.oppElo === 'number' && bg.oppElo >= 200 && bg.oppElo <= 2600) return bg.oppElo;
@@ -609,10 +840,12 @@ return mixed;
         var sq = document.createElement('div');
         sq.className = 'ge-sq ' + ((r + c) % 2 === 0 ? 'ge-l' : 'ge-d');
         if (fr.from === idx || fr.to === idx) sq.classList.add('ge-last');
+        if (fr.moment && fr.moment.kind === 'blunder' && (fr.from === idx || fr.to === idx)) sq.classList.add('ge-blunder-last');
         var p = fr.bd[r][c];
         if (p) sq.textContent = UNI[p] || '';
         brd.appendChild(sq);
       }
+      renderEvalBar(fr);
 
       var isTargetW = (curGame && curGame.targetSide === 'W');
       var wTag = isTargetW ? '🎯 TARGET: ' : '';
@@ -623,9 +856,11 @@ return mixed;
       var mvBox = document.getElementById('ge-moves');
       var lines = new Array();
       for (var j = 0; j < geMoves.length; j += 2) {
+        var wMoment = geFrames[j + 1] && geFrames[j + 1].moment;
+        var bMoment = geFrames[j + 2] && geFrames[j + 2].moment;
         var wCls = (j + 1 === geIdx) ? 'style="color:#7fffd4;font-weight:900;"' : '';
         var bCls = (j + 2 === geIdx) ? 'style="color:#7fffd4;font-weight:900;"' : '';
-        lines.push(((j / 2) + 1) + '. <span ' + wCls + '>' + geMoves.at(j) + '</span>' + (geMoves.at(j + 1) ? ' <span ' + bCls + '>' + geMoves.at(j + 1) + '</span>' : ''));
+        lines.push(((j / 2) + 1) + '. <span ' + wCls + '>' + geMoves.at(j) + (wMoment && wMoment.kind === 'blunder' ? ' ??' : (wMoment ? ' ?' : '')) + '</span>' + (geMoves.at(j + 1) ? ' <span ' + bCls + '>' + geMoves.at(j + 1) + (bMoment && bMoment.kind === 'blunder' ? ' ??' : (bMoment ? ' ?' : '')) + '</span>' : ''));
       }
       mvBox.innerHTML = lines.join(' &nbsp; ');
     };
@@ -649,6 +884,10 @@ return mixed;
       if (clipStart % 2 === 1) clipStart--;
       geMoves = fullBuilt.cleanSans.slice(clipStart, clipStart + 38);
       geFrames = fullBuilt.frames.slice(clipStart, clipStart + 39);
+      geAnalysisGeneration++;
+      geFrames.forEach(function(frame) { delete frame.evalCp; delete frame.moment; });
+      curGame._getPosCp = fullBuilt.getPosCp;
+      curGame._clipStart = clipStart;
       curGame._clipPhaseTag = isEndgameClip ? ' · ♟️ Endgame Clip' : ' · 🌱 Opening/Mid';
 
 
@@ -684,11 +923,16 @@ return mixed;
       document.getElementById('ge-top-elo').textContent = 'Elo: ???';
       document.getElementById('ge-bot-elo').textContent = 'Elo: ???';
             document.getElementById('ge-source-tag').textContent = curGame.source + (curGame._clipPhaseTag || '');
+            var evalLabel = document.getElementById('ge-eval-label');
+            var evalFill = document.getElementById('ge-eval-fill');
+            if (evalLabel) evalLabel.textContent = '0.0';
+            if (evalFill) evalFill.style.width = '50%';
 
       document.getElementById('ge-guess-box').style.display = 'block';
       document.getElementById('ge-reveal').style.display = 'none';
       window.geDraw();
       startAutoPlay();
+      startGameAnalysis();
     };
 
     window.geSubmitGuess = function() {
@@ -742,10 +986,12 @@ return mixed;
           '<span>🟩 Mint Pin = Actual (' + actual + ')</span>' +
         '</div>' +
         '<div style="font-size:12.5px;color:#dcdcdc;margin-bottom:10px;"><strong>' + curGame.title + '</strong> · ' + curGame.white + ' (' + curGame.wElo + ') vs ' + curGame.black + ' (' + curGame.bElo + ')</div>' +
+        '<div style="font-size:11px;color:#aaa;margin-bottom:10px;"><strong style="color:#ffd54f;">Key moments:</strong> <span id="ge-key-moments">Analyzing…</span></div>' +
         '<div class="ge-row">' +
           '<button type="button" class="ge-btn" onclick="geSendToAnalysis()">🔍 Analyze Game</button>' +
           '<button type="button" class="ge-btn ge-btn-go" onclick="geLoadNext()">Next Round ▶</button>' +
         '</div>';
+      renderKeyMoments();
       window.geDraw();
     };
 
@@ -763,6 +1009,7 @@ return mixed;
     document.getElementById('ge-best').textContent = geBest;
     document.getElementById('ge-bullseyes').textContent = geBullseyes;
     geLoadNext();
+    window.addEventListener('load', initializeStockfish);
   })();
   </script>
 </body>
