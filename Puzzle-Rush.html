@@ -65,6 +65,23 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Chess Club — Puzzle Rush</title>
+<style>
+  @media (max-width: 680px) {
+    html body { padding: 60px 10px 84px 10px !important; overflow-x: hidden; }
+    #rushWidget { grid-template-columns: 1fr !important; gap: 12px !important; padding: 10px !important; }
+    #rushBoard {
+      --mobile-board-size: min(92vw, 380px);
+      width: var(--mobile-board-size) !important;
+      height: var(--mobile-board-size) !important;
+      grid-template-columns: 22px repeat(8, calc((var(--mobile-board-size) - 22px) / 8)) !important;
+      grid-template-rows: repeat(8, calc((var(--mobile-board-size) - 22px) / 8)) 22px !important;
+    }
+    #rushBoard > div { width: 100% !important; height: 100% !important; line-height: 1 !important; }
+    #rushBoard > div:not(:nth-child(9n + 1)):not(:nth-last-child(-n + 9)) { font-size: clamp(22px, 8vw, 36px) !important; }
+    #rushStatsGrid { grid-template-columns: 1fr !important; }
+    input, select, textarea { font-size: 16px !important; }
+  }
+</style>
 </head>
 <body style="margin:0; padding:74px 20px 56px 84px; background:#16161b; color:#ffffff; font-family:system-ui,-apple-system,sans-serif; min-height:100vh; box-sizing:border-box;">
 
@@ -92,7 +109,7 @@
         </div>
 
         <!-- Score, High Score & 3 Strikes Bar -->
-        <div style="display: grid !important; grid-template-columns: 1fr 1fr 1.2fr !important; gap: 8px !important; text-align: center !important;">
+        <div id="rushStatsGrid" style="display: grid !important; grid-template-columns: 1fr 1fr 1.2fr; gap: 8px !important; text-align: center !important;">
             <div style="background: #2b2b36 !important; border-radius: 8px !important; padding: 8px 6px !important;">
                 <div style="font-size: 10px !important; color: #aaa !important; text-transform: uppercase !important;">Score</div>
                 <div id="rushScoreDisplay" style="font-size: 20px !important; font-weight: 900 !important; color: #7fffd4 !important;">0</div>
@@ -109,7 +126,7 @@
 
         <!-- Mode Selector & Current Puzzle Rating -->
         <div style="display: flex !important; justify-content: space-between !important; align-items: center !important; gap: 8px !important; flex-wrap: wrap !important;">
-            <select id="rushModeSel" style="padding: 8px 10px !important; border-radius: 6px !important; border: 1px solid #3c4043 !important; background: #2b2b36 !important; color: #fff !important; font-weight: 700 !important; cursor: pointer !important; font-size: 13px !important;">
+            <select id="rushModeSel" style="padding: 8px 10px !important; border-radius: 6px !important; border: 1px solid #3c4043 !important; background: #2b2b36 !important; color: #fff !important; font-weight: 700 !important; cursor: pointer !important; font-size: 13px;">
                 <option value="3min" selected>⚡ 3 Minutes</option>
                 <option value="5min">⏱️ 5 Minutes</option>
                 <option value="survival">♾️ Survival (No Clock)</option>
