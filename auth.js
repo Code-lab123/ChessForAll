@@ -183,13 +183,15 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
       );
       return res.ok;
     },
-    getAllPuzzles: async function() {
+        getAllPuzzles: async function() {
       if (!this.ready) return null;
-      var res = await fetch(SUPABASE_URL + '/rest/v1/club_puzzles?select=id,data&order=created_at.desc', { headers: getAuthHeaders('') });
+      await ensureAnonSession();
+      var res = await fetch(SUPABASE_URL + '/rest/v1/club_puzzles?select=id,data&order=created_at.desc&limit=100', { headers: getAuthHeaders('') });
       if (!res.ok) throw new Error('Supabase puzzles fetch failed: ' + res.status);
       var rows = await res.json();
       return rows.map(function(r) { return r.data; }).filter(Boolean);
     },
+
     upsertPuzzles: async function(list) {
       if (!this.ready || !Array.isArray(list) || !list.length) return false;
       await ensureAnonSession();
@@ -293,8 +295,8 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
     'clubPuzSolvedPersistent', 'clubPuzAttemptsPersistent', 'clubPuzStreakPersistent',
     'clubBestStreakPersistent', 'clubPeakPuzElo', 'clubPeakOnlineElo', 'clubPeakBotElo',
     'clubRushBest_3min', 'clubRushBest_5min', 'clubRushBest_survival',
-    'clubBlunderVault', 'clubRemovedBlunders', 'clubUnlockedAchievements',
-    'clubUserAvatar', 'clubVisionBest'
+        'clubBlunderVault', 'clubRemovedBlunders', 'clubUnlockedAchievements',
+    'clubUserAvatar', 'clubVisionBest', 'clubDailyStreakCount', 'clubDailyStreakLastDate'
   ];
 
   function clearUserDeviceCache() {
@@ -422,10 +424,13 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
         if (single) {
           var localTs = (db[curKey] && db[curKey].lastUpdated) || 0;
           var cloudTs = single.lastUpdated || 0;
-          if (cloudTs >= localTs) {
+                    if (cloudTs >= localTs) {
+            var keepStreak = Math.max(Number(single.dailyActivityStreak) || 0, Number(db[curKey] && db[curKey].dailyActivityStreak) || 0);
             db[curKey] = Object.assign({}, db[curKey] || {}, single);
+            if (keepStreak > 0) db[curKey].dailyActivityStreak = keepStreak;
             localStorage.setItem('chessSiteUsersDB', JSON.stringify(db));
           }
+
         } else if (db[curKey] && isValidUserRecord(curKey, db[curKey])) {
           db[curKey].lastUpdated = Date.now();
           await window.ClubDB.upsertUsers(db);
@@ -1619,10 +1624,15 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
     return;
   }
 
-  if (cur && cur.toLowerCase() === ADMIN_USER.toLowerCase() && window.sbClient) {
-    window.sbClient.from('fair_play_reports').select('*').eq('status', 'open').order('created_at', { ascending: false }).limit(25).then(function(res) {
-      var reports = (res && res.data) || [];
-      if (reports.length === 0) return;
+    if (cur && cur.toLowerCase() === ADMIN_USER.toLowerCase() && window.ClubDB && window.ClubDB.ready) {
+    window.ClubDB.ensureSession().then(function() {
+      return fetch(window.ClubDB.url + '/rest/v1/fair_play_reports?status=eq.open&order=created_at.desc&limit=25', {
+        headers: window.ClubDB.getHeaders('')
+      });
+    }).then(function(res) {
+      return (res && res.ok) ? res.json() : [];
+    }).then(function(reports) {
+      if (!Array.isArray(reports) || reports.length === 0) return;
 
       var badge = document.createElement('button');
       badge.textContent = '🛡️ Fair Play (' + reports.length + ')';
@@ -1658,7 +1668,11 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
             var users = window.ChessAuth.getUsers();
             users[target.toLowerCase()] = { bannedReason: msg, lastUpdated: Date.now() };
             window.ChessAuth.saveUsers(users);
-            await window.sbClient.from('fair_play_reports').update({ status: 'banned' }).eq('username', target);
+            await fetch(window.ClubDB.url + '/rest/v1/fair_play_reports?username=eq.' + encodeURIComponent(target), {
+              method: 'PATCH',
+              headers: window.ClubDB.getHeaders('return=minimal'),
+              body: JSON.stringify({ status: 'banned' })
+            });
             alert('Banned @' + target + '. They will see the suspension notice on their next visit.');
             box.remove();
           };
@@ -1666,14 +1680,20 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
 
         box.querySelectorAll('[data-dismiss]').forEach(function(b) {
           b.onclick = async function() {
-            await window.sbClient.from('fair_play_reports').update({ status: 'dismissed' }).eq('id', b.getAttribute('data-dismiss'));
+            var repId = b.getAttribute('data-dismiss');
+            await fetch(window.ClubDB.url + '/rest/v1/fair_play_reports?id=eq.' + encodeURIComponent(repId), {
+              method: 'PATCH',
+              headers: window.ClubDB.getHeaders('return=minimal'),
+              body: JSON.stringify({ status: 'dismissed' })
+            });
             b.parentElement.parentElement.remove();
           };
         });
       };
       document.body.appendChild(badge);
-    });
+    }).catch(function() {});
   }
+
     var _pulseWs = null, _pulseQueue = [];
   window.broadcastClubPulse = function(payloadObj) {
     if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return;
