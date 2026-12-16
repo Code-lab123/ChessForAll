@@ -312,12 +312,26 @@
       if (byId('bmSyncBadge')) byId('bmSyncBadge').innerText = '🔗 Copied ' + bot.name + ' link!';
     };
 
+       window.playRosterBot = function(idx) {
+      var bot = ALL_BOTS[idx];
+      if (bot) launchBotMatch(bot);
+    };
+
+    window.shareRosterBot = function(idx) {
+      var bot = ALL_BOTS[idx];
+      if (!bot) return;
+      if (navigator.clipboard) navigator.clipboard.writeText(encodeBotToUrl(bot));
+      if (byId('bmSyncBadge')) byId('bmSyncBadge').innerText = '🔗 Copied ' + bot.name + ' link!';
+    };
+
     function renderRoster() {
       var grid = byId('bmRosterGrid');
       if (!grid) return;
       if (byId('bmRosterCount')) byId('bmRosterCount').innerText = ALL_BOTS.length;
-      grid.innerHTML = ALL_BOTS.map(function(b, idx) {
-        return '<div class="bot-showcase-card">' +
+      var html = '';
+      for (var idx = 0; idx < ALL_BOTS.length; idx++) {
+        var b = ALL_BOTS[idx];
+        html += '<div class="bot-showcase-card" style="position:relative; z-index:2;">' +
           '<div>' +
             '<div class="bsc-top">' +
               '<div class="bsc-avatar">' + b.avatar + '</div>' +
@@ -327,14 +341,15 @@
           '</div>' +
           '<div class="bsc-bars">' + renderBarsHtml(b) + '</div>' +
           '<div style="display:flex; gap:8px;">' +
-            '<button type="button" class="bm-btn-mint" style="flex:1; padding:9px;" onclick="window.launchBotByIdx(' + idx + ')">⚔️ Play Bot</button>' +
-            '<button type="button" class="bm-btn-dark" style="padding:9px 11px;" onclick="window.copyBotByIdx(' + idx + ')">🔗</button>' +
+            '<button type="button" class="bm-btn-mint" style="flex:1; padding:9px; cursor:pointer;" onclick="window.playRosterBot(' + idx + ')">⚔️ Play Bot</button>' +
+            '<button type="button" class="bm-btn-dark" style="padding:9px 11px; cursor:pointer;" onclick="window.shareRosterBot(' + idx + ')">🔗</button>' +
           '</div>' +
         '</div>';
-      }).join('');
+      }
+      grid.innerHTML = html;
     }
 
-       function mergeAndRenderBots(localBots, cloudBots) {
+    function syncRenderAllBots(localBots, cloudBots) {
       var merged = new Array(), seen = {};
       localBots.concat(cloudBots).concat(BUILTIN_BOTS).forEach(function(b) {
         if (b && b.name && !seen[b.name.toLowerCase()]) {
@@ -345,6 +360,35 @@
       ALL_BOTS = merged;
       renderRoster();
     }
+
+    window.loadAllBots = async function(forceCloud) {
+      var localBots = new Array();
+      try { localBots = JSON.parse(localStorage.getItem(LOCAL_BOTS_KEY) || '[]'); } catch (e) {}
+      if (!Array.isArray(localBots)) localBots = new Array();
+
+      var cloudBots = new Array();
+      try { cloudBots = JSON.parse(localStorage.getItem(CLOUD_CACHE_KEY) || '[]'); } catch (e) {}
+      if (!Array.isArray(cloudBots)) cloudBots = new Array();
+
+      // Render immediately with 0ms delay
+      syncRenderAllBots(localBots, cloudBots);
+
+      var lastAt = parseInt(localStorage.getItem(CLOUD_CACHE_TS) || '0', 10);
+      if ((forceCloud || (Date.now() - lastAt > 300000)) && window.ClubDB && window.ClubDB.ready) {
+        try {
+          if (typeof window.ClubDB.ensureSession === 'function') await window.ClubDB.ensureSession();
+          var res = await fetch(window.ClubDB.url + '/rest/v1/club_puzzles?id=like.bot_%25&select=data&limit=25', { headers: window.ClubDB.getHeaders('') });
+          if (res && res.ok) {
+            var rows = await res.json();
+            cloudBots = rows.map(function(r) { return r && r.data && r.data.bot; }).filter(Boolean);
+            localStorage.setItem(CLOUD_CACHE_KEY, JSON.stringify(cloudBots));
+            localStorage.setItem(CLOUD_CACHE_TS, String(Date.now()));
+            syncRenderAllBots(localBots, cloudBots);
+          }
+        } catch (e) {}
+      }
+    };
+
 
     window.loadAllBots = async function(forceCloud) {
       var localBots = new Array();
@@ -587,13 +631,29 @@ var ttTable = Object.create(null), ttSize = 0, killers1 = new Int32Array(128), k
 function genMoves(cl, b, capOnly, ply, ttBest, rootMode) {
 var moves = new Array(), scores = new Array(), isW = (cl === 'W'), cmap = isW ? isWhiteMap : isBlackMap, emap = isW ? isBlackMap : isWhiteMap, backRank = isW ? 7 : 0;
 var sp = ply < 127 ? ply : 127, k1 = killers1.at(sp), k2 = killers2.at(sp);
-function pushM(fr, fc, tr, tc, isEP, isCastle) {
-var tgt = b.at(tr).at(tc), pc = b.at(fr).at(fc), isP = (pc === 'P' && tr === 0) || (pc === 'p' && tr === 7), isC = (tgt !== '' || isEP);
-if (capOnly && !isC && !isP) return;
-var code = encodeMove(fr, fc, tr, tc, isEP, isCastle);
-var s = (code === ttBest) ? 300000 : (isC ? (60000 + (tgt !== '' ? vals[tgt] : 100) * 12 - vals[pc]) : (isP ? 55000 : (code === k1 ? 30000 : (code === k2 ? 28000 : (isCastle ? 18000 : 0)))));
-moves.push(code); scores.push(s);
-}
+        function isPawnDefended(tr, tc, byWhite) {
+          if (byWhite) return tr < 7 && ((tc > 0 && b.at(tr + 1).at(tc - 1) === 'P') || (tc < 7 && b.at(tr + 1).at(tc + 1) === 'P'));
+          return tr > 0 && ((tc > 0 && b.at(tr - 1).at(tc - 1) === 'p') || (tc < 7 && b.at(tr - 1).at(tc + 1) === 'p'));
+        }
+        function pushM(fr, fc, tr, tc, isEP, isCastle) {
+          var tgt = b.at(tr).at(tc), pc = b.at(fr).at(fc), isP = (pc === 'P' && tr === 0) || (pc === 'p' && tr === 7), isC = (tgt !== '' || isEP);
+          if (capOnly && !isC && !isP) return;
+          var code = encodeMove(fr, fc, tr, tc, isEP, isCastle);
+          var s = 0;
+          var defendedByOppPawn = isPawnDefended(tr, tc, !isW);
+          if (code === ttBest) s = 300000;
+          else if (isC) {
+            var cVal = tgt !== '' ? vals[tgt] : 100, aVal = vals[pc];
+            s = (defendedByOppPawn && cVal + 100 < aVal) ? (12000 + cVal * 8 - aVal) : (65000 + cVal * 12 - aVal);
+          } else if (isP) s = 55000;
+          else if (code === k1) s = 30000;
+          else if (code === k2) s = 28000;
+          else if (isCastle) s = 20000;
+          else if (defendedByOppPawn && vals[pc] > 100) s = -8000;
+          else s = (isW ? (7 - tr) : tr) * 14 + (3.5 - Math.abs(3.5 - tc)) * 10;
+          moves.push(code); scores.push(s);
+        }
+
 for (var r = 0; r < 8; r++) for (var c = 0; c < 8; c++) {
 var p = b.at(r).at(c); if (p === '' || !cmap[p]) continue;
 if (p === 'P' || p === 'p') {
@@ -629,18 +689,21 @@ var ts = gen.scores.at(idx); gen.scores.splice(idx, 1, gen.scores.at(bestI)); ge
 return gen.moves.at(idx);
 }
 function makeSim(b, code) {
-var fr = (code >> 9) & 7, fc = (code >> 6) & 7, tr = (code >> 3) & 7, tc = code & 7, op = b.at(fr).at(fc), cap = b.at(tr).at(tc);
+var fr = (code >> 9) & 7, fc = (code >> 6) & 7, tr = (code >> 3) & 7, tc = code & 7, op = b.at(fr).at(fc), cap = b.at(tr).at(tc), epCap = '';
+if ((code & 4096) !== 0) { epCap = b.at(fr).at(tc); b.at(fr).splice(tc, 1, ''); }
 b.at(tr).splice(tc, 1, (tr === 7 && op === 'p') ? 'q' : ((tr === 0 && op === 'P') ? 'Q' : op)); b.at(fr).splice(fc, 1, '');
 if (op === 'K') { wKing.r = tr; wKing.c = tc; } else if (op === 'k') { bKing.r = tr; bKing.c = tc; }
 if ((code & 8192) !== 0) { var cr = b.at(tr); if (tc === 6) { cr.splice(5, 1, cr.at(7)); cr.splice(7, 1, ''); } else { cr.splice(3, 1, cr.at(0)); cr.splice(0, 1, ''); } }
-return { op: op, cap: cap };
+return { op: op, cap: cap, epCap: epCap };
 }
 function unmakeSim(b, code, u) {
 var fr = (code >> 9) & 7, fc = (code >> 6) & 7, tr = (code >> 3) & 7, tc = code & 7;
 b.at(fr).splice(fc, 1, u.op); b.at(tr).splice(tc, 1, u.cap);
+if ((code & 4096) !== 0) { b.at(fr).splice(tc, 1, u.epCap); }
 if (u.op === 'K') { wKing.r = fr; wKing.c = fc; } else if (u.op === 'k') { bKing.r = fr; bKing.c = fc; }
 if ((code & 8192) !== 0) { var cr = b.at(tr); if (tc === 6) { cr.splice(7, 1, cr.at(5)); cr.splice(5, 1, ''); } else { cr.splice(0, 1, cr.at(3)); cr.splice(3, 1, ''); } }
 }
+
 var nodes = 0;
 function quiesce(b, alpha, beta, isMax, qd) {
 if ((++nodes & 511) === 0 && Date.now() - startTime > timeLimitMs) { timeUp = true; return 0; }
@@ -723,12 +786,35 @@ bestEvalMoves = curMoves;
 topCodes = bestEvalMoves.map(function(it) { return it.code; });
 }
 if (!bestEvalMoves.length) bestEvalMoves = new Array({ code: topCodes.at(0), score: evalBoardWithSliders(simBoard, botProfile) });
-var targetIdx = 0, roll = Math.random() * 100;
-if (!isHintMode && effElo < 1500 && bestEvalMoves.length > 1) {
-if (effElo < 800 && roll > 45) targetIdx = Math.floor(Math.random() * Math.min(3, bestEvalMoves.length));
-else if (effElo < 1200 && roll > 65) targetIdx = 1;
-}
-var chosen = bestEvalMoves.at(targetIdx);
+      // Grandmaster Opening Book for 1200+ Elo bots in the first 4 plies
+      if (!isHintMode && effElo >= 1200 && moveHistory.length <= 3) {
+        var bookPool = new Array();
+        if (moveHistory.length === 0) bookPool = new Array(encodeMove(6,4,4,4,false,false), encodeMove(6,3,4,3,false,false), encodeMove(6,2,4,2,false,false), encodeMove(7,6,5,5,false,false));
+        else if (moveHistory.length === 1) bookPool = bd.at(4).at(4) === 'P' ? new Array(encodeMove(1,2,3,2,false,false), encodeMove(1,4,3,4,false,false), encodeMove(1,4,2,4,false,false)) : new Array(encodeMove(0,6,2,5,false,false), encodeMove(1,3,3,3,false,false));
+        else if (moveHistory.length === 2 && bd.at(4).at(4) === 'P' && bd.at(3).at(4) === 'p') bookPool = new Array(encodeMove(7,6,5,5,false,false));
+        else if (moveHistory.length === 3 && bd.at(4).at(4) === 'P' && bd.at(3).at(4) === 'p' && bd.at(5).at(5) === 'N') bookPool = new Array(encodeMove(0,1,2,2,false,false), encodeMove(0,6,2,5,false,false));
+        var validBook = bookPool.filter(function(bc) { return topCodes.indexOf(bc) !== -1; });
+        if (validBook.length > 0) {
+          var bPick = validBook.at(Math.floor(Math.random() * validBook.length));
+          return { fr: (bPick >> 9) & 7, fc: (bPick >> 6) & 7, tr: (bPick >> 3) & 7, tc: bPick & 7, isENPassant: false, isCastle: false, score: 0 };
+        }
+      }
+
+      var targetIdx = 0, roll = Math.random() * 100;
+      var bestSc = bestEvalMoves.at(0).score;
+      function withinDrop(idx, maxCp) {
+        if (idx >= bestEvalMoves.length) return false;
+        var drop = isBotBlack ? (bestSc - bestEvalMoves.at(idx).score) : (bestEvalMoves.at(idx).score - bestSc);
+        return drop <= maxCp;
+      }
+      if (!isHintMode && effElo < 1800 && bestEvalMoves.length > 1) {
+        if (effElo < 500) targetIdx = Math.floor(Math.random() * Math.max(1, Math.ceil(bestEvalMoves.length * 0.55)));
+        else if (effElo < 850 && roll > 40) targetIdx = Math.floor(Math.random() * Math.min(3, bestEvalMoves.length));
+        else if (effElo < 1250 && roll > 55 && withinDrop(1, 160)) targetIdx = 1;
+        else if (effElo < 1600 && roll > 72 && withinDrop(1, 80)) targetIdx = 1;
+      }
+      var chosen = bestEvalMoves.at(targetIdx);
+
 return {
 fr: (chosen.code >> 9) & 7, fc: (chosen.code >> 6) & 7, tr: (chosen.code >> 3) & 7, tc: chosen.code & 7,
 isENPassant: (chosen.code & 4096) !== 0, isCastle: (chosen.code & 8192) !== 0, score: chosen.score
@@ -912,11 +998,19 @@ renderMoveList(); saveState();
 if (checkEndState(nextCl)) { drawBoard(); return; }
 turn = nextCl; drawBoard(); setTimeout(executeBotTurn, 260);
 };
-syncSliders();
-ALL_BOTS = BUILTIN_BOTS.slice();
-renderRoster();
-loadAllBots(false).then(function() { var shared = decodeBotFromUrl(); if (shared) launchBotMatch(shared); });
+function bootBotMaker() {
+  syncSliders();
+  ALL_BOTS = BUILTIN_BOTS.slice();
+  renderRoster();
+  loadAllBots(false).then(function() {
+    var shared = decodeBotFromUrl();
+    if (shared) launchBotMatch(shared);
+  });
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootBotMaker);
+else bootBotMaker();
 })();
+
 
 
 </script>
