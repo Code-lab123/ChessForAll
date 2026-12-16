@@ -662,9 +662,23 @@
       }
     }
 
-    function initializeStockfish() {
+        function initializeStockfish(candidatePaths) {
+      var paths = candidatePaths || new Array(
+        'stockfish/stockfish-19-lite-single.js#stockfish-19-lite-single.wasm',
+        'stockfish-19-lite-single.js#stockfish-19-lite-single.wasm'
+      );
+      if (!paths.length) {
+        disableStockfish();
+        return;
+      }
+      var curPath = paths.at(0);
+      var restPaths = paths.slice(1);
+      var pill = document.getElementById('ge-engine-pill');
+      if (pill) pill.textContent = '⏳ SF19...';
+
       try {
-        geStockfishWorker = new Worker('stockfish-19-lite-single.js');
+        if (geStockfishWorker) { try { geStockfishWorker.terminate(); } catch (e) {} }
+        geStockfishWorker = new Worker(curPath);
         geStockfishWorker.onmessage = function(event) {
           var message = String(event.data || '');
           if (message.indexOf('uciok') !== -1) {
@@ -697,12 +711,21 @@
         };
         geStockfishWorker.onerror = function(event) {
           if (event && event.preventDefault) event.preventDefault();
-          disableStockfish();
+          clearTimeout(geStockfishReadyTimer);
+          if (pill) pill.title = 'Worker error on ' + curPath;
+          if (restPaths.length) initializeStockfish(restPaths);
+          else disableStockfish();
         };
-        geStockfishReadyTimer = setTimeout(disableStockfish, 1500);
+        geStockfishReadyTimer = setTimeout(function() {
+          if (pill) pill.title = 'Timeout on ' + curPath;
+          if (restPaths.length) initializeStockfish(restPaths);
+          else disableStockfish();
+        }, 6000);
         geStockfishWorker.postMessage('uci');
       } catch (error) {
-        disableStockfish();
+        if (pill) pill.title = 'Blocked: ' + (error && error.message ? error.message : 'error');
+        if (restPaths.length) initializeStockfish(restPaths);
+        else disableStockfish();
       }
     }
 
@@ -1009,7 +1032,8 @@ return mixed;
     document.getElementById('ge-best').textContent = geBest;
     document.getElementById('ge-bullseyes').textContent = geBullseyes;
     geLoadNext();
-    window.addEventListener('load', initializeStockfish);
+        window.addEventListener('load', function() { initializeStockfish(); });
+
   })();
   </script>
 </body>
