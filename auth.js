@@ -959,10 +959,13 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
 
     db[key].botGames.push({
       botName: gameData.botName || 'Club Bot',
+      gameType: 'bot',
       result: gameData.result || 'draw',
       moves: gameData.moves || [],
       pgn: gameData.pgn || '',
       playerColor: gameData.playerColor || 'W',
+      playerElo: Number(gameData.playerElo) || Number(db[key].botElo) || 0,
+      opponentElo: Math.max(0, Number(gameData.opponentElo) || 0),
       date: Date.now()
     });
     safeSetLocalDB(db);
