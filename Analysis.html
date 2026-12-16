@@ -67,6 +67,7 @@
     .ca-bar-bg { width: 100%; height: 8px; background: #111; border-radius: 99px; overflow: hidden; margin-top: 5px; display: block; }
     .ca-bar-fg { height: 100%; width: 0%; background: linear-gradient(90deg, #00b4d8, #7fffd4); transition: width 0.1s linear; display: block; }
     .ca-card { background: #16161b; border: 1px solid #2e3039; border-radius: 8px; padding: 9px; }
+    .ca-engine-status { display: inline-flex; align-items: center; white-space: nowrap; font-size: 10px; font-weight: 800; color: #aaa; background: #16161b; border: 1px solid #3c4043; padding: 3px 8px; border-radius: 999px; }
     .ca-acc-grid { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; text-align: center; margin-bottom: 7px; }
     .ca-acc-cell { background: #22222a; border: 1px solid #3c4043; border-radius: 6px; padding: 5px; }
     .ca-acc-val { font-size: 17px; font-weight: 900; display: block; }
@@ -148,6 +149,7 @@
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
         <span id="ca-opening-tag" style="font-size:11px; font-weight:800; color:#7fffd4; background:#16161b; border:1px solid #2e3039; padding:3px 9px; border-radius:999px;">📖 Starting Position</span>
         <span id="ca-player-names" style="font-size:11px; font-weight:700; color:#aaa;">White vs. Black</span>
+        <span class="ca-engine-status" id="ca-engine-status" aria-live="polite">🧠 Club JS Engine</span>
       </div>
 
 
@@ -712,6 +714,141 @@
     return { cp: best.sc, secondCp: second.sc, mate: mateIn, best: best.san, bestMove: best.m, depthReached: reached };
   }
 
+  var stockfishWorker = null, stockfishReady = false, stockfishUnavailable = false;
+  var stockfishPending = null, stockfishQueue = new Array(), stockfishReadyTimer = null;
+
+  function setEngineStatus(active) {
+    var status = document.getElementById('ca-engine-status');
+    if (status) status.textContent = active ? '⚡ Stockfish 19 WASM' : '🧠 Club JS Engine';
+  }
+
+  function fallbackStockfishJob(job) {
+    try {
+      job.resolve(analyzePos(job.fen, job.budgetMs));
+    } catch (error) {
+      job.reject(error);
+    }
+  }
+
+  function disableStockfish() {
+    if (stockfishUnavailable) return;
+    stockfishUnavailable = true;
+    stockfishReady = false;
+    clearTimeout(stockfishReadyTimer);
+    if (stockfishWorker) {
+      stockfishWorker.terminate();
+      stockfishWorker = null;
+    }
+    setEngineStatus(false);
+    if (stockfishPending) {
+      clearTimeout(stockfishPending.timer);
+      fallbackStockfishJob(stockfishPending);
+      stockfishPending = null;
+    }
+    while (stockfishQueue.length) fallbackStockfishJob(stockfishQueue.shift());
+  }
+
+  function stockfishPositionResult(job, bestMoveText) {
+    var st = parseF(job.fen), legal = legalMoves(st), score = job.score || { type: 'cp', value: 0 };
+    var whiteSign = st.turn === 'w' ? 1 : -1;
+    function whiteCentipawns(value) {
+      if (value.type !== 'mate') return value.value * whiteSign;
+      return value.value === 0 ? 0 : (value.value > 0 ? 1 : -1) * (25000 - Math.min(1000, Math.abs(value.value) * 2)) * whiteSign;
+    }
+    var mate = score.type === 'mate' ? score.value * whiteSign : null;
+    var cp = whiteCentipawns(score);
+    var uci = bestMoveText.match(/^([a-h][1-8])([a-h][1-8])([qrbn])?$/i);
+    var bestMove = null, best = null;
+    if (uci) {
+      var from = nSq(uci[1]), to = nSq(uci[2]), promo = uci[3] ? uci[3].toLowerCase() : null;
+      bestMove = legal.find(function(m) {
+        return m.from === from && m.to === to && ((m.promo && m.promo.toLowerCase()) || null) === promo;
+      }) || null;
+      if (bestMove) best = toSan(st, bestMove, legal);
+    }
+    return { cp: cp, secondCp: job.secondScore ? whiteCentipawns(job.secondScore) : cp, mate: mate, best: best, bestMove: bestMove, depthReached: job.depth || 0 };
+  }
+
+  function runNextStockfishJob() {
+    if (!stockfishReady || stockfishPending || !stockfishQueue.length) return;
+    var job = stockfishQueue.shift();
+    job.score = null;
+    job.depth = 0;
+    stockfishPending = job;
+    job.timer = setTimeout(function() { disableStockfish(); }, 5000);
+    try {
+      stockfishWorker.postMessage('position fen ' + job.fen);
+      stockfishWorker.postMessage('go movetime 500');
+    } catch (error) {
+      disableStockfish();
+    }
+  }
+
+  function evaluatePosition(fen, budgetMs) {
+    if (!stockfishReady || stockfishUnavailable) {
+      return Promise.resolve(analyzePos(fen, budgetMs));
+    }
+    return new Promise(function(resolve, reject) {
+      stockfishQueue.push({ fen: fen, budgetMs: budgetMs, resolve: resolve, reject: reject });
+      runNextStockfishJob();
+    });
+  }
+
+  function initializeStockfish() {
+    try {
+      stockfishWorker = new Worker('stockfish-19-lite-single.js');
+      stockfishWorker.onmessage = function(event) {
+        var message = String(event.data || '');
+        if (message.indexOf('uciok') !== -1) {
+          try {
+            stockfishWorker.postMessage('setoption name MultiPV value 2');
+            stockfishWorker.postMessage('isready');
+          } catch (error) {
+            disableStockfish();
+          }
+          return;
+        }
+        if (message.indexOf('readyok') !== -1) {
+          if (!stockfishReady && !stockfishUnavailable) {
+            clearTimeout(stockfishReadyTimer);
+            stockfishReady = true;
+            setEngineStatus(true);
+            runNextStockfishJob();
+          }
+          return;
+        }
+        var job = stockfishPending;
+        if (!job) return;
+        var depthMatch = message.match(/\bdepth\s+(\d+)/);
+        if (depthMatch) job.depth = parseInt(depthMatch[1], 10);
+        var scoreMatch = message.match(/\bscore\s+(cp|mate)\s+(-?\d+)/);
+        if (scoreMatch) {
+          var score = { type: scoreMatch[1], value: parseInt(scoreMatch[2], 10) };
+          var multiPvMatch = message.match(/\bmultipv\s+(\d+)/);
+          if (multiPvMatch && multiPvMatch[1] === '2') job.secondScore = score;
+          else job.score = score;
+        }
+        var bestMatch = message.match(/^bestmove\s+(\S+)/);
+        if (bestMatch) {
+          try {
+            var result = stockfishPositionResult(job, bestMatch[1]);
+            clearTimeout(job.timer);
+            stockfishPending = null;
+            job.resolve(result);
+          } catch (error) {
+            disableStockfish();
+          }
+          runNextStockfishJob();
+        }
+      };
+      stockfishWorker.onerror = disableStockfish;
+      stockfishReadyTimer = setTimeout(disableStockfish, 1500);
+      stockfishWorker.postMessage('uci');
+    } catch (error) {
+      disableStockfish();
+    }
+  }
+
   function winPct(cp) {
     var cl = Math.max(-1000, Math.min(1000, cp));
     return 50 + 50 * (2 / (1 + Math.exp(-0.0042 * cl)) - 1);
@@ -897,10 +1034,15 @@
     if (!m) return;
     if (caMainLine && caBranchIdx === -1) caBranchIdx = caIdx;
     var san = toSan(st, m, ms), nx = stepMove(st, m);
-    var res = analyzePos(toF(nx), 110);
+    var nextEntry = { fen: toF(nx), san: san, from: m.from, to: m.to, isVariation: Boolean(caMainLine), cp: ent.cp || 0, bestMove: null };
     caHist = caHist.slice(0, caIdx + 1);
-    caHist.push(Object.assign({ fen: toF(nx), san: san, from: m.from, to: m.to, isVariation: Boolean(caMainLine) }, res));
+    caHist.push(nextEntry);
     caIdx = caHist.length - 1; caSel = null; caDraw();
+    evaluatePosition(nextEntry.fen, 110).then(function(res) {
+      if (caHist.indexOf(nextEntry) !== -1) { Object.assign(nextEntry, res); caDraw(); }
+    }).catch(function(error) {
+      document.getElementById('ca-note').textContent = 'Position evaluation failed: ' + error.message;
+    });
   };
 
   
@@ -1043,10 +1185,16 @@
       if (m) {
         if (caMainLine && caBranchIdx === -1) caBranchIdx = caIdx;
         var san = toSan(st, m, ms), nx = stepMove(st, m);
-        var res = analyzePos(toF(nx), 110);
+        var nextEntry = { fen: toF(nx), san: san, from: m.from, to: m.to, isVariation: Boolean(caMainLine), cp: ent.cp || 0, bestMove: null };
         caHist = caHist.slice(0, caIdx + 1);
-        caHist.push(Object.assign({ fen: toF(nx), san: san, from: m.from, to: m.to, isVariation: Boolean(caMainLine) }, res));
-        caIdx = caHist.length - 1; caSel = null; caDraw(); return;
+        caHist.push(nextEntry);
+        caIdx = caHist.length - 1; caSel = null; caDraw();
+        evaluatePosition(nextEntry.fen, 110).then(function(res) {
+          if (caHist.indexOf(nextEntry) !== -1) { Object.assign(nextEntry, res); caDraw(); }
+        }).catch(function(error) {
+          document.getElementById('ca-note').textContent = 'Position evaluation failed: ' + error.message;
+        });
+        return;
       }
     }
     caSel = (st.b[realIdx] && isW(st.b[realIdx]) === (st.turn === 'w')) ? realIdx : null;
@@ -1132,7 +1280,7 @@
     clearStatsUI(); caDraw();
   }
 
-  function caReview(skipAutoImport) {
+  async function caReview(skipAutoImport) {
     var rawBox = document.getElementById('ca-txt');
     var rawVal = rawBox ? rawBox.value.trim() : '';
     if (!skipAutoImport && rawVal && caHist.length <= 1) {
@@ -1140,7 +1288,7 @@
       return;
     }
     if (caHist.length <= 1) {
-      var res0 = analyzePos(caHist.at(0).fen, 380);
+      var res0 = await evaluatePosition(caHist.at(0).fen, 380);
       Object.assign(caHist.at(0), res0); caDraw(); return;
     }
     var box = document.getElementById('ca-prog'), bar = document.getElementById('ca-pbar'), lbl = document.getElementById('ca-plbl');
@@ -1148,7 +1296,7 @@
     var step = 0, tot = caHist.length, wNum = 0, wDen = 0, bNum = 0, bDen = 0, line = new Array();
     var cnt = { w:{brilliant:0,great:0,best:0,book:0,inaccuracy:0,mistake:0,blunder:0,good:0}, b:{brilliant:0,great:0,best:0,book:0,inaccuracy:0,mistake:0,blunder:0,good:0} };
 
-               function tick() {
+    async function tick() {
       var pct = Math.min(100, Math.round((step / tot) * 100));
       bar.style.width = pct + '%'; lbl.textContent = 'Analyzing Game... ' + pct + '%';
       if (step < tot) {
@@ -1157,7 +1305,7 @@
         var stCur = parseF(caHist.at(step).fen);
         var isSharpPos = inCheck(stCur, stCur.turn === 'w') || (step > 0 && caHist.at(step).san && (caHist.at(step).san.indexOf('x') !== -1 || caHist.at(step).san.indexOf('+') !== -1));
         var smartBudget = isKnownBook ? 45 : (isSharpPos ? 340 : 220);
-        var res = analyzePos(caHist.at(step).fen, smartBudget);
+        var res = await evaluatePosition(caHist.at(step).fen, smartBudget);
 
         Object.assign(caHist.at(step), res);
         if (step > 0) {
@@ -1297,6 +1445,7 @@
   var pendingPgn = localStorage.getItem('chessPendingAnalysisPgn');
   if (pendingPgn) { localStorage.removeItem('chessPendingAnalysisPgn'); document.getElementById('ca-txt').value = pendingPgn; caImport(); }
   caDraw();
+  window.addEventListener('load', initializeStockfish);
   window.addEventListener('load', caDraw);
 </script>
 </body>
