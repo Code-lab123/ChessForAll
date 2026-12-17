@@ -285,12 +285,18 @@
         buildPlan();
       };
 
+            function sideOf(game) {
+        var raw = String(game.playerColor || game.color || game.side || '').trim().toUpperCase();
+        if (raw.charAt(0) === 'B') return 'B';
+        return 'W';
+      }
+
       function resultOf(game) {
         var result = String(game.result || '').toLowerCase();
         if (result === 'win') return 'win';
         if (result === '1-0' || result === '0-1') {
           var whiteWon = result === '1-0';
-          var playerIsWhite = String(game.playerColor || 'W').toUpperCase() !== 'B';
+          var playerIsWhite = sideOf(game) !== 'B';
           return whiteWon === playerIsWhite ? 'win' : 'loss';
         }
         if (result === 'draw' || result === '1/2-1/2' || result === 'agreed' || result === 'stalemate' || result === 'repetition' || result === 'insufficient' || result === '50move') return 'draw';
@@ -502,7 +508,8 @@ paint();
         games.forEach(function(game) {
           var res = resultOf(game);
           var score = res === 'win' ? 1 : (res === 'draw' ? 0.5 : 0);
-          var side = String(game.playerColor || 'W').toUpperCase() === 'B' ? black : white;
+                    var side = sideOf(game) === 'B' ? black : white;
+
           side.games++;
           side.score += score;
 
