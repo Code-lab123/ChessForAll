@@ -262,7 +262,8 @@
       icon: '🎓',
       label: 'Learn',
       items: new Array(
-        { href: 'Practice-Plan.html', icon: '🧭', label: 'Practice Plan' },
+        { label: 'Repertoire Builder', href: 'Repertoire-Builder.html', icon: '📚' }
+
         { href: 'Lessons.html', icon: '🎓', label: 'Lessons' },
         { href: 'Train.html', icon: '🎯', label: 'Training Center' },
         { href: 'Openings.html', icon: '📖', label: 'Openings' },
