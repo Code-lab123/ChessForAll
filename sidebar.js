@@ -266,6 +266,7 @@
         { href: 'Lessons.html', icon: '🎓', label: 'Lessons' },
         { href: 'Train.html', icon: '🎯', label: 'Training Center' },
         { href: 'Openings.html', icon: '📖', label: 'Openings' },
+        { href: 'Opening-Explorer.html', icon: '🧭', label: 'Opening Explorer' },
         { href: 'Blunder-Dojo.html', icon: '🥋', label: 'Blunder Dojo' },
         { href: 'Analysis.html', icon: '🔍', label: 'Analysis' }
       )
