@@ -262,7 +262,7 @@
       icon: '🎓',
       label: 'Learn',
       items: new Array(
-        { label: 'Repertoire Builder', href: 'Repertoire-Builder.html', icon: '📚' }
+        { label: 'Repertoire Builder', href: 'Repertoire-Builder.html', icon: '📚' },
 
         { href: 'Lessons.html', icon: '🎓', label: 'Lessons' },
         { href: 'Train.html', icon: '🎯', label: 'Training Center' },
