@@ -156,8 +156,125 @@
   </style>
 </head>
   <body>
+  <script src="auth.js"></script>
+  <script src="sidebar.js"></script>
+
+  <main class="pp-wrap">
+    <header class="pp-hero">
+      <div>
+        <span class="pp-tag">Self-guided · Live Account Telemetry</span>
+        <h1>🧭 Your Personal Practice Plan</h1>
+        <p>Automatically tailored from your match history, saved blunders, opening win rates, and puzzle ratings.</p>
+      </div>
+      <div class="pp-actions">
+        <span class="pp-button" id="pp-streak-pill" style="cursor:default; border-color:#ffd54f; color:#ffd54f;">🔥 0-Day Streak</span>
+        <a class="pp-button primary" href="Insights.html">📊 Full Insights</a>
+        <a class="pp-button" href="Blunder-Dojo.html">🥋 Blunder Dojo</a>
+      </div>
+    </header>
+
+    <section class="pp-focus" aria-live="polite">
+      <div class="pp-focus-main">
+        <div class="pp-focus-label">🎯 #1 Priority Right Now</div>
+        <h2 id="pp-focus-title">Analyzing your games…</h2>
+        <p id="pp-focus-copy"></p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <a class="pp-button primary" id="pp-focus-cta" href="Train.html" style="min-height:34px;">Start Training →</a>
+          <span id="pp-mini-status" style="font-size:12px; font-weight:800; color:#7fffd4;"></span>
+        </div>
+      </div>
+      <div id="pp-focus-board-wrap" style="display:none; text-align:center;">
+        <div class="pp-mini-board" id="pp-focus-board"></div>
+        <div style="font-size:10.5px; color:#ffd54f; font-weight:800; margin-top:5px;" id="pp-focus-board-cap">Interactive Warm-Up · Click Piece to Solve!</div>
+      </div>
+    </section>
+
+    <section class="pp-metrics" aria-label="Your current progress">
+      <div class="pp-metric"><small>Games Tracked</small><strong id="pp-games">0</strong></div>
+      <div class="pp-metric"><small>Win Rate</small><strong id="pp-winrate">—</strong></div>
+      <div class="pp-metric"><small>Puzzle Rating</small><strong id="pp-puzzle-elo">—</strong></div>
+      <div class="pp-metric"><small>Due Now ⏰</small><strong id="pp-dojo-count" style="color:#ffd54f;">0</strong></div>
+      <div class="pp-metric"><small>Lessons Done</small><strong id="pp-lessons">0</strong></div>
+    </section>
+
+    <section class="pp-pillars" id="pp-pillars" aria-label="4-Pillar Skill Breakdown"></section>
+
+    <div class="pp-grid">
+      <section class="pp-card">
+        <h2><span>📌 Personalized Drills</span><span style="font-size:11px; color:#7fffd4;" id="pp-rec-badge">Auto-Updated</span></h2>
+        <p>Ranked by biggest rating gain potential based on your actual games.</p>
+        <div class="pp-recommendations" id="pp-recommendations" aria-live="polite"></div>
+      </section>
+
+      <section class="pp-card">
+        <h2><span id="pp-session-hdr">⏱️ Today's 20-Min Session</span><span style="font-size:11.5px; color:#7fffd4;" id="pp-daily-score">0 / 3 Done</span></h2>
+        <div class="pp-dur-tabs">
+          <button type="button" class="pp-dur-btn" data-dur="10" onclick="ppSetDuration(10)">⚡ 10m Quick</button>
+          <button type="button" class="pp-dur-btn act" data-dur="20" onclick="ppSetDuration(20)">🎯 20m Standard</button>
+          <button type="button" class="pp-dur-btn" data-dur="45" onclick="ppSetDuration(45)">🔥 45m Deep</button>
+        </div>
+        <div class="pp-week" id="pp-week-strip"></div>
+        <div class="pp-prog-track"><div class="pp-prog-fill" id="pp-daily-bar"></div></div>
+        <div class="pp-routine" id="pp-routine-list"></div>
+      </section>
+    </div>
+
+    <p class="pp-footnote" id="pp-data-note">Your practice plan updates instantaneously from your Chess For All profile.</p>
+  </main>
+
   <script>
+    (function() {
+      var SYMS = { K:'♔', Q:'♕', R:'♖', B:'♗', N:'♘', P:'♙', k:'♚', q:'♛', r:'♜', b:'♝', n:'♞', p:'♟' };
+      var sessionMinutes = parseInt(localStorage.getItem('cfaPracticeDur') || '20', 10) || 20;
+      var miniBlunderObj = null;
+      var miniSelSq = -1;
+      var miniSolved = false;
+
+      function readJson(key, fallback) {
+        try {
+          var parsed = JSON.parse(localStorage.getItem(key) || 'null');
+          return parsed && typeof parsed === 'object' ? parsed : fallback;
+        } catch (e) { return fallback; }
+      }
+
+      function readNumber(key, fallback) {
+        var value = Number(localStorage.getItem(key));
+        return isFinite(value) && value > 0 ? value : fallback;
+      }
+
+      function dateOffsetKey(userKey, daysAgo) {
+        var d = new Date(Date.now() - (daysAgo || 0) * 86400000);
+        return 'cfaPracticePlan_' + (userKey || 'guest') + '_' + d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      }
+
+      function todayKey(userKey) { return dateOffsetKey(userKey, 0); }
+
+      function computeStreakAndWeek(userKey) {
+        var streak = 0;
+        for (var i = 0; i < 60; i++) {
+          var map = readJson(dateOffsetKey(userKey, i), {});
+          var doneAny = Object.keys(map).some(function(k) { return !!map[k]; });
+          if (doneAny) streak++;
+          else if (i > 0) break;
+        }
+        var pill = document.getElementById('pp-streak-pill');
+        if (pill) pill.textContent = '🔥 ' + streak + '-Day Streak';
+
+        var strip = document.getElementById('pp-week-strip');
+        if (!strip) return;
+        var dayNames = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+        var html = '';
+        for (var dAgo = 6; dAgo >= 0; dAgo--) {
+          var dt = new Date(Date.now() - dAgo * 86400000);
+          var m = readJson(dateOffsetKey(userKey, dAgo), {});
+          var hit = Object.keys(m).some(function(k) { return !!m[k]; });
+          html += '<div class="pp-day' + (hit ? ' hit' : '') + (dAgo === 0 ? ' today' : '') + '">' + dayNames[dt.getDay()] + '<br>' + (hit ? '✓' : '·') + '</div>';
+        }
+        strip.innerHTML = html;
+      }
+
       window.ppSetDuration = function(mins) {
+
         sessionMinutes = mins;
         localStorage.setItem('cfaPracticeDur', String(mins));
         document.querySelectorAll('.pp-dur-btn').forEach(function(b) {
@@ -543,13 +660,14 @@ var pillarsData = [
 ];
 var pBox = document.getElementById('pp-pillars');
 if (pBox) {
-pBox.innerHTML = pillarsData.map(function(pl) {
-return '' +
-'' + pl.lbl + '' + pl.val + '/100' +
-'' +
-'';
-}).join('');
+  pBox.innerHTML = pillarsData.map(function(pl) {
+    return '<div class="pp-pillar">' +
+      '<div class="pp-pillar-top"><span>' + pl.lbl + '</span><span style="color:' + pl.col + ';">' + pl.val + '/100</span></div>' +
+      '<div class="pp-pillar-bar"><div class="pp-pillar-fill" style="width:' + pl.val + '%; background:' + pl.col + ';"></div></div>' +
+    '</div>';
+  }).join('');
 }
+
 var focus = recs.at(0);
 document.getElementById('pp-focus-title').textContent = focus.title;
 document.getElementById('pp-focus-copy').textContent = focus.copy;
@@ -577,7 +695,8 @@ document.querySelectorAll('.pp-dur-btn').forEach(function(b) {
 b.classList.toggle('act', parseInt(b.getAttribute('data-dur'), 10) === sessionMinutes);
 });
 var initHdr = document.getElementById('pp-session-hdr');
-if (initHdr) initHdr.textContent = '⏱️ Today's ' + sessionMinutes + '-Min Session';
+if (initHdr) initHdr.textContent = "⏱️ Today's " + sessionMinutes + '-Min Session';
+
 buildPlan();
 if (window.ChessAuth && typeof window.ChessAuth.syncFromCloud === 'function') {
 window.ChessAuth.syncFromCloud().then(buildPlan);
