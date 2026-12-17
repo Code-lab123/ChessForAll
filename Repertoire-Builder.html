@@ -253,13 +253,22 @@
           <div id="rb-quiz-note" style="font-size:12px; color:#b8becb;"></div>
         </div>
 
-        <div class="rb-card" style="padding:12px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <div class="rb-card" style="padding:12px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:8px;">
             <strong style="font-size:12px; color:#7fffd4; text-transform:uppercase; letter-spacing:0.4px;" id="rb-saved-hdr">Saved White Lines (0)</strong>
-            <button type="button" class="rb-btn" style="flex:0 0 auto; padding:4px 9px; font-size:11px;" onclick="rbExportJson()">📥 Export Backup</button>
+            <div style="display:flex; gap:6px;">
+              <button type="button" class="rb-btn" style="flex:0 0 auto; padding:4px 9px; font-size:11px; border-color:#ffd54f; color:#ffd54f;" onclick="rbTogglePgnImport()">📤 Import PGN</button>
+              <button type="button" class="rb-btn" style="flex:0 0 auto; padding:4px 9px; font-size:11px;" onclick="rbExportJson()">📥 Export</button>
+            </div>
+          </div>
+          <div id="rb-import-box" style="display:none; background:#16161b; border:1px solid #3c4043; border-radius:8px; padding:9px; margin-bottom:8px; flex-direction:column; gap:6px;">
+            <input type="text" id="rb-imp-title" class="rb-input" placeholder="Line title (e.g., Sicilian Najdorf: English Attack)" style="font-size:12px; padding:6px 8px;" />
+            <textarea id="rb-imp-pgn" class="rb-input" rows="2" placeholder="Paste moves here (e.g., 1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6)..." style="font-size:12px; padding:6px 8px; resize:vertical;"></textarea>
+            <button type="button" class="rb-btn rb-btn-mint" style="padding:6px 10px;" onclick="rbImportPgnLine()">✓ Add to Repertoire</button>
           </div>
           <div class="rb-lines-list" id="rb-lines-list"></div>
         </div>
+
       </div>
     </div>
   </div>
@@ -308,10 +317,44 @@
     var rbSel = null;
     var flashInfo = { sq: -1, cls: '' };
 
-    var quizQueue = Array.of();
+        var quizQueue = Array.of();
     var quizIdx = 0;
     var quizTargetLine = null;
     var quizStreak = 0;
+    var quizGen = 0;
+    var quizHadMistake = false;
+
+    function rbFsrsGrade(lineObj, cleanSuccess) {
+      var now = Date.now();
+      var DAY = 86400000;
+      var s = Number(lineObj.fsrsStability) || 0;
+      var reps = Number(lineObj.fsrsReps) || 0;
+      if (!cleanSuccess) {
+        s = Math.max(0.4, s * 0.35);
+        reps = 0;
+      } else {
+        s = reps === 0 ? 1.0 : Math.min(180, s * 2.4);
+        reps += 1;
+      }
+      lineObj.fsrsStability = Number(s.toFixed(2));
+      lineObj.fsrsReps = reps;
+      lineObj.nextReviewAt = now + Math.round(s * DAY);
+      var all = loadRepertoire();
+      var idx = all.findIndex(function(x) { return x.id === lineObj.id; });
+      if (idx !== -1) {
+        all[idx] = Object.assign({}, all[idx], lineObj);
+        saveRepertoire(all);
+      }
+    }
+
+    function rbFormatDueBadge(lineObj) {
+      if (!lineObj || !lineObj.nextReviewAt || Date.now() >= Number(lineObj.nextReviewAt)) {
+        return 'Due Now ⏰';
+      }
+      var hrs = Math.round((Number(lineObj.nextReviewAt) - Date.now()) / 3600000);
+      return hrs < 24 ? ('Next: ' + Math.max(1, hrs) + 'h') : ('Next: ' + Math.round(hrs / 24) + 'd');
+    }
+
 
     function isW(p) { return p && p === p.toUpperCase(); }
     function sqN(i) { return 'abcdefgh'.charAt(i % 8) + (8 - Math.floor(i / 8)); }
@@ -516,7 +559,13 @@ if (!all.length) {
 setStatus('No saved lines for ' + (rbSide === 'w' ? 'White' : 'Black') + ' yet — switch to Build Lines first!', '#ffd54f');
 return;
 }
-quizQueue = all.slice().sort(function() { return Math.random() - 0.5; });
+var now = Date.now();
+quizQueue = all.slice().sort(function(a, b) {
+var aDue = (!a.nextReviewAt || now >= Number(a.nextReviewAt)) ? 0 : 1;
+var bDue = (!b.nextReviewAt || now >= Number(b.nextReviewAt)) ? 0 : 1;
+if (aDue !== bDue) return aDue - bDue;
+return (Number(a.nextReviewAt) || 0) - (Number(b.nextReviewAt) || 0);
+});
 quizIdx = 0;
 loadQuizTarget(quizQueue.at(0));
 }
@@ -525,31 +574,53 @@ if (!quizQueue.length) { startQuizForSide(); return; }
 quizIdx = (quizIdx + 1) % quizQueue.length;
 loadQuizTarget(quizQueue.at(quizIdx));
 };
+window.rbDrillSpecificLine = function(lineObj) {
+rbSide = lineObj.side || 'w';
+document.getElementById('rb-side-lbl').textContent = rbSide === 'w' ? 'White' : 'Black';
+rbMode = 'quiz';
+document.getElementById('tab-build').classList.remove('active');
+document.getElementById('tab-quiz').classList.add('active');
+document.getElementById('rb-build-box').style.display = 'none';
+document.getElementById('rb-quiz-box').style.display = 'flex';
+document.getElementById('rb-hint-btn').style.display = 'inline-block';
+quizQueue = loadRepertoire().filter(function(x) { return x.side === rbSide; });
+quizIdx = Math.max(0, quizQueue.findIndex(function(x) { return x.id === lineObj.id; }));
+loadQuizTarget(lineObj);
+};
 function loadQuizTarget(lineObj) {
+quizGen++;
+quizHadMistake = false;
 quizTargetLine = lineObj;
 rbLine = Array.of({ fen: START_FEN, san: '', from: -1, to: -1 });
 rbPly = 0;
 rbSel = null;
 flashInfo = { sq: -1, cls: '' };
-document.getElementById('rb-quiz-progress').textContent = 'Drilling: ' + lineObj.name + ' · Streak: ' + quizStreak + ' 🔥';
+document.getElementById('rb-quiz-progress').textContent = 'Drilling: ' + lineObj.name + ' (' + rbFormatDueBadge(lineObj) + ') · Streak: ' + quizStreak + ' 🔥';
 document.getElementById('rb-quiz-note').textContent = lineObj.note ? ('Coach Note: ' + lineObj.note) : '';
 rbRender();
 advanceOpponentInQuiz();
 }
+function completeQuizLine() {
+quizStreak++;
+rbFsrsGrade(quizTargetLine, !quizHadMistake);
+var nextLbl = rbFormatDueBadge(quizTargetLine);
+document.getElementById('rb-quiz-progress').textContent = 'Completed: ' + quizTargetLine.name + ' (' + nextLbl + ') · Streak: ' + quizStreak + ' 🔥';
+setStatus('🏆 Line Mastered! FSRS scheduled ' + nextLbl + ' — click Next Line → to continue.', '#7fffd4');
+if (window.ClubFX) window.ClubFX.playSound('mate');
+rbRender();
+}
 function advanceOpponentInQuiz() {
 if (rbMode !== 'quiz' || !quizTargetLine) return;
 if (rbPly >= quizTargetLine.sans.length) {
-quizStreak++;
-document.getElementById('rb-quiz-progress').textContent = 'Completed: ' + quizTargetLine.name + ' · Streak: ' + quizStreak + ' 🔥';
-setStatus('🏆 Line Mastered! Click Next Line → to keep drilling.', '#7fffd4');
-rbRender();
+completeQuizLine();
 return;
 }
 var curTurn = parseF(rbLine.at(rbPly).fen).turn;
 if (curTurn !== rbSide) {
+var myGen = ++quizGen;
 var oppSan = quizTargetLine.sans.at(rbPly);
 setTimeout(function() {
-if (rbMode !== 'quiz' || !quizTargetLine) return;
+if (myGen !== quizGen || rbMode !== 'quiz' || !quizTargetLine) return;
 var st = parseF(rbLine.at(rbPly).fen);
 var ms = legalMoves(st);
 var mv = findMoveBySan(st, oppSan);
@@ -558,23 +629,60 @@ var full = toSan(st, mv, ms);
 var nx = stepMove(st, mv);
 rbLine.push({ fen: toF(nx), san: full, from: mv.from, to: mv.to });
 rbPly = rbLine.length - 1;
+if (window.ClubFX) window.ClubFX.playSound(full.indexOf('x') !== -1 ? 'capture' : 'move');
 rbRender();
 if (rbPly >= quizTargetLine.sans.length) {
-quizStreak++;
-setStatus('🏆 Line Mastered! Click Next Line → to keep drilling.', '#7fffd4');
+completeQuizLine();
 } else {
 setStatus('Opponent played ' + full + '. Your move (' + (rbSide === 'w' ? 'White' : 'Black') + ')!', '#ffd54f');
 }
-}, 380);
+}, 360);
 } else {
 setStatus('Your turn (' + (rbSide === 'w' ? 'White' : 'Black') + ') — play the next move of ' + quizTargetLine.name + '!', '#ffd54f');
 }
 }
+
 window.rbHintQuiz = function() {
 if (rbMode !== 'quiz' || !quizTargetLine || rbPly >= quizTargetLine.sans.length) return;
+quizHadMistake = true;
 var expected = quizTargetLine.sans.at(rbPly);
 setStatus('💡 Hint: Your saved move here is ' + expected + '.', '#ffd54f');
 };
+
+window.rbTogglePgnImport = function() {
+var box = document.getElementById('rb-import-box');
+if (!box) return;
+box.style.display = (box.style.display === 'none' || !box.style.display) ? 'flex' : 'none';
+};
+
+window.rbImportPgnLine = function() {
+var rawPgn = (document.getElementById('rb-imp-pgn').value || '').trim();
+if (!rawPgn) return;
+var cleaned = rawPgn.replace(/\[[^\]]*\]/g, ' ').replace(/\{[^}]*\}/g, ' ').replace(/\d+\.(\.\.)?/g, ' ').replace(/\b(1-0|0-1|1\/2-1\/2|\*)\b/g, ' ');
+var tokens = cleaned.split(/\s+/).filter(Boolean);
+var st = parseF(START_FEN);
+var validSans = Array.of();
+for (var i = 0; i < tokens.length; i++) {
+var mv = findMoveBySan(st, tokens[i]);
+if (!mv) break;
+validSans.push(toSan(st, mv, legalMoves(st)));
+st = stepMove(st, mv);
+}
+if (validSans.length < 2) {
+setStatus('⚠️ Could not parse at least 2 legal SAN moves from that PGN.', '#ff7f7f');
+return;
+}
+var title = (document.getElementById('rb-imp-title').value || '').trim() || ('Imported ' + (rbSide === 'w' ? 'White' : 'Black') + ' Line (' + validSans.slice(0, 4).join(' ') + ')');
+var all = loadRepertoire();
+all.unshift({ id: 'rep_' + Date.now(), side: rbSide, name: title, note: 'Imported PGN line', sans: validSans });
+saveRepertoire(all);
+document.getElementById('rb-imp-title').value = '';
+document.getElementById('rb-imp-pgn').value = '';
+document.getElementById('rb-import-box').style.display = 'none';
+setStatus('✓ Imported "' + title + '" (' + validSans.length + ' plies)!', '#7fffd4');
+rbRender();
+};
+
 window.rbSaveCurrentLine = function() {
 if (rbPly < 2) {
 setStatus('Play at least 2 moves on the board before saving a line.', '#ff7f7f');
@@ -647,7 +755,13 @@ var st = parseF(cur.fen);
 var ms = legalMoves(st);
 if (rbMode === 'quiz' && quizTargetLine && st.turn !== rbSide) return;
 if (rbSel !== null) {
-var m = ms.find(function(x) { return x.from === rbSel && x.to === idx && (!x.promo || x.promo.toLowerCase() === 'q'); });
+var expPromoCh = 'q';
+if (rbMode === 'quiz' && quizTargetLine && rbPly < quizTargetLine.sans.length) {
+var pMatch = String(quizTargetLine.sans.at(rbPly)).match(/=([QRBN])/i);
+if (pMatch) expPromoCh = pMatch[1].toLowerCase();
+}
+var m = ms.find(function(x) { return x.from === rbSel && x.to === idx && x.promo && x.promo.toLowerCase() === expPromoCh; })
+     || ms.find(function(x) { return x.from === rbSel && x.to === idx && (!x.promo || x.promo.toLowerCase() === 'q'); });
 if (m) {
 var fullSan = toSan(st, m, ms);
 if (rbMode === 'quiz' && quizTargetLine && rbPly < quizTargetLine.sans.length) {
@@ -656,7 +770,9 @@ var gotClean = fullSan.replace(/[+#?!]/g, '');
 if (gotClean !== expClean) {
 rbSel = null;
 quizStreak = 0;
+quizHadMistake = true;
 flashInfo = { sq: idx, cls: 'rb-bad' };
+if (window.ClubFX) window.ClubFX.playSound('illegal');
 setStatus('❌ Not your repertoire move (' + fullSan + '). Try again or click 💡 Hint!', '#ff7f7f');
 rbRender();
 setTimeout(function() { flashInfo = { sq: -1, cls: '' }; rbRender(); }, 450);
@@ -665,6 +781,7 @@ return;
 flashInfo = { sq: idx, cls: 'rb-ok' };
 setTimeout(function() { flashInfo = { sq: -1, cls: '' }; rbRender(); }, 350);
 }
+if (window.ClubFX) window.ClubFX.playSound(fullSan.indexOf('x') !== -1 ? 'capture' : 'move');
 var nx = stepMove(st, m);
 rbLine = rbLine.slice(0, rbPly + 1);
 rbLine.push({ fen: toF(nx), san: fullSan, from: m.from, to: m.to });
@@ -675,6 +792,7 @@ if (rbMode === 'quiz') advanceOpponentInQuiz();
 return;
 }
 }
+
 rbSel = (st.b.at(idx) && isW(st.b.at(idx)) === (st.turn === 'w')) ? idx : null;
 rbRender();
 };
@@ -743,13 +861,26 @@ row.className = 'rb-line-item';
 row.onclick = function() { window.rbLoadLineObj(lineObj); };
 var info = document.createElement('div');
 var titleDiv = document.createElement('div');
-titleDiv.style.cssText = 'font-weight:800;font-size:13px;color:#fff;';
-titleDiv.textContent = lineObj.name;
+titleDiv.style.cssText = 'font-weight:800;font-size:13px;color:#fff;display:flex;align-items:center;gap:6px;flex-wrap:wrap;';
+var dueTag = document.createElement('span');
+var isDueNow = (!lineObj.nextReviewAt || Date.now() >= Number(lineObj.nextReviewAt));
+dueTag.style.cssText = 'font-size:10px;font-weight:800;padding:2px 6px;border-radius:999px;background:#16161b;color:' + (isDueNow ? '#ffd54f' : '#7fffd4') + ';border:1px solid #3c4043;';
+dueTag.textContent = rbFormatDueBadge(lineObj);
+titleDiv.textContent = lineObj.name + ' ';
+titleDiv.appendChild(dueTag);
 var movesDiv = document.createElement('div');
 movesDiv.style.cssText = 'font-size:11.5px;color:#7fffd4;font-family:monospace;margin-top:2px;';
 movesDiv.textContent = lineObj.sans.join(' ');
 info.appendChild(titleDiv);
 info.appendChild(movesDiv);
+var actWrap = document.createElement('div');
+actWrap.style.cssText = 'display:flex;gap:5px;flex-shrink:0;';
+var drillBtn = document.createElement('button');
+drillBtn.type = 'button';
+drillBtn.className = 'rb-btn rb-btn-mint';
+drillBtn.style.cssText = 'flex:0 0 auto;padding:4px 8px;font-size:11px;';
+drillBtn.textContent = '🎯 Drill';
+drillBtn.onclick = function(ev) { ev.stopPropagation(); window.rbDrillSpecificLine(lineObj); };
 var delBtn = document.createElement('button');
 delBtn.type = 'button';
 delBtn.className = 'rb-btn';
@@ -761,9 +892,12 @@ var updated = loadRepertoire().filter(function(x) { return x.id !== lineObj.id; 
 saveRepertoire(updated);
 rbRender();
 };
+actWrap.appendChild(drillBtn);
+actWrap.appendChild(delBtn);
 row.appendChild(info);
-row.appendChild(delBtn);
+row.appendChild(actWrap);
 listEl.appendChild(row);
+
 });
 };
 rbRender();
