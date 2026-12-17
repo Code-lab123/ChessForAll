@@ -283,9 +283,17 @@
       </div>
 
       <div class="play-layout">
-        <!-- Left: 440x440 Chessboard + Promotion Overlay -->
-        <div class="board-col" style="position:relative;">
+               <!-- Left: 440x440 Chessboard + Prominent Draw Banner + Promotion Overlay -->
+        <div class="board-col" style="position:relative; flex-direction:column;">
+          <div id="drawOfferBanner" style="display:none; width:100%; box-sizing:border-box; margin-bottom:8px; background:linear-gradient(90deg, #33290e, #241d0a); border:2px solid #ffd54f; border-radius:10px; padding:10px 14px; align-items:center; justify-content:space-between; gap:10px; box-shadow:0 0 20px rgba(255,213,79,0.35); z-index:15;">
+            <span style="color:#ffd54f; font-weight:900; font-size:13.5px;">½ Opponent offered a Draw!</span>
+            <div style="display:flex; gap:8px;">
+              <button type="button" onclick="respondOnlineDraw(true)" style="background:#7fffd4; color:#16161b; border:none; border-radius:6px; padding:6px 12px; font-size:12.5px; font-weight:900; cursor:pointer;">✓ Accept</button>
+              <button type="button" onclick="respondOnlineDraw(false)" style="background:#2b2b36; color:#ff7f7f; border:1px solid #ff7f7f; border-radius:6px; padding:6px 12px; font-size:12.5px; font-weight:800; cursor:pointer;">✕ Decline</button>
+            </div>
+          </div>
           <div id="onlineBoard"></div>
+
           <div id="promoModal" style="display:none; position:absolute; inset:0; background:rgba(0,0,0,0.78); z-index:20; align-items:center; justify-content:center;">
             <div style="background:#1e1e24; border:2px solid #7fffd4; border-radius:10px; padding:14px; text-align:center;">
               <div style="font-size:12px; font-weight:800; color:#7fffd4; margin-bottom:8px;">Promote Pawn To:</div>
@@ -328,13 +336,7 @@
               <button type="button" id="copyInviteBtn" onclick="copyOnlineInviteLink()" title="Copy 1-Click Friend Challenge Link" style="padding:7px 9px; background:#2b2b36; color:#ffd54f; border:1px solid #3c4043; border-radius:6px; font-size:12px; font-weight:800; cursor:pointer;">🔗</button>
             </div>
 
-            <div id="drawOfferBanner" style="display:none; background:#2b2618; border:1px solid #ffd54f; border-radius:8px; padding:8px 10px; align-items:center; justify-content:space-between; gap:8px; font-size:12px;">
-              <span style="color:#ffd54f; font-weight:800;">½ Draw offered!</span>
-              <div style="display:flex; gap:6px;">
-                <button type="button" onclick="respondOnlineDraw(true)" style="background:#7fffd4; color:#16161b; border:none; border-radius:5px; padding:4px 9px; font-weight:900; cursor:pointer;">Accept</button>
-                <button type="button" onclick="respondOnlineDraw(false)" style="background:#2b2b36; color:#ff7f7f; border:1px solid #ff7f7f; border-radius:5px; padding:4px 9px; font-weight:800; cursor:pointer;">Decline</button>
-              </div>
-            </div>
+            
 
             <button type="button" id="startOnlineBtn" class="btn-find" onclick="startMatchmaking()">Find Match</button>
             <div style="display:flex; gap:6px;">
@@ -1344,35 +1346,48 @@
       setConnBadgeUI('oppConnBadge', 'ok', '🟢 Connected');
       setConnBadgeUI('myConnBadge', 'ok', '🟢 Connected');
 
-      connWatchTimer = setInterval(function() {
+            connWatchTimer = setInterval(function() {
         if (!gameActive || !isLiveHumanMatch) {
           clearInterval(connWatchTimer);
           setConnBadgeUI('oppConnBadge', 'hidden', '');
           return;
         }
+        // Do not penalize or flag disconnect while this tab is backgrounded by Chromebook throttling
+        if (document.hidden) return;
+
         var myWsOk = activeRoomWs && activeRoomWs.readyState === 1;
-        setConnBadgeUI('myConnBadge', myWsOk ? 'ok' : 'warn', myWsOk ? '🟢 Connected' : '🟡 Reconnecting...');
+        setConnBadgeUI('myConnBadge', myWsOk ? 'ok' : 'warn', myWsOk ? '🟢 Connected' : '🟡 Syncing...');
 
         var now = Date.now();
         var silentMs = now - oppLastPingAt;
 
-        if (oppDisconnectStartedAt > 0 || silentMs >= 10000) {
+        if (oppDisconnectStartedAt > 0 || silentMs >= 25000) {
           if (!oppDisconnectStartedAt) oppDisconnectStartedAt = now;
           var elapsedSec = Math.floor((now - oppDisconnectStartedAt) / 1000);
-                    var remSec = Math.max(0, 30 - elapsedSec);
-          setConnBadgeUI('oppConnBadge', 'bad', '🔴 Disconnected (' + remSec + 's)');
+          var remSec = Math.max(0, 45 - elapsedSec);
+          setConnBadgeUI('oppConnBadge', 'bad', '🔴 Away / Disconnected (' + remSec + 's)');
           if (remSec <= 0) {
             clearInterval(connWatchTimer);
-            finishOnlineGame('win', oppProfile.name + ' disconnected (30s forfeit).', true);
+            finishOnlineGame('win', oppProfile.name + ' disconnected (forfeit).', true);
           }
-
-        } else if (silentMs >= 6000) {
-          setConnBadgeUI('oppConnBadge', 'warn', '🟡 Unstable...');
+        } else if (silentMs >= 12000) {
+          setConnBadgeUI('oppConnBadge', 'warn', '🟡 Tab Away...');
         } else {
           setConnBadgeUI('oppConnBadge', 'ok', '🟢 Connected');
         }
       }, 1000);
     }
+
+    document.addEventListener('visibilitychange', function() {
+      if (!document.hidden && gameActive && activeRoomCode) {
+        oppLastPingAt = Date.now();
+        oppDisconnectStartedAt = 0;
+        sendRoomPresencePacket('conn_ping');
+        fetchLiveRoomDirect(activeRoomCode).then(function(rm) {
+          if (rm) applyIncomingRoomState(rm, activeRoomCode, lastBaseSec);
+        });
+      }
+    });
 
     window.addEventListener('pagehide', function() {
       if (gameActive && activeRoomCode) sendRoomPresencePacket('conn_leave');
