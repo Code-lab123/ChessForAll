@@ -1074,11 +1074,20 @@ boardSnapshots.set(brd, curMap);
     var totSoc = reqCnt + unreadDms;
     setNavBadge('friends.html', totSoc > 0 ? (totSoc > 9 ? '9+' : String(totSoc)) : '', false);
 
-    var localVault = [];
+       var localVault = [];
+    var removedIds = [];
     try { localVault = JSON.parse(localStorage.getItem('clubBlunderVault') || '[]'); } catch (e) {}
-    var combinedVault = (Array.isArray(u.blunderVault) && u.blunderVault.length) ? u.blunderVault : (Array.isArray(localVault) ? localVault : []);
-    var dueBd = combinedVault.filter(function(x) { return x && !x.mastered; }).length;
+    try { removedIds = JSON.parse(localStorage.getItem('clubRemovedBlunders') || '[]'); } catch (e) {}
+    var rawVault = (Array.isArray(u.blunderVault) && u.blunderVault.length) ? u.blunderVault : (Array.isArray(localVault) ? localVault : []);
+    var nowTs = Date.now();
+    var dueBd = rawVault.filter(function(x) {
+      if (!x || x.mastered) return false;
+      if (x.id && (String(x.id).indexOf('drill_') === 0 || removedIds.indexOf(x.id) !== -1)) return false;
+      if (x.nextReviewAt && nowTs < Number(x.nextReviewAt)) return false;
+      return true;
+    }).length;
     setNavBadge('blunder-dojo.html', dueBd > 0 ? (dueBd > 9 ? '9+' : String(dueBd)) : '', true);
+
 
         var nowD = new Date();
     var todayKey = nowD.getFullYear() + '-' + String(nowD.getMonth() + 1).padStart(2, '0') + '-' + String(nowD.getDate()).padStart(2, '0');
