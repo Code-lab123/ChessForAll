@@ -110,68 +110,75 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
       return map;
     },
 
-        getSingleUser: async function(usernameKey) {
+           getSingleUser: async function(usernameKey) {
       if (!this.ready || !usernameKey) return null;
       await ensureAnonSession();
       var key = String(usernameKey).trim().toLowerCase();
-      var res = await fetch(
-        SUPABASE_URL + '/rest/v1/club_users?username=eq.' + encodeURIComponent(key) + '&select=username,data',
-        { headers: getAuthHeaders('') }
-      );
+      var res = await fetch(SUPABASE_URL + '/rest/v1/rpc/rpc_get_club_user', {
+        method: 'POST',
+        headers: getAuthHeaders(''),
+        body: JSON.stringify({ p_username: key })
+      });
       if (!res.ok) {
         window._lastSupaErr = 'GET1 ' + res.status;
         throw new Error('Supabase single user fetch failed: ' + res.status);
       }
-      var rows = await res.json();
-      return (rows && rows[0] && rows[0].data) ? rows[0].data : null;
+      var payload = await res.json();
+      if (!payload || !payload.data) return null;
+      var out = Object.assign({}, payload.data);
+      out._syncVersion = payload.version || 1;
+      if (payload.is_banned && !out.bannedReason) out.bannedReason = 'Account suspended for Fair Play policy violations.';
+      return out;
     },
 
-   
-        upsertUsers: async function(usersObj) {
+    upsertUsers: async function(usersObj, eloDelta) {
       if (!this.ready || !usersObj) return false;
       await ensureAnonSession();
       var curKey = (localStorage.getItem('chessSiteCurrentUser') || '').trim().toLowerCase();
-      var now = Date.now();
-      var rows = Object.keys(usersObj).filter(function(k) {
-        var u = usersObj[k];
-        if (!u || typeof u !== 'object' || Array.isArray(u)) return false;
-        var low = k.toLowerCase();
-        if (low === curKey) return true;
-        return Boolean(u.lastUpdated && (now - u.lastUpdated) < 12000);
-      }).map(function(k) {
-        var cleanData = {};
-        try {
-          cleanData = JSON.parse(JSON.stringify(usersObj[k]));
-        } catch (e) {
-          cleanData = Object.assign({}, usersObj[k]);
-        }
-        delete cleanData.passwordEnc;
-        delete cleanData.passwordDisplay;
-        return {
-          username: String(k).trim().toLowerCase(),
-          data: cleanData,
-          updated_at: new Date().toISOString()
-        };
-      });
+      if (!curKey || !usersObj[curKey]) return true;
+      var cleanPatch = JSON.parse(JSON.stringify(usersObj[curKey]));
+      var passHash = cleanPatch.passwordHash || localStorage.getItem('cfaSessionPassHash_' + curKey) || '';
+      var expectedVer = Number(cleanPatch._syncVersion) || 0;
+      delete cleanPatch.passwordEnc; delete cleanPatch.passwordDisplay;
+      delete cleanPatch.passwordHash; delete cleanPatch.password; delete cleanPatch._syncVersion;
 
-      if (!rows.length) return true;
-      var payloadStr = JSON.stringify(rows);
-      if (!payloadStr || payloadStr === '[]') return true;
-
-      var res = await fetch(SUPABASE_URL + '/rest/v1/club_users?on_conflict=username', {
+      var res = await fetch(SUPABASE_URL + '/rest/v1/rpc/rpc_sync_club_user', {
         method: 'POST',
-        headers: getAuthHeaders('resolution=merge-duplicates,return=minimal'),
-        body: payloadStr
+        headers: getAuthHeaders(''),
+        body: JSON.stringify({
+          p_username: curKey, p_pass_hash: passHash, p_expected_version: expectedVer,
+          p_patch: cleanPatch, p_elo_delta: Number(eloDelta) || 0
+        })
       });
-      if (!res.ok) {
-        var errTxt = '';
-        try { errTxt = await res.text(); } catch (e) {}
-        window._lastSupaErr = 'POST ' + res.status + ' ' + errTxt.slice(0, 70);
-      } else {
+      if (!res.ok) { window._lastSupaErr = 'RPC ' + res.status; return false; }
+      var result = await res.json();
+      if (result && result.ok) {
         window._lastSupaErr = '';
+        var db = JSON.parse(localStorage.getItem('chessSiteUsersDB') || '{}');
+        if (db[curKey]) {
+          db[curKey]._syncVersion = result.version;
+          if (result.data && typeof result.data.onlineElo === 'number') db[curKey].onlineElo = result.data.onlineElo;
+          localStorage.setItem('chessSiteUsersDB', JSON.stringify(db));
+        }
+        return true;
       }
-      return res.ok;
+      if (result && result.error === 'USER_NOT_FOUND') {
+        var ins = await fetch(SUPABASE_URL + '/rest/v1/club_users', {
+          method: 'POST',
+          headers: getAuthHeaders('return=minimal'),
+          body: JSON.stringify([{ username: curKey, data: Object.assign({}, cleanPatch, { passwordHash: passHash }), sync_version: 1, is_banned: false, updated_at: new Date().toISOString() }])
+        });
+        return ins.ok;
+      }
+      if (result && result.error === 'VERSION_CONFLICT' && result.server_data) {
+        var db2 = JSON.parse(localStorage.getItem('chessSiteUsersDB') || '{}');
+        db2[curKey] = Object.assign({}, result.server_data, { passwordHash: passHash, _syncVersion: result.server_version });
+        localStorage.setItem('chessSiteUsersDB', JSON.stringify(db2));
+      }
+      window._lastSupaErr = (result && result.error) || 'SYNC_ERR';
+      return false;
     },
+
 
     deleteUser: async function(usernameKey) {
       if (!this.ready || !usernameKey) return false;
@@ -1600,6 +1607,46 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
 
 (function initFairPlayModeration() {
   var ADMIN_USER = 'Chess-Master';
+
+  window.ClubAntiCheat = (function() {
+    var s = { active: false, opp: '', tabs: 0, blurs: 0, times: [], lastAt: 0, sent: false };
+    document.addEventListener('visibilitychange', function() { if (s.active && document.hidden) s.tabs++; });
+    window.addEventListener('blur', function() { if (s.active) s.blurs++; });
+    return {
+      startMatch: function(oppName) {
+        s = { active: true, opp: String(oppName || 'Opponent'), tabs: 0, blurs: 0, times: [], lastAt: Date.now(), sent: false };
+      },
+      recordPlayerMove: function() {
+        if (!s.active) return;
+        var now = Date.now();
+        if (s.lastAt > 0) s.times.push(now - s.lastAt);
+        s.lastAt = now;
+      },
+      markOpponentMoved: function() { if (s.active) s.lastAt = Date.now(); },
+      evaluateAndReport: async function(accuracyPct) {
+        if (!s.active || s.sent || s.times.length < 10) return;
+        s.active = false;
+        var acc = Number(accuracyPct) || 0;
+        var mean = s.times.reduce(function(a, b) { return a + b; }, 0) / s.times.length;
+        var sd = Math.sqrt(s.times.reduce(function(a, b) { return a + Math.pow(b - mean, 2); }, 0) / s.times.length);
+        var flags = [];
+        if (acc >= 94 && s.tabs >= 3) flags.push(acc.toFixed(1) + '% acc + ' + s.tabs + ' tab switches');
+        if (acc >= 96 && sd < 900 && mean > 2500) flags.push('Robotic move cadence (SD ' + Math.round(sd) + 'ms)');
+        if (flags.length && window.ClubDB && window.ClubDB.ready) {
+          s.sent = true;
+          var me = (localStorage.getItem('chessSiteCurrentUser') || '').trim();
+          if (!me) return;
+          await window.ClubDB.ensureSession();
+          await fetch(window.ClubDB.url + '/rest/v1/fair_play_reports', {
+            method: 'POST',
+            headers: window.ClubDB.getHeaders('return=minimal'),
+            body: JSON.stringify([{ username: me, accuracy: Number(acc.toFixed(2)), reason: 'Telemetry vs ' + s.opp + ': ' + flags.join('; ') }])
+          });
+        }
+      }
+    };
+  })();
+
 
   function showBanModal(reason) {
     if (document.getElementById('club-ban-modal')) return;
