@@ -1401,11 +1401,12 @@
     var skipWhite = namesTxt.indexOf('club bot') === 0;
     var skipBlack = namesTxt.indexOf('vs. club bot') !== -1;
     var pushed = 0;
-    for (var i = 1; i < caHist.length; i++) {
+        for (var i = 7; i < caHist.length; i++) {
       var isWhiteMove = (i % 2 === 1);
       if ((isWhiteMove && skipWhite) || (!isWhiteMove && skipBlack)) continue;
       var cur = caHist.at(i), prev = caHist.at(i - 1);
       if (cur.cls && (cur.cls.k === 'blunder' || cur.cls.k === 'mistake') && prev.best) {
+
         if (typeof window.recordClubBlunder === 'function') {
           var whyFail = buildCoachExplanation(prev, cur, i);
           window.recordClubBlunder({
