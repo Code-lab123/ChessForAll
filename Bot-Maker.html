@@ -361,36 +361,7 @@
       renderRoster();
     }
 
-    window.loadAllBots = async function(forceCloud) {
-      var localBots = new Array();
-      try { localBots = JSON.parse(localStorage.getItem(LOCAL_BOTS_KEY) || '[]'); } catch (e) {}
-      if (!Array.isArray(localBots)) localBots = new Array();
-
-      var cloudBots = new Array();
-      try { cloudBots = JSON.parse(localStorage.getItem(CLOUD_CACHE_KEY) || '[]'); } catch (e) {}
-      if (!Array.isArray(cloudBots)) cloudBots = new Array();
-
-      // Render immediately with 0ms delay
-      syncRenderAllBots(localBots, cloudBots);
-
-      var lastAt = parseInt(localStorage.getItem(CLOUD_CACHE_TS) || '0', 10);
-      if ((forceCloud || (Date.now() - lastAt > 300000)) && window.ClubDB && window.ClubDB.ready) {
-        try {
-          if (typeof window.ClubDB.ensureSession === 'function') await window.ClubDB.ensureSession();
-          var res = await fetch(window.ClubDB.url + '/rest/v1/club_puzzles?id=like.bot_%25&select=data&limit=25', { headers: window.ClubDB.getHeaders('') });
-          if (res && res.ok) {
-            var rows = await res.json();
-            cloudBots = rows.map(function(r) { return r && r.data && r.data.bot; }).filter(Boolean);
-            localStorage.setItem(CLOUD_CACHE_KEY, JSON.stringify(cloudBots));
-            localStorage.setItem(CLOUD_CACHE_TS, String(Date.now()));
-            syncRenderAllBots(localBots, cloudBots);
-          }
-        } catch (e) {}
-      }
-    };
-
-
-    window.loadAllBots = async function(forceCloud) {
+        window.loadAllBots = async function(forceCloud) {
       var localBots = new Array();
       try { localBots = JSON.parse(localStorage.getItem(LOCAL_BOTS_KEY) || '[]'); } catch (e) {}
       if (!Array.isArray(localBots)) localBots = new Array();
@@ -400,12 +371,13 @@
       if (!Array.isArray(cloudBots)) cloudBots = new Array();
 
       // 1. Render immediately in 0ms from built-in + local + cached cloud bots
-      mergeAndRenderBots(localBots, cloudBots);
+      syncRenderAllBots(localBots, cloudBots);
 
       // 2. Refresh from Supabase in the background (if cache > 5 min or forced)
       var lastAt = parseInt(localStorage.getItem(CLOUD_CACHE_TS) || '0', 10);
       if ((forceCloud || (Date.now() - lastAt > 300000)) && window.ClubDB && window.ClubDB.ready && window.ClubDB.url) {
         try {
+          if (typeof window.ClubDB.ensureSession === 'function') await window.ClubDB.ensureSession();
           var hdrs = typeof window.ClubDB.getHeaders === 'function'
             ? window.ClubDB.getHeaders('')
             : { 'apikey': window.ClubDB.key, 'Authorization': 'Bearer ' + window.ClubDB.key };
@@ -415,12 +387,13 @@
             cloudBots = rows.map(function(r) { return r && r.data && r.data.bot; }).filter(Boolean);
             localStorage.setItem(CLOUD_CACHE_KEY, JSON.stringify(cloudBots));
             localStorage.setItem(CLOUD_CACHE_TS, String(Date.now()));
-            mergeAndRenderBots(localBots, cloudBots);
+            syncRenderAllBots(localBots, cloudBots);
             if (byId('bmSyncBadge')) byId('bmSyncBadge').innerText = '☁️ Synced (' + cloudBots.length + ' community bots)';
           }
         } catch (e) {}
       }
     };
+
 
 window.switchBmView = function(view) {
 byId('bmRosterView').style.display = view === 'roster' ? 'block' : 'none';
@@ -820,12 +793,169 @@ fr: (chosen.code >> 9) & 7, fc: (chosen.code >> 6) & 7, tr: (chosen.code >> 3) &
 isENPassant: (chosen.code & 4096) !== 0, isCastle: (chosen.code & 8192) !== 0, score: chosen.score
 };
 }
+var bmSfWorker = null, bmSfReady = false, bmSfFailed = false, bmSfTimer = null, bmSfJob = null;
+
+function initBmStockfish(paths) {
+  var list = paths || new Array(
+    'stockfish/stockfish-19-lite-single.js#stockfish-19-lite-single.wasm',
+    'stockfish-19-lite-single.js#stockfish-19-lite-single.wasm'
+  );
+  if (!list.length) { bmSfFailed = true; return; }
+  var cur = list.at(0), rest = list.slice(1);
+  try {
+    if (bmSfWorker) { try { bmSfWorker.terminate(); } catch (e) {} }
+    bmSfWorker = new Worker(cur);
+    bmSfWorker.onmessage = function(ev) {
+      var line = String(ev.data || '');
+      if (line.indexOf('uciok') !== -1) {
+        try { bmSfWorker.postMessage('setoption name MultiPV value 3'); bmSfWorker.postMessage('isready'); } catch (e) { bmSfFailed = true; }
+        return;
+      }
+      if (line.indexOf('readyok') !== -1) {
+        clearTimeout(bmSfTimer);
+        bmSfReady = true;
+        var badge = byId('bmSyncBadge');
+        if (badge) badge.innerText = '⚡ SF19 WASM + Sliders Active';
+        return;
+      }
+      if (!bmSfJob) return;
+      var pvM = line.match(/\bmultipv\s+(\d+)/);
+      var sM = line.match(/\bscore\s+(cp|mate)\s+(-?\d+)/);
+      var moveM = line.match(/\bpv\s+([a-h][1-8][a-h][1-8][qrbn]?)/i);
+      if (pvM && sM && moveM) {
+        var pvIdx = parseInt(pvM[1], 10);
+        var cpVal = sM[1] === 'mate' ? (parseInt(sM[2], 10) >= 0 ? 90000 : -90000) : parseInt(sM[2], 10);
+        bmSfJob.cands[pvIdx] = { uci: moveM[1], cp: cpVal };
+      }
+      var bmM = line.match(/^bestmove\s+([a-h][1-8][a-h][1-8][qrbn]?)/i);
+      if (bmM) {
+        var job = bmSfJob;
+        bmSfJob = null;
+        clearTimeout(job.timeout);
+        finishStockfishCustomMove(bmM[1], job);
+      }
+    };
+    bmSfWorker.onerror = function() {
+      clearTimeout(bmSfTimer);
+      if (rest.length) initBmStockfish(rest);
+      else { bmSfFailed = true; if (bmSfJob) { bmSfJob = null; runJsBotMove(); } }
+    };
+    bmSfTimer = setTimeout(function() {
+      if (rest.length) initBmStockfish(rest);
+      else { bmSfFailed = true; }
+    }, 6000);
+    bmSfWorker.postMessage('uci');
+  } catch (e) {
+    if (rest.length) initBmStockfish(rest);
+    else bmSfFailed = true;
+  }
+}
+
+function getBmFen() {
+  var rows = new Array();
+  for (var r = 0; r < 8; r++) {
+    var rowStr = '', emp = 0;
+    for (var c = 0; c < 8; c++) {
+      if (!bd.at(r).at(c)) emp++;
+      else { if (emp) { rowStr += emp; emp = 0; } rowStr += bd.at(r).at(c); }
+    }
+    if (emp) rowStr += emp;
+    rows.push(rowStr);
+  }
+  var cas = '';
+  if (!hasMoved.W_K && !hasMoved.W_R8) cas += 'K';
+  if (!hasMoved.W_K && !hasMoved.W_R1) cas += 'Q';
+  if (!hasMoved.B_K && !hasMoved.B_R8) cas += 'k';
+  if (!hasMoved.B_K && !hasMoved.B_R1) cas += 'q';
+  var ep = epSquare ? ('abcdefgh'.charAt(epSquare.c) + (8 - epSquare.r)) : '-';
+  return rows.join('/') + ' ' + (turn === 'B' ? 'b' : 'w') + ' ' + (cas || '-') + ' ' + ep + ' ' + halfMoves + ' ' + (Math.floor(moveHistory.length / 2) + 1);
+}
+
+function finishStockfishCustomMove(fallbackUci, job) {
+  var botColor = playerColor === 'W' ? 'B' : 'W';
+  var isBotBlack = (botColor === 'B');
+  var elo = Number(activeBot.elo) || 1200;
+  var files = 'abcdefgh';
+
+  // Pick from Stockfish's MultiPV candidates weighted by the bot's 5 personality sliders!
+  var chosenUci = fallbackUci;
+  var chosenCp = job.cands[1] ? job.cands[1].cp : 0;
+  var cands = Object.keys(job.cands).map(function(k) { return job.cands[k]; });
+  if (cands.length > 1 && elo < 2500) {
+    var topCp = cands[0].cp;
+    var viable = cands.filter(function(c) { return (topCp - c.cp) <= (elo >= 1800 ? 65 : 150); });
+    if (viable.length > 1) {
+      var bestBlend = -Infinity;
+      viable.forEach(function(c) {
+        var fc = files.indexOf(c.uci.charAt(0).toLowerCase()), fr = 8 - parseInt(c.uci.charAt(1), 10);
+        var tc = files.indexOf(c.uci.charAt(2).toLowerCase()), tr = 8 - parseInt(c.uci.charAt(3), 10);
+        var tmp = bd.map(function(row) { return row.slice(); });
+        tmp[tr][tc] = tmp[fr][fc]; tmp[fr][fc] = '';
+        var sliderSc = evalBoardWithSliders(tmp, activeBot) * (isBotBlack ? 1 : -1);
+        var blend = c.cp + sliderSc * 0.35;
+        if (blend > bestBlend) { bestBlend = blend; chosenUci = c.uci; chosenCp = c.cp; }
+      });
+    }
+  }
+
+  var fc2 = files.indexOf(chosenUci.charAt(0).toLowerCase()), fr2 = 8 - parseInt(chosenUci.charAt(1), 10);
+  var tc2 = files.indexOf(chosenUci.charAt(2).toLowerCase()), tr2 = 8 - parseInt(chosenUci.charAt(3), 10);
+  var leg = getLegal(fr2, fc2, bd, false);
+  var mObj = leg.find(function(x) { return x.r === tr2 && x.c === tc2; });
+  if (!mObj) { runJsBotMove(); return; }
+
+  var blackRelScore = isBotBlack ? chosenCp : -chosenCp;
+  commitBotMoveToBoard({
+    fr: fr2, fc: fc2, tr: tr2, tc: tc2,
+    isENPassant: !!mObj.isENPassant,
+    isCastle: !!mObj.isCastle,
+    score: blackRelScore,
+    promo: chosenUci.charAt(4) || ''
+  });
+}
+
 function executeBotTurn() {
-if (gameResult !== '*') return;
-var botColor = playerColor === 'W' ? 'B' : 'W';
-if (turn !== botColor) return;
-var mv = runZobristSearch(botColor, activeBot.elo, activeBot.tac, activeBot, false);
-if (!mv) { checkEndState(botColor); drawBoard(); return; }
+  if (gameResult !== '*') return;
+  var botColor = playerColor === 'W' ? 'B' : 'W';
+  if (turn !== botColor) return;
+
+  var elo = Number(activeBot.elo) || 1200;
+  // Low-Elo human slip for <1000 custom bots
+  if (elo < 1000 && Math.random() < ((1000 - elo) / 1800)) {
+    runJsBotMove();
+    return;
+  }
+
+  if (bmSfReady && !bmSfFailed && bmSfWorker) {
+    var skill = Math.max(0, Math.min(20, Math.round((elo - 200) / 120)));
+    var depth = elo >= 2400 ? 16 : (elo >= 1800 ? 12 : (elo >= 1300 ? 8 : 5));
+    var mTime = elo >= 2400 ? 900 : (elo >= 1800 ? 450 : (elo >= 1300 ? 250 : 140));
+    bmSfJob = {
+      cands: {},
+      timeout: setTimeout(function() { bmSfJob = null; bmSfFailed = true; runJsBotMove(); }, 4500)
+    };
+    try {
+      bmSfWorker.postMessage('setoption name Skill Level value ' + skill);
+      bmSfWorker.postMessage('position fen ' + getBmFen());
+      bmSfWorker.postMessage('go depth ' + depth + ' movetime ' + mTime);
+      return;
+    } catch (e) {
+      bmSfJob = null;
+      bmSfFailed = true;
+    }
+  }
+  runJsBotMove();
+}
+
+function runJsBotMove() {
+  var botColor = playerColor === 'W' ? 'B' : 'W';
+  var mv = runZobristSearch(botColor, activeBot.elo, activeBot.tac, activeBot, false);
+  if (!mv) { checkEndState(botColor); drawBoard(); return; }
+  commitBotMoveToBoard(mv);
+}
+
+function commitBotMoveToBoard(mv) {
+
 var pc = bd.at(mv.fr).at(mv.fc), isCap = (bd.at(mv.tr).at(mv.tc) !== '' || mv.isENPassant);
 var san = buildSAN(mv.fr, mv.fc, mv.tr, mv.tc, mv);
 if (mv.isENPassant) bd.at(mv.fr).splice(mv.tc, 1, '');
@@ -1002,11 +1132,13 @@ function bootBotMaker() {
   syncSliders();
   ALL_BOTS = BUILTIN_BOTS.slice();
   renderRoster();
+  initBmStockfish();
   loadAllBots(false).then(function() {
     var shared = decodeBotFromUrl();
     if (shared) launchBotMatch(shared);
   });
 }
+
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootBotMaker);
 else bootBotMaker();
 })();
