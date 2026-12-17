@@ -1596,7 +1596,8 @@ boardSnapshots.set(brd, curMap);
 
   var st = document.createElement('style');
   st.textContent =
-    '.cfa-ergo-ghost { position: fixed; pointer-events: none; z-index: 100050; transform: translate(-50%, -50%) scale(1.22); filter: drop-shadow(0 8px 16px rgba(0,0,0,0.65)); will-change: left, top; }' +
+        '.cfa-ergo-ghost { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 100050; filter: drop-shadow(0 8px 16px rgba(0,0,0,0.65)); will-change: transform; }' +
+
     '.cfa-ergo-hl { position: absolute; inset: 0; pointer-events: none; z-index: 18; }' +
     '.cfa-pm-hl { position: absolute; inset: 0; background: rgba(235, 64, 52, 0.62); pointer-events: none; z-index: 17; }' +
     '.cfa-ergo-svg { position: fixed; pointer-events: none; z-index: 100040; }' +
@@ -1965,10 +1966,10 @@ boardSnapshots.set(brd, curMap);
         freshCells[dragState.fromIdx].style.opacity = '0.35';
       }
     }
-    if (dragState.ghost) {
-      dragState.ghost.style.left = e.clientX + 'px';
-      dragState.ghost.style.top = e.clientY + 'px';
+        if (dragState.ghost) {
+      dragState.ghost.style.transform = 'translate3d(' + e.clientX + 'px, ' + e.clientY + 'px, 0) translate(-50%, -50%) scale(1.22)';
     }
+
   }, true);
 
     document.addEventListener('dragstart', function(e) {
@@ -2047,9 +2048,35 @@ boardSnapshots.set(brd, curMap);
             }, 40);
           }
         }
-      }
+           }
     });
   }, 110);
+
+  // Universal Pro Keyboard Shortcuts across all pages
+  document.addEventListener('keydown', function(e) {
+    var tag = (e.target && e.target.tagName) || '';
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(tag) || (e.target && e.target.isContentEditable)) return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+    function clickFirstVisible(selectors) {
+      for (var i = 0; i < selectors.length; i++) {
+        var el = document.querySelector(selectors[i]);
+        if (el && !el.disabled && el.offsetParent !== null) { el.click(); return true; }
+      }
+      return false;
+    }
+
+    if (e.key === 'ArrowLeft') {
+      if (clickFirstVisible(['#prevMoveBtn', '#caPrev', '#thPrev', '#btnPrev', '[data-action="prev"]'])) e.preventDefault();
+    } else if (e.key === 'ArrowRight') {
+      if (clickFirstVisible(['#nextMoveBtn', '#caNext', '#thNext', '#btnNext', '[data-action="next"]'])) e.preventDefault();
+    } else if (e.key === 'f' || e.key === 'F') {
+      if (clickFirstVisible(['#flipBoardBtn', '#btnFlip', '#flipBtn', '#caFlip', '[data-action="flip"]'])) e.preventDefault();
+    } else if (e.key === ' ') {
+      if (clickFirstVisible(['#nextPuzBtn', '#nextPuzzleBtn', '#btnNextPuzzle', '#bdNextBtn'])) e.preventDefault();
+    }
+  });
 })();
+
 
 
