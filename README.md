@@ -1,175 +1,257 @@
-# ♟️ ChessForAll — Exhaustive Master Architecture, Design System & Future Vision
+# ♟️ Chess For All — Complete Platform Architecture & AI Engineering Guide
 
-**ChessForAll** is a 100% static, firewall-safe, zero-paywall school and club chess platform built in pure HTML5, CSS3, and Vanilla ES5/ES6 JavaScript. Designed and engineered for **Sage Ridge School Chess Club** (contact: `psmith@sageridge.org`) to **surpass Chess.com Diamond** without paid subscriptions, external servers, CDNs, or heavy cloud database reads.
-
----
-## 🌐 Live Website & Direct Mode Links
-- **Play & Home:** [Chess For All Homepage](https://code-lab123.github.io/ChessForAll/index.html)
-- **Live Multiplayer:** [Play Online](https://code-lab123.github.io/ChessForAll/Play-Online.html) · [Club Tournaments](https://code-lab123.github.io/ChessForAll/Arena.html) · [Chess Variants](https://code-lab123.github.io/ChessForAll/Variants.html)
-- **Puzzles & Arcade:** [Rated Tactics](https://code-lab123.github.io/ChessForAll/Puzzle.html) · [Unlimited Puzzle Rush](https://code-lab123.github.io/ChessForAll/Puzzle-Rush.html) · [Daily Puzzle](https://code-lab123.github.io/ChessForAll/Daily-Puzzle.html) · [Puzzle Studio](https://code-lab123.github.io/ChessForAll/Puzzle-Maker.html) · [Guess the Elo](https://code-lab123.github.io/ChessForAll/Guess-Elo.html)
-- **Analysis & Coaching:** [Depth-16 Game Review](https://code-lab123.github.io/ChessForAll/Analysis.html) · [Blunder Dojo](https://code-lab123.github.io/ChessForAll/Blunder-Dojo.html) · [Chess Insights](https://code-lab123.github.io/ChessForAll/Insights.html) · [Training Center](https://code-lab123.github.io/ChessForAll/Train.html) · [Lessons](https://code-lab123.github.io/ChessForAll/Lessons.html)
-- **Opening Explorer (41 Guides):** [Browse All Openings](https://code-lab123.github.io/ChessForAll/Openings.html) · [Evans Gambit](https://code-lab123.github.io/ChessForAll/Evans-Gambit.html) · [King's Indian Defense](https://code-lab123.github.io/ChessForAll/kings-indian-defense.html) · [Smith-Morra Gambit](https://code-lab123.github.io/ChessForAll/smith-morra-gambit.html) · [Catalan Opening](https://code-lab123.github.io/ChessForAll/Catalan.html) · [Grünfeld Defense](https://code-lab123.github.io/ChessForAll/Grunfeld.html)
-
-## 1. Product Vision & Strategic Philosophy
-
-### Core Mission
-Deliver every single tool locked behind a **Chess.com Diamond** subscription—plus viral community modes Chess.com doesn't even offer—completely free, instant, offline-resilient, and unblocked on school networks.
-
-### How ChessForAll Surpasses Chess.com Diamond
-1. **Unlimited Depth-16 Game Review (`Analysis.html`):** Full Alpha-Beta + Quiescence search with Zobrist Transposition Tables, Null-Move Pruning, Late Move Reductions (LMR), Aspiration Re-Search, interactive Evaluation Sparkline Graph, Plain-English Coach Explanations, and 1-click **"⚔️ Practice vs. Bot"** (`Play-Bot.html?fen=...&side=...`) from any position.
-2. **Addictive Viral Arcade (`Guess-Elo.html`):** Built-in *Guess the Elo* game mode sampling from both a **66,000-game Master Archive** (`immortal-games.js`) and **anonymized Club Game Performance** matches, auto-playing from Move 1 or jumping into **♟️ Endgame Clips**, scoring true move-quality Game Performance Elo, and unlocking 9 dedicated achievements + the `🎭 ELO DETECTIVE` title.
-3. **Free Diamond-Grade Analytics (`Insights.html`):** Full personal analytics studio breaking down White vs. Black win rates, Opening/Middlegame/Endgame phase performance, Blunder Piece & Danger-Zone diagnostics, Time-of-Day peak win hours, White/Black Opening Repertoire Matrix, Rating Radar Chart, and Personalized AI Coach Action Plan.
-4. **Spaced-Repetition Blunder Training (`Blunder-Dojo.html`) + Real-Time Blunder Radar (`Play-Bot.html`):** Automatically captures user mistakes from Game Review and Bot matches, drills them with spaced repetition, and offers a toggleable **🛡️ Blunder Radar** during live bot practice.
-5. **Zero-Egress Real-Time Multiplayer (`Play-Online.html`, `Arena.html`, `Variants.html`):** Instant room codes (`CFA-XXXX`, `VAR-XXXX`), Swiss/Arena club tournaments, Chess960, King of the Hill, Three-Check, and Atomic chess powered by ephemeral Supabase Realtime WebSockets (`0 KB` database egress).
+**Live Domain:** `https://chessforall.org`  
+**Owner / Admin:** `Chess-Master` (`psmith@sageridge.org`)  
+**Stack:** Pure Vanilla HTML5 / CSS3 / ES6+ JavaScript, Stockfish 19 Lite Single-Threaded WASM, Lichess Public Explorer & Syzygy Tablebase APIs, Chess.com & Lichess Profile Sync APIs, and Supabase PostgreSQL + Realtime WebSockets.  
+**Core Mission:** A 100% free, zero-paywall, school-Wi-Fi-compatible all-in-one chess training, playing, analysis, and community platform—combining the free access of Lichess with the guided coaching of Chess.com Diamond and Aimchess.
 
 ---
 
-## 2. Exact Design System & Color Schemes
+## 1. Strict Engineering & Zero-Egress Rules (CRITICAL FOR ALL AIs)
 
-### Global Dark UI Palette (Strict Hex Tokens)
-Every interactive page uses this cohesive high-contrast dark studio palette:
-- **Primary Page Canvas Background:** `#16161b` (Deep Obsidian Slate)
-- **Primary Container / Card Background:** `#1e1e24` (Elevated Charcoal Card)
-- **Secondary Panel / Sub-Card Background:** `#25252e` & `#2b2b36` (Interactive Surface)
-- **Card & Input Borders:** `#3c4043` (Subtle Steel Border) and `#2e3039` (Inner Divider)
-- **Primary Brand Accent (CTAs, Active Tabs, Mint Arrows, Win Bars):** `#7fffd4` (Electric Aquamarine / Mint) with dark text `#16161b` (`hover: #64e6bc`)
-- **Secondary Gold Accent (Titles, Medals, Peak Stats, Warnings):** `#ffd54f` (Warm Trophy Gold)
-- **Alert / Blunder / Opponent Capture Accent:** `#ff7f7f` (Soft Coral Red) and `#ca3431` (Blunder Crimson)
-- **Primary Typography:** `#ffffff` (Crisp White), Secondary Muted Text: `#aaaaaa` / `#9aa0ad`, Font Stack: `system-ui, -apple-system, sans-serif` (and `monospace` for PGN/FEN/clocks).
+Any AI or contributor editing this codebase **MUST** obey these architectural rules:
 
-### Move Classification Badge Colors (`Analysis.html`)
-- **Brilliant (`!!`):** `#1baca6` (Teal)
-- **Great Move (`!`):** `#5c8bb0` (Steel Blue)
-- **Best Move (`★`):** `#96bc4b` (Lime Green)
-- **Good Move (`✓`):** `#769656` (Forest Green)
-- **Book Move (`📖`):** `#a88865` (Warm Parchment Brown)
-- **Inaccuracy (`?!`):** `#f7c631` with `#161512` text (Amber Yellow)
-- **Mistake (`?`):** `#e58f2a` (Tangerine Orange)
-- **Blunder (`??`):** `#ca3431` (Crimson Red)
-
-### All 18 Unlockable & Selectable Board Themes (`localStorage.chessSiteBoardTheme`)
-Stored in `localStorage` and injected via CSS custom properties `--board-light` and `--board-dark` across `Play-Online.html`, `Play-Bot.html`, `Analysis.html`, `Guess-Elo.html`, `Puzzle.html`, `Train.html`, and `Account.html`:
-1. **`green` (Default Club Tournament):** `['#eeeed2', '#769656']`
-2. **`classic` (Wood Tournament):** `['#f0d9b5', '#b58863']`
-3. **`blue` (Ice Tournament):** `['#dee3e6', '#8ca2ad']`
-4. **`purple` (Royal Amethyst):** `['#e8e0f5', '#7b61a8']`
-5. **`midnight` (Stealth Slate):** `['#9aa0a6', '#3c4043']`
-6. **`walnut` (Grandmaster Mahogany):** `['#d7ba89', '#6f4e37']`
-7. **`emerald` (Mint Studio):** `['#e3f5ee', '#2e8b6e']`
-8. **`crimson` (Arena Red):** `['#f5dede', '#a63a3a']`
-9. **`ocean` (Deep Pacific):** `['#d6eaf8', '#2874a6']`
-10. **`coral` (Sunset Amber):** `['#fdebd0', '#d35400']`
-11. **`cyber` (Neon Obsidian):** `['#2b2b36', '#14141a']`
-12. **`sand` (Desert Dune):** `['#faf0ca', '#c29b61']`
-13. **`goldobsidian` (VIP Gold & Black):** `['#d4af37', '#1c1c24']`
-14. **`sakura` (Cherry Blossom):** `['#fce4ec', '#ad1457']`
-15. **`arctic` (Glacier Frost):** `['#edf6f9', '#457b9d']`
-16. **`matcha` (Zen Moss):** `['#e9edc9', '#606c38']`
-17. **`volcanic` (Basalt Ash):** `['#4a4e69', '#22223b']`
-18. **`blueprint` (Tactical Schematic):** `['#1d3557', '#0d1b2a']`
+1. **Zero-Egress Supabase Budget (`5 GB/month` Free Tier):**
+   * **NEVER** poll Supabase REST tables with `setInterval`.
+   * All cross-tab and live social/arena alerts use **Supabase Realtime Broadcast WebSockets** (`realtime:club_social_pulse`), which consume **0 bytes of database egress**.
+   * `auth.js` caches `chessSiteUsersDB` in `localStorage` with a **5-minute TTL** and writes via **single-row delta PATCH/UPSERT** (`syncSingleUserToCloud`), never bulk-overwriting all users.
+   * User-generated bots (`Bot-Maker.html`) and puzzles (`Puzzle-Maker.html`) are cached locally for 5 minutes and shareable via **zero-egress Base64 URL hashes** (`?bot=...`).
+2. **School Wi-Fi & Chromebook Compatibility:**
+   * **No external CDN script dependencies** (CDNs like `cdnjs` or `jsdelivr` are blocked on school networks). All JS, SVG piece vectors, audio synthesizers, and Stockfish WASM binaries are hosted inside the repository.
+   * **Single-Threaded Stockfish Only:** GitHub Pages does not support `Cross-Origin-Opener-Policy` (`SharedArrayBuffer`). Always use `stockfish-19-lite-single.js#stockfish-19-lite-single.wasm` (`1.7 MB`) with a **6-second warmup timeout** and an **automatic fallback** to the built-in Zobrist/Alpha-Beta JS engine if a locked-down Chromebook blocks `.wasm`.
+3. **No Broken Links or Missing Files:**
+   * Always verify filenames before linking: Academy is `Learn.html` (or `Lessons.html` if aliased), Puzzles is `Puzzles.html` / `Puzzle.html`, Practice Plan is `Practice-Plan.html`, Opening Explorer is `Opening-Explorer.html`, Repertoire Trainer is `Repertoire-Builder.html`.
+4. **Moderation & Security:**
+   * All public inputs (usernames, bios, chat messages, custom bot names/trash talk) pass through `window.isCleanClubText()` in `auth.js`.
+   * External Chess.com / Lichess Elo & PGN imports require ownership verification (`CFA-XXXX` code placed in Chess.com **Location/Name** or Lichess **Bio**).
 
 ---
 
-## 3. Strict Technical & Supabase Egress Rules
+## 2. Complete Site Map & File Inventory (30+ Tools & Pages)
 
-1. **Zero `Style.css` on Interactive Pages:** Never link `Style.css` on interactive game/tool pages—it breaks full-viewport responsive layouts and mobile touch targets. Every interactive page uses self-contained `<style>` rules and loads `auth.js` + `sidebar.js`.
-2. **Zero External CDNs:** Never load `Stockfish.js` from external CDNs, Google Fonts, or external icon libraries—school firewalls block them. Keep all engines, SVG arrows, and `AudioContext` sound synthesis 100% inline.
-3. **Supabase Free-Tier Egress Protection (`< 5 GB / month`):**
-   - **NEVER** use `setInterval` REST polling against Supabase.
-   - All live rooms (`Play-Online.html`, `Arena.html`, `Variants.html`, `Leaderboard.html`) use **ephemeral Supabase Realtime WebSocket Broadcasts** (`0 KB` database egress).
-   - Database writes (`ChessAuth.saveUsers`) use `Prefer: return=minimal` (`0 bytes` response egress).
-   - `Leaderboard.html` queries the lightweight SQL view `club_leaderboard_view` (`select=username,data` — omitting `dms`, `blunderVault`, and `passwordHash`).
-4. **JavaScript Array Literal Safety:** Prefer `new Array(...)` and `.at(...)` where appropriate to prevent template/HTML parsers from corrupting bracket syntax.
+### Core Navigation & Shared Infrastructure
+* **`index.html`** — Landing page, quick-launch cards, live stats, and platform overview.
+* **`auth.js`** — Authentication (`ChessAuth`), PBKDF2 password hashing, single-user cloud delta sync (`ClubDB`), Fair Play anti-cheat reporter & admin moderation panel (`Chess-Master`), daily activity streak tracker (50-day Pink Flame unlock), achievement unlock engine, and `localStorage` account isolation (`USER_SCOPED_STORAGE_KEYS`).
+* **`sidebar.js`** — Universal responsive navigation (collapsible left rail on desktop, slide-out drawer on mobile `<= 680px`), universal **SVG Chess Piece renderer** (`installProSvgChessPieces` — 16 piece themes), **Web Audio API sound synthesizer** (`ClubFX` — 8 sound packs, 0 MP3 files), **board ergonomics** (drag-and-drop, right-click colored arrows/highlights, premoves), live unread/arena badges, and interactive **Opening Guide move popups**.
+* **`sitemap.xml` / `manifest.json` / `favicon.svg`** — SEO indexing for Google Search Console and PWA installability.
+
+### Play & Compete
+* **`Play-Bot.html`** — 8 calibrated bot tiers (`200` Novice to `3200` Unbeatable) powered by **Stockfish 19 WASM** (`Skill Level 0–20`, `UCI_LimitStrength`, `Hash 64`, `2600ms` max search) with automatic fallback to the built-in **Zobrist + LMR JS engine**, live trash talk, **Blunder Radar**, and post-game Accuracy/CAPS report.
+* **`Bot-Maker.html`** — **Custom Bot Studio:** Build custom AI bots with **5 engine playstyle sliders** (`Aggression`, `Vision`, `Greed`, `Positional`, `Endgame`), custom rating (`200–2600`), and 6 custom trash-talk triggers. Uses **Stockfish 19 `MultiPV 3`** weighted by the 5 slider heuristics (with automatic Zobrist slider fallback).
+* **`Play-Online.html`** — Real-time multiplayer chess with matchmaking, custom room codes, time controls, and fair-play accuracy monitoring.
+* **`Variants.html`** — 4 playable chess variants (**King of the Hill**, **Three-Check**, **Atomic**, **Horde**) with board theme sync.
+* **`Arena.html`** — Live scheduled club & online Swiss/Arena tournaments with real-time broadcast join toasts.
+* **`Watch.html`** — Live game spectator theater.
+
+### Grandmaster Analysis & Automated Coaching Loop
+* **`Analysis.html`** — **Unlimited Plain-English Game Review & Analysis:**
+  * Powered by **Stockfish 19 WASM (`MultiPV 2`)** + **7-Piece Syzygy Endgame Tablebase API** (`tablebase.lichess.ovh/standard` when `<= 7` pieces remain) + automatic JS fallback.
+  * Classifies moves (`Brilliant !!`, `Great !`, `Best ★`, `Book 📖`, `Good ✓`, `Inaccuracy ?!`, `Mistake ?`, `Blunder ??`), computes Chess.com-style CAPS accuracy & Game Rating, draws best-move SVG arrows, explains *why* moves failed/succeeded in plain English, supports **Retry Mistakes Mode**, and exports blunders straight to **Blunder Dojo**.
+* **`Blunder-Dojo.html`** — Spaced-repetition mistake trainer that auto-captures blunders from Game Review and Bot matches, using a time-capped (`35ms`) tactical verifier so Chromebooks never freeze.
+* **`Insights.html`** — Lifetime analytics dashboard (win rates by color/time control, accuracy trends, opening performance, and link to `Practice-Plan.html`).
+* **`Practice-Plan.html`** — Automated personal study plan inspecting `botGames`, `blunderVault`, puzzle rating, and lessons to generate prioritized drills, a mini blunder preview board, and a checkable **20-Minute Daily Session** (`cfaPracticePlan_YYYY-MM-DD`).
+
+### Openings, Academy & Encyclopedia
+* **`Opening-Explorer.html`** — **Master Opening Explorer:** Queries Lichess's **2.5M+ Master Games API** (`explorer.lichess.ovh/masters`) with in-memory FEN caching and automatic fallback to the local **66,000+ Master Archive (`immortal-games.js`)**, paired with live **Stockfish 19** evaluation and 1-click **"Spar Position vs. Bot"** (`Play-Bot.html?fen=...`).
+* **`Repertoire-Builder.html`** — **Personal Opening Repertoire & Quiz Trainer:** Build White & Black opening lines with coach notes in `localStorage` (`cfaOpeningRepertoireV1`), export JSON backups, and drill lines in **Spaced-Repetition Quiz Mode** with streak tracking.
+* **`Openings.html` + 41 Dedicated Opening Pages** (`Sicillian.html`, `Italian.html`, `Ruy-Lopez.html`, `London.html`, `Queens-Gambit.html`, `French.html`, `Caro-Kann.html`, `Kings-Indian.html`, `Nimzo-Indian.html`, etc.) — Interactive move lists, traps, and mainlines with clickable board popups.
+* **`Learn.html` / `Lessons.html`** — Structured interactive academy curriculum with board challenges and certification exams (`examsDone`).
+* **`Train.html`** — Endgame & Tactical Drill Studio (opposition, Lucena/Philidor, checkmate patterns).
+* **`Chess-Rules.html` & `History-of-Chess.html`** — Complete illustrated rules reference and chess history timeline.
+
+### Puzzles, Arcade & Community
+* **`Puzzle.html` / `Puzzles.html`** — Rated tactical puzzles with Elo progression (`clubPuzEloPersistent`).
+* **`Puzzle-Rush.html`** — Timed 3-minute / 5-minute / Survival tactical sprint (`clubRushBest_3min`).
+* **`Daily-Puzzle.html`** — Daily global puzzle challenge with streak rewards.
+* **`Puzzle-Maker.html`** — Custom puzzle creator & community cloud publisher.
+* **`Guess-Elo.html`** — **Guess the Elo Arcade:** Plays clips from the 66k Master Archive and real club games with **Stockfish 19** live eval bar and key-moment blunder highlights.
+* **`Account.html`** — Player profile, 18 Board Themes, 10 Piece Styles, 8 Sound Packs, 7 Move Animations, Match History replay board, and **Verified External Chess.com & Lichess Stats/PGN Importer**.
+* **`Friends.html` / `Leaderboard.html` / `Legal.html`** — Social friends list, real-time DMs/group chat, club leaderboards, and privacy/terms.
 
 ---
 
-## 4. Complete File & Feature Map
+## 3. Stockfish 19 WASM & Tablebase Configuration
 
-### Navigation & Core Infrastructure
-- **`sidebar.js`**: Unified collapsible left rail (desktop) and bottom bar (mobile) with `More ▾` flyout containing `🎭 Guess the Elo` (`Guess-Elo.html`), `📊 Chess Insights` (`Insights.html`), `📜 History of Chess` (`History-of-Chess.html`), and `⚖️ Privacy & Terms` (`Legal.html`).
-- **`auth.js`**: Local-first + Supabase cloud account sync (`chessSiteUsersDB`, `chessSiteCurrentUser`), `ChessAuth.saveUsers`, and `broadcastClubPulse`.
-- **`immortal-games.js`**: 66,000+ master tournament PGN library exposed on `window.IMMORTAL_GAMES_LIBRARY`.
+Both Stockfish files live in `/stockfish/` (and/or root):
+* `stockfish/stockfish-19-lite-single.js`
+* `stockfish/stockfish-19-lite-single.wasm`
 
-### Play & Competitive Modes
-- **`Play-Online.html`**: Real-time PvP (`CFA-XXXX`), disconnect auto-forfeit recovery (`15s` grace timer), top/bottom captured piece & material advantage bars, rematch flow, and PGN export to `Analysis.html`.
-- **`Play-Bot.html`**: 9 bot levels (`200` to `3200 Unbeatable`), top & bottom captured-piece strips (`#botCapturedStrip`, `#playerCapturedStrip`), toggleable **🛡️ Blunder Radar** (`quickTacticalEval` before/after candidate moves), and instant `?fen=...&side=w|b` auto-start vs. 1600 Master Bot.
-- **`Variants.html`**: **Chess960**, **King of the Hill**, **Three-Check**, and **Atomic** (vs. Bot or Live Room), top/bottom material strips, **Threefold Repetition** draw detection (`variantRepCounts`), and `recordVariantWin()` leaderboard integration.
-- **`Arena.html`**: Live Club Tournaments with Swiss/Arena pairings and Gold/Silver/Bronze medal awards (`user.tournamentMedals`).
-
-### Analysis, Arcade & Analytics
-- **`Analysis.html`**: Depth-16 Fast-Pruning engine, Zobrist TT (hashing board, turn, castling, and en-passant), interactive **Evaluation Sparkline Graph** (`#ca-spark`), compact scrollable move list (`108px`), **⚔️ Practice vs. Bot**, **Send Blunders to Dojo**, and 100% iPhone Safari responsive layout (`font-size: 16px` inputs, safe-area padding).
-- **`Guess-Elo.html`**: Auto-plays from Move 1 or **♟️ Endgame Clips**, displays explicit `🎯 Guess ♔ WHITE's Elo` / `♚ BLACK's Elo` target banner, evaluates true move-quality Game Performance Elo (`tacSearch` + development/mate heuristics), shows a visual pin-gauge reveal card, and unlocks 9 achievements + `🎭 ELO DETECTIVE` title.
-- **`Insights.html`**: Full analytics page with All/Online/Bot filter, KPI overview, White vs. Black split, Game Phase breakdown (Opening/Mid/End), Blunder Piece & Danger-Zone diagnostics, Time-of-Day win rates, White & Black Opening Repertoire Matrix (linking directly to each opening's guide), Rating Canvas Chart, and AI Coach Action Plan.
-- **`Account.html`**: Profile hub, 50+ achievements across 7 categories (including **Guess the Elo Arcade**), **Earned Profile Title Selector** (`⚡ RUSHER`, `🧩 TACTICIAN`, `🎓 SCHOLAR`, `👑 VALEDICTORIAN`, `🥇 CHAMPION`, `🎲 MAVERICK`, `🔥 UNSTOPPABLE`, `🏛️ GRANDMASTER`, `🎭 ELO DETECTIVE`, `💎 CHESSFORALL LEGEND`), and Board/Piece Theme Studio.
-- **`Leaderboard.html`**: Instant WebSocket-synced standings across **Puzzle Elo**, **Online Elo**, **Puzzle Rush**, **🎲 Variants**, **🏅 Medals**, and **⚔️ Wins**, rendering equipped profile titles (with gold/mint shimmer on `💎 CHESSFORALL LEGEND`).
-
----
-
-## 5. Immediate Next Roadmap & Ready-to-Apply Upgrades
-
-### Upgrade 1: Plain-English Tactical Coach Explanations in `Analysis.html`
-Add buildCoachExplanation(prevEnt, ent) to Analysis.html so every mistake/inaccuracy/blunder explains why it failed in plain English (undefended piece, lower-value attacker, ignored threat on another square, missed mate-in-N, or missed winning capture/check) alongside the mint best-move arrow:
-1. In Analysis.html, find inside caDraw():
-javascript } else if (ent.cls) { if (ent.cls.k === 'blunder') borderCol = '#ca3431'; else if (ent.cls.k === 'mistake') borderCol = '#e58f2a'; else if (ent.cls.k === 'inaccuracy') borderCol = '#f7c631'; else if (ent.cls.k === 'brilliant') borderCol = '#1baca6'; nt.innerHTML = varBanner + '<b>' + ent.san + '</b> is <b>' + ent.cls.lbl + '</b>' + (prevEnt && prevEnt.best && prevEnt.best !== ent.san ? ' · Best move was <b>' + prevEnt.best + '</b> (shown with mint arrow).' : ' — optimal choice!'); 
-2. Replace with:
-javascript } else if (ent.cls) { if (ent.cls.k === 'blunder') borderCol = '#ca3431'; else if (ent.cls.k === 'mistake') borderCol = '#e58f2a'; else if (ent.cls.k === 'inaccuracy') borderCol = '#f7c631'; else if (ent.cls.k === 'brilliant') borderCol = '#1baca6'; var whyTxt = buildCoachExplanation(prevEnt, ent); nt.innerHTML = varBanner + '<b>' + ent.san + '</b> is <b>' + ent.cls.lbl + '</b> — ' + whyTxt + (prevEnt && prevEnt.best && prevEnt.best !== ent.san ? ' Best was <b>' + prevEnt.best + '</b>.' : ''); 
-3. Paste buildCoachExplanation right above function caDraw() { in Analysis.html:
+**Standard Worker Initialization Pattern Used Across Pages:**
 ```javascript
-function buildCoachExplanation(prevEnt, ent) {
-if (!prevEnt || !ent) return 'solid positional continuation.';
-var k = ent.cls ? ent.cls.k : 'good';
-var wMoved = (caIdx % 2 === 1);
-var stBefore = parseF(prevEnt.fen);
-var stAfter = parseF(ent.fen);
-var oppInCheck = inCheck(stAfter, !wMoved);
-var pNames = { p: 'pawn', n: 'Knight', b: 'Bishop', r: 'Rook', q: 'Queen', k: 'King' };
-var movedPc = stBefore.b[ent.from] ? (pNames[stBefore.b[ent.from].toLowerCase()] || 'piece') : 'piece';
-var destSqName = sqN(ent.to);if (k === 'book') return 'standard opening theory developing toward the center.';
-if (k === 'brilliant') return 'a bold tactical sacrifice that breaks open the opponent's defenses!';
-if (k === 'great') return 'the only move that keeps your advantage under pressure!';
-if (k === 'best') return oppInCheck ? 'delivers check while maintaining maximum pressure.' : 'the strongest engine continuation.';
-if (k === 'good') return 'a playable move, though slightly less active than the top engine line.';if (ent.mate !== null && ((wMoved && ent.mate < 0) || (!wMoved && ent.mate > 0))) {
-return 'this allows forced checkmate in ' + Math.abs(ent.mate) + ' move' + (Math.abs(ent.mate) === 1 ? '' : 's') + '!';
-}
-if (prevEnt.mate !== null && ((wMoved && prevEnt.mate > 0) || (!wMoved && prevEnt.mate < 0))) {
-return 'you missed a forced mate-in-' + Math.abs(prevEnt.mate) + ' attack!';
-}var oppMoves = legalMoves(stAfter);
-var attackers = oppMoves.filter(function(m) { return m.to === ent.to; });
-if (attackers.length > 0 && movedPc !== 'pawn') {
-var testCap = stepMove(stAfter, attackers);
-var recaptures = legalMoves(testCap).filter(function(m) { return m.to === ent.to; });
-if (!recaptures.length) {
-return 'moving your ' + movedPc + ' to ' + destSqName + ' leaves it undefended to capture!';
-}
-var attPcVal = VAL[stAfter.b[attackers.from].toLowerCase()] || 100;
-var myPcVal = VAL[stAfter.b[ent.to].toLowerCase()] || 300;
-if (attPcVal < myPcVal) {
-return 'your ' + movedPc + ' on ' + destSqName + ' can be won by a lower-value ' + (pNames[stAfter.b[attackers.from].toLowerCase()] || 'piece') + '!';
-}
-}var bigOppCap = oppMoves.find(function(m) { return stAfter.b[m.to] && (VAL[stAfter.b[m.to].toLowerCase()] || 0) >= 320; });
-if (bigOppCap) {
-var hungName = pNames[stAfter.b[bigOppCap.to].toLowerCase()] || 'piece';
-return 'this ignores a threat against your ' + hungName + ' on ' + sqN(bigOppCap.to) + '!';
-}if (prevEnt.best && prevEnt.best.indexOf('x') !== -1) {
-return 'you missed a winning capture with ' + prevEnt.best + '.';
-}
-if (prevEnt.best && prevEnt.best.indexOf('+') !== -1) {
-return 'you missed a strong checking attack starting with ' + prevEnt.best + '.';
-}
-return 'this concedes space and initiative, letting the opponent seize control.';
-}
+var worker = new Worker('stockfish/stockfish-19-lite-single.js#stockfish-19-lite-single.wasm');
+// Fallback path if hosted at root: 'stockfish-19-lite-single.js#stockfish-19-lite-single.wasm'
+// Warmup timeout: 6000ms -> on timeout/error, seamlessly falls back to local JS engine.
 ```
 
-Upgrade 2: Train.html Complete Overhaul & Endgame Drills
+---
 
-• Upgrade Train.html into a 100% iPhone-friendly Endgame & Tactical Drill Studio featuring curated theoretical endgames (Lucena Position, Philidor Defense, King & Pawn Opposition, Rook vs. Pawn, Queen vs. 7th-Rank Pawn, Bishop + Knight Mate) with a 4–6 ply endgame Alpha-Beta defender and plain-English coach feedback.
+## 4. Supabase Database Schema & Row-Level Security (RLS) SQL
 
-Upgrade 3: Blunder-Dojo.html Plain-English Tactical Coach Upgrade
+Run these exact SQL commands in the **Supabase SQL Editor** to provision or audit all tables, indexes, and strict **Row-Level Security (RLS)** policies for **Chess For All**:
 
-• Reuse buildCoachExplanation inside Blunder-Dojo.html so every blunder card explains why your move failed AND why the best move works in plain English, paired with a 1-click "⚔️ Practice vs. Bot" button (Play-Bot.html?fen=...).
+```sql
+-- ============================================================================
+-- 1. EXTENSIONS & CORE TABLES
+-- ============================================================================
+create extension if not exists "pgcrypto";
 
-6. Long-Term Vision (Post-Dojo Roadmap)
+-- Main Club Users & Account State Table (keyed by lowercase username)
+create table if not exists public.club_users (
+  username text primary key,
+  data jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
 
-1. Live Club Title Belt / Weekly King of the Hill: Optional rotating club crown badge earned by defeating the current holder in rated Play-Online.html or Arena.html matches (0 KB egress via Realtime broadcast).
-2. 1-Click Club Meeting Assignments (Lessons.html?assign=... & Puzzle.html?goal=...): Shareable URL parameters for club captains/coaches to assign specific tactics or opening drills with a live completion banner.
-3. Unified Local Chess Core (chess-core.js): Consolidate parseF, legalMoves, stepMove, inCheck, toSan, and buildCoachExplanation into one shared local script so all pages share identical rule validation and plain-English coaching with zero code duplication.
+-- Community Puzzles & Custom Bots Table
+create table if not exists public.club_puzzles (
+id text primary key,
+data jsonb not null default '{}'::jsonb,
+created_at timestamptz not null default now()
+);
+-- Live Multiplayer Rooms & Arenas Table
+create table if not exists public.club_rooms (
+id text primary key,
+data jsonb not null default '{}'::jsonb,
+updated_at timestamptz not null default now()
+);
+-- Fair Play Anti-Cheat Reports Table
+create table if not exists public.fair_play_reports (
+id uuid primary key default gen_random_uuid(),
+username text not null,
+accuracy numeric(5,2) not null default 0,
+reason text not null,
+status text not null default 'open' check (status in ('open', 'dismissed', 'banned')),
+created_at timestamptz not null default now()
+);
+-- ============================================================================
+-- 2. INDEXES FOR FAST, LOW-EGRESS QUERIES
+-- ============================================================================
+create index if not exists idx_club_users_updated_at on public.club_users (updated_at desc);
+create index if not exists idx_club_puzzles_created_at on public.club_puzzles (created_at desc);
+create index if not exists idx_club_rooms_updated_at on public.club_rooms (updated_at desc);
+create index if not exists idx_fair_play_status on public.fair_play_reports (status, created_at desc);
+-- ============================================================================
+-- 3. ENABLE ROW-LEVEL SECURITY (RLS) ON ALL TABLES
+-- ============================================================================
+alter table public.club_users enable row level security;
+alter table public.club_puzzles enable row level security;
+alter table public.club_rooms enable row level security;
+alter table public.fair_play_reports enable row level security;
+-- ============================================================================
+-- 4. RLS POLICIES (ANON + AUTHENTICATED SESSIONS)
+-- Note: Chess For All uses Supabase Anonymous Sign-Ins (auth.role() = 'authenticated')
+-- with client-side PBKDF2 password verification and single-row delta updates.
+-- ============================================================================
+-- CLUB_USERS POLICIES
+drop policy if exists "club_users_select_all" on public.club_users;
+create policy "club_users_select_all"
+on public.club_users for select
+using (auth.role() in ('anon', 'authenticated'));
+drop policy if exists "club_users_insert_valid" on public.club_users;
+create policy "club_users_insert_valid"
+on public.club_users for insert
+with check (
+auth.role() in ('anon', 'authenticated')
+and length(trim(username)) between 2 and 24
+and jsonb_typeof(data) = 'object'
+);
+drop policy if exists "club_users_update_valid" on public.club_users;
+create policy "club_users_update_valid"
+on public.club_users for update
+using (auth.role() in ('anon', 'authenticated'))
+with check (
+auth.role() in ('anon', 'authenticated')
+and length(trim(username)) between 2 and 24
+and jsonb_typeof(data) = 'object'
+);
+-- Block direct DELETE from client (admin bans set bannedReason inside JSON)
+drop policy if exists "club_users_no_delete" on public.club_users;
+create policy "club_users_no_delete"
+on public.club_users for delete
+using (false);
+-- CLUB_PUZZLES (CUSTOM PUZZLES & CUSTOM BOTS) POLICIES
+drop policy if exists "club_puzzles_select_all" on public.club_puzzles;
+create policy "club_puzzles_select_all"
+on public.club_puzzles for select
+using (auth.role() in ('anon', 'authenticated'));
+drop policy if exists "club_puzzles_insert_valid" on public.club_puzzles;
+create policy "club_puzzles_insert_valid"
+on public.club_puzzles for insert
+with check (
+auth.role() in ('anon', 'authenticated')
+and length(trim(id)) between 3 and 80
+and jsonb_typeof(data) = 'object'
+);
+drop policy if exists "club_puzzles_update_valid" on public.club_puzzles;
+create policy "club_puzzles_update_valid"
+on public.club_puzzles for update
+using (auth.role() in ('anon', 'authenticated'))
+with check (auth.role() in ('anon', 'authenticated'));
+-- CLUB_ROOMS (MULTIPLAYER & ARENAS) POLICIES
+drop policy if exists "club_rooms_select_all" on public.club_rooms;
+create policy "club_rooms_select_all"
+on public.club_rooms for select
+using (auth.role() in ('anon', 'authenticated'));
+drop policy if exists "club_rooms_upsert_all" on public.club_rooms;
+create policy "club_rooms_upsert_all"
+on public.club_rooms for insert
+with check (auth.role() in ('anon', 'authenticated') and length(trim(id)) between 2 and 64);
+drop policy if exists "club_rooms_update_all" on public.club_rooms;
+create policy "club_rooms_update_all"
+on public.club_rooms for update
+using (auth.role() in ('anon', 'authenticated'));
+drop policy if exists "club_rooms_delete_stale" on public.club_rooms;
+create policy "club_rooms_delete_stale"
+on public.club_rooms for delete
+using (auth.role() in ('anon', 'authenticated'));
+-- FAIR_PLAY_REPORTS POLICIES
+drop policy if exists "fair_play_insert_any" on public.fair_play_reports;
+create policy "fair_play_insert_any"
+on public.fair_play_reports for insert
+with check (
+auth.role() in ('anon', 'authenticated')
+and length(trim(username)) between 2 and 24
+and status = 'open'
+);
+drop policy if exists "fair_play_select_all" on public.fair_play_reports;
+create policy "fair_play_select_all"
+on public.fair_play_reports for select
+using (auth.role() in ('anon', 'authenticated'));
+drop policy if exists "fair_play_update_status" on public.fair_play_reports;
+create policy "fair_play_update_status"
+on public.fair_play_reports for update
+using (auth.role() in ('anon', 'authenticated'))
+with check (status in ('open', 'dismissed', 'banned'));
+-- ============================================================================
+-- 5. OPTIONAL: AUTO-CLEANUP OLD MULTIPLAYER ROOMS (> 24 HOURS) TO SAVE STORAGE
+-- ============================================================================
+create or replace function public.cleanup_stale_club_rooms()
+returns void
+language sql
+security definer
+as $$
+delete from public.club_rooms
+where updated_at < now() - interval '24 hours';
+$$;
+```
+
+5. LocalStorage Key Reference (For Cross-Page Sync)
+
+
+Key	Purpose
+chessSiteCurrentUser	Active logged-in username (lowercase).
+chessSiteUsersDB	Cached dictionary of user profiles, ratings, botGames, blunderVault, lessonsDone, examsDone, and studioPrefs.
+clubPuzEloPersistent / clubOnlineEloPersistent	Persistent Puzzle and Online ratings across sessions.
+clubBlunderVault / clubRemovedBlunders	Unmastered and mastered Blunder Dojo drill positions.
+clubDailyStreakCount / clubDailyStreakLastDate	Daily site activity streak counter (unlocks Pink Flame at 50 days).
+cfaOpeningRepertoireV1	Saved White & Black opening lines and notes for Repertoire-Builder.html.
+cfaPracticePlan_YYYY-MM-DD	Daily 3-step training checklist state for Practice-Plan.html.
+chessSiteBoardTheme / chessSitePieceStyle	Active board color theme (18 options) and SVG piece style (16 options).
+clubMoveAnim / clubSoundMove / clubSoundCapture / clubSoundMate	Active piece animation mode and Web Audio sound pack preferences.
+chessPendingAnalysisPgn	Handoff PGN buffer when clicking "Analyze Game" from Play-Bot, Guess the Elo, or Opening Explorer.
+
+
+6. Deployment & Maintenance Notes
+
+• Hosting: Static GitHub Pages (main branch root). No build step (npm / webpack) is required—every .html and .js file runs natively in the browser.
+• SEO: Whenever adding a new .html page, add its canonical URL (https://chessforall.org) to sitemap.xml and request re-indexing in Google Search Console.
