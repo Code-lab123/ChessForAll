@@ -56,7 +56,6 @@
     .pp-button:hover, .pp-recommendation a:hover { border-color: #7fffd4; color: #fff; }
     .pp-button.primary:hover { color: #16161b; filter: brightness(.94); }
 
-    /* Focus Banner + Optional Blunder Preview */
     .pp-focus {
       padding: 19px 22px;
       border-left: 4px solid #ffd54f;
@@ -71,22 +70,32 @@
     .pp-focus h2 { margin: 4px 0; color: #fff; font-size: 20px; }
     .pp-focus p { margin: 0 0 12px 0; color: #c4c7cf; }
     .pp-mini-board {
-      width: 144px;
-      height: 144px;
+      width: 176px;
+      height: 176px;
       display: grid;
       grid-template-columns: repeat(8, 1fr);
       grid-template-rows: repeat(8, 1fr);
-      border: 2px solid #3c4043;
-      border-radius: 8px;
+      border: 2px solid #7fffd4;
+      border-radius: 10px;
       overflow: hidden;
       flex-shrink: 0;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.5);
     }
-    .pp-msq { display: flex; align-items: center; justify-content: center; font-size: 13px; line-height: 1; user-select: none; }
+    .pp-msq { display: flex; align-items: center; justify-content: center; font-size: 16px; line-height: 1; user-select: none; cursor: pointer; position: relative; }
+    .pp-msq.sel { background: #f5f682 !important; }
+    .pp-msq.ok { background: rgba(76, 175, 80, 0.88) !important; }
+    .pp-msq.bad { background: rgba(229, 57, 53, 0.88) !important; }
 
     .pp-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
     .pp-metric { padding: 13px; text-align: center; }
     .pp-metric small { display: block; color: #9aa0ad; font-size: 10px; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; }
     .pp-metric strong { display: block; margin-top: 3px; color: #7fffd4; font-size: 22px; }
+
+    .pp-pillars { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+    .pp-pillar { background: #1e1e24; border: 1px solid #3c4043; border-radius: 12px; padding: 12px 14px; }
+    .pp-pillar-top { display: flex; justify-content: space-between; font-size: 12px; font-weight: 800; margin-bottom: 6px; }
+    .pp-pillar-bar { height: 7px; background: #14151c; border-radius: 999px; overflow: hidden; border: 1px solid #2b2b36; }
+    .pp-pillar-fill { height: 100%; border-radius: 999px; transition: width 0.35s ease; }
 
     .pp-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(290px, .9fr); gap: 16px; align-items: start; }
     .pp-card { padding: 19px 21px; }
@@ -100,7 +109,15 @@
     .pp-recommendation p { margin: 0 0 10px; color: #b8bbc4; font-size: 12.5px; }
     .pp-recommendation a { min-height: 32px; padding: 6px 11px; }
 
-    /* Interactive Daily Routine Checklist */
+    .pp-dur-tabs { display: flex; gap: 5px; background: #16161b; padding: 3px; border-radius: 8px; border: 1px solid #3c4043; margin-bottom: 10px; }
+    .pp-dur-btn { flex: 1; background: transparent; color: #aaa; border: none; border-radius: 6px; padding: 5px 6px; font-size: 11px; font-weight: 800; cursor: pointer; font-family: inherit; }
+    .pp-dur-btn.act { background: #7fffd4; color: #16161b; font-weight: 900; }
+
+    .pp-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-bottom: 12px; }
+    .pp-day { background: #16161b; border: 1px solid #2b2b36; border-radius: 7px; padding: 5px 2px; text-align: center; font-size: 10px; font-weight: 800; color: #888; }
+    .pp-day.hit { border-color: #7fffd4; background: rgba(127,255,212,0.14); color: #7fffd4; }
+    .pp-day.today { border-color: #ffd54f; color: #ffd54f; }
+
     .pp-prog-track { height: 6px; background: #16161b; border-radius: 999px; overflow: hidden; margin-bottom: 12px; border: 1px solid #2b2b36; }
     .pp-prog-fill { height: 100%; background: #7fffd4; width: 0%; transition: width 0.25s ease; }
     .pp-routine { display: grid; gap: 8px; }
@@ -120,18 +137,8 @@
     .pp-step.done { opacity: 0.62; border-color: #2e5c4d; }
     .pp-step.done h3 { text-decoration: line-through; color: #7fffd4; }
     .pp-chk {
-      width: 22px;
-      height: 22px;
-      border-radius: 6px;
-      border: 2px solid #3c4043;
-      background: #1e1e24;
-      color: #16161b;
-      font-weight: 900;
-      font-size: 13px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin-top: 2px;
+      width: 22px; height: 22px; border-radius: 6px; border: 2px solid #3c4043; background: #1e1e24;
+      color: #16161b; font-weight: 900; font-size: 13px; display: flex; align-items: center; justify-content: center; margin-top: 2px;
     }
     .pp-step.done .pp-chk { background: #7fffd4; border-color: #7fffd4; }
     .pp-step h3 { margin: 0 0 3px; color: #fff; font-size: 13px; }
@@ -148,83 +155,18 @@
     }
   </style>
 </head>
-<body>
-  <script src="auth.js"></script>
-  <script src="sidebar.js"></script>
-
-  <main class="pp-wrap">
-    <header class="pp-hero">
-      <div>
-        <span class="pp-tag">Self-guided · Live Account Telemetry</span>
-        <h1>🧭 Your Personal Practice Plan</h1>
-        <p>Automatically tailored from your match history, saved blunders, opening win rates, and puzzle ratings.</p>
-      </div>
-      <div class="pp-actions">
-        <a class="pp-button primary" href="Insights.html">📊 Full Insights</a>
-        <a class="pp-button" href="Blunder-Dojo.html">🥋 Blunder Dojo</a>
-        <a class="pp-button" href="Account.html">👤 Account</a>
-      </div>
-    </header>
-
-    <section class="pp-focus" aria-live="polite">
-      <div class="pp-focus-main">
-        <div class="pp-focus-label">🎯 #1 Priority Right Now</div>
-        <h2 id="pp-focus-title">Analyzing your games…</h2>
-        <p id="pp-focus-copy"></p>
-        <a class="pp-button primary" id="pp-focus-cta" href="Train.html" style="min-height:34px;">Start Training →</a>
-      </div>
-      <div id="pp-focus-board-wrap" style="display:none; text-align:center;">
-        <div class="pp-mini-board" id="pp-focus-board"></div>
-        <div style="font-size:10px; color:#ffd54f; font-weight:800; margin-top:4px;" id="pp-focus-board-cap">Saved Blunder</div>
-      </div>
-    </section>
-
-    <section class="pp-metrics" aria-label="Your current progress">
-      <div class="pp-metric"><small>Games Tracked</small><strong id="pp-games">0</strong></div>
-      <div class="pp-metric"><small>Win Rate</small><strong id="pp-winrate">—</strong></div>
-      <div class="pp-metric"><small>Puzzle Rating</small><strong id="pp-puzzle-elo">—</strong></div>
-      <div class="pp-metric"><small>Dojo Queue</small><strong id="pp-dojo-count" style="color:#ffd54f;">0</strong></div>
-      <div class="pp-metric"><small>Lessons Done</small><strong id="pp-lessons">0</strong></div>
-    </section>
-
-    <div class="pp-grid">
-      <section class="pp-card">
-        <h2><span>📌 Personalized Drills</span><span style="font-size:11px; color:#7fffd4;" id="pp-rec-badge">Auto-Updated</span></h2>
-        <p>Ranked by biggest rating gain potential based on your actual games.</p>
-        <div class="pp-recommendations" id="pp-recommendations" aria-live="polite"></div>
-      </section>
-
-      <section class="pp-card">
-        <h2><span>⏱️ Today's 20-Min Session</span><span style="font-size:11.5px; color:#7fffd4;" id="pp-daily-score">0 / 3 Done</span></h2>
-        <p>Click each step as you finish it today. Resets automatically tomorrow.</p>
-        <div class="pp-prog-track"><div class="pp-prog-fill" id="pp-daily-bar"></div></div>
-        <div class="pp-routine" id="pp-routine-list"></div>
-      </section>
-    </div>
-
-    <p class="pp-footnote" id="pp-data-note">Your practice plan updates instantaneously from your Chess For All profile.</p>
-  </main>
-
-    <script>
-    (function() {
-      var SYMS = { K:'♔', Q:'♕', R:'♖', B:'♗', N:'♘', P:'♙', k:'♚', q:'♛', r:'♜', b:'♝', n:'♞', p:'♟' };
-
-      function readJson(key, fallback) {
-        try {
-          var parsed = JSON.parse(localStorage.getItem(key) || 'null');
-          return parsed && typeof parsed === 'object' ? parsed : fallback;
-        } catch (e) { return fallback; }
-      }
-
-      function readNumber(key, fallback) {
-        var value = Number(localStorage.getItem(key));
-        return isFinite(value) && value > 0 ? value : fallback;
-      }
-
-      function todayKey() {
-        var d = new Date();
-        return 'cfaPracticePlan_' + d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-      }
+  <body>
+  <script>
+      window.ppSetDuration = function(mins) {
+        sessionMinutes = mins;
+        localStorage.setItem('cfaPracticeDur', String(mins));
+        document.querySelectorAll('.pp-dur-btn').forEach(function(b) {
+          b.classList.toggle('act', parseInt(b.getAttribute('data-dur'), 10) === mins);
+        });
+        var hdr = document.getElementById('pp-session-hdr');
+        if (hdr) hdr.textContent = '⏱️ Today\'s ' + mins + '-Min Session';
+        buildPlan();
+      };
 
       function resultOf(game) {
         var result = String(game.result || '').toLowerCase();
@@ -270,37 +212,80 @@
         return null;
       }
 
-      function renderMiniFen(fen) {
+      function renderInteractiveMiniBlunder(blunderItem) {
+        miniBlunderObj = blunderItem;
         var box = document.getElementById('pp-focus-board');
-        if (!box) return;
-        var rows = String(fen || '').split(' ').at(0).split('/');
+        if (!box || !blunderItem || !blunderItem.fen) return;
+        var parts = String(blunderItem.fen).trim().split(/\s+/);
+        var rows = parts[0].split('/');
         if (rows.length !== 8) return;
-        box.innerHTML = '';
+        var flipBlack = (parts[1] === 'b') || (blunderItem.side === 'b');
+        var grid = Array(64).fill('');
         for (var r = 0; r < 8; r++) {
           var line = rows[r], c = 0;
           for (var i = 0; i < line.length; i++) {
             var ch = line[i];
-            if (ch >= '1' && ch <= '8') {
-              var n = parseInt(ch, 10);
-              for (var k = 0; k < n; k++) {
-                var sq = document.createElement('div');
-                sq.className = 'pp-msq';
-                sq.style.background = ((r + c) % 2 === 0) ? '#eeeed2' : '#769656';
-                box.appendChild(sq);
-                c++;
+            if (ch >= '1' && ch <= '8') { c += parseInt(ch, 10); }
+            else { if (c < 8) grid[r * 8 + c] = ch; c++; }
+          }
+        }
+
+        function paintMini() {
+          box.innerHTML = '';
+          for (var vr = 0; vr < 8; vr++) {
+            for (var vc = 0; vc < 8; vc++) {
+              var rr = flipBlack ? (7 - vr) : vr;
+              var cc = flipBlack ? (7 - vc) : vc;
+              var idx = rr * 8 + cc;
+              var pc = grid[idx];
+              var sq = document.createElement('div');
+              sq.className = 'pp-msq' + (miniSelSq === idx ? ' sel' : '');
+              sq.style.background = ((rr + cc) % 2 === 0) ? '#eeeed2' : '#769656';
+              if (pc) {
+                sq.style.color = (pc === pc.toUpperCase()) ? '#fff' : '#151515';
+                if (pc === pc.toUpperCase()) sq.style.textShadow = '0 1px 1px #000';
+                sq.textContent = SYMS[pc] || '';
               }
-            } else {
-              var sq2 = document.createElement('div');
-              sq2.className = 'pp-msq';
-              sq2.style.background = ((r + c) % 2 === 0) ? '#eeeed2' : '#769656';
-              sq2.style.color = (ch === ch.toUpperCase()) ? '#fff' : '#151515';
-              if (ch === ch.toUpperCase()) sq2.style.textShadow = '0 1px 1px #000';
-              sq2.textContent = SYMS[ch] || '';
-              box.appendChild(sq2);
-              c++;
+              (function(sqIdx) {
+                sq.onclick = function() {
+                  if (miniSolved) return;
+                  var pAt = grid[sqIdx];
+                  var turnW = (parts[1] !== 'b');
+                  var isOwn = pAt && ((pAt === pAt.toUpperCase()) === turnW);
+                  if (miniSelSq === -1) {
+                    if (isOwn) { miniSelSq = sqIdx; paintMini(); }
+                    return;
+                  }
+                  if (isOwn) { miniSelSq = sqIdx; paintMini(); return; }
+                  var files = 'abcdefgh';
+                  var destAlg = files[sqIdx % 8] + (8 - Math.floor(sqIdx / 8));
+                  var bestClean = String(blunderItem.bestSan || '').replace(/[+#?!]/g, '');
+                  var statusEl = document.getElementById('pp-mini-status');
+                  if (bestClean && bestClean.slice(-2) === destAlg) {
+                    grid[sqIdx] = grid[miniSelSq];
+                    grid[miniSelSq] = '';
+                    miniSelSq = -1;
+                    miniSolved = true;
+                    paintMini();
+                    if (box.children[flipBlack ? 63 - sqIdx : sqIdx]) box.children[flipBlack ? 63 - sqIdx : sqIdx].classList.add('ok');
+                    if (statusEl) statusEl.textContent = '✅ Nailed it! ' + blunderItem.bestSan + ' was the winning move!';
+                    if (window.ClubFX) window.ClubFX.playSound('capture');
+                  } else {
+                    var badSq = sqIdx;
+                    miniSelSq = -1;
+                    paintMini();
+                    var elBad = box.children[flipBlack ? 63 - badSq : badSq];
+                    if (elBad) elBad.classList.add('bad');
+                    if (statusEl) statusEl.textContent = '❌ Not quite — try again or open Blunder Dojo!';
+                    setTimeout(paintMini, 450);
+                  }
+                };
+              })(idx);
+              box.appendChild(sq);
             }
           }
         }
+        paintMini();
       }
 
       function addRecommendation(list, tag, title, copy, href, action) {
@@ -310,60 +295,39 @@
       function renderRecommendation(item) {
         var card = document.createElement('article');
         card.className = 'pp-recommendation';
-
         var top = document.createElement('div');
         top.className = 'pp-recommendation-top';
-
         var title = document.createElement('h3');
         title.textContent = item.title;
-
         var badge = document.createElement('span');
         badge.className = 'pp-pill-badge';
         badge.textContent = item.tag;
-
         top.appendChild(title);
         top.appendChild(badge);
-
         var copy = document.createElement('p');
         copy.textContent = item.copy;
-
         var link = document.createElement('a');
         link.href = item.href;
         link.textContent = item.action;
-
         card.appendChild(top);
         card.appendChild(copy);
         card.appendChild(link);
         return card;
       }
 
-      function renderDailyRoutine(hasBlunders, weakOpUrl, weakOpName) {
-        var storageKey = todayKey();
+      function renderDailyRoutine(hasBlunders, weakOpUrl, weakOpName, userKey) {
+        var storageKey = todayKey(userKey);
         var doneMap = readJson(storageKey, {});
+        var puzCount = sessionMinutes === 10 ? 3 : (sessionMinutes === 45 ? 12 : 5);
+        var bldCount = sessionMinutes === 10 ? 1 : (sessionMinutes === 45 ? 5 : 2);
+        var t1 = sessionMinutes === 10 ? '3 mins' : (sessionMinutes === 45 ? '15 mins' : '5 mins');
+        var t2 = sessionMinutes === 10 ? '3 mins' : (sessionMinutes === 45 ? '15 mins' : '5 mins');
+        var t3 = sessionMinutes === 10 ? '4 mins' : (sessionMinutes === 45 ? '15 mins' : '10 mins');
+
         var steps = new Array(
-          {
-            id: 'step_tac',
-            title: '5 mins · Warm-Up Tactics',
-            desc: 'Solve 5 rated puzzles or a 3-minute Rush round, checking every forcing move first. ',
-            linkText: 'Open Puzzles →',
-            href: 'Puzzles.html'
-          },
-          {
-            id: 'step_fix',
-            title: hasBlunders ? '5 mins · Clear Blunder Dojo' : ('5 mins · ' + (weakOpName ? ('Drill ' + weakOpName) : 'Endgame & Opening Drills')),
-            desc: hasBlunders
-              ? 'Replay and solve 2 unmastered mistakes from your real games. '
-              : (weakOpName ? ('Practice the key plans and traps of the ' + weakOpName + '. ') : 'Complete one interactive Endgame or Opening drill. '),
-            linkText: hasBlunders ? 'Open Blunder Dojo →' : (weakOpName ? 'Study Opening →' : 'Open Drill Studio →'),
-            href: hasBlunders ? 'Blunder-Dojo.html' : (weakOpUrl || 'Train.html')
-          },
-          {
-            id: 'step_play',
-            title: '10 mins · Focused Match + Review',
-            desc: 'Play 1 game against a rated bot or online opponent, then review your biggest swing. ',
-            linkText: 'Play a Bot →',
-            href: 'Play-Bot.html'
-          }
+          { id: 'step_tac', title: t1 + ' · Warm-Up Tactics (' + puzCount + ' Puzzles)', desc: 'Solve ' + puzCount + ' rated puzzles or a Puzzle Rush round, scanning checks & captures first. ', linkText: 'Open Puzzles →', href: 'Puzzle.html' },
+          { id: 'step_fix', title: hasBlunders ? (t2 + ' · Clear ' + bldCount + ' Due Blunder' + (bldCount > 1 ? 's' : '')) : (t2 + ' · ' + (weakOpName ? ('Drill ' + weakOpName) : 'Opening & Endgame Drills')), desc: hasBlunders ? ('Solve ' + bldCount + ' FSRS Due Now mistake' + (bldCount > 1 ? 's' : '') + ' from your real games. ') : (weakOpName ? ('Practice the key plans and traps of the ' + weakOpName + '. ') : 'Complete an interactive Endgame or Repertoire drill. '), linkText: hasBlunders ? 'Open Blunder Dojo →' : (weakOpName ? 'Study Opening →' : 'Open Repertoire →'), href: hasBlunders ? 'Blunder-Dojo.html' : (weakOpUrl || 'Repertoire-Builder.html') },
+          { id: 'step_play', title: t3 + ' · Focused Game + Stockfish 19 Review', desc: 'Play a focused game and run instant Stockfish 19 Game Review afterward. ', linkText: 'Play a Bot →', href: 'Play-Bot.html' }
         );
 
         function paint() {
@@ -371,51 +335,42 @@
           if (!list) return;
           list.innerHTML = '';
           var doneCount = 0;
-
-          steps.forEach(function(st) {
-            var isDone = !!doneMap[st.id];
-            if (isDone) doneCount++;
-
-            var row = document.createElement('div');
-            row.className = 'pp-step' + (isDone ? ' done' : '');
-
-            var chk = document.createElement('div');
-            chk.className = 'pp-chk';
-            chk.textContent = isDone ? '✓' : '';
-
-            var body = document.createElement('div');
-            var h3 = document.createElement('h3');
-            h3.textContent = st.title;
-
-            var p = document.createElement('p');
-            p.textContent = st.desc;
-
-            var a = document.createElement('a');
-            a.href = st.href;
-            a.textContent = st.linkText;
-            a.onclick = function(e) { e.stopPropagation(); };
-
-            p.appendChild(a);
-            body.appendChild(h3);
-            body.appendChild(p);
-            row.appendChild(chk);
-            row.appendChild(body);
-
-            row.onclick = function() {
-              doneMap[st.id] = !doneMap[st.id];
-              localStorage.setItem(storageKey, JSON.stringify(doneMap));
-              paint();
-            };
-            list.appendChild(row);
-          });
-
-          document.getElementById('pp-daily-score').textContent = doneCount + ' / ' + steps.length + ' Done';
-          document.getElementById('pp-daily-bar').style.width = Math.round((doneCount / steps.length) * 100) + '%';
-        }
-        paint();
-      }
-
-      function buildPlan() {
+steps.forEach(function(st) {
+var isDone = !!doneMap[st.id];
+if (isDone) doneCount++;
+var row = document.createElement('div');
+row.className = 'pp-step' + (isDone ? ' done' : '');
+var chk = document.createElement('div');
+chk.className = 'pp-chk';
+chk.textContent = isDone ? '✓' : '';
+var body = document.createElement('div');
+var h3 = document.createElement('h3');
+h3.textContent = st.title;
+var p = document.createElement('p');
+p.textContent = st.desc;
+var a = document.createElement('a');
+a.href = st.href;
+a.textContent = st.linkText;
+a.onclick = function(e) { e.stopPropagation(); };
+p.appendChild(a);
+body.appendChild(h3);
+body.appendChild(p);
+row.appendChild(chk);
+row.appendChild(body);
+row.onclick = function() {
+doneMap[st.id] = !doneMap[st.id];
+localStorage.setItem(storageKey, JSON.stringify(doneMap));
+computeStreakAndWeek(userKey);
+paint();
+};
+list.appendChild(row);
+});
+document.getElementById('pp-daily-score').textContent = doneCount + ' / ' + steps.length + ' Done';
+document.getElementById('pp-daily-bar').style.width = Math.round((doneCount / steps.length) * 100) + '%';
+}
+paint();
+}
+ function buildPlan() {
         var currentUser = String(localStorage.getItem('chessSiteCurrentUser') || '').trim().toLowerCase();
         var users = readJson('chessSiteUsersDB', {});
         var user = currentUser && users[currentUser] ? users[currentUser] : {};
@@ -431,7 +386,6 @@
           var res = resultOf(game);
           var score = res === 'win' ? 1 : (res === 'draw' ? 0.5 : 0);
           var side = String(game.playerColor || 'W').toUpperCase() === 'B' ? black : white;
-
           side.games++;
           side.score += score;
 
@@ -464,8 +418,17 @@
           localRem.forEach(function(id) { if (removed.indexOf(id) === -1) removed.push(id); });
         }
 
+        var nowTs = Date.now();
         vault = vault.filter(function(item) {
-          return item && !item.mastered && (!item.id || removed.indexOf(item.id) === -1);
+          if (!item || item.mastered) return false;
+          if (item.id && (String(item.id).indexOf('drill_') === 0 || removed.indexOf(item.id) !== -1)) return false;
+          if (item.nextReviewAt && nowTs < Number(item.nextReviewAt)) return false;
+          return true;
+        });
+
+        var repLines = readJson('cfaOpeningRepertoireV1', Array.of());
+        var dueRepLines = (Array.isArray(repLines) ? repLines : Array.of()).filter(function(ln) {
+          return ln && Array.isArray(ln.sans) && ln.sans.length >= 2 && (!ln.nextReviewAt || nowTs >= Number(ln.nextReviewAt));
         });
 
         var mistakePieces = { Knight: 0, Queen: 0, Rook: 0, Bishop: 0, Pawn: 0, King: 0 };
@@ -499,11 +462,18 @@
 
         if (vault.length > 0) {
           addRecommendation(recs, 'High Impact',
-            'Fix your ' + vault.length + ' saved blunder' + (vault.length === 1 ? '' : 's') + (topPieceCount > 0 ? (' (' + topPiece + ' focus)') : ''),
+            'Fix your ' + vault.length + ' due blunder' + (vault.length === 1 ? '' : 's') + (topPieceCount > 0 ? (' (' + topPiece + ' focus)') : ''),
             topPieceCount > 0
-              ? (topPieceCount + ' of your unmastered blunders involve ' + topPiece.toLowerCase() + ' moves. Re-solve them in Blunder Dojo to eliminate repeat mistakes.')
-              : 'You have unmastered mistakes waiting in your vault. Re-solving them builds instant pattern recognition.',
+              ? (topPieceCount + ' of your due blunders involve ' + topPiece.toLowerCase() + ' moves. Solve the warm-up board on the right or open Blunder Dojo.')
+              : 'You have FSRS Due Now mistakes waiting in your vault. Re-solving them builds instant pattern recognition.',
             'Blunder-Dojo.html', 'Open Blunder Dojo →');
+        }
+
+        if (dueRepLines.length > 0) {
+          addRecommendation(recs, 'Spaced Repetition',
+            'Drill ' + dueRepLines.length + ' Due Opening Line' + (dueRepLines.length === 1 ? '' : 's') + ' (' + dueRepLines.at(0).name + ')',
+            'Your FSRS memory scheduler flagged ' + dueRepLines.length + ' repertoire line' + (dueRepLines.length === 1 ? '' : 's') + ' due for review today so you lock in your opening prep.',
+            'Repertoire-Builder.html', 'Start Repertoire Quiz →');
         }
 
         if (weakOp) {
@@ -527,7 +497,7 @@
             addRecommendation(recs, 'Color Balance',
               'Boost your White repertoire (' + Math.round(wScore * 100) + '% vs ' + Math.round(bScore * 100) + '% Black)',
               'Your win rate with White trails your Black games. Drill the first 6 moves of your main White opening.',
-              'Train.html', 'Drill White Openings →');
+              'Repertoire-Builder.html', 'Drill White Openings →');
           } else if (bScore + 0.15 < wScore) {
             addRecommendation(recs, 'Color Balance',
               'Strengthen your Black defenses (' + Math.round(bScore * 100) + '% vs ' + Math.round(wScore * 100) + '% White)',
@@ -549,53 +519,71 @@
         addRecommendation(recs, 'Tactical Vision',
           puzzlesSolved < 20 ? ('Reach 20 Solved Puzzles (' + puzzlesSolved + ' / 20)') : ('Push Toward ' + (Math.ceil((puzzleRating + 100) / 100) * 100) + ' Puzzle Elo'),
           'Train forks, pins, skewers, and back-rank mates—then test your pattern speed in 3-Minute Puzzle Rush.',
-          'Puzzles.html', 'Solve Rated Puzzles →');
+          'Puzzle.html', 'Solve Rated Puzzles →');
 
         addRecommendation(recs, 'Academy Lesson',
           lessonsDone < 5 ? ('Complete 5 Interactive Lessons (' + lessonsDone + ' / 5)') : 'Continue Your Academy Curriculum',
           'Step-by-step interactive lessons break down strategic rules, pawn structures, and attacking patterns.',
-          'Learn.html', 'Open Academy →');
+          'Lessons.html', 'Open Academy →');
 
         var targetBotElo = Math.min(2600, Math.max(800, Math.round((onlineElo + 100) / 100) * 100));
         addRecommendation(recs, 'Practical Sparring',
           'Test Your Skills vs. a ~' + targetBotElo + ' Elo Bot',
           'Apply what you learned in a full game—or customize a sparring bot in Bot Studio to test your openings.',
           'Bot-Maker.html', 'Challenge a Bot →');
+ var tacScore = Math.min(100, Math.max(15, Math.round(((puzzleRating - 600) / 1600) * 100)));
+   var opScore = games.length ? Math.min(100, Math.max(20, winRate + 12)) : Math.min(100, 35 + lessonsDone * 4);
+var egScore = longGames.games >= 2 ? Math.min(100, Math.max(20, Math.round((longGames.wins / longGames.games) * 100) + 15)) : Math.min(100, 30 + lessonsDone * 3);
+var accScore = Math.max(20, 100 - vault.length * 14);
+var pillarsData = [
+{ lbl: '⚔️ Tactics', val: tacScore, col: '#7fffd4' },
+{ lbl: '📖 Openings', val: opScore, col: '#64b5f6' },
+{ lbl: '👑 Endgames', val: egScore, col: '#ffd54f' },
+{ lbl: '🎯 Precision', val: accScore, col: '#ff8a80' }
+];
+var pBox = document.getElementById('pp-pillars');
+if (pBox) {
+pBox.innerHTML = pillarsData.map(function(pl) {
+return '' +
+'' + pl.lbl + '' + pl.val + '/100' +
+'' +
+'';
+}).join('');
+}
+var focus = recs.at(0);
+document.getElementById('pp-focus-title').textContent = focus.title;
+document.getElementById('pp-focus-copy').textContent = focus.copy;
+var cta = document.getElementById('pp-focus-cta');
+cta.href = focus.href;
+cta.textContent = focus.action;
+var boardWrap = document.getElementById('pp-focus-board-wrap');
+if (vault.length > 0 && vault.at(0).fen) {
+boardWrap.style.display = 'block';
+renderInteractiveMiniBlunder(vault.at(0));
+document.getElementById('pp-focus-board-cap').textContent = 'Played ' + (vault.at(0).playedSan || '??') + ' · Click Piece to Solve!';
+} else {
+boardWrap.style.display = 'none';
+}
+var list = document.getElementById('pp-recommendations');
+list.innerHTML = '';
+recs.slice(0, 5).forEach(function(item) { list.appendChild(renderRecommendation(item)); });
+computeStreakAndWeek(currentUser);
+renderDailyRoutine(vault.length > 0, weakOp ? weakOp.url : null, weakOp ? weakOp.name : null, currentUser);
+if (!currentUser) {
+document.getElementById('pp-data-note').textContent = 'Sign in to automatically sync your Practice Plan across devices.';
+}
+}
+document.querySelectorAll('.pp-dur-btn').forEach(function(b) {
+b.classList.toggle('act', parseInt(b.getAttribute('data-dur'), 10) === sessionMinutes);
+});
+var initHdr = document.getElementById('pp-session-hdr');
+if (initHdr) initHdr.textContent = '⏱️ Today's ' + sessionMinutes + '-Min Session';
+buildPlan();
+if (window.ChessAuth && typeof window.ChessAuth.syncFromCloud === 'function') {
+window.ChessAuth.syncFromCloud().then(buildPlan);
+}
+})();
 
-        var focus = recs.at(0);
-        document.getElementById('pp-focus-title').textContent = focus.title;
-        document.getElementById('pp-focus-copy').textContent = focus.copy;
-        var cta = document.getElementById('pp-focus-cta');
-        cta.href = focus.href;
-        cta.textContent = focus.action;
-
-        var boardWrap = document.getElementById('pp-focus-board-wrap');
-        if (vault.length > 0 && vault.at(0).fen) {
-          boardWrap.style.display = 'block';
-          renderMiniFen(vault.at(0).fen);
-          document.getElementById('pp-focus-board-cap').textContent = 'Played ' + (vault.at(0).playedSan || '??') + ' · Find Best Move';
-        } else {
-          boardWrap.style.display = 'none';
-        }
-
-        var list = document.getElementById('pp-recommendations');
-        list.innerHTML = '';
-        recs.slice(0, 5).forEach(function(item) { list.appendChild(renderRecommendation(item)); });
-
-        renderDailyRoutine(vault.length > 0, weakOp ? weakOp.url : null, weakOp ? weakOp.name : null);
-
-        if (!currentUser) {
-          document.getElementById('pp-data-note').textContent = 'Sign in to automatically sync your Practice Plan across devices.';
-        }
-      }
-
-      buildPlan();
-      if (window.ChessAuth && typeof window.ChessAuth.syncFromCloud === 'function') {
-        window.ChessAuth.syncFromCloud().then(buildPlan);
-      }
-    })();
-  </script>
+</script>
 </body>
 </html>
-
-
