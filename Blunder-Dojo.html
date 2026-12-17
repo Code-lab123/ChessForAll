@@ -528,7 +528,17 @@
           });
         }
       });
-            vault = Object.keys(map).filter(function(k) { return k.indexOf('drill_') !== 0; }).map(function(k) { return map[k]; });
+                 var openingNoise = { e4:1, e5:1, d4:1, d5:1, c4:1, c5:1, Nf3:1, Nc6:1, Nf6:1, e6:1, c6:1 };
+      vault = Object.keys(map).filter(function(k) {
+        var item = map[k];
+        if (!item || k.indexOf('drill_') === 0) return false;
+        var src = String(item.source || '');
+        var mv = String(item.playedSan || '').replace(/[+#?!]/g, '').trim();
+        if (src.indexOf('Move 1') !== -1 || src.indexOf('Move 2') !== -1) return false;
+        if (openingNoise[mv] && String(item.fen || '').split(' ').slice(-1)[0] === '1') return false;
+        return true;
+      }).map(function(k) { return map[k]; });
+
       // Sort Due Now blunders to the top automatically
       vault.sort(function(a, b) {
         var ad = isCardDue(a) ? 0 : 1, bd = isCardDue(b) ? 0 : 1;
