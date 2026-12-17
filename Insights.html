@@ -180,15 +180,25 @@
       '</div>';
     }
 
-        function detectPlayerSide(game, curName) {
-      var raw = String(game.playerColor || game.color || game.side || '').trim().toUpperCase();
+            function detectPlayerSide(game, curName) {
+      if (!game) return 'W';
+      if (game.playerIsWhite === false || game.isWhite === false) return 'B';
+      if (game.playerIsWhite === true || game.isWhite === true) return 'W';
+      var raw = String(game.playerColor || game.color || game.side || game.myColor || game.userColor || '').trim().toUpperCase();
       if (raw.charAt(0) === 'B') return 'B';
       if (raw.charAt(0) === 'W') return 'W';
       var me = String(curName || '').trim().toLowerCase();
-      if (me && String(game.black || '').trim().toLowerCase() === me) return 'B';
-      if (me && String(game.pgn || '').toLowerCase().indexOf('[black "' + me + '"]') !== -1) return 'B';
+      var bName = String(game.black || game.blackName || '').trim().toLowerCase();
+      var wName = String(game.white || game.whiteName || '').trim().toLowerCase();
+      if (me && bName && bName.indexOf(me) !== -1 && wName.indexOf(me) === -1) return 'B';
+      if (bName === 'you' || bName === 'player' || wName.indexOf('bot') !== -1 || wName.indexOf('stockfish') !== -1) return 'B';
+      var pgnLow = String(game.pgn || '').toLowerCase();
+      if (me && pgnLow.indexOf('[black "' + me) !== -1) return 'B';
+      if (pgnLow.indexOf('[white "bot') !== -1 || pgnLow.indexOf('[white "stockfish') !== -1 || pgnLow.indexOf('[black "you') !== -1) return 'B';
+      if (String(game.botName || '').toLowerCase().indexOf('as black') !== -1) return 'B';
       return 'W';
     }
+
 
     function normalizeResult(game, curName) {
       var result = String(game.result || '').toLowerCase();
