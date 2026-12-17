@@ -312,42 +312,63 @@
       if (byId('bmSyncBadge')) byId('bmSyncBadge').innerText = '🔗 Copied ' + bot.name + ' link!';
     };
 
-       window.playRosterBot = function(idx) {
-      var bot = ALL_BOTS[idx];
-      if (bot) launchBotMatch(bot);
-    };
-
-    window.shareRosterBot = function(idx) {
-      var bot = ALL_BOTS[idx];
-      if (!bot) return;
-      if (navigator.clipboard) navigator.clipboard.writeText(encodeBotToUrl(bot));
-      if (byId('bmSyncBadge')) byId('bmSyncBadge').innerText = '🔗 Copied ' + bot.name + ' link!';
-    };
-
-    function renderRoster() {
+         function renderRoster() {
       var grid = byId('bmRosterGrid');
       if (!grid) return;
       if (byId('bmRosterCount')) byId('bmRosterCount').innerText = ALL_BOTS.length;
-      var html = '';
-      for (var idx = 0; idx < ALL_BOTS.length; idx++) {
-        var b = ALL_BOTS[idx];
-        html += '<div class="bot-showcase-card" style="position:relative; z-index:2;">' +
-          '<div>' +
-            '<div class="bsc-top">' +
-              '<div class="bsc-avatar">' + b.avatar + '</div>' +
-              '<div><div class="bsc-name">' + b.name + '</div><div class="bsc-elo">' + b.elo + ' Elo &middot; By ' + (b.author || 'Club') + '</div></div>' +
-            '</div>' +
-            '<div class="bsc-bio" style="margin-top:8px;">' + b.bio + '</div>' +
+      grid.innerHTML = '';
+      ALL_BOTS.forEach(function(b) {
+        var card = document.createElement('div');
+        card.className = 'bot-showcase-card';
+        card.style.cssText = 'position:relative; z-index:5;';
+
+        var topWrap = document.createElement('div');
+        topWrap.innerHTML =
+          '<div class="bsc-top">' +
+            '<div class="bsc-avatar">' + b.avatar + '</div>' +
+            '<div><div class="bsc-name">' + b.name + '</div><div class="bsc-elo">' + b.elo + ' Elo &middot; By ' + (b.author || 'Club') + '</div></div>' +
           '</div>' +
-          '<div class="bsc-bars">' + renderBarsHtml(b) + '</div>' +
-          '<div style="display:flex; gap:8px;">' +
-            '<button type="button" class="bm-btn-mint" style="flex:1; padding:9px; cursor:pointer;" onclick="window.playRosterBot(' + idx + ')">⚔️ Play Bot</button>' +
-            '<button type="button" class="bm-btn-dark" style="padding:9px 11px; cursor:pointer;" onclick="window.shareRosterBot(' + idx + ')">🔗</button>' +
-          '</div>' +
-        '</div>';
-      }
-      grid.innerHTML = html;
+          '<div class="bsc-bio" style="margin-top:8px;">' + b.bio + '</div>';
+
+        var barsWrap = document.createElement('div');
+        barsWrap.className = 'bsc-bars';
+        barsWrap.innerHTML = renderBarsHtml(b);
+
+        var btnRow = document.createElement('div');
+        btnRow.style.cssText = 'display:flex; gap:8px; position:relative; z-index:10;';
+
+        var playBtn = document.createElement('button');
+        playBtn.type = 'button';
+        playBtn.className = 'bm-btn-mint';
+        playBtn.style.cssText = 'flex:1; padding:10px; cursor:pointer;';
+        playBtn.textContent = '⚔️ Play Bot';
+        playBtn.addEventListener('click', function(ev) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          window.launchBotMatch(b);
+        });
+
+        var shareBtn = document.createElement('button');
+        shareBtn.type = 'button';
+        shareBtn.className = 'bm-btn-dark';
+        shareBtn.style.cssText = 'padding:10px 12px; cursor:pointer;';
+        shareBtn.textContent = '🔗';
+        shareBtn.addEventListener('click', function(ev) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          if (navigator.clipboard) navigator.clipboard.writeText(encodeBotToUrl(b));
+          if (byId('bmSyncBadge')) byId('bmSyncBadge').innerText = '🔗 Copied ' + b.name + ' link!';
+        });
+
+        btnRow.appendChild(playBtn);
+        btnRow.appendChild(shareBtn);
+        card.appendChild(topWrap);
+        card.appendChild(barsWrap);
+        card.appendChild(btnRow);
+        grid.appendChild(card);
+      });
     }
+
 
     function syncRenderAllBots(localBots, cloudBots) {
       var merged = new Array(), seen = {};
@@ -1128,20 +1149,24 @@ renderMoveList(); saveState();
 if (checkEndState(nextCl)) { drawBoard(); return; }
 turn = nextCl; drawBoard(); setTimeout(executeBotTurn, 260);
 };
-function bootBotMaker() {
+window.bootBotMaker = function() {
+  if (!byId('bmRosterGrid')) return;
   syncSliders();
-  ALL_BOTS = BUILTIN_BOTS.slice();
+  if (!ALL_BOTS.length) ALL_BOTS = BUILTIN_BOTS.slice();
   renderRoster();
   initBmStockfish();
   loadAllBots(false).then(function() {
     var shared = decodeBotFromUrl();
-    if (shared) launchBotMatch(shared);
+    if (shared) window.launchBotMatch(shared);
   });
-}
+};
 
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootBotMaker);
-else bootBotMaker();
+window.bootBotMaker();
+document.addEventListener('DOMContentLoaded', window.bootBotMaker);
+window.addEventListener('pageshow', window.bootBotMaker);
+setTimeout(window.bootBotMaker, 80);
 })();
+
 
 
 
