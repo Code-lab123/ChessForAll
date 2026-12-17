@@ -106,10 +106,12 @@
                     <div id="botMood" style="font-size: 12px; color: #aaa;">Ready to crush</div>
                 </div>
             </div>
-            <div style="display: flex; align-items: center; gap: 8px;">
-                <div id="botEloPill" style="background: #2b2b36; border: 1px solid #3c4043; color: #ffd54f; font-size: 12px; font-weight: 800; padding: 5px 12px; border-radius: 999px; white-space: nowrap;">🤖 Elo: 1000</div>
-                <div id="evalReadout" style="font-size: 12px; color: #7fffd4; background: #16161b; border: 1px solid #3c4043; padding: 5px 10px; border-radius: 6px; font-family: monospace; font-weight: 700;">Eval: 0.00 (Even)</div>
+                        <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                <span id="pbEnginePill" style="background: #16161b; border: 1px solid #3c4043; color: #aaa; font-size: 10.5px; font-weight: 800; padding: 4px 8px; border-radius: 999px; white-space: nowrap;">⏳ SF19...</span>
+                <div id="botEloPill" style="background: #2b2b36; border: 1px solid #3c4043; color: #ffd54f; font-size: 12px; font-weight: 800; padding: 5px 10px; border-radius: 999px; white-space: nowrap;">🤖 Elo: 1000</div>
+                <div id="evalReadout" style="font-size: 12px; color: #7fffd4; background: #16161b; border: 1px solid #3c4043; padding: 5px 9px; border-radius: 6px; font-family: monospace; font-weight: 700;">Eval: 0.00 (Even)</div>
             </div>
+
         </div>
 
         <div id="msg" style="font-weight: 800; font-size: 16px; color: #ffffff; background: #16161b; border: 1px solid #3c4043; border-radius: 8px; padding: 9px 12px;">Your Turn (White)</div>
@@ -1473,14 +1475,242 @@ td.style.cursor = 'pointer';
             zobristLo.set([rand32()], i);
         }
     })();
-    function getBotThinkDelay() {
+       function getBotThinkDelay() {
         var ply = moveHistory.length;
-        return (ply <= 4 ? 500 : 650) + Math.floor(Math.random() * 450);
+        return (ply <= 4 ? 420 : 580) + Math.floor(Math.random() * 420);
+    }
+
+    // --- Stockfish 19 WASM Worker + Calibrated Elo Profiles (with Automatic JS Fallback) ---
+    var pbSfWorker = null, pbSfReady = false, pbSfFailed = false, pbSfTimer = null, pbSfJob = null;
+
+    function setPbEngineBadge(isSf, tip) {
+        var pill = document.getElementById('pbEnginePill');
+        if (!pill) return;
+        pill.textContent = isSf ? '⚡ SF19' : '🧠 JS';
+        pill.style.color = isSf ? '#7fffd4' : '#aaa';
+        if (tip) pill.title = tip;
+    }
+
+    function disablePbStockfish(reason) {
+        pbSfFailed = true;
+        pbSfReady = false;
+        clearTimeout(pbSfTimer);
+        if (pbSfWorker) { try { pbSfWorker.terminate(); } catch (e) {} pbSfWorker = null; }
+        setPbEngineBadge(false, reason || 'Using Club JS Engine');
+        if (pbSfJob) {
+            var pending = pbSfJob;
+            pbSfJob = null;
+            clearTimeout(pending.timeout);
+            botJsFallback();
+        }
+    }
+
+    function initPbStockfish(paths) {
+        var list = paths || new Array(
+            'stockfish/stockfish-19-lite-single.js#stockfish-19-lite-single.wasm',
+            'stockfish-19-lite-single.js#stockfish-19-lite-single.wasm'
+        );
+        if (!list.length) { disablePbStockfish('Stockfish files not found'); return; }
+        var cur = list.at(0), rest = list.slice(1);
+        try {
+            if (pbSfWorker) { try { pbSfWorker.terminate(); } catch (e) {} }
+            pbSfWorker = new Worker(cur);
+            pbSfWorker.onmessage = function(ev) {
+                var line = String(ev.data || '');
+                if (line.indexOf('uciok') !== -1) {
+                    try { pbSfWorker.postMessage('isready'); } catch (e) { disablePbStockfish('UCI error'); }
+                    return;
+                }
+                if (line.indexOf('readyok') !== -1) {
+                    if (!pbSfReady && !pbSfFailed) {
+                        clearTimeout(pbSfTimer);
+                        pbSfReady = true;
+                        setPbEngineBadge(true, 'Stockfish 19 WASM Active');
+                    }
+                    return;
+                }
+                if (!pbSfJob) return;
+                var dM = line.match(/\bdepth\s+(\d+)/);
+                if (dM) pbSfJob.depth = parseInt(dM[1], 10);
+                var sM = line.match(/\bscore\s+(cp|mate)\s+(-?\d+)/);
+                if (sM) pbSfJob.score = { type: sM[1], val: parseInt(sM[2], 10) };
+
+                var bmM = line.match(/^bestmove\s+([a-h][1-8])([a-h][1-8])([qrbn])?/i);
+                if (bmM) {
+                    var job = pbSfJob;
+                    pbSfJob = null;
+                    clearTimeout(job.timeout);
+                    applyStockfishBotMove(bmM[1], bmM[2], bmM[3] || '', job);
+                }
+            };
+            pbSfWorker.onerror = function() {
+                clearTimeout(pbSfTimer);
+                if (rest.length) initPbStockfish(rest);
+                else disablePbStockfish('Blocked or unavailable on this device');
+            };
+            pbSfTimer = setTimeout(function() {
+                if (rest.length) initPbStockfish(rest);
+                else disablePbStockfish('Warmup timeout');
+            }, 6000);
+            pbSfWorker.postMessage('uci');
+        } catch (err) {
+            if (rest.length) initPbStockfish(rest);
+            else disablePbStockfish('Worker blocked');
+        }
+    }
+
+    function applyStockfishBotMove(fromSqStr, toSqStr, promoCh, job) {
+        var playerColor = document.getElementById('pColor').value;
+        var botColor = playerColor === 'W' ? 'B' : 'W';
+        if (turn !== botColor) return;
+
+        var files = 'abcdefgh';
+        var fc = files.indexOf(fromSqStr.charAt(0).toLowerCase());
+        var fr = 8 - parseInt(fromSqStr.charAt(1), 10);
+        var tc = files.indexOf(toSqStr.charAt(0).toLowerCase());
+        var tr = 8 - parseInt(toSqStr.charAt(1), 10);
+
+        var leg = getLegal(fr, fc, bd, false, null);
+        var mObj = leg.find(function(x) { return x.r === tr && x.c === tc; });
+        if (!mObj) { botJsFallback(); return; }
+
+        var botMovingPiece = bd[fr][fc];
+        var botIsCapture = (bd[tr][tc] !== '' || mObj.isENPassant);
+        var botSanBase = buildSANPrefix(fr, fc, tr, tc, mObj);
+        var isBotPromo = (botMovingPiece === 'p' && tr === 7) || (botMovingPiece === 'P' && tr === 0);
+        var promoUpper = promoCh ? promoCh.toUpperCase() : 'Q';
+        if (isBotPromo) botSanBase += '=' + promoUpper;
+
+        if (botMovingPiece === 'K') hasMoved['W_K'] = true;
+        if (botMovingPiece === 'R' && fr === 7 && fc === 0) hasMoved['W_R1'] = true;
+        if (botMovingPiece === 'R' && fr === 7 && fc === 7) hasMoved['W_R8'] = true;
+        if (botMovingPiece === 'k') hasMoved['B_K'] = true;
+        if (botMovingPiece === 'r' && fr === 0 && fc === 0) hasMoved['B_R1'] = true;
+        if (botMovingPiece === 'r' && fr === 0 && fc === 7) hasMoved['B_R8'] = true;
+
+        if (mObj.isENPassant) bd[fr][tc] = '';
+        bd[tr][tc] = botMovingPiece;
+        bd[fr][fc] = '';
+        lastMove = { fr: fr, fc: fc, tr: tr, tc: tc };
+        halfMoves = (botMovingPiece === 'p' || botMovingPiece === 'P' || botIsCapture) ? 0 : halfMoves + 1;
+
+        var landedPiece = bd[tr][tc];
+        if (landedPiece === 'p' && tr === 7) bd[tr][tc] = promoUpper.toLowerCase();
+        if (landedPiece === 'P' && tr === 0) bd[tr][tc] = promoUpper;
+        if ((landedPiece === 'K' || landedPiece === 'k') && Math.abs(tc - fc) === 2) {
+            var realCastleRow = bd.at(tr);
+            if (tc === 6) { realCastleRow.splice(5, 1, realCastleRow.at(7)); realCastleRow.splice(7, 1, ''); }
+            if (tc === 2) { realCastleRow.splice(3, 1, realCastleRow.at(0)); realCastleRow.splice(0, 1, ''); }
+        }
+        epSquare = ((landedPiece === 'p' || landedPiece === 'P') && Math.abs(tr - fr) === 2)
+            ? { r: (fr + tr) / 2, c: tc }
+            : null;
+
+        finalizeSAN(botSanBase, playerColor);
+        recordEval();
+        saveState();
+        turn = playerColor;
+        endState(playerColor);
+
+        // Convert Stockfish score into Black-relative centipawns for updateTrashTalk & Eval Bar
+        var rawBotScore = 0;
+        if (job.score) {
+            var signToBlack = (botColor === 'B') ? 1 : -1;
+            if (job.score.type === 'mate') {
+                rawBotScore = (job.score.val >= 0 ? 99000 : -99000) * signToBlack;
+            } else {
+                rawBotScore = job.score.val * signToBlack;
+            }
+        }
+
+        var botDeliveredCheck = check(playerColor, bd, null);
+        var botPersp = (botColor === 'B') ? rawBotScore : -rawBotScore;
+        var botEvent = 'move';
+        if (isBotPromo) botEvent = 'promote';
+        else if (botDeliveredCheck) botEvent = 'check';
+        else if (botIsCapture) botEvent = 'capture';
+        else if (botPersp >= 250 && isSquareAttacked(tr, tc, playerColor, bd)) botEvent = 'sacrifice';
+
+        updateTrashTalk(rawBotScore, botColor, botEvent);
+        var evalBox = document.getElementById('evalReadout');
+        if (evalBox && evalBox.innerText.indexOf('(') === -1) {
+            evalBox.innerText += ' (SF19 d' + (job.depth || 12) + ')';
+        }
+        draw();
+    }
+
+    function getStockfishCalibration(diffSetting) {
+        // Maps each of your 8 tiers to realistic UCI Skill Level, Elo cap, and movetime
+        var map = {
+            '200':  { skill: 0,  limitElo: 1320, useElo: false, depth: 1,  time: 60,  blunderRate: 0.42 },
+            '500':  { skill: 1,  limitElo: 1320, useElo: false, depth: 2,  time: 90,  blunderRate: 0.24 },
+            '800':  { skill: 3,  limitElo: 1320, useElo: false, depth: 4,  time: 140, blunderRate: 0.12 },
+            '1000': { skill: 5,  limitElo: 1320, useElo: false, depth: 6,  time: 200, blunderRate: 0.05 },
+            '1200': { skill: 7,  limitElo: 1320, useElo: false, depth: 8,  time: 280, blunderRate: 0.02 },
+            '1400': { skill: 9,  limitElo: 1400, useElo: true,  depth: 10, time: 380, blunderRate: 0 },
+            '1600': { skill: 12, limitElo: 1600, useElo: true,  depth: 12, time: 520, blunderRate: 0 },
+            '3200': { skill: 20, limitElo: 3190, useElo: false, depth: 18, time: 1200, blunderRate: 0 }
+        };
+        return map[String(diffSetting)] || map['1200'];
     }
 
     function bot() {
         var diffSetting = document.getElementById('diff').value;
-        var is3200 = (diffSetting === "3200");
+        var playerColor = document.getElementById('pColor').value;
+        var botColor = playerColor === 'W' ? 'B' : 'W';
+        if (turn !== botColor) return;
+
+        var cal = getStockfishCalibration(diffSetting);
+
+        // Realistic beginner human-like slip for 200–1200 tiers so lower tiers don't play like 1400+
+        if (cal.blunderRate > 0 && Math.random() < cal.blunderRate) {
+            var allLegal = new Array();
+            for (var r = 0; r < 8; r++) {
+                for (var c = 0; c < 8; c++) {
+                    if (bd[r][c] && getColor(bd[r][c]) === botColor) {
+                        var leg = getLegal(r, c, bd, false, null);
+                        for (var i = 0; i < leg.length; i++) allLegal.push({ fr: r, fc: c, to: leg[i] });
+                    }
+                }
+            }
+            if (allLegal.length > 0) {
+                var pick = allLegal.at(Math.floor(Math.random() * allLegal.length));
+                var files = 'abcdefgh';
+                var uciFrom = files.charAt(pick.fc) + (8 - pick.fr);
+                var uciTo = files.charAt(pick.to.c) + (8 - pick.to.r);
+                applyStockfishBotMove(uciFrom, uciTo, '', { depth: 1, score: { type: 'cp', val: 0 } });
+                return;
+            }
+        }
+
+        if (pbSfReady && !pbSfFailed && pbSfWorker) {
+            var fenNow = getFEN();
+            pbSfJob = {
+                depth: 0,
+                score: null,
+timeout: setTimeout(function() { disablePbStockfish('Move timeout'); }, 5000)
+};
+try {
+pbSfWorker.postMessage('setoption name Skill Level value ' + cal.skill);
+if (cal.useElo) {
+pbSfWorker.postMessage('setoption name UCI_LimitStrength value true');
+pbSfWorker.postMessage('setoption name UCI_Elo value ' + cal.limitElo);
+} else {
+pbSfWorker.postMessage('setoption name UCI_LimitStrength value false');
+}
+pbSfWorker.postMessage('position fen ' + fenNow);
+pbSfWorker.postMessage('go depth ' + cal.depth + ' movetime ' + cal.time);
+return;
+} catch (e) {
+disablePbStockfish('PostMessage error');
+return;
+}
+}
+botJsFallback();
+}
+function botJsFallback() {
+var diffSetting = document.getElementById('diff').value;
+var is3200 = (diffSetting === "3200");
 
                   var dNum = parseInt(diffSetting, 10) || 1200;
         var maxDepth = is3200 ? 14 : (dNum >= 1600 ? 5 : (dNum >= 1400 ? 4 : (dNum >= 1000 ? 3 : (dNum >= 800 ? 2 : 1))));
@@ -3419,11 +3649,16 @@ document.getElementById('msg').innerText = "Your Turn (White)";
     }
 
 
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', bootPlayBotWithOptionalFen);
-    } else {
+        function bootPlayBotAll() {
+        initPbStockfish();
         bootPlayBotWithOptionalFen();
     }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', bootPlayBotAll);
+    } else {
+        bootPlayBotAll();
+    }
+
 </script>
 
 
