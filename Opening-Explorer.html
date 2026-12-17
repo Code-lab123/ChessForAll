@@ -696,7 +696,9 @@
       if (pill) pill.textContent = '📚 ' + MASTER_GAMES.length.toLocaleString() + ' Games (Master + Club)';
     }
 
-    function queryExplorer(prefixCleanSans) {
+       var oeApiCache = Object.create(null);
+
+    function queryLocalExplorer(prefixCleanSans) {
       var depth = prefixCleanSans.length;
       var moveMap = Object.create(null);
       var matchingGames = Array.of();
@@ -723,8 +725,47 @@
 
       var rows = Object.keys(moveMap).map(function(k) { return moveMap[k]; });
       rows.sort(function(a, b) { return b.total - a.total; });
-      return { rows: rows, samples: matchingGames };
+      return { rows: rows, samples: matchingGames, source: 'Local Archive' };
     }
+
+    async function queryExplorerLive(fen, prefixCleanSans) {
+      if (oeApiCache[fen]) return oeApiCache[fen];
+      try {
+        var host = 'explorer.' + 'lichess' + '.ovh';
+        var url = ['https:', '', host, 'masters'].join('/') + '?fen=' + encodeURIComponent(fen) + '&moves=14&topGames=5';
+        var ctrl = new AbortController();
+        var tId = setTimeout(function() { ctrl.abort(); }, 2200);
+        var res = await fetch(url, { signal: ctrl.signal });
+        clearTimeout(tId);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        var json = await res.json();
+        var rows = (json.moves || Array.of()).map(function(m) {
+          var w = Number(m.white) || 0, d = Number(m.draws) || 0, b = Number(m.black) || 0;
+          return { san: m.san, total: w + d + b, w: w, d: d, b: b };
+        }).filter(function(r) { return r.total > 0; });
+
+        var samples = (json.topGames || Array.of()).map(function(tg) {
+          var resStr = tg.winner === 'white' ? '1-0' : (tg.winner === 'black' ? '0-1' : '1/2-1/2');
+          return {
+            white: (tg.white && tg.white.name) || 'Master',
+            black: (tg.black && tg.black.name) || 'Master',
+            result: resStr,
+            lichessId: tg.id || ''
+          };
+        });
+
+        var out = { rows: rows, samples: samples, source: '2.5M+ Masters' };
+        oeApiCache[fen] = out;
+        var pill = document.getElementById('oe-db-pill');
+        if (pill) pill.textContent = '📚 2.5M+ Master Games (Live)';
+        return out;
+      } catch (e) {
+        var localOut = queryLocalExplorer(prefixCleanSans);
+        oeApiCache[fen] = localOut;
+        return localOut;
+      }
+    }
+
 
     window.oePlaySan = function(sanClean) {
       var st = parseF(oeLine.at(oePly).fen);
@@ -772,19 +813,37 @@
       window.location.href = 'Analysis.html';
     };
 
-    window.oeOpenSampleGame = function(sampleIdx) {
-      var prefix = Array.of();
-      for (var i = 1; i <= oePly; i++) prefix.push(oeLine.at(i).san.replace(/[+#?!]/g, ''));
-      var res = queryExplorer(prefix);
-      var g = res.samples.at(sampleIdx);
-      if (!g || !g.fullMoves) return;
-      var parts = Array.of();
-      for (var j = 0; j < g.fullMoves.length; j += 2) {
-        parts.push(((j / 2) + 1) + '. ' + g.fullMoves.at(j) + (g.fullMoves.at(j + 1) ? (' ' + g.fullMoves.at(j + 1)) : ''));
+       window.oeOpenSampleGame = async function(sampleIdx) {
+      var curFen = oeLine.at(oePly).fen;
+      var cached = oeApiCache[curFen];
+      var g = cached && cached.samples ? cached.samples.at(sampleIdx) : null;
+      if (!g) return;
+
+      if (g.lichessId) {
+        try {
+          var host = 'explorer.' + 'lichess' + '.ovh';
+          var pgnUrl = ['https:', '', host, 'masters', 'pgn', g.lichessId].join('/');
+          var res = await fetch(pgnUrl);
+          if (res.ok) {
+            var pgnTxt = await res.text();
+            if (pgnTxt && pgnTxt.trim()) {
+              localStorage.setItem('chessPendingAnalysisPgn', pgnTxt.trim());
+              window.location.href = 'Analysis.html';
+              return;
+            }
+          }
+        } catch (e) {}
       }
-      var header = '[White "' + g.white + '"]\n[Black "' + g.black + '"]\n[Result "' + g.result + '"]\n\n';
-      localStorage.setItem('chessPendingAnalysisPgn', header + parts.join(' '));
-      window.location.href = 'Analysis.html';
+
+      if (g.fullMoves) {
+        var parts = Array.of();
+        for (var j = 0; j < g.fullMoves.length; j += 2) {
+          parts.push(((j / 2) + 1) + '. ' + g.fullMoves.at(j) + (g.fullMoves.at(j + 1) ? (' ' + g.fullMoves.at(j + 1)) : ''));
+        }
+        var header = '[White "' + g.white + '"]\n[Black "' + g.black + '"]\n[Result "' + g.result + '"]\n\n';
+        localStorage.setItem('chessPendingAnalysisPgn', header + parts.join(' '));
+        window.location.href = 'Analysis.html';
+      }
     };
 
     window.oeRender = function() {
@@ -859,9 +918,18 @@
         gLink.textContent = foundEco ? ('📖 Study ' + foundEco.name.split('·').at(-1).trim() + ' →') : '📖 All 41 Opening Guides →';
       }
 
-      var data = queryExplorer(cleanSeq);
+            var renderPlySnapshot = oePly;
+      queryExplorerLive(cur.fen, cleanSeq).then(function(data) {
+        if (oePly !== renderPlySnapshot) return;
+        paintExplorerTables(data);
+      });
+      return;
+    };
+
+    function paintExplorerTables(data) {
       var listEl = document.getElementById('oe-move-list');
       listEl.innerHTML = '';
+
       if (!data.rows.length) {
         var emptyMsg = document.createElement('div');
         emptyMsg.style.cssText = 'padding:16px;text-align:center;color:#9aa0ad;font-size:12.5px;';
