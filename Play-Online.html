@@ -285,14 +285,23 @@
       <div class="play-layout">
                <!-- Left: 440x440 Chessboard + Prominent Draw Banner + Promotion Overlay -->
         <div class="board-col" style="position:relative; flex-direction:column;">
-          <div id="drawOfferBanner" style="display:none; width:100%; box-sizing:border-box; margin-bottom:8px; background:linear-gradient(90deg, #33290e, #241d0a); border:2px solid #ffd54f; border-radius:10px; padding:10px 14px; align-items:center; justify-content:space-between; gap:10px; box-shadow:0 0 20px rgba(255,213,79,0.35); z-index:15;">
+                   <div id="drawOfferBanner" style="display:none; width:100%; box-sizing:border-box; margin-bottom:8px; background:linear-gradient(90deg, #33290e, #241d0a); border:2px solid #ffd54f; border-radius:10px; padding:10px 14px; align-items:center; justify-content:space-between; gap:10px; box-shadow:0 0 20px rgba(255,213,79,0.35); z-index:15;">
             <span style="color:#ffd54f; font-weight:900; font-size:13.5px;">½ Opponent offered a Draw!</span>
             <div style="display:flex; gap:8px;">
               <button type="button" onclick="respondOnlineDraw(true)" style="background:#7fffd4; color:#16161b; border:none; border-radius:6px; padding:6px 12px; font-size:12.5px; font-weight:900; cursor:pointer;">✓ Accept</button>
               <button type="button" onclick="respondOnlineDraw(false)" style="background:#2b2b36; color:#ff7f7f; border:1px solid #ff7f7f; border-radius:6px; padding:6px 12px; font-size:12.5px; font-weight:800; cursor:pointer;">✕ Decline</button>
             </div>
           </div>
+
+          <div id="rematchOfferBanner" style="display:none; width:100%; box-sizing:border-box; margin-bottom:8px; background:linear-gradient(90deg, #102e28, #16161b); border:2px solid #7fffd4; border-radius:10px; padding:10px 14px; align-items:center; justify-content:space-between; gap:10px; box-shadow:0 0 22px rgba(127,255,212,0.38); z-index:15;">
+            <span id="rematchOfferText" style="color:#7fffd4; font-weight:900; font-size:13.5px;">⚔️ Opponent wants a Rematch!</span>
+            <div style="display:flex; gap:8px;">
+              <button type="button" onclick="respondOnlineRematch(true)" style="background:#7fffd4; color:#16161b; border:none; border-radius:6px; padding:6px 12px; font-size:12.5px; font-weight:900; cursor:pointer;">✓ Accept</button>
+              <button type="button" onclick="respondOnlineRematch(false)" style="background:#2b2b36; color:#ff7f7f; border:1px solid #ff7f7f; border-radius:6px; padding:6px 12px; font-size:12.5px; font-weight:800; cursor:pointer;">✕ Decline</button>
+            </div>
+          </div>
           <div id="onlineBoard"></div>
+
 
           <div id="promoModal" style="display:none; position:absolute; inset:0; background:rgba(0,0,0,0.78); z-index:20; align-items:center; justify-content:center;">
             <div style="background:#1e1e24; border:2px solid #7fffd4; border-radius:10px; padding:14px; text-align:center;">
@@ -405,9 +414,10 @@
       reasons.push('Robotic move pacing (' + avg.toFixed(1) + 's avg, ±' + stdDev.toFixed(2) + 's) at ' + myAccuracy + '% accuracy');
     }
 
-        if (reasons.length > 0 && window.ClubDB && window.ClubDB.ready) {
+           if (reasons.length > 0 && window.ClubDB && window.ClubDB.ready) {
       await window.ClubDB.ensureSession();
-      await fetch(window.ClubDBF.url + '/rest/v1/fair_play_reports', {
+      await fetch(window.ClubDB.url + '/rest/v1/fair_play_reports', {
+
         method: 'POST',
         headers: window.ClubDB.getHeaders('return=minimal'),
         body: JSON.stringify([{
@@ -1075,12 +1085,26 @@
       var finishedRoom = activeRoomCode;
       lastFinishedRoom = finishedRoom;
 
-      // Send instant WebSocket + DB end packet BEFORE nulling activeRoomCode!
+           // Send instant WebSocket + DB end packet BEFORE nulling activeRoomCode!
       if (notifyRemote && finishedRoom) {
         updateRoomInCloud(finishedRoom, { status: 'ended', reason: reasonText, endedBy: getMyIdentity().key });
       }
 
+      // Keep polling finishedRoom for 60s so rematch requests & accepts arrive even if WebSocket missed
+      if (finishedRoom) {
+        var postTicks = 0;
+        pollRoomTimer = setInterval(async function() {
+          if (gameActive || !lastFinishedRoom || ++postTicks > 30) {
+            clearInterval(pollRoomTimer);
+            return;
+          }
+          var rmPost = await fetchLiveRoomDirect(finishedRoom);
+          if (rmPost) applyIncomingRoomState(rmPost, finishedRoom, lastBaseSec);
+        }, 2000);
+      }
+
       activeRoomCode = null;
+
       activeQueueCode = null;
       try { localStorage.removeItem('cfaActiveOnlineMatch'); } catch (e) {}
 
@@ -1222,12 +1246,32 @@
       document.getElementById('onlineStatusBox').innerHTML = '🔗 Invite link copied! Send it to a friend to join Room <strong>' + escapeHtml(code) + '</strong>.';
     };
 
-    window.requestOnlineRematch = function() {
+       window.requestOnlineRematch = function() {
       if (!lastFinishedRoom) return;
       var btn = document.getElementById('rematchOnlineBtn');
       if (btn) { btn.disabled = true; btn.textContent = '⏳ Sent...'; }
-      updateRoomInCloud(lastFinishedRoom, { rematchBy: getMyIdentity().key, rematchTs: Date.now() });
+      document.getElementById('onlineStatusBox').textContent = '⚔️ Rematch request sent to ' + oppProfile.name + '...';
+      updateRoomInCloud(lastFinishedRoom, { rematchBy: getMyIdentity().key, rematchName: getMyIdentity().name, rematchTs: Date.now() });
     };
+
+    window.respondOnlineRematch = async function(accepted) {
+      var banner = document.getElementById('rematchOfferBanner');
+      if (banner) banner.style.display = 'none';
+      var card = document.getElementById('onlineGameOverCard');
+      if (card) card.remove();
+      if (!lastFinishedRoom) return;
+      var oldCode = lastFinishedRoom;
+      if (!accepted) {
+        await updateRoomInCloud(oldCode, { rematchBy: null, rematchDeclinedBy: getMyIdentity().key });
+        document.getElementById('onlineStatusBox').textContent = 'Rematch declined.';
+        return;
+      }
+      var nextRoom = 'REMATCH-' + Math.floor(10000 + Math.random() * 90000);
+      lastFinishedRoom = null;
+      await updateRoomInCloud(oldCode, { rematchBy: null, rematchRoom: nextRoom });
+      await window.joinOrHostRoom(nextRoom);
+    };
+
 
     window.analyzeOnlineGameInReview = function() {
       var me = getMyIdentity();
@@ -1478,18 +1522,28 @@
         return;
       }
 
-            if (!gameActive) {
+                 if (!gameActive) {
         if (rm.rematchBy && rm.rematchBy !== me.key && lastFinishedRoom === code) {
-          var nextRoom = 'REMATCH-' + Math.floor(10000 + Math.random() * 90000);
-          updateRoomInCloud(code, { rematchBy: null, rematchRoom: nextRoom });
-          var card = document.getElementById('onlineGameOverCard');
-          if (card) card.remove();
-          window.joinOrHostRoom(nextRoom);
+          var rBanner = document.getElementById('rematchOfferBanner');
+          var rTxt = document.getElementById('rematchOfferText');
+          if (rTxt) rTxt.textContent = '⚔️ ' + (rm.rematchName || oppProfile.name) + ' wants a Rematch!';
+          if (rBanner && rBanner.style.display !== 'flex') {
+            rBanner.style.display = 'flex';
+            playTone(587, 0.14, 'triangle');
+            setTimeout(function() { playTone(880, 0.18, 'triangle'); }, 140);
+          }
+        } else if (rm.rematchDeclinedBy && rm.rematchDeclinedBy !== me.key && lastFinishedRoom === code) {
+          updateRoomInCloud(code, { rematchDeclinedBy: null });
+          var rBtn = document.getElementById('rematchOnlineBtn');
+          if (rBtn) { rBtn.disabled = false; rBtn.textContent = '⚔️ Rematch'; }
+          document.getElementById('onlineStatusBox').textContent = oppProfile.name + ' declined the rematch.';
         } else if (rm.rematchRoom && lastFinishedRoom === code) {
           lastFinishedRoom = null;
+          var rBanner2 = document.getElementById('rematchOfferBanner');
+          if (rBanner2) rBanner2.style.display = 'none';
           var card2 = document.getElementById('onlineGameOverCard');
           if (card2) card2.remove();
-          window.joinOrHostRoom(rm.rematchRoom);
+          setTimeout(function() { window.joinOrHostRoom(rm.rematchRoom); }, 400);
         }
         return;
       }
@@ -1501,34 +1555,64 @@
       }
       if (rm.drawOfferBy && rm.drawOfferBy !== me.key) {
         var dBanner = document.getElementById('drawOfferBanner');
-        if (dBanner) dBanner.style.display = 'flex';
+        if (dBanner && dBanner.style.display !== 'flex') {
+          dBanner.style.display = 'flex';
+          playTone(587, 0.14, 'triangle');
+          setTimeout(function() { playTone(784, 0.18, 'triangle'); }, 140);
+        }
       }
       if (rm.drawDeclinedBy && rm.drawDeclinedBy !== me.key) {
         updateRoomInCloud(code, { drawDeclinedBy: null });
         document.getElementById('onlineStatusBox').textContent = oppProfile.name + ' declined your draw offer.';
       }
 
+      var remoteMoves = Array.isArray(rm.moves) ? rm.moves : [];
+      var files = 'abcdefgh';
+      if (remoteMoves.length > lastSyncedMoveCount) {
+        oppLastPingAt = Date.now();
+        oppDisconnectStartedAt = 0;
+        for (var mi = lastSyncedMoveCount; mi < remoteMoves.length; mi++) {
+          var isWhitePly = (mi % 2 === 0);
+          if (isWhitePly === playerIsWhite) {
+            lastSyncedMoveCount = mi + 1;
+            continue;
+          }
+          var str = String(remoteMoves[mi] || '');
+          if (str === 'O-O') {
+            var r1 = isWhitePly ? 7 : 0;
+            executeMove(r1, 4, r1, 6, '');
+          } else if (str === 'O-O-O') {
+            var r2 = isWhitePly ? 7 : 0;
+            executeMove(r2, 4, r2, 2, '');
+          } else if (str.length >= 5) {
+            var fc = files.indexOf(str.charAt(0)), fr = 8 - parseInt(str.charAt(1), 10);
+            var tc = files.indexOf(str.charAt(3)), tr = 8 - parseInt(str.charAt(4), 10);
+            var eqIdx = str.indexOf('=');
+            var promoCh = eqIdx !== -1 ? str.charAt(eqIdx + 1) : '';
+            if (fc >= 0 && fr >= 0 && tc >= 0 && tr >= 0) executeMove(fr, fc, tr, tc, promoCh);
+          }
+          lastSyncedMoveCount = mi + 1;
+        }
 
-      var lm = rm.lastMoveObj;
-      if (lm && lm.by !== me.key && lm.count === lastSyncedMoveCount + 1) {
-        lastSyncedMoveCount = lm.count;
-        executeMove(lm.fr, lm.fc, lm.tr, lm.tc, lm.promo);
         if (typeof rm.wTimeSec === 'number' && typeof rm.bTimeSec === 'number') {
           myTimeSec = playerIsWhite ? rm.wTimeSec : rm.bTimeSec;
           oppTimeSec = playerIsWhite ? rm.bTimeSec : rm.wTimeSec;
         } else {
           oppTimeSec += incSec;
         }
-        turn = playerIsWhite ? 'W' : 'B';
+        turn = (lastSyncedMoveCount % 2 === 0) ? 'W' : 'B';
         updateClocksUI();
         renderBoard();
-        playTone(440, 0.08, 'sine');
         if (!hasAnyLegalMoves(bd, playerIsWhite)) {
           if (isKingInCheck(bd, playerIsWhite)) finishOnlineGame('loss', 'Checkmate! ' + oppProfile.name + ' wins.', false);
           else finishOnlineGame('draw', 'Draw by stalemate.', false);
+          return;
         }
+        var drawMsg2 = recordPositionDrawCheck(turn);
+        if (drawMsg2) finishOnlineGame('draw', drawMsg2, false);
       }
     }
+
 
     function subscribeToRoomRealtime(code, baseSec) {
       if (!window.ClubDB || !window.ClubDB.ready) return false;
@@ -1662,16 +1746,15 @@
     }
 
 
-    function startRoomPolling(code, baseSec) {
+        function startRoomPolling(code, baseSec) {
       clearInterval(pollRoomTimer);
       var hasRealtime = subscribeToRoomRealtime(code, baseSec);
       var inFlight = false;
-      var intervalMs = hasRealtime ? 3500 : 1200;
+      var intervalMs = hasRealtime ? 1800 : 1100;
 
       pollRoomTimer = setInterval(async function() {
-        var wsConnected = activeRoomWs && activeRoomWs.readyState === 1;
-        if (wsConnected && gameActive) return;
         if (inFlight) return;
+
         inFlight = true;
         try {
           var rm = await fetchLiveRoomDirect(code);
