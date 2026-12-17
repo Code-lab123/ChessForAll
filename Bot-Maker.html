@@ -759,7 +759,8 @@ unmakeSim(b, code, u);
 if (timeUp) return 0;
 if (isMax) { if (sc > bestVal) { bestVal = sc; bestCode = code; } if (sc > alpha) alpha = sc; }
 else { if (sc < bestVal) { bestVal = sc; bestCode = code; } if (sc < beta) beta = sc; }
-if (beta <= alpha) { if (isQuiet && killers1.at(sp) !== code) { killers2.set(new Array(killers1.at(sp)), sp); killers1.set(new Array(code), sp); } break; }
+if (beta <= alpha) { if (isQuiet && killers1.at(sp) !== code) { killers2.set(Int32Array.of(killers1.at(sp)), sp); killers1.set(Int32Array.of(code), sp); } break; }
+
 }
 if (leg === 0) return inC ? (isMax ? -999999 - depth : 999999 + depth) : 0;
 if (ttSize < 200000 && !timeUp && bestVal !== 0) { if (!ttHit) ttSize++; ttTable[key] = { depth: depth, score: bestVal, flag: bestVal <= aOrig ? 2 : (bestVal >= bOrig ? 1 : 0), best: bestCode }; }
