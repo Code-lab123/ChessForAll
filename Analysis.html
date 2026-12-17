@@ -766,8 +766,23 @@
       }) || null;
       if (bestMove) best = toSan(st, bestMove, legal);
     }
-    return { cp: cp, secondCp: job.secondScore ? whiteCentipawns(job.secondScore) : cp, mate: mate, best: best, bestMove: bestMove, depthReached: job.depth || 0 };
+        var pvSan = [];
+    if (Array.isArray(job.pvUci) && job.pvUci.length) {
+      var simSt = st;
+      for (var pIdx = 0; pIdx < Math.min(4, job.pvUci.length); pIdx++) {
+        var uM = String(job.pvUci[pIdx]).match(/^([a-h][1-8])([a-h][1-8])([qrbn])?$/i);
+        if (!uM) break;
+        var simLegal = legalMoves(simSt);
+        var fS = nSq(uM[1]), tS = nSq(uM[2]), pr = uM[3] ? uM[3].toLowerCase() : null;
+        var mvObj = simLegal.find(function(m) { return m.from === fS && m.to === tS && ((m.promo && m.promo.toLowerCase()) || null) === pr; });
+        if (!mvObj) break;
+        pvSan.push(toSan(simSt, mvObj, simLegal));
+        simSt = stepMove(simSt, mvObj);
+      }
+    }
+    return { cp: cp, secondCp: job.secondScore ? whiteCentipawns(job.secondScore) : cp, mate: mate, best: best, bestMove: bestMove, pvLine: pvSan.join(' '), depthReached: job.depth || 0 };
   }
+
 
   function runNextStockfishJob() {
     if (!stockfishReady || stockfishPending || !stockfishQueue.length) return;
@@ -910,13 +925,19 @@
         if (!job) return;
         var depthMatch = message.match(/\bdepth\s+(\d+)/);
         if (depthMatch) job.depth = parseInt(depthMatch[1], 10);
-        var scoreMatch = message.match(/\bscore\s+(cp|mate)\s+(-?\d+)/);
+               var scoreMatch = message.match(/\bscore\s+(cp|mate)\s+(-?\d+)/);
         if (scoreMatch) {
           var score = { type: scoreMatch[1], value: parseInt(scoreMatch[2], 10) };
           var multiPvMatch = message.match(/\bmultipv\s+(\d+)/);
-          if (multiPvMatch && multiPvMatch[1] === '2') job.secondScore = score;
-          else job.score = score;
+          var pvMatch = message.match(/\bpv\s+([a-h1-8qrbn\s]+)/i);
+          if (multiPvMatch && multiPvMatch[1] === '2') {
+            job.secondScore = score;
+          } else {
+            job.score = score;
+            if (pvMatch) job.pvUci = pvMatch[1].trim().split(/\s+/).slice(0, 4);
+          }
         }
+
         var bestMatch = message.match(/^bestmove\s+(\S+)/);
         if (bestMatch) {
           try {
@@ -1238,11 +1259,32 @@
       else if (activeCls.k === 'mistake') borderCol = '#e58f2a';
       else if (activeCls.k === 'inaccuracy') borderCol = '#f7c631';
       else if (activeCls.k === 'brilliant') borderCol = '#1baca6';
-      var whyTxt = (typeof buildCoachExplanation === 'function') ? buildCoachExplanation(prevEnt, ent, caIdx) : 'solid continuation.';
+            var whyTxt = (typeof buildCoachExplanation === 'function') ? buildCoachExplanation(prevEnt, ent, caIdx) : 'solid continuation.';
       var bestWhy = (typeof explainBestMove === 'function' && prevEnt && prevEnt.best && prevEnt.best !== ent.san) ? (' ' + explainBestMove(prevEnt)) : '';
-            var badgeTag = ent.cls ? ('<b>' + ent.san + '</b> is <b>' + ent.cls.lbl + '</b>') : ('<b>' + ent.san + '</b>');
+      var pvTag = (ent.pvLine && (activeCls.k === 'blunder' || activeCls.k === 'mistake'))
+        ? ('<div style="margin-top:4px;font-size:11px;color:#ff9e9e;font-family:monospace;">⚡ Punishment: ' + ent.pvLine + '</div>') : '';
+      var repTag = '';
+      if (caIdx <= 16 && prevEnt) {
+        try {
+          var repRaw = JSON.parse(localStorage.getItem('cfaOpeningRepertoireV1') || 'null');
+          var repLines = Array.isArray(repRaw) ? repRaw : (repRaw && Array.isArray(repRaw.lines) ? repRaw.lines : []);
+          var playedBefore = caHist.slice(1, caIdx).map(function(x) { return x.san; }).join(' ');
+          for (var rI = 0; rI < repLines.length; rI++) {
+            var rStr = String(repLines[rI].moves || repLines[rI].line || '').trim();
+            if (!rStr) continue;
+            if (!playedBefore && caIdx === 1) {
+              var firstRep = rStr.split(/\s+/)[0];
+              if (firstRep && firstRep !== ent.san) { repTag = '<div style="margin-top:4px;font-size:11px;color:#7fffd4;">📚 Repertoire Note: Your saved book starts with <b>' + firstRep + '</b>.</div>'; break; }
+            } else if (playedBefore && rStr.indexOf(playedBefore + ' ') === 0) {
+              var expectedMove = rStr.slice(playedBefore.length + 1).split(/\s+/)[0];
+              if (expectedMove && expectedMove !== ent.san) { repTag = '<div style="margin-top:4px;font-size:11px;color:#7fffd4;">📚 Repertoire Leak: You prepared <b>' + expectedMove + '</b> here!</div>'; break; }
+            }
+          }
+        } catch (e) {}
+      }
+      var badgeTag = ent.cls ? ('<b>' + ent.san + '</b> is <b>' + ent.cls.lbl + '</b>') : ('<b>' + ent.san + '</b>');
       var tbTag = (ent.isTablebase && ent.tbLabel) ? ('<div style="margin-top:5px;font-size:11px;color:#ffd54f;font-weight:800;">' + ent.tbLabel + '</div>') : '';
-      nt.innerHTML = varBanner + '🧠 ' + badgeTag + ' — ' + whyTxt + bestWhy + tbTag;
+      nt.innerHTML = varBanner + '🧠 ' + badgeTag + ' — ' + whyTxt + bestWhy + pvTag + repTag + tbTag;
     }
 
     nt.style.borderLeftColor = borderCol;
@@ -1283,11 +1325,30 @@
     function caClick(idx) {
     var realIdx = caFlip ? 63 - idx : idx;
     var ent = caHist.at(caIdx), st = parseF(ent.fen), ms = legalMoves(st);
-    if (caSel !== null) {
+        if (caSel !== null) {
       var m = ms.find(function(x) { return x.from === caSel && x.to === realIdx && (!x.promo || x.promo.toLowerCase() === 'q'); });
       if (m) {
+        var san = toSan(st, m, ms);
+        var nextMistake = caHist[caIdx + 1];
+        if (window.caRetryMode && nextMistake && nextMistake.cls && (nextMistake.cls.k === 'blunder' || nextMistake.cls.k === 'mistake' || nextMistake.cls.k === 'inaccuracy') && !nextMistake.retrySolved) {
+          if (ent.best && san.replace(/[+#?!]/g, '') === ent.best.replace(/[+#?!]/g, '')) {
+            nextMistake.retrySolved = true;
+            caSel = null;
+            caIdx = caIdx + 1;
+            caDraw();
+            document.getElementById('ca-note').innerHTML = '✅ <b style="color:#7fffd4;">Nailed It!</b> <b>' + san + '</b> was the engine\'s top move! Click <b>⚠ Mistake</b> for the next one.';
+            if (window.ClubFX) window.ClubFX.playSound('mate');
+            return;
+          } else {
+            caSel = null;
+            caDraw();
+            document.getElementById('ca-note').innerHTML = '❌ <b style="color:#ff7f7f;">Not quite!</b> <b>' + san + '</b> still misses the best continuation. Look closely and try again!';
+            return;
+          }
+        }
         if (caMainLine && caBranchIdx === -1) caBranchIdx = caIdx;
-        var san = toSan(st, m, ms), nx = stepMove(st, m);
+        var nx = stepMove(st, m);
+
         var nextEntry = { fen: toF(nx), san: san, from: m.from, to: m.to, isVariation: Boolean(caMainLine), cp: ent.cp || 0, bestMove: null };
         caHist = caHist.slice(0, caIdx + 1);
         caHist.push(nextEntry);
