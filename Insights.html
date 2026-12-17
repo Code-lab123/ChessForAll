@@ -180,18 +180,29 @@
       '</div>';
     }
 
-    function normalizeResult(game) {
+        function detectPlayerSide(game, curName) {
+      var raw = String(game.playerColor || game.color || game.side || '').trim().toUpperCase();
+      if (raw.charAt(0) === 'B') return 'B';
+      if (raw.charAt(0) === 'W') return 'W';
+      var me = String(curName || '').trim().toLowerCase();
+      if (me && String(game.black || '').trim().toLowerCase() === me) return 'B';
+      if (me && String(game.pgn || '').toLowerCase().indexOf('[black "' + me + '"]') !== -1) return 'B';
+      return 'W';
+    }
+
+    function normalizeResult(game, curName) {
       var result = String(game.result || '').toLowerCase();
       if (result === 'win') return 'win';
       if (result === '1-0' || result === '0-1') {
         var whiteWon = result === '1-0';
-        var playerIsWhite = String(game.playerColor || 'W').toUpperCase() !== 'B';
+        var playerIsWhite = detectPlayerSide(game, curName) !== 'B';
         return whiteWon === playerIsWhite ? 'win' : 'loss';
       }
       if (result === 'draw' || result === '1/2-1/2' || result === 'agreed' || result === 'stalemate' || result === 'repetition' || result === 'insufficient' || result === '50move') return 'draw';
       if (result === 'loss') return 'loss';
       return '';
     }
+
 
     function isBotGame(game) {
       if (game.gameType === 'bot') return true;
@@ -218,9 +229,10 @@
       var timeFilter = (document.getElementById('in-time-filter') || {}).value || 'all';
       var cutoffMs = timeFilter === '7d' ? (Date.now() - 7 * 86400000) : (timeFilter === '30d' ? (Date.now() - 30 * 86400000) : 0);
 
-      var rawGames = Array.isArray(user.botGames) ? user.botGames : new Array();
+            var rawGames = Array.isArray(user.botGames) ? user.botGames : new Array();
       var games = rawGames.filter(function(g) {
-        if (!g || !normalizeResult(g)) return false;
+        if (!g || !normalizeResult(g, curName)) return false;
+
         var isBot = isBotGame(g);
         if (filter === 'bot') return isBot;
         if (filter === 'online') return !isBot;
@@ -244,9 +256,10 @@
       };
       var wOps = {}, bOps = {};
 
-      games.forEach(function(g) {
-        var res = normalizeResult(g);
-        var side = (String(g.playerColor || 'W').toUpperCase() === 'B') ? 'B' : 'W';
+            games.forEach(function(g) {
+        var res = normalizeResult(g, curName);
+        var side = detectPlayerSide(g, curName);
+
         var mvs = Array.isArray(g.moves) ? g.moves : new Array();
         var plies = mvs.length;
         totalPlies += plies;
