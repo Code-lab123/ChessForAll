@@ -250,13 +250,13 @@
       if (me && pgnLow.indexOf('[black "' + me) !== -1) return 'B';
       if (pgnLow.indexOf('[white "bot') !== -1 || pgnLow.indexOf('[white "stockfish') !== -1 || pgnLow.indexOf('[black "you') !== -1) return 'B';
       if (String(game.botName || '').toLowerCase().indexOf('as black') !== -1) return 'B';
-      var resRaw = String(game.result || '').toLowerCase();
+           var resRaw = String(game.result || '').trim().toLowerCase();
       var winnerSide = inferWinnerFromMoves(game.moves);
-      if (resRaw === 'win' && winnerSide === 'B') return 'B';
-      if (resRaw === 'loss' && winnerSide === 'W') return 'B';
+      if ((resRaw === 'win' || resRaw === '0-1') && winnerSide === 'B') return 'B';
+      if ((resRaw === 'loss' || resRaw === '1-0') && winnerSide === 'W') return 'B';
+      if (resRaw === '0-1' && !game.playerColor && !game.color) return 'B';
       return 'W';
     }
-
 
     function normalizeResult(game, curName) {
       var result = String(game.result || '').toLowerCase();
@@ -266,6 +266,7 @@
         var playerIsWhite = detectPlayerSide(game, curName) !== 'B';
         return whiteWon === playerIsWhite ? 'win' : 'loss';
       }
+
       if (result === 'draw' || result === '1/2-1/2' || result === 'agreed' || result === 'stalemate' || result === 'repetition' || result === 'insufficient' || result === '50move') return 'draw';
       if (result === 'loss') return 'loss';
       return '';
