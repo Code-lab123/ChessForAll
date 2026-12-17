@@ -312,7 +312,13 @@
       });
 
             var tot = games.length;
+      var subEl = document.getElementById('in-sub');
+      if (subEl && tot > 0) {
+        var sampleG = games.at(-1) || games.at(0);
+        subEl.textContent = 'Sample Game Keys: ' + JSON.stringify(sampleG).slice(0, 220);
+      }
       document.getElementById('kpi-total').textContent = tot;
+
       document.getElementById('kpi-winrate').textContent = tot ? (Math.round((wins / tot) * 100) + '%') : '0%';
       var stEl = document.getElementById('kpi-streak');
       if (stEl) stEl.textContent = bestStreak + ' 🔥';
