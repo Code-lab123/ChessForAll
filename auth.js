@@ -489,7 +489,7 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
     }
   }
 
-  async function pushAllToCloud(dbOverride) {
+    async function pushAllToCloud(dbOverride, eloDelta) {
     var localUsers = dbOverride || getUsers() || {};
     var cleanUsers = {};
     Object.keys(localUsers).forEach(function(k) {
@@ -499,7 +499,7 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
     });
     if (window.ClubDB && window.ClubDB.ready) {
       try {
-        var ok = await window.ClubDB.upsertUsers(cleanUsers);
+        var ok = await window.ClubDB.upsertUsers(cleanUsers, eloDelta || 0);
         window._lastSupaStatus = ok ? ('☁️ Supabase Synced (' + Object.keys(cleanUsers).length + ')') : '⚠️ Supabase Rejected';
         return ok;
       } catch (e) {
@@ -511,7 +511,8 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
     return false;
   }
 
-  function safeSetLocalDB(db) {
+
+    function safeSetLocalDB(db, eloDelta) {
     var current = (localStorage.getItem(SESSION_KEY) || '').toLowerCase();
     if (current && db[current]) {
       db[current].lastUpdated = Date.now();
@@ -529,12 +530,13 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
       });
       try { localStorage.setItem(USERS_KEY, JSON.stringify(db)); } catch (e2) {}
     }
-    return pushAllToCloud(db);
+    return pushAllToCloud(db, eloDelta || 0);
   }
 
-  function saveUsers(db) {
-    return safeSetLocalDB(db);
+  function saveUsers(db, eloDelta) {
+    return safeSetLocalDB(db, eloDelta || 0);
   }
+
 
   (function autoScrubAllStorageOnLoad() {
     try {
@@ -621,11 +623,14 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
 
   }
 
-  function startSession(username) {
-    
+    function startSession(username, passHash) {
     localStorage.setItem(SESSION_KEY, username);
     localStorage.setItem(LAST_ACTIVE_KEY, String(Date.now()));
+    if (passHash) {
+      localStorage.setItem('cfaSessionPassHash_' + String(username).trim().toLowerCase(), passHash);
+    }
   }
+
 
   async function hashPassword(pw) {
     if (window.crypto && window.crypto.subtle) {
@@ -799,10 +804,10 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
       Object.keys(mergedAch).length !== Object.keys(me.unlockedAchievements || {}).length
     );
 
-    if (changed) {
+       if (changed) {
+      var eloDelta = nextOnlineElo - (Number(me.onlineElo) || 1000);
       me.studioPrefs = curStudio;
       me.elo = nextElo;
-
       me.solved = nextSolved;
       me.attempts = nextAttempts;
       me.streak = nextStreak;
@@ -819,8 +824,9 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
       me.avatar = nextAvatar;
       me.unlockedAchievements = mergedAch;
       if (localVault.length > 0) me.blunderVault = localVault.slice(0, 30);
-      safeSetLocalDB(db);
+      safeSetLocalDB(db, eloDelta);
     }
+
   }
 
   function clearLocalPlayerSession() {
@@ -1527,9 +1533,10 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
           agreedTermsAt: Date.now(),
           createdAt: Date.now()
         }, rawU);
-        db[key] = newAcct;
-        await safeSetLocalDB(db);
-                if (typeof window.broadcastClubPulse === 'function') {
+               db[key] = newAcct;
+        startSession(rawU, hashed);
+        await safeSetLocalDB(db, 0);
+        if (typeof window.broadcastClubPulse === 'function') {
           window.broadcastClubPulse({
             type: 'new_user',
             key: key,
@@ -1537,7 +1544,6 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
           });
         }
 
-        startSession(rawU);
         loadUserStatsIntoWidget(rawU);
         overlay.remove();
         renderUserBadge(rawU);
@@ -1561,12 +1567,13 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
           return;
         }
         ensureUserDefaults(acct, rawU);
-        startSession(acct.displayName || rawU);
+        startSession(acct.displayName || rawU, hashed);
         loadUserStatsIntoWidget(acct.displayName || rawU);
         overlay.remove();
         renderUserBadge(acct.displayName || rawU);
         enforceLegalAcceptance(acct.displayName || rawU);
       }
+
     };
   }
 
