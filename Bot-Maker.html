@@ -458,7 +458,7 @@ var qPST = new Array(-20,-10,-10,-5,-5,-10,-10,-20, -10,0,5,0,0,0,0,-10, -10,5,5
 var kMidPST = new Array(20,35,15,-15,-5,-15,35,20, 15,15,-10,-20,-20,-10,15,15, -20,-30,-30,-40,-40,-30,-30,-20, -30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30);
 var kEndPST = new Array(-50,-30,-20,-20,-20,-20,-30,-50, -30,-10,0,0,0,0,-10,-30, -20,0,15,20,20,15,0,-20, -20,0,20,28,28,20,0,-20, -20,0,20,28,28,20,0,-20, -20,0,15,20,20,15,0,-20, -30,-10,0,0,0,0,-10,-30, -50,-30,-20,-20,-20,-20,-30,-50);
 var zobristHi = new Int32Array(781), zobristLo = new Int32Array(781);
-(function() { var s = 1070372; function r32() { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return s | 0; } for (var i = 0; i < 781; i++) { zobristHi.set(new Array(r32()), i); zobristLo.set(new Array(r32()), i); } })();
+(function() { var s = 1070372; function r32() { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return s | 0; } for (var i = 0; i < 781; i++) { zobristHi.set(Int32Array.of(r32()), i); zobristLo.set(Int32Array.of(r32()), i); } })();
 function getColor(p) { return !p ? null : (isWhiteMap[p] ? 'W' : 'B'); }
 function saveState() { boardHistory.push(JSON.stringify({ bd: bd, hasMoved: hasMoved, epSquare: epSquare, moveHistory: moveHistory, lastMove: lastMove, halfMoves: halfMoves })); }
 function botSpeak(line) { if (!line) return; byId('arenaChatSpeaker').innerText = activeBot.avatar + ' ' + activeBot.name + ' Says:'; byId('arenaChatText').innerText = '"' + line + '"'; }
