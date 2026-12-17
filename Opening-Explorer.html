@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Free Master Opening Explorer powered by 66,000+ master games and Stockfish 19 WASM." />
+  <title>Master Opening Explorer — Chess For All</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <script>
+  (function applySavedTheme() {
+    var THEMES = {
+      classic: ['#f0d9b5', '#b58863'], green: ['#eeeed2', '#769656'], blue: ['#dee3e6', '#8ca2ad'],
+      purple: ['#e8e0f5', '#7b61a8'], midnight: ['#9aa0a6', '#3c4043'], walnut: ['#d7ba89', '#6f4e37'],
+      emerald: ['#e3f5ee', '#2e8b6e'], crimson: ['#f5dede', '#a63a3a'], ocean: ['#d6eaf8', '#2874a6'],
+      coral: ['#fdebd0', '#d35400'], cyber: ['#2b2b36', '#14141a'], sand: ['#faf0ca', '#c29b61']
+    };
+    var id = localStorage.getItem('chessSiteBoardTheme') || 'green';
+    var cols = THEMES[id] || THEMES.green;
+    document.documentElement.style.setProperty('--board-light', cols[0]);
+    document.documentElement.style.setProperty('--board-dark', cols[1]);
+  })();
+  </script>
+  <style>
+    :root { --board-light: #eeeed2; --board-dark: #769656; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 66px 18px 36px 84px;
+      background: #16161b;
+      color: #ffffff;
+      font-family: system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+    }
+    .oe-wrap { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+    .oe-header {
+      background: #1e1e24;
+      border: 1px solid #3c4043;
+      border-radius: 14px;
+      padding: 14px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .oe-header h1 { margin: 0; font-size: clamp(20px, 2.8vw, 26px); font-weight: 900; color: #7fffd4; }
+    .oe-header p { margin: 2px 0 0 0; font-size: 12.5px; color: #9aa0ad; }
+    .oe-pill {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #16161b;
+      border: 1px solid #3c4043;
+      color: #ffd54f;
+    }
+
+    .oe-main {
+      display: grid;
+      grid-template-columns: minmax(300px, 470px) 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+    .oe-board-card, .oe-panel {
+      background: #1e1e24;
+      border: 1px solid #3c4043;
+      border-radius: 14px;
+      padding: 15px;
+    }
+    .oe-board-stage { display: flex; gap: 10px; align-items: stretch; justify-content: center; }
+    .oe-eval-bar {
+      width: 22px;
+      background: #2b2b36;
+      border: 1px solid #3c4043;
+      border-radius: 6px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .oe-eval-fill { position: absolute; bottom: 0; left: 0; right: 0; height: 50%; background: #f0f0f0; transition: height 0.25s ease; }
+    .oe-eval-lbl { position: relative; z-index: 2; font-size: 8.5px; font-weight: 900; text-align: center; padding: 3px 0; font-family: monospace; }
+
+    .oe-board {
+      width: 100%;
+      max-width: 416px;
+      aspect-ratio: 1 / 1;
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      grid-template-rows: repeat(8, 1fr);
+      border: 2px solid #3c4043;
+      border-radius: 8px;
+      overflow: hidden;
+      user-select: none;
+    }
+    .oe-sq {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(24px, 5.5vw, 38px);
+      cursor: pointer;
+    }
+    .oe-l { background: var(--board-light); }
+    .oe-d { background: var(--board-dark); }
+    .oe-sel { background: #f5f682 !important; }
+    .oe-last { background: #d6d96a !important; }
+    .oe-dot::after { content: ""; width: 26%; height: 26%; border-radius: 50%; background: rgba(0,0,0,0.25); position: absolute; }
+    .oe-cap::after { content: ""; inset: 7%; border-radius: 50%; border: 4px solid rgba(0,0,0,0.25); position: absolute; }
+    .oe-coord { position: absolute; font-size: 9px; font-weight: 800; opacity: 0.78; pointer-events: none; }
+    .oe-rk { top: 2px; left: 3px; }
+    .oe-fl { bottom: 1px; right: 3px; }
+
+    .oe-controls { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 10px; }
+    .oe-btn {
+      background: #25252e;
+      color: #fff;
+      border: 1px solid #3c4043;
+      border-radius: 8px;
+      padding: 8px 6px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      text-align: center;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .oe-btn:hover { border-color: #7fffd4; color: #7fffd4; }
+    .oe-btn-mint { background: #7fffd4; color: #16161b; border-color: #7fffd4; font-weight: 900; }
+    .oe-btn-mint:hover { background: #64e6bc; color: #16161b; }
+
+    .oe-panel { display: flex; flex-direction: column; gap: 11px; min-width: 0; }
+    .oe-crumbs {
+      background: #16161b;
+      border: 1px solid #2e3039;
+      border-radius: 8px;
+      padding: 8px 10px;
+      min-height: 38px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      align-items: center;
+      font-size: 12px;
+    }
+    .oe-crumb {
+      background: #25252e;
+      border: 1px solid #3c4043;
+      color: #e0e0e0;
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .oe-crumb.active, .oe-crumb:hover { background: #7fffd4; color: #16161b; border-color: #7fffd4; }
+
+    .oe-sf-box {
+      background: #16161b;
+      border-left: 3px solid #7fffd4;
+      border-radius: 8px;
+      padding: 8px 11px;
+      font-size: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .oe-table-wrap {
+      background: #16161b;
+      border: 1px solid #2e3039;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .oe-table-head {
+      display: grid;
+      grid-template-columns: 74px 72px 1fr;
+      padding: 8px 12px;
+      background: #25252e;
+      font-size: 10.5px;
+      font-weight: 900;
+      color: #9aa0ad;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    .oe-move-list { max-height: 255px; overflow-y: auto; }
+    .oe-move-row {
+      display: grid;
+      grid-template-columns: 74px 72px 1fr;
+      align-items: center;
+      padding: 8px 12px;
+      border-top: 1px solid #25252e;
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+    .oe-move-row:hover { background: #252530; }
+    .oe-san { font-weight: 900; font-size: 13.5px; color: #7fffd4; }
+    .oe-games-cnt { font-size: 11.5px; color: #b8becb; font-weight: 700; }
+    .oe-wdl-bar {
+      height: 18px;
+      border-radius: 5px;
+      overflow: hidden;
+      display: flex;
+      font-size: 10px;
+      font-weight: 900;
+      border: 1px solid #3c4043;
+    }
+    .oe-w { background: #f0f0f0; color: #16161b; display: flex; align-items: center; justify-content: center; }
+    .oe-dr { background: #7a7e8a; color: #fff; display: flex; align-items: center; justify-content: center; }
+    .oe-b { background: #22222a; color: #fff; display: flex; align-items: center; justify-content: center; }
+
+    .oe-sample-games {
+      background: #16161b;
+      border: 1px solid #2e3039;
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 11.5px;
+    }
+    .oe-sample-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 5px 0;
+      border-top: 1px solid #25252e;
+      gap: 8px;
+    }
+    .oe-sample-row:first-of-type { border-top: none; }
+
+    @media (max-width: 860px) {
+      body { padding: 62px 10px 84px 10px !important; }
+      .oe-main { grid-template-columns: 1fr; }
+      .oe-board { max-width: min(82vw, 390px); }
+    }
+  </style>
+</head>
+<body>
+  <script src="auth.js"></script>
+  <script src="sidebar.js"></script>
+  <script src="immortal-games.js"></script>
+
+  <div class="oe-wrap">
+    <div class="oe-header">
+      <div>
+        <h1>🧭 Master Opening Explorer</h1>
+        <p>Explore 66,000+ master tournament games &amp; Stockfish 19 lines—100% free, unlimited depth.</p>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <span class="oe-pill" id="oe-eco-pill">📖 Starting Position</span>
+        <span class="oe-pill" id="oe-db-pill" style="color:#7fffd4;">📚 Indexing Master Games…</span>
+        <span class="oe-pill" id="oe-sf-pill" style="color:#aaa;">⏳ SF19…</span>
+      </div>
+    </div>
+
+    <div class="oe-main">
+      <div class="oe-board-card">
+        <div class="oe-board-stage">
+          <div class="oe-eval-bar">
+            <span class="oe-eval-fill" id="oe-eval-fill"></span>
+            <span class="oe-eval-lbl" id="oe-eval-top" style="color:#fff;"></span>
+            <span class="oe-eval-lbl" id="oe-eval-bot" style="color:#16161b;">0.0</span>
+          </div>
+          <div class="oe-board" id="oe-board"></div>
+        </div>
+        <div class="oe-controls">
+          <button type="button" class="oe-btn" onclick="oeStepTo(0)" title="Start">⏮</button>
+          <button type="button" class="oe-btn" onclick="oeStepTo(oePly - 1)" title="Back">◀</button>
+          <button type="button" class="oe-btn" onclick="oeStepTo(oePly + 1)" title="Forward">▶</button>
+          <button type="button" class="oe-btn" onclick="oeFlip = !oeFlip; oeRender()" title="Flip Board">⇅ Flip</button>
+          <button type="button" class="oe-btn" onclick="oeReset()" title="Reset">↻ Reset</button>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
+          <button type="button" class="oe-btn oe-btn-mint" onclick="oeSparBot()">⚔️ Spar Position vs. Bot</button>
+          <button type="button" class="oe-btn" onclick="oeOpenAnalysis()">🔍 Open in Game Review</button>
+        </div>
+      </div>
+
+      <div class="oe-panel">
+        <div class="oe-crumbs" id="oe-crumbs"></div>
+
+        <div class="oe-sf-box">
+          <div>
+            <strong style="color:#7fffd4;">Engine Evaluation:</strong>
+            <span id="oe-sf-eval" style="font-family:monospace; font-weight:800; margin-left:4px;">+0.20</span>
+            <span id="oe-sf-best" style="color:#ffd54f; font-weight:800; margin-left:8px;">Best: e4</span>
+          </div>
+          <a id="oe-guide-link" href="Openings.html" class="oe-btn" style="padding:4px 10px; font-size:11px;">📖 All 41 Opening Guides →</a>
+        </div>
+
+        <div class="oe-table-wrap">
+          <div class="oe-table-head">
+            <span>Move</span>
+            <span>Games</span>
+            <span>White Win / Draw / Black Win</span>
+          </div>
+          <div class="oe-move-list" id="oe-move-list"></div>
+        </div>
+
+        <div class="oe-sample-games">
+          <div style="font-size:10.5px; font-weight:900; color:#ffd54f; text-transform:uppercase; letter-spacing:0.4px; margin-bottom:4px;">
+            🏛️ Top Master Games Reaching This Position
+          </div>
+          <div id="oe-samples"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (function() {
+    var START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+    var UNI = { K:'♔', Q:'♕', R:'♖', B:'♗', N:'♘', P:'♙', k:'♚', q:'♛', r:'♜', b:'♝', n:'♞', p:'♟' };
+    var VAL = { p:100, n:320, b:330, r:500, q:900, k:20000 };
+
+    var ECO_LIST = new Array(
+      { seq: "e4 e5 Nf3 Nc6 Bb5", name: "C60 · Ruy Lopez", url: "Ruy-Lopez.html" },
+      { seq: "e4 e5 Nf3 Nc6 Bc4", name: "C50 · Italian Game", url: "Italian.html" },
+      { seq: "e4 e5 Nf3 Nc6 d4", name: "C44 · Scotch Game", url: "Scotch.html" },
+      { seq: "e4 e5 Nf3 Nf6", name: "C42 · Petrov's Defense", url: "Petrov.html" },
+      { seq: "e4 e5 f4", name: "C30 · King's Gambit", url: "Kings-Gambit.html" },
+      { seq: "e4 c5 Nf3 d6 d4", name: "B50 · Open Sicilian", url: "Sicillian.html" },
+      { seq: "e4 c5 c3", name: "B22 · Alapin Sicilian", url: "Sicillian.html" },
+      { seq: "e4 c5", name: "B20 · Sicilian Defense", url: "Sicillian.html" },
+      { seq: "e4 e6", name: "C00 · French Defense", url: "French.html" },
+      { seq: "e4 c6", name: "B10 · Caro-Kann Defense", url: "Caro-Kann.html" },
+      { seq: "e4 d5", name: "B01 · Scandinavian Defense", url: "Scandinavian.html" },
+      { seq: "e4 d6", name: "B07 · Pirc Defense", url: "Pirc.html" },
+      { seq: "d4 d5 c4 e6", name: "D30 · Queen's Gambit Declined", url: "Queens-Gambit.html" },
+      { seq: "d4 d5 c4 c6", name: "D10 · Slav Defense", url: "Slav.html" },
+      { seq: "d4 d5 c4", name: "D06 · Queen's Gambit", url: "Queens-Gambit.html" },
+      { seq: "d4 d5 Bf4", name: "D02 · London System", url: "London.html" },
+      { seq: "d4 Nf6 c4 g6", name: "E60 · King's Indian Defense", url: "Kings-Indian.html" },
+      { seq: "d4 Nf6 c4 e6 Nc3 Bb4", name: "E20 · Nimzo-Indian Defense", url: "Nimzo-Indian.html" },
+      { seq: "c4", name: "A10 · English Opening", url: "English.html" },
+      { seq: "Nf3", name: "A04 · Réti Opening", url: "Reti.html" },
+      { seq: "e4", name: "B00 · King's Pawn Game", url: "Openings.html" },
+      { seq: "d4", name: "A40 · Queen's Pawn Game", url: "Openings.html" }
+    );
+
+    window.oeFlip = false;
+    var oeLine = new Array({ fen: START_FEN, san: '', from: -1, to: -1 });
+    var oePly = 0;
+    var oeSel = null;
+    var MASTER_GAMES = new Array();
+
+    function isW(p) { return p && p === p.toUpperCase(); }
+    function sqN(i) { return 'abcdefgh'.charAt(i % 8) + (8 - Math.floor(i / 8)); }
+    function nSq(s) { return (!s || s === '-') ? -1 : (8 - parseInt(s.charAt(1), 10)) * 8 + (s.charCodeAt(0) - 97); }
+    function onBd(r, c) { return r >= 0 && r <= 7 && c >= 0 && c <= 7; }
+
+    function parseF(fen) {
+      var p = String(fen || START_FEN).trim().split(/\s+/);
+      var rows = p.at(0).split('/');
+      var b = new Array(64).fill(null);
+      for (var r = 0; r < 8; r++) {
+        var c = 0;
+        (rows.at(r) || '').split('').forEach(function(ch) {
+          if (isNaN(ch)) { b[r * 8 + c] = ch; c++; }
+          else c += parseInt(ch, 10);
+        });
+      }
+      return { b: b, turn: p.at(1) === 'b' ? 'b' : 'w', cas: p.at(2) || '-', ep: p.at(3) || '-' };
+    }
+
+    function toF(st) {
+      var rows = new Array();
+      for (var r = 0; r < 8; r++) {
+        var row = '', e = 0;
+        for (var c = 0; c < 8; c++) {
+          var p = st.b[r * 8 + c];
+          if (!p) e++;
+          else { if (e) { row += e; e = 0; } row += p; }
+        }
+        if (e) row += e;
+        rows.push(row);
+      }
+      return rows.join('/') + ' ' + st.turn + ' ' + st.cas + ' ' + st.ep + ' 0 1';
+    }
+
+    var KD = new Array(new Array(-2,-1),new Array(-2,1),new Array(-1,-2),new Array(-1,2),new Array(1,-2),new Array(1,2),new Array(2,-1),new Array(2,1));
+    var RD = new Array(new Array(-1,0),new Array(1,0),new Array(0,-1),new Array(0,1));
+    var BD = new Array(new Array(-1,-1),new Array(-1,1),new Array(1,-1),new Array(1,1));
+    var ALLD = RD.concat(BD);
+
+    function pseudo(st) {
+      var m = new Array(), wt = st.turn === 'w', b = st.b;
+      for (var i = 0; i < 64; i++) {
+        var p = b[i];
+        if (!p || isW(p) !== wt) continue;
+        var r = Math.floor(i / 8), c = i % 8, t = p.toLowerCase();
+        if (t === 'p') {
+          var d = wt ? -1 : 1, sr = wt ? 6 : 1, pr = wt ? 0 : 7, f1 = (r + d) * 8 + c;
+          if (onBd(r + d, c) && !b[f1]) {
+            if (r + d === pr) new Array('q','r','b','n').forEach(function(q) { m.push({ from:i, to:f1, promo: wt ? q.toUpperCase() : q }); });
+            else m.push({ from:i, to:f1 });
+            if (r === sr && !b[(r + d * 2) * 8 + c]) m.push({ from:i, to:(r + d * 2) * 8 + c });
+          }
+          var ep = nSq(st.ep);
+          new Array(-1, 1).forEach(function(dc) {
+            if (!onBd(r + d, c + dc)) return;
+            var tg = (r + d) * 8 + c + dc;
+            if ((b[tg] && isW(b[tg]) !== wt) || tg === ep) {
+              if (r + d === pr) new Array('q','r','b','n').forEach(function(q) { m.push({ from:i, to:tg, promo: wt ? q.toUpperCase() : q }); });
+              else m.push({ from:i, to:tg, ep: tg === ep });
+            }
+          });
+        } else if (t === 'n') {
+          for (var k = 0; k < 8; k++) {
+            var nr = r + KD[k][0], nc = c + KD[k][1];
+            if (onBd(nr, nc) && (!b[nr * 8 + nc] || isW(b[nr * 8 + nc]) !== wt)) m.push({ from:i, to:nr * 8 + nc });
+          }
+        } else if (t === 'k') {
+          for (var k2 = 0; k2 < 8; k2++) {
+            var nr2 = r + ALLD[k2][0], nc2 = c + ALLD[k2][1];
+            if (onBd(nr2, nc2) && (!b[nr2 * 8 + nc2] || isW(b[nr2 * 8 + nc2]) !== wt)) m.push({ from:i, to:nr2 * 8 + nc2 });
+          }
+          if (wt && i === 60) {
+            if (st.cas.indexOf('K') !== -1 && !b[61] && !b[62]) m.push({ from:60, to:62, cas:'K' });
+            if (st.cas.indexOf('Q') !== -1 && !b[59] && !b[58] && !b[57]) m.push({ from:60, to:58, cas:'Q' });
+          } else if (!wt && i === 4) {
+            if (st.cas.indexOf('k') !== -1 && !b[5] && !b[6]) m.push({ from:4, to:6, cas:'k' });
+            if (st.cas.indexOf('q') !== -1 && !b[3] && !b[2] && !b[1]) m.push({ from:4, to:2, cas:'q' });
+          }
+        } else {
+          var dirs = t === 'r' ? RD : (t === 'b' ? BD : ALLD);
+          for (var di = 0; di < dirs.length; di++) {
+            var nr3 = r + dirs[di][0], nc3 = c + dirs[di][1];
+            while (onBd(nr3, nc3)) {
+              var tg3 = nr3 * 8 + nc3;
+              if (!b[tg3]) m.push({ from:i, to:tg3 });
+              else { if (isW(b[tg3]) !== wt) m.push({ from:i, to:tg3 }); break; }
+              nr3 += dirs[di][0]; nc3 += dirs[di][1];
+            }
+          }
+        }
+      }
+      return m;
+    }
+
+    function stepMove(st, m) {
+      var nx = { b: st.b.slice(), turn: st.turn === 'w' ? 'b' : 'w', cas: st.cas, ep: '-' };
+      var p = nx.b.at(m.from);
+      nx.b.splice(m.from, 1, null);
+      nx.b.splice(m.to, 1, m.promo || p);
+      if (m.ep) nx.b.splice(m.to + (st.turn === 'w' ? 8 : -8), 1, null);
+      if (p && p.toLowerCase() === 'p' && Math.abs(m.to - m.from) === 16) nx.ep = sqN((m.from + m.to) / 2);
+      if (m.cas === 'K') { nx.b.splice(61, 1, 'R'); nx.b.splice(63, 1, null); }
+      if (m.cas === 'Q') { nx.b.splice(59, 1, 'R'); nx.b.splice(56, 1, null); }
+      if (m.cas === 'k') { nx.b.splice(5, 1, 'r'); nx.b.splice(7, 1, null); }
+      if (m.cas === 'q') { nx.b.splice(3, 1, 'r'); nx.b.splice(0, 1, null); }
+      if (p === 'K') nx.cas = nx.cas.replace(/[KQ]/g, '');
+      if (p === 'k') nx.cas = nx.cas.replace(/[kq]/g, '');
+      if (m.from === 63 || m.to === 63) nx.cas = nx.cas.replace('K', '');
+      if (m.from === 56 || m.to === 56) nx.cas = nx.cas.replace('Q', '');
+      if (m.from === 7 || m.to === 7) nx.cas = nx.cas.replace('k', '');
+      if (m.from === 0 || m.to === 0) nx.cas = nx.cas.replace('q', '');
+      if (!nx.cas) nx.cas = '-';
+      return nx;
+    }
+
+    function inCheck(st, wk) {
+      var k = st.b.indexOf(wk ? 'K' : 'k');
+      if (k === -1) return true;
+      return pseudo({ b: st.b, turn: wk ? 'b' : 'w', cas: st.cas, ep: st.ep }).some(function(m) { return m.to === k; });
+    }
+
+    function legalMoves(st) {
+      var wt = st.turn === 'w';
+      return pseudo(st).filter(function(m) {
+        if (m.cas && (inCheck(st, wt) || inCheck(stepMove(st, { from: m.from, to: (m.from + m.to) / 2 }), wt))) return false;
+        return !inCheck(stepMove(st, m), wt);
+      });
+    }
+
+    function toSan(st, m, all) {
+      if (m.cas === 'K' || m.cas === 'k') return 'O-O';
+      if (m.cas === 'Q' || m.cas === 'q') return 'O-O-O';
+      var p = st.b.at(m.from), t = p.toUpperCase(), cap = !!st.b.at(m.to) || m.ep, s = '';
+      if (t === 'P') {
+        if (cap) s += 'abcdefgh'.charAt(m.from % 8) + 'x';
+        s += sqN(m.to) + (m.promo ? '=' + m.promo.toUpperCase() : '');
+      } else {
+        s += t;
+        var dup = all.filter(function(o) { return o.from !== m.from && o.to === m.to && st.b.at(o.from) === p; });
+        if (dup.length) {
+          if (!dup.some(function(o) { return o.from % 8 === m.from % 8; })) s += 'abcdefgh'.charAt(m.from % 8);
+          else if (!dup.some(function(o) { return Math.floor(o.from / 8) === Math.floor(m.from / 8); })) s += (8 - Math.floor(m.from / 8));
+          else s += sqN(m.from);
+        }
+        if (cap) s += 'x';
+        s += sqN(m.to);
+      }
+      var nx = stepMove(st, m);
+      if (inCheck(nx, nx.turn === 'w')) s += legalMoves(nx).length === 0 ? '#' : '+';
+      return s;
+    }
+
+    function staticEval(st) {
+      var sc = 0;
+      for (var i = 0; i < 64; i++) {
+        var p = st.b.at(i);
+        if (!p) continue;
+        var w = isW(p), t = p.toLowerCase(), r = i >> 3, c = i & 7;
+        var pos = (3.5 - Math.abs(3.5 - r)) * 4 + (3.5 - Math.abs(3.5 - c)) * 4;
+        sc += w ? (VAL[t] + pos) : -(VAL[t] + pos);
+      }
+      return sc;
+    }
+
+    var sfWorker = null, sfReady = false, sfFailed = false, sfTimer = null, sfCur = null;
+
+    function initSf(paths) {
+      var list = paths || Array.of(
+        'stockfish/stockfish-19-lite-single.js#stockfish-19-lite-single.wasm',
+        'stockfish-19-lite-single.js#stockfish-19-lite-single.wasm'
+      );
+      var pill = document.getElementById('oe-sf-pill');
+      if (!list.length) {
+        sfFailed = true;
+        if (pill) { pill.textContent = '🧠 JS Engine'; pill.style.color = '#aaa'; }
+        evalCurrentPos();
+        return;
+      }
+      var cur = list.at(0), rest = list.slice(1);
+      try {
+        if (sfWorker) { try { sfWorker.terminate(); } catch (e) {} }
+        sfWorker = new Worker(cur);
+        sfWorker.onmessage = function(ev) {
+          var line = String(ev.data || '');
+          if (line.indexOf('uciok') !== -1) { sfWorker.postMessage('isready'); return; }
+          if (line.indexOf('readyok') !== -1) {
+            clearTimeout(sfTimer);
+            sfReady = true;
+            if (pill) { pill.textContent = '⚡ SF19 WASM'; pill.style.color = '#7fffd4'; }
+            evalCurrentPos();
+            return;
+          }
+          if (!sfCur) return;
+          var sM = line.match(/\bscore\s+(cp|mate)\s+(-?\d+)/);
+          if (sM) sfCur.score = { type: sM.at(1), val: parseInt(sM.at(2), 10) };
+          var bmM = line.match(/^bestmove\s+([a-h][1-8])([a-h][1-8])([qrbn])?/i);
+          if (bmM) {
+            var job = sfCur;
+            sfCur = null;
+            var st = parseF(job.fen), ms = legalMoves(st);
+            var fSq = nSq(bmM.at(1)), tSq = nSq(bmM.at(2)), pr = bmM.at(3) ? bmM.at(3).toLowerCase() : null;
+            var mv = ms.find(function(x) { return x.from === fSq && x.to === tSq && (!pr || (x.promo && x.promo.toLowerCase() === pr)); });
+            var bestSan = mv ? toSan(st, mv, ms) : (bmM.at(1) + bmM.at(2));
+            var whiteSign = st.turn === 'w' ? 1 : -1;
+            var cp = 0, evalTxt = '+0.00';
+            if (job.score) {
+              if (job.score.type === 'mate') {
+                var mW = job.score.val * whiteSign;
+                cp = mW >= 0 ? 1500 : -1500;
+                evalTxt = (mW >= 0 ? '+M' : '-M') + Math.abs(mW);
+              } else {
+                cp = job.score.val * whiteSign;
+                evalTxt = (cp >= 0 ? '+' : '') + (cp / 100).toFixed(2);
+              }
+            }
+            paintEvalBar(cp, evalTxt, bestSan);
+          }
+        };
+        sfWorker.onerror = function() {
+          clearTimeout(sfTimer);
+          if (rest.length) initSf(rest);
+          else { sfFailed = true; if (pill) pill.textContent = '🧠 JS Engine'; evalCurrentPos(); }
+        };
+        sfTimer = setTimeout(function() {
+          if (rest.length) initSf(rest);
+          else { sfFailed = true; if (pill) pill.textContent = '🧠 JS Engine'; evalCurrentPos(); }
+        }, 6000);
+        sfWorker.postMessage('uci');
+      } catch (e) {
+        if (rest.length) initSf(rest);
+        else { sfFailed = true; if (pill) pill.textContent = '🧠 JS Engine'; evalCurrentPos(); }
+      }
+    }
+
+    function paintEvalBar(cp, evalTxt, bestSan) {
+      var cl = Math.max(-1000, Math.min(1000, cp));
+      var pct = 50 + 50 * (2 / (1 + Math.exp(-0.0042 * cl)) - 1);
+      document.getElementById('oe-eval-fill').style.height = pct + '%';
+      document.getElementById('oe-eval-top').textContent = cp < 0 ? evalTxt : '';
+      document.getElementById('oe-eval-bot').textContent = cp >= 0 ? evalTxt : '';
+      document.getElementById('oe-sf-eval').textContent = evalTxt;
+      document.getElementById('oe-sf-best').textContent = bestSan ? ('Best: ' + bestSan) : '';
+    }
+
+    function evalCurrentPos() {
+      var fen = oeLine.at(oePly).fen;
+      if (sfReady && !sfFailed && sfWorker) {
+        try {
+          sfWorker.postMessage('stop');
+          sfCur = { fen: fen, score: null };
+          sfWorker.postMessage('position fen ' + fen);
+          sfWorker.postMessage('go movetime 320');
+          return;
+        } catch (e) {}
+      }
+      var st = parseF(fen), ms = legalMoves(st), isMax = st.turn === 'w';
+      var bestM = ms.at(0), bestSc = isMax ? -99999 : 99999;
+      for (var i = 0; i < ms.length; i++) {
+        var sc = staticEval(stepMove(st, ms.at(i)));
+        if ((isMax && sc > bestSc) || (!isMax && sc < bestSc)) { bestSc = sc; bestM = ms.at(i); }
+      }
+      var curCp = staticEval(st);
+      paintEvalBar(curCp, (curCp >= 0 ? '+' : '') + (curCp / 100).toFixed(2), bestM ? toSan(st, bestM, ms) : '');
+    }
+
+    function initMasterLibrary() {
+      var raw = window.IMMORTAL_GAMES_LIBRARY || Array.of();
+      var cleaned = Array.of();
+      for (var i = 0; i < raw.length; i++) {
+        var g = raw.at(i);
+        if (!g || !Array.isArray(g.moves) || g.moves.length < 6) continue;
+        var norm = Array.of();
+        var lim = Math.min(24, g.moves.length);
+        for (var j = 0; j < lim; j++) {
+          norm.push(String(g.moves.at(j) || '').replace(/[+#?!]/g, '').trim());
+        }
+        var res = String(g.result || '').trim();
+        if (res !== '1-0' && res !== '0-1' && res !== '1/2-1/2') {
+          var lastMv = String(g.moves.at(g.moves.length - 1) || '');
+          if (lastMv.indexOf('#') !== -1) res = (g.moves.length % 2 === 1) ? '1-0' : '0-1';
+          else res = '1/2-1/2';
+        }
+        cleaned.push({
+          white: g.white || 'Master',
+          black: g.black || 'Master',
+          result: res,
+          norm: norm,
+          fullMoves: g.moves
+        });
+      }
+      MASTER_GAMES = cleaned;
+      var pill = document.getElementById('oe-db-pill');
+      if (pill) pill.textContent = '📚 ' + MASTER_GAMES.length.toLocaleString() + ' Master Games';
+    }
+
+    function queryExplorer(prefixCleanSans) {
+      var depth = prefixCleanSans.length;
+      var moveMap = Object.create(null);
+      var matchingGames = Array.of();
+
+      for (var i = 0; i < MASTER_GAMES.length; i++) {
+        var g = MASTER_GAMES.at(i);
+        if (g.norm.length <= depth) continue;
+        var match = true;
+        for (var k = 0; k < depth; k++) {
+          if (g.norm.at(k) !== prefixCleanSans.at(k)) { match = false; break; }
+        }
+        if (!match) continue;
+
+        if (matchingGames.length < 5) matchingGames.push(g);
+        var nextSan = g.norm.at(depth);
+        if (!nextSan) continue;
+        if (!moveMap[nextSan]) moveMap[nextSan] = { san: nextSan, total: 0, w: 0, d: 0, b: 0 };
+        var rec = moveMap[nextSan];
+        rec.total++;
+        if (g.result === '1-0') rec.w++;
+        else if (g.result === '0-1') rec.b++;
+        else rec.d++;
+      }
+
+      var rows = Object.keys(moveMap).map(function(k) { return moveMap[k]; });
+      rows.sort(function(a, b) { return b.total - a.total; });
+      return { rows: rows, samples: matchingGames };
+    }
+
+    window.oePlaySan = function(sanClean) {
+      var st = parseF(oeLine.at(oePly).fen);
+      var ms = legalMoves(st);
+      var m = ms.find(function(x) { return toSan(st, x, ms).replace(/[+#?!]/g, '') === sanClean.replace(/[+#?!]/g, ''); });
+      if (!m) return;
+      var fullSan = toSan(st, m, ms);
+      var nx = stepMove(st, m);
+      oeLine = oeLine.slice(0, oePly + 1);
+      oeLine.push({ fen: toF(nx), san: fullSan, from: m.from, to: m.to });
+      oePly = oeLine.length - 1;
+      oeSel = null;
+      oeRender();
+      evalCurrentPos();
+    };
+
+    window.oeStepTo = function(idx) {
+      oePly = Math.max(0, Math.min(oeLine.length - 1, idx));
+      oeSel = null;
+      oeRender();
+      evalCurrentPos();
+    };
+
+    window.oeReset = function() {
+      oeLine = Array.of({ fen: START_FEN, san: '', from: -1, to: -1 });
+      oePly = 0;
+      oeSel = null;
+      oeRender();
+      evalCurrentPos();
+    };
+
+    window.oeSparBot = function() {
+      var cur = oeLine.at(oePly);
+      var side = parseF(cur.fen).turn;
+      window.location.href = 'Play-Bot.html?fen=' + encodeURIComponent(cur.fen) + '&side=' + side;
+    };
+
+    window.oeOpenAnalysis = function() {
+      var parts = Array.of();
+      for (var i = 1; i <= oePly; i += 2) {
+        var num = Math.ceil(i / 2);
+        parts.push(num + '. ' + oeLine.at(i).san + (oeLine.at(i + 1) ? (' ' + oeLine.at(i + 1).san) : ''));
+      }
+      if (parts.length) localStorage.setItem('chessPendingAnalysisPgn', parts.join(' '));
+      window.location.href = 'Analysis.html';
+    };
+
+    window.oeOpenSampleGame = function(sampleIdx) {
+      var prefix = Array.of();
+      for (var i = 1; i <= oePly; i++) prefix.push(oeLine.at(i).san.replace(/[+#?!]/g, ''));
+      var res = queryExplorer(prefix);
+      var g = res.samples.at(sampleIdx);
+      if (!g || !g.fullMoves) return;
+      var parts = Array.of();
+      for (var j = 0; j < g.fullMoves.length; j += 2) {
+        parts.push(((j / 2) + 1) + '. ' + g.fullMoves.at(j) + (g.fullMoves.at(j + 1) ? (' ' + g.fullMoves.at(j + 1)) : ''));
+      }
+      var header = '[White "' + g.white + '"]\n[Black "' + g.black + '"]\n[Result "' + g.result + '"]\n\n';
+      localStorage.setItem('chessPendingAnalysisPgn', header + parts.join(' '));
+      window.location.href = 'Analysis.html';
+    };
+
+    window.oeRender = function() {
+      var cur = oeLine.at(oePly);
+      var st = parseF(cur.fen);
+      var brd = document.getElementById('oe-board');
+      var targets = new Set(oeSel !== null ? legalMoves(st).filter(function(m) { return m.from === oeSel; }).map(function(m) { return m.to; }) : Array.of());
+      var files = 'abcdefgh';
+
+      brd.innerHTML = '';
+      for (var i = 0; i < 64; i++) {
+        var idx = window.oeFlip ? 63 - i : i;
+        var r = idx >> 3, c = idx & 7;
+        var isL = (r + c) % 2 === 0;
+        var sq = document.createElement('div');
+        sq.className = 'oe-sq ' + (isL ? 'oe-l' : 'oe-d');
+        if (oeSel === idx) sq.classList.add('oe-sel');
+        if (cur.from === idx || cur.to === idx) sq.classList.add('oe-last');
+        var p = st.b.at(idx);
+        if (targets.has(idx)) sq.classList.add(p ? 'oe-cap' : 'oe-dot');
+
+        if (i % 8 === 0) {
+          var rk = document.createElement('span');
+          rk.className = 'oe-coord oe-rk';
+          rk.style.color = isL ? 'var(--board-dark)' : 'var(--board-light)';
+          rk.textContent = String(8 - r);
+          sq.appendChild(rk);
+        }
+        if (i >= 56) {
+          var fl = document.createElement('span');
+          fl.className = 'oe-coord oe-fl';
+          fl.style.color = isL ? 'var(--board-dark)' : 'var(--board-light)';
+          fl.textContent = files.charAt(c);
+          sq.appendChild(fl);
+        }
+        if (p) sq.appendChild(document.createTextNode(UNI[p] || ''));
+        (function(sqIdx) { sq.onclick = function() { window.oeClickSq(sqIdx); }; })(idx);
+        brd.appendChild(sq);
+      }
+
+      var crumbs = document.getElementById('oe-crumbs');
+      crumbs.innerHTML = '';
+      var startBtn = document.createElement('button');
+      startBtn.type = 'button';
+      startBtn.className = 'oe-crumb' + (oePly === 0 ? ' active' : '');
+      startBtn.textContent = 'Start';
+      startBtn.onclick = function() { window.oeStepTo(0); };
+      crumbs.appendChild(startBtn);
+
+      var cleanSeq = Array.of();
+      for (var j = 1; j < oeLine.length; j++) {
+        var item = oeLine.at(j);
+        if (j <= oePly) cleanSeq.push(item.san.replace(/[+#?!]/g, ''));
+        var prefixNum = (j % 2 === 1) ? (Math.ceil(j / 2) + '.') : '';
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'oe-crumb' + (j === oePly ? ' active' : '');
+        btn.textContent = prefixNum + item.san;
+        (function(stepIdx) { btn.onclick = function() { window.oeStepTo(stepIdx); }; })(j);
+        crumbs.appendChild(btn);
+      }
+
+      var joined = cleanSeq.join(' ');
+      var foundEco = null;
+      for (var e = 0; e < ECO_LIST.length; e++) {
+        if (joined.indexOf(ECO_LIST.at(e).seq) === 0) { foundEco = ECO_LIST.at(e); break; }
+      }
+      document.getElementById('oe-eco-pill').textContent = '📖 ' + (foundEco ? foundEco.name : (cleanSeq.length ? 'Unorthodox / Sideline' : 'Starting Position'));
+      var gLink = document.getElementById('oe-guide-link');
+      if (gLink) {
+        gLink.href = foundEco ? foundEco.url : 'Openings.html';
+        gLink.textContent = foundEco ? ('📖 Study ' + foundEco.name.split('·').at(-1).trim() + ' →') : '📖 All 41 Opening Guides →';
+      }
+
+      var data = queryExplorer(cleanSeq);
+      var listEl = document.getElementById('oe-move-list');
+      listEl.innerHTML = '';
+      if (!data.rows.length) {
+        var emptyMsg = document.createElement('div');
+        emptyMsg.style.cssText = 'padding:16px;text-align:center;color:#9aa0ad;font-size:12.5px;';
+        emptyMsg.textContent = 'End of Master Archive tree at this depth — use Stockfish 19 above or Spar vs. Bot!';
+        listEl.appendChild(emptyMsg);
+      } else {
+        data.rows.forEach(function(row) {
+          var wPct = Math.round((row.w / row.total) * 100);
+          var dPct = Math.round((row.d / row.total) * 100);
+          var bPct = Math.max(0, 100 - wPct - dPct);
+
+          var rowDiv = document.createElement('div');
+          rowDiv.className = 'oe-move-row';
+          rowDiv.onclick = function() { window.oePlaySan(row.san); };
+
+          var sanSpan = document.createElement('span');
+          sanSpan.className = 'oe-san';
+          sanSpan.textContent = row.san;
+
+          var cntSpan = document.createElement('span');
+          cntSpan.className = 'oe-games-cnt';
+          cntSpan.textContent = row.total.toLocaleString();
+
+          var barDiv = document.createElement('div');
+          barDiv.className = 'oe-wdl-bar';
+
+          if (wPct > 0) {
+            var wSeg = document.createElement('div');
+            wSeg.className = 'oe-w';
+            wSeg.style.width = wPct + '%';
+            wSeg.textContent = wPct >= 14 ? (wPct + '%') : '';
+            barDiv.appendChild(wSeg);
+          }
+          if (dPct > 0) {
+            var dSeg = document.createElement('div');
+            dSeg.className = 'oe-dr';
+            dSeg.style.width = dPct + '%';
+            dSeg.textContent = dPct >= 14 ? (dPct + '%') : '';
+            barDiv.appendChild(dSeg);
+          }
+          if (bPct > 0) {
+            var bSeg = document.createElement('div');
+            bSeg.className = 'oe-b';
+            bSeg.style.width = bPct + '%';
+            bSeg.textContent = bPct >= 14 ? (bPct + '%') : '';
+            barDiv.appendChild(bSeg);
+          }
+
+          rowDiv.appendChild(sanSpan);
+          rowDiv.appendChild(cntSpan);
+          rowDiv.appendChild(barDiv);
+          listEl.appendChild(rowDiv);
+        });
+      }
+
+      var sampEl = document.getElementById('oe-samples');
+      sampEl.innerHTML = '';
+      if (!data.samples.length) {
+        var noSamp = document.createElement('div');
+        noSamp.style.cssText = 'color:#888;padding:4px 0;';
+        noSamp.textContent = 'No exact master games at this move depth.';
+        sampEl.appendChild(noSamp);
+      } else {
+        data.samples.forEach(function(g, sIdx) {
+          var sRow = document.createElement('div');
+          sRow.className = 'oe-sample-row';
+
+          var info = document.createElement('span');
+          info.style.color = '#dcdcdc';
+          info.textContent = g.white + ' vs ' + g.black + ' (' + g.result + ')';
+
+          var revBtn = document.createElement('button');
+          revBtn.type = 'button';
+          revBtn.className = 'oe-btn';
+          revBtn.style.cssText = 'padding:3px 8px;font-size:11px;color:#7fffd4;';
+          revBtn.textContent = 'Review ↗';
+          revBtn.onclick = function() { window.oeOpenSampleGame(sIdx); };
+
+          sRow.appendChild(info);
+          sRow.appendChild(revBtn);
+          sampEl.appendChild(sRow);
+        });
+      }
+    };
+
+    window.oeClickSq = function(idx) {
+      var st = parseF(oeLine.at(oePly).fen);
+      var ms = legalMoves(st);
+      if (oeSel !== null) {
+        var m = ms.find(function(x) { return x.from === oeSel && x.to === idx && (!x.promo || x.promo.toLowerCase() === 'q'); });
+        if (m) {
+          var fullSan = toSan(st, m, ms);
+          var nx = stepMove(st, m);
+          oeLine = oeLine.slice(0, oePly + 1);
+          oeLine.push({ fen: toF(nx), san: fullSan, from: m.from, to: m.to });
+          oePly = oeLine.length - 1;
+          oeSel = null;
+          oeRender();
+          evalCurrentPos();
+          return;
+        }
+      }
+      oeSel = (st.b.at(idx) && isW(st.b.at(idx)) === (st.turn === 'w')) ? idx : null;
+      oeRender();
+    };
+
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'ArrowLeft') oeStepTo(oePly - 1);
+      else if (e.key === 'ArrowRight') oeStepTo(oePly + 1);
+    });
+
+    initMasterLibrary();
+    oeRender();
+    initSf();
+  })();
+  </script>
+</body>
+</html>
