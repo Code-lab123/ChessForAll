@@ -826,10 +826,12 @@
             st = stepMove(st, mv); lastMv = { from: mv.from, to: mv.to }; selSq = null; solved = true;
             flashSq = { sq: idx, cls: 'bd-ok' };
             drawArrow(mv, side === 'b');
-            var grade = (usedHintThisTry || hadMistakeThisTry) ? 2 : 3;
+                        var grade = (usedHintThisTry || hadMistakeThisTry) ? 2 : 3;
             fsrsReview(d, grade);
             saveVault(true);
+            if (typeof window.refreshCfaSidebarAlerts === 'function') window.refreshCfaSidebarAlerts();
             if (window.ClubFX) window.ClubFX.playSound(san.slice(-1) === '#' ? 'mate' : 'capture');
+
             document.getElementById('bd-mstat').textContent = (d.mastered ? '✅ Mastered · ' : '🔁 ') + formatNextReview(d);
             document.getElementById('bd-msg').textContent = d.mastered
               ? ('🏆 Mastered! ' + san + ' solved it (' + formatNextReview(d) + ') — Clear Unlocked!')
