@@ -180,7 +180,61 @@
       '</div>';
     }
 
-            function detectPlayerSide(game, curName) {
+           function inferWinnerFromMoves(mvs) {
+      if (!Array.isArray(mvs) || !mvs.length) return '';
+      var clean = mvs.map(function(x) { return String(x || '').replace(/^\d+\.+\s*/, '').trim(); }).filter(Boolean);
+      var last = clean.at(-1) || '';
+      if (last.indexOf('#') !== -1) return (clean.length % 2 === 1) ? 'W' : 'B';
+      var vals = { P:1, N:3, B:3, R:5, Q:9, p:-1, n:-3, b:-3, r:-5, q:-9 };
+      var bd = [
+        ['r','n','b','q','k','b','n','r'],['p','p','p','p','p','p','p','p'],
+        ['','','','','','','',''],['','','','','','','',''],
+        ['','','','','','','',''],['','','','','','','',''],
+        ['P','P','P','P','P','P','P','P'],['R','N','B','Q','K','B','N','R']
+      ];
+      for (var i = 0; i < clean.length; i++) {
+        var isW = (i % 2 === 0);
+        var s = clean[i].replace(/[+#?!]/g, '');
+        if (s === 'O-O' || s === '0-0') { var r0 = isW ? 7 : 0; bd[r0][6] = bd[r0][4]; bd[r0][5] = bd[r0][7]; bd[r0][4] = ''; bd[r0][7] = ''; continue; }
+        if (s === 'O-O-O' || s === '0-0-0') { var r1 = isW ? 7 : 0; bd[r1][2] = bd[r1][4]; bd[r1][3] = bd[r1][0]; bd[r1][4] = ''; bd[r1][0] = ''; continue; }
+        var promo = '';
+        if (s.indexOf('=') !== -1) { var pts = s.split('='); promo = pts[1].charAt(0); s = pts[0]; }
+        var sq = s.slice(-2);
+        var tc = 'abcdefgh'.indexOf(sq.charAt(0)), tr = 8 - parseInt(sq.charAt(1), 10);
+        if (tc < 0 || isNaN(tr) || tr < 0 || tr > 7) continue;
+        var pref = s.slice(0, -2).replace('x', '');
+        var pt = (pref.length > 0 && 'KQRBN'.indexOf(pref.charAt(0)) !== -1) ? pref.charAt(0) : 'P';
+        var hint = (pt === 'P') ? pref : pref.slice(1);
+        for (var r = 0; r < 8; r++) {
+          var moved = false;
+          for (var c = 0; c < 8; c++) {
+            var p = bd[r][c];
+            if (!p || ((p === p.toUpperCase()) !== isW) || p.toUpperCase() !== pt) continue;
+            if (hint.length === 1 && 'abcdefgh'.indexOf(hint) !== -1 && c !== 'abcdefgh'.indexOf(hint)) continue;
+            if (hint.length === 1 && '12345678'.indexOf(hint) !== -1 && r !== (8 - parseInt(hint, 10))) continue;
+            if (pt === 'P' && s.indexOf('x') === -1 && c !== tc) continue;
+            if (pt === 'P' && s.indexOf('x') !== -1 && Math.abs(c - tc) !== 1) continue;
+            if (pt === 'N' && !((Math.abs(r - tr) === 2 && Math.abs(c - tc) === 1) || (Math.abs(r - tr) === 1 && Math.abs(c - tc) === 2))) continue;
+            if (pt === 'B' && Math.abs(r - tr) !== Math.abs(c - tc)) continue;
+            if (pt === 'R' && r !== tr && c !== tc) continue;
+            if (pt === 'Q' && r !== tr && c !== tc && Math.abs(r - tr) !== Math.abs(c - tc)) continue;
+            if (pt === 'K' && (Math.abs(r - tr) > 1 || Math.abs(c - tc) > 1)) continue;
+            if (pt === 'P' && s.indexOf('x') !== -1 && !bd[tr][tc]) bd[r][tc] = '';
+            bd[tr][tc] = promo ? (isW ? promo.toUpperCase() : promo.toLowerCase()) : p;
+            bd[r][c] = '';
+            moved = true; break;
+          }
+          if (moved) break;
+        }
+      }
+      var mat = 0;
+      for (var rr = 0; rr < 8; rr++) for (var cc = 0; cc < 8; cc++) if (bd[rr][cc]) mat += (vals[bd[rr][cc]] || 0);
+      if (mat >= 2) return 'W';
+      if (mat <= -2) return 'B';
+      return '';
+    }
+
+    function detectPlayerSide(game, curName) {
       if (!game) return 'W';
       if (game.playerIsWhite === false || game.isWhite === false) return 'B';
       if (game.playerIsWhite === true || game.isWhite === true) return 'W';
@@ -196,6 +250,10 @@
       if (me && pgnLow.indexOf('[black "' + me) !== -1) return 'B';
       if (pgnLow.indexOf('[white "bot') !== -1 || pgnLow.indexOf('[white "stockfish') !== -1 || pgnLow.indexOf('[black "you') !== -1) return 'B';
       if (String(game.botName || '').toLowerCase().indexOf('as black') !== -1) return 'B';
+      var resRaw = String(game.result || '').toLowerCase();
+      var winnerSide = inferWinnerFromMoves(game.moves);
+      if (resRaw === 'win' && winnerSide === 'B') return 'B';
+      if (resRaw === 'loss' && winnerSide === 'W') return 'B';
       return 'W';
     }
 
@@ -311,12 +369,9 @@
         if (res === 'win') targetMap[op.name].w++; else if (res === 'draw') targetMap[op.name].d++; else targetMap[op.name].l++;
       });
 
-            var tot = games.length;
+                  var tot = games.length;
       var subEl = document.getElementById('in-sub');
-      if (subEl && tot > 0) {
-        var sampleG = games.at(-1) || games.at(0);
-        subEl.textContent = 'Sample Game Keys: ' + JSON.stringify(sampleG).slice(0, 220);
-      }
+      if (subEl) subEl.textContent = 'Deep analytics across your games, openings, blunders, game lengths & peak hours';
       document.getElementById('kpi-total').textContent = tot;
 
       document.getElementById('kpi-winrate').textContent = tot ? (Math.round((wins / tot) * 100) + '%') : '0%';
