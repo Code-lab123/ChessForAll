@@ -142,11 +142,13 @@
         <h1 class="bd-title">🥋 Personal Blunder Dojo</h1>
         <div style="font-size:12px; color:#9aa0ad; margin-top:2px;">Replay your real mistakes, find the winning tactic, and master every position</div>
       </div>
-      <div class="bd-pills">
+           <div class="bd-pills">
+        <div class="bd-pill">Due Now: <strong id="bd-due" style="color:#ffd54f;">0</strong> ⏰</div>
         <div class="bd-pill">Vault: <strong id="bd-total">0</strong></div>
         <div class="bd-pill">Mastered: <strong id="bd-done">0</strong> ✅</div>
         <div class="bd-pill" id="bd-sync" style="color:#7fffd4;">☁️ Synced</div>
       </div>
+
     </div>
 
     <div class="bd-grid">
@@ -183,11 +185,13 @@
       <div class="bd-vault">
         <div style="display:flex; justify-content:space-between; align-items:center;">
           <strong style="font-size:12.5px; color:#7fffd4; letter-spacing:0.4px; text-transform:uppercase;">Blunder Vault</strong>
-          <select id="bd-filter" onchange="renderVault()" style="background:#16161b; color:#ccc; border:1px solid #3c4043; border-radius:6px; padding:4px 7px; font-size:11px; font-weight:700;">
+                    <select id="bd-filter" onchange="renderVault()" style="background:#16161b; color:#ccc; border:1px solid #3c4043; border-radius:6px; padding:4px 7px; font-size:11px; font-weight:700;">
             <option value="all">All Drills</option>
+            <option value="due">Due Now ⏰</option>
             <option value="todo">Needs Practice</option>
             <option value="done">Mastered ✅</option>
           </select>
+
         </div>
         <div id="bd-vlist" style="display:flex; flex-direction:column; gap:7px;"></div>
       </div>
@@ -198,14 +202,64 @@
     var UNI = { K:'♔', Q:'♕', R:'♖', B:'♗', N:'♘', P:'♙', k:'♚', q:'♛', r:'♜', b:'♝', n:'♞', p:'♟' };
 
     var VAL = { p:100, n:320, b:330, r:500, q:900, k:20000 };
-    var vault = new Array();
+        var vault = new Array();
     var curIdx = 0;
+    var drillGen = 0;
+    var usedHintThisTry = false;
+    var hadMistakeThisTry = false;
     var st = null;
     var selSq = null;
     var lastMv = { from: -1, to: -1 };
     var solved = false;
     var xrayOn = false;
     var flashSq = { sq: -1, cls: '' };
+
+    // FSRS (Free Spaced Repetition Scheduler) Memory-Decay Engine
+    function fsrsReview(card, grade) {
+      // grade: 1 = Again (failed), 2 = Hard (hint/mistake), 3 = Good (clean solve), 4 = Easy (instant)
+      var now = Date.now();
+      var DAY = 86400000;
+      var s = Number(card.fsrsStability) || 0;
+      var diff = Number(card.fsrsDifficulty) || 5.0;
+      var reps = Number(card.fsrsReps) || 0;
+
+      if (grade === 1) {
+        s = Math.max(0.4, s * 0.35);
+        diff = Math.min(10, diff + 0.8);
+        reps = 0;
+        card.mastered = false;
+      } else {
+        if (reps === 0) {
+          s = grade === 2 ? 0.5 : (grade === 3 ? 1.0 : 2.5);
+        } else {
+          var gain = grade === 2 ? 1.4 : (grade === 3 ? 2.4 : 3.2);
+          s = Math.min(180, Math.max(1, s * gain * (1.15 - diff * 0.04)));
+        }
+        diff = Math.max(1, Math.min(10, diff + (3 - grade) * 0.35));
+        reps += 1;
+        card.mastered = (reps >= 2 && s >= 2.2);
+      }
+      card.fsrsStability = Number(s.toFixed(2));
+      card.fsrsDifficulty = Number(diff.toFixed(2));
+      card.fsrsReps = reps;
+      card.streak = reps;
+      card.lastReviewedAt = now;
+      card.nextReviewAt = now + Math.round(s * DAY);
+      return card;
+    }
+
+    function isCardDue(d) {
+      if (!d) return false;
+      if (!d.nextReviewAt) return !d.mastered;
+      return Date.now() >= Number(d.nextReviewAt);
+    }
+
+    function formatNextReview(d) {
+      if (!d || !d.nextReviewAt || Date.now() >= d.nextReviewAt) return 'Due Now ⏰';
+      var hrs = Math.round((d.nextReviewAt - Date.now()) / 3600000);
+      if (hrs < 24) return 'Next: ' + Math.max(1, hrs) + 'h';
+      return 'Next: ' + Math.round(hrs / 24) + 'd';
+    }
 
     function isW(p) { return p && p === p.toUpperCase(); }
     function sqN(i) { return 'abcdefgh'.charAt(i % 8) + (8 - Math.floor(i / 8)); }
@@ -291,7 +345,7 @@
       return m;
     }
 
-    function stepMove(s, m) {
+        function stepMove(s, m) {
       var nx = { b: s.b.slice(), turn: s.turn === 'w' ? 'b' : 'w', cas: s.cas, ep: '-' };
       var p = nx.b[m.from];
       nx.b[m.from] = null; nx.b[m.to] = m.promo || p;
@@ -300,9 +354,17 @@
       if (m.cas === 'Q') { nx.b[59] = 'R'; nx.b[56] = null; }
       if (m.cas === 'k') { nx.b[5] = 'r'; nx.b[7] = null; }
       if (m.cas === 'q') { nx.b[3] = 'r'; nx.b[0] = null; }
+      if (p === 'K') nx.cas = nx.cas.replace(/[KQ]/g, '');
+      if (p === 'k') nx.cas = nx.cas.replace(/[kq]/g, '');
+      if (m.from === 63 || m.to === 63) nx.cas = nx.cas.replace('K', '');
+      if (m.from === 56 || m.to === 56) nx.cas = nx.cas.replace('Q', '');
+      if (m.from === 7 || m.to === 7) nx.cas = nx.cas.replace('k', '');
+      if (m.from === 0 || m.to === 0) nx.cas = nx.cas.replace('q', '');
+      if (!nx.cas) nx.cas = '-';
       if (p && p.toLowerCase() === 'p' && Math.abs(m.to - m.from) === 16) nx.ep = sqN((m.from + m.to) / 2);
       return nx;
     }
+
 
     function inCheck(s, wk) {
       var k = s.b.indexOf(wk ? 'K' : 'k');
@@ -466,7 +528,13 @@
           });
         }
       });
-      vault = Object.keys(map).filter(function(k) { return k.indexOf('drill_') !== 0; }).map(function(k) { return map[k]; });
+            vault = Object.keys(map).filter(function(k) { return k.indexOf('drill_') !== 0; }).map(function(k) { return map[k]; });
+      // Sort Due Now blunders to the top automatically
+      vault.sort(function(a, b) {
+        var ad = isCardDue(a) ? 0 : 1, bd = isCardDue(b) ? 0 : 1;
+        if (ad !== bd) return ad - bd;
+        return (Number(a.nextReviewAt) || 0) - (Number(b.nextReviewAt) || 0);
+      });
       saveVault(true);
     }
 
@@ -559,9 +627,10 @@
       return { fail: fail, best: best };
     }
 
-    function showCoachWhy() {
+       function showCoachWhy() {
       var d = vault.at(curIdx);
       if (!d) { document.getElementById('bd-msg').textContent = 'ℹ️ No blunder loaded yet — play a game or run Game Review first!'; return; }
+      if (!solved) usedHintThisTry = true;
       var info = buildInsight(d);
       var box = document.getElementById('bd-why');
       box.style.display = 'block';
@@ -572,6 +641,7 @@
     function previewBlunder() {
       var d = vault.at(curIdx);
       if (!d) { document.getElementById('bd-msg').textContent = 'ℹ️ No blunder loaded yet — play a game or run Game Review first!'; return; }
+      var myGen = ++drillGen;
       var base = parseF(d.fen), bm = findMoveBySan(base, d.playedSan);
       showCoachWhy();
       if (!bm) { document.getElementById('bd-msg').textContent = '⚠️ Showing why ' + d.playedSan + ' failed below — now find the winning move!'; return; }
@@ -581,6 +651,7 @@
       document.getElementById('bd-msg').textContent = '❌ Replay: You played ' + d.playedSan + ' — rewinding in 1.5s...';
       renderBoard();
       setTimeout(function() {
+        if (myGen !== drillGen) return;
         st = parseF(d.fen); lastMv = { from: -1, to: -1 }; flashSq = { sq: -1, cls: '' };
         if (!solved) document.getElementById('bd-msg').textContent = 'Your turn — play the winning move now!';
         renderBoard();
@@ -618,7 +689,9 @@
       loadDrill(curIdx % vault.length);
     }
 
-    function updateStats(d) {
+        function updateStats(d) {
+      var dueEl = document.getElementById('bd-due');
+      if (dueEl) dueEl.textContent = vault.filter(isCardDue).length;
       document.getElementById('bd-total').textContent = vault.length;
       document.getElementById('bd-done').textContent = vault.filter(function(x) { return x.mastered; }).length;
       var btn = document.getElementById('bd-del-btn');
@@ -633,7 +706,10 @@
       if (!box) return;
       var f = (document.getElementById('bd-filter') && document.getElementById('bd-filter').value) || 'all';
       var list = vault.map(function(d, idx) { return { d: d, idx: idx }; }).filter(function(x) {
-        return f === 'done' ? x.d.mastered : (f === 'todo' ? !x.d.mastered : true);
+        if (f === 'due') return isCardDue(x.d);
+        if (f === 'done') return x.d.mastered;
+        if (f === 'todo') return !x.d.mastered;
+        return true;
       });
       if (!list.length) {
         box.innerHTML = '<div style="font-size:12px;color:#888;padding:12px;background:#16161b;border-radius:8px;text-align:center;">No drills in this filter.</div>';
@@ -641,8 +717,8 @@
       }
       box.innerHTML = list.map(function(x) {
         var bdg = x.d.mastered
-          ? '<span style="color:#7fffd4;font-weight:900;">✅ Mastered</span>'
-          : '<span style="color:#ffd54f;font-weight:800;">Practice</span>';
+          ? '<span style="color:#7fffd4;font-weight:900;">✅ ' + formatNextReview(x.d) + '</span>'
+          : '<span style="color:#ffd54f;font-weight:800;">' + formatNextReview(x.d) + '</span>';
         return '<div class="bd-vitem' + (x.idx === curIdx ? ' act' : '') + '" onclick="loadDrill(' + x.idx + ')">' +
           '<div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px;">' +
             '<span style="color:#aaa;font-weight:700;">' + esc(x.d.source || 'Club Game') + '</span>' + bdg +
@@ -654,6 +730,9 @@
 
     function loadDrill(idx) {
       if (!vault.length) { renderEmpty(); return; }
+      drillGen++;
+      usedHintThisTry = false;
+      hadMistakeThisTry = false;
       curIdx = Math.max(0, Math.min(vault.length - 1, idx));
       var d = vault.at(curIdx);
       st = parseF(d.fen);
@@ -661,7 +740,8 @@
       selSq = null; lastMv = { from: -1, to: -1 }; solved = false; flashSq = { sq: -1, cls: '' };
       drawArrow(null, d.side === 'b');
       document.getElementById('bd-src').textContent = d.source || 'Club Game';
-      document.getElementById('bd-mstat').textContent = d.mastered ? '✅ Mastered' : 'Needs Practice';
+      document.getElementById('bd-mstat').textContent = d.mastered ? ('✅ ' + formatNextReview(d)) : formatNextReview(d);
+
       document.getElementById('bd-badmv').textContent = d.playedSan || '??';
       document.getElementById('bd-msg').textContent = (st.turn === 'w' ? '♔ White' : '♚ Black') + ' to move — find the winning move you missed!';
       var why = document.getElementById('bd-why'); why.style.display = 'none'; why.innerHTML = '';
@@ -710,11 +790,14 @@
       if (!d || solved) return;
       var side = st.turn === 'b' ? 'b' : 'w';
       d.side = side;
-      if (selSq !== null) {
+            if (selSq !== null) {
         var ms = legalMoves(st);
-        var mv = ms.find(function(m) { return m.from === selSq && m.to === idx && (!m.promo || m.promo.toLowerCase() === 'q'); });
+        var expPromoMatch = String(d.bestSan || '').match(/=([QRBN])/i);
+        var targetPromo = expPromoMatch ? expPromoMatch[1].toLowerCase() : 'q';
+        var mv = ms.find(function(m) { return m.from === selSq && m.to === idx && m.promo && m.promo.toLowerCase() === targetPromo; })
+              || ms.find(function(m) { return m.from === selSq && m.to === idx && (!m.promo || m.promo.toLowerCase() === 'q'); });
         if (mv) {
-                   var san = toSan(st, mv, ms), clean = san.replace(/[+#?!]/g, '').trim();
+          var san = toSan(st, mv, ms), clean = san.replace(/[+#?!]/g, '').trim();
           var badClean = String(d.playedSan || '').replace(/[+#?!]/g, '').trim();
           var expClean = String(d.bestSan || '').replace(/[+#?!]/g, '').trim();
           var isSolvedMove = (san.slice(-1) === '#') || (expClean && expClean !== badClean && clean === expClean);
@@ -729,16 +812,24 @@
             isSolvedMove = (mySc >= bestSc - 35);
           }
           if (isSolvedMove) {
-
             if (!d.bestSan || expClean === badClean) d.bestSan = san;
             st = stepMove(st, mv); lastMv = { from: mv.from, to: mv.to }; selSq = null; solved = true;
             flashSq = { sq: idx, cls: 'bd-ok' };
             drawArrow(mv, side === 'b');
-            d.streak = 1; d.mastered = true; saveVault(true);
-            document.getElementById('bd-mstat').textContent = '✅ Mastered';
-            document.getElementById('bd-msg').textContent = '🏆 Mastered! ' + san + ' solved it — Clear Unlocked!';
+            var grade = (usedHintThisTry || hadMistakeThisTry) ? 2 : 3;
+            fsrsReview(d, grade);
+            saveVault(true);
+            if (window.ClubFX) window.ClubFX.playSound(san.slice(-1) === '#' ? 'mate' : 'capture');
+            document.getElementById('bd-mstat').textContent = (d.mastered ? '✅ Mastered · ' : '🔁 ') + formatNextReview(d);
+            document.getElementById('bd-msg').textContent = d.mastered
+              ? ('🏆 Mastered! ' + san + ' solved it (' + formatNextReview(d) + ') — Clear Unlocked!')
+              : ('✅ Solved! ' + san + ' worked — scheduled for ' + formatNextReview(d) + ' to lock it into memory!');
             showCoachWhy(); updateStats(d); renderVault(); renderBoard();
           } else {
+            hadMistakeThisTry = true;
+            fsrsReview(d, 1);
+            saveVault(false);
+            if (window.ClubFX) window.ClubFX.playSound('illegal');
             selSq = null; flashSq = { sq: idx, cls: 'bd-bad' };
             document.getElementById('bd-msg').textContent = (clean === badClean)
               ? ('❌ That was your original blunder (' + san + ')! Find a stronger move.')
@@ -749,6 +840,7 @@
           return;
         }
       }
+
       var p = st.b[idx];
       selSq = (p && isW(p) === (side === 'w')) ? idx : null;
       renderBoard();
