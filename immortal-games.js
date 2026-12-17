@@ -161864,6 +161864,11 @@
   function parsePgnLibrary(pgnText) {
     var games = [];
     var blocks = pgnText.split(/\r?\n\s*\r?\n(?=\[Event\s)/);
+    function readResult(pgn) {
+      var match = pgn.match(/^\s*\[\s*Result\s+"(1-0|0-1|1\/2-1\/2|\*)"\s*\]\s*$/im);
+      if (!match) match = pgn.match(/(?:^|\s)(1-0|0-1|1\/2-1\/2|\*)(?:\s|$)/);
+      return match ? match[1] : '*';
+    }
     for (var i = 0; i < blocks.length; i++) {
       var blk = blocks[i].trim();
       if (!blk) continue;
@@ -161871,7 +161876,6 @@
       var bMatch = blk.match(/\[Black "([^"]+)"\]/);
       var evMatch = blk.match(/\[Event "([^"]+)"\]/);
       var dtMatch = blk.match(/\[Date "([^"]+)"\]/);
-      var resMatch = blk.match(/\[Result "([^"]+)"\]/);
       var moveSection = blk
         .replace(/\[[^\]]*\]/g, ' ')
         .replace(/\{[^}]*\}/g, ' ')
@@ -161889,7 +161893,7 @@
         white: white,
         black: black,
         event: (evMatch ? evMatch[1] : 'Grandmaster Archive') + ' • Full Tournament Game',
-        result: resMatch ? resMatch[1] : '*',
+        result: readResult(blk),
         moves: moves,
         notes: {}
       });

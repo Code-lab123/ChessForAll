@@ -250,7 +250,7 @@
       </div>
       <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
         <span class="oe-pill" id="oe-eco-pill">📖 Starting Position</span>
-        <span class="oe-pill" id="oe-db-pill" style="color:#7fffd4;">📚 Indexing Master Games…</span>
+        <span class="oe-pill" id="oe-db-pill" style="color:#7fffd4;">📚 Indexing Games…</span>
         <span class="oe-pill" id="oe-sf-pill" style="color:#aaa;">⏳ SF19…</span>
       </div>
     </div>
@@ -611,34 +611,89 @@
       paintEvalBar(curCp, (curCp >= 0 ? '+' : '') + (curCp / 100).toFixed(2), bestM ? toSan(st, bestM, ms) : '');
     }
 
-    function initMasterLibrary() {
-      var raw = window.IMMORTAL_GAMES_LIBRARY || Array.of();
-      var cleaned = Array.of();
-      for (var i = 0; i < raw.length; i++) {
-        var g = raw.at(i);
-        if (!g || !Array.isArray(g.moves) || g.moves.length < 6) continue;
-        var norm = Array.of();
-        var lim = Math.min(24, g.moves.length);
-        for (var j = 0; j < lim; j++) {
-          norm.push(String(g.moves.at(j) || '').replace(/[+#?!]/g, '').trim());
+    function extractPgnResult(value) {
+      var text = String(value || '');
+      var match = text.match(/\[\s*Result\s+"(1-0|0-1|1\/2-1\/2|\*)"\s*\]/i);
+      if (match) return match[1];
+      match = text.match(/(?:^|\s)(1-0|0-1|1\/2-1\/2|\*)(?:\s|$)/);
+      return match ? match[1] : '';
+    }
+
+    function normalizeGameResult(game) {
+      var result = extractPgnResult(game.pgn) || extractPgnResult(game.result);
+      if (!result) result = String(game.result || '').trim().toLowerCase();
+      if (result === '1-0' || result === '0-1' || result === '1/2-1/2') return result;
+      if (result === 'draw' || result === '½-½') return '1/2-1/2';
+      var playerColor = String(game.playerColor || 'W').toUpperCase();
+      if (result === 'win') return playerColor === 'B' ? '0-1' : '1-0';
+      if (result === 'loss') return playerColor === 'B' ? '1-0' : '0-1';
+      return '';
+    }
+
+    function normalizeGameMoves(moves) {
+      if (!Array.isArray(moves)) return [];
+      var normalized = [];
+      for (var i = 0; i < moves.length; i++) {
+        var text = String(moves[i] || '')
+          .replace(/\{[^}]*\}|\([^)]*\)/g, ' ')
+          .replace(/\d+\.(?:\.\.)?/g, ' ')
+          .trim();
+        var tokens = text.split(/\s+/);
+        for (var j = 0; j < tokens.length; j++) {
+          var san = tokens[j].replace(/[+#?!]+/g, '').trim();
+          if (!san || /^(?:1-0|0-1|1\/2-1\/2|½-½|\*)$/.test(san) || /^\d+\.+$/.test(san) || /^e\.?p\.?$/i.test(san)) continue;
+          normalized.push(san);
+          if (normalized.length >= 24) return normalized;
         }
-        var res = String(g.result || '').trim();
-        if (res !== '1-0' && res !== '0-1' && res !== '1/2-1/2') {
-          var lastMv = String(g.moves.at(g.moves.length - 1) || '');
-          if (lastMv.indexOf('#') !== -1) res = (g.moves.length % 2 === 1) ? '1-0' : '0-1';
-          else res = '1/2-1/2';
-        }
-        cleaned.push({
-          white: g.white || 'Master',
-          black: g.black || 'Master',
-          result: res,
-          norm: norm,
-          fullMoves: g.moves
-        });
       }
-      MASTER_GAMES = cleaned;
+      return normalized;
+    }
+
+    function initMasterLibrary() {
+      var raw = window.IMMORTAL_GAMES_LIBRARY || [];
+      var savedGames = [];
+      try {
+        var users = JSON.parse(localStorage.getItem('chessSiteUsersDB') || '{}');
+        if (users && typeof users === 'object') {
+          Object.keys(users).forEach(function(key) {
+            var user = users[key];
+            if (user && Array.isArray(user.botGames)) savedGames = savedGames.concat(user.botGames);
+          });
+        }
+      } catch (error) {
+        console.warn('Could not load saved Club games for the Opening Explorer.', error);
+      }
+
+      function addGames(games, isSaved) {
+        var cleaned = [];
+        for (var i = 0; i < games.length; i++) {
+          var g = games[i];
+          if (!g || !Array.isArray(g.moves) || (!isSaved && g.moves.length < 6)) continue;
+          var norm = normalizeGameMoves(g.moves);
+          if (!norm.length) continue;
+          var result = normalizeGameResult(g);
+          if (!result && !isSaved) {
+            var lastMv = String(g.moves.at(-1) || '');
+            result = lastMv.indexOf('#') !== -1 ? (g.moves.length % 2 === 1 ? '1-0' : '0-1') : '1/2-1/2';
+          }
+          if (!result && isSaved) continue;
+          if (!result) result = '1/2-1/2';
+          cleaned.push({
+            white: g.white || (g.playerColor === 'B' ? 'Club Bot' : 'Club Player'),
+            black: g.black || (g.playerColor === 'B' ? 'Club Player' : 'Club Bot'),
+            result: result,
+            norm: norm,
+            fullMoves: g.moves
+          });
+        }
+        return cleaned;
+      }
+
+      var masterGames = addGames(raw, false);
+      var clubGames = addGames(savedGames, true);
+      MASTER_GAMES = masterGames.concat(clubGames);
       var pill = document.getElementById('oe-db-pill');
-      if (pill) pill.textContent = '📚 ' + MASTER_GAMES.length.toLocaleString() + ' Master Games';
+      if (pill) pill.textContent = '📚 ' + MASTER_GAMES.length.toLocaleString() + ' Games (Master + Club)';
     }
 
     function queryExplorer(prefixCleanSans) {
@@ -825,6 +880,13 @@
           var sanSpan = document.createElement('span');
           sanSpan.className = 'oe-san';
           sanSpan.textContent = row.san;
+          if (row.total < 5) {
+            var lowSample = document.createElement('span');
+            lowSample.textContent = 'Low sample';
+            lowSample.title = 'This move appears in fewer than 5 games.';
+            lowSample.style.cssText = 'display:block;width:max-content;margin-top:3px;padding:1px 4px;border:1px solid #555965;border-radius:999px;color:#9aa0ad;font-size:8px;font-weight:700;';
+            sanSpan.appendChild(lowSample);
+          }
 
           var cntSpan = document.createElement('span');
           cntSpan.className = 'oe-games-cnt';
