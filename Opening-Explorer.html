@@ -257,25 +257,30 @@
 
     <div class="oe-main">
       <div class="oe-board-card">
-        <div class="oe-board-stage">
+               <div class="oe-board-stage">
           <div class="oe-eval-bar">
             <span class="oe-eval-fill" id="oe-eval-fill"></span>
             <span class="oe-eval-lbl" id="oe-eval-top" style="color:#fff;"></span>
             <span class="oe-eval-lbl" id="oe-eval-bot" style="color:#16161b;">0.0</span>
           </div>
-          <div class="oe-board" id="oe-board"></div>
+          <div style="position:relative; width:100%; max-width:416px; aspect-ratio:1/1;">
+            <div class="oe-board" id="oe-board" style="max-width:100%;"></div>
+            <svg id="oe-best-svg" viewBox="0 0 800 800" style="position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:12;"></svg>
+          </div>
         </div>
         <div class="oe-controls">
           <button type="button" class="oe-btn" onclick="oeStepTo(0)" title="Start">⏮</button>
           <button type="button" class="oe-btn" onclick="oeStepTo(oePly - 1)" title="Back">◀</button>
           <button type="button" class="oe-btn" onclick="oeStepTo(oePly + 1)" title="Forward">▶</button>
-          <button type="button" class="oe-btn" onclick="oeFlip = !oeFlip; oeRender()" title="Flip Board">⇅ Flip</button>
+          <button type="button" id="oe-flip-btn" class="oe-btn" onclick="oeFlip = !oeFlip; oeRender()" title="Flip Board (F)">⇅ Flip</button>
           <button type="button" class="oe-btn" onclick="oeReset()" title="Reset">↻ Reset</button>
         </div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
-          <button type="button" class="oe-btn oe-btn-mint" onclick="oeSparBot()">⚔️ Spar Position vs. Bot</button>
-          <button type="button" class="oe-btn" onclick="oeOpenAnalysis()">🔍 Open in Game Review</button>
+        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:7px; margin-top:8px;">
+          <button type="button" class="oe-btn oe-btn-mint" onclick="oeSparBot()">⚔️ Spar vs. Bot</button>
+          <button type="button" class="oe-btn" id="oe-save-rep-btn" onclick="oeSaveToRepertoire()" style="border-color:#ffd54f; color:#ffd54f;">💾 Save Line</button>
+          <button type="button" class="oe-btn" onclick="oeOpenAnalysis()">🔍 Analysis</button>
         </div>
+
       </div>
 
       <div class="oe-panel">
@@ -547,7 +552,7 @@
             sfCur = null;
             var st = parseF(job.fen), ms = legalMoves(st);
             var fSq = nSq(bmM.at(1)), tSq = nSq(bmM.at(2)), pr = bmM.at(3) ? bmM.at(3).toLowerCase() : null;
-            var mv = ms.find(function(x) { return x.from === fSq && x.to === tSq && (!pr || (x.promo && x.promo.toLowerCase() === pr)); });
+                        var mv = ms.find(function(x) { return x.from === fSq && x.to === tSq && (!pr || (x.promo && x.promo.toLowerCase() === pr)); });
             var bestSan = mv ? toSan(st, mv, ms) : (bmM.at(1) + bmM.at(2));
             var whiteSign = st.turn === 'w' ? 1 : -1;
             var cp = 0, evalTxt = '+0.00';
@@ -561,9 +566,10 @@
                 evalTxt = (cp >= 0 ? '+' : '') + (cp / 100).toFixed(2);
               }
             }
-            paintEvalBar(cp, evalTxt, bestSan);
+            paintEvalBar(cp, evalTxt, bestSan, mv || { from: fSq, to: tSq });
           }
         };
+
         sfWorker.onerror = function() {
           clearTimeout(sfTimer);
           if (rest.length) initSf(rest);
@@ -580,7 +586,37 @@
       }
     }
 
-    function paintEvalBar(cp, evalTxt, bestSan) {
+        var lastBestMv = null;
+
+    function drawOeBestArrow(mv) {
+      lastBestMv = mv || null;
+      var svg = document.getElementById('oe-best-svg');
+      if (!svg) return;
+      while (svg.firstChild) svg.removeChild(svg.firstChild);
+      if (!mv || mv.from < 0 || mv.to < 0) return;
+      var f = window.oeFlip ? (63 - mv.from) : mv.from;
+      var t = window.oeFlip ? (63 - mv.to) : mv.to;
+      var x1 = (f % 8) * 100 + 50, y1 = Math.floor(f / 8) * 100 + 50;
+      var x2 = (t % 8) * 100 + 50, y2 = Math.floor(t / 8) * 100 + 50;
+      var ang = Math.atan2(y2 - y1, x2 - x1);
+      var tx = x2 - Math.cos(ang) * 26, ty = y2 - Math.sin(ang) * 26;
+      var h1x = x2 - Math.cos(ang - 0.5) * 38, h1y = y2 - Math.sin(ang - 0.5) * 38;
+      var h2x = x2 - Math.cos(ang + 0.5) * 38, h2y = y2 - Math.sin(ang + 0.5) * 38;
+      var ns = new Array('http:', '', 'www.w3.org', '2000', 'svg').join('/');
+      var line = document.createElementNS(ns, 'line');
+      line.setAttribute('x1', x1); line.setAttribute('y1', y1);
+      line.setAttribute('x2', tx); line.setAttribute('y2', ty);
+      line.setAttribute('stroke', 'rgba(127,255,212,0.55)');
+      line.setAttribute('stroke-width', '14');
+      line.setAttribute('stroke-linecap', 'round');
+      var head = document.createElementNS(ns, 'polygon');
+      head.setAttribute('points', x2 + ',' + y2 + ' ' + h1x + ',' + h1y + ' ' + h2x + ',' + h2y);
+      head.setAttribute('fill', 'rgba(127,255,212,0.75)');
+      svg.appendChild(line);
+      svg.appendChild(head);
+    }
+
+    function paintEvalBar(cp, evalTxt, bestSan, bestMv) {
       var cl = Math.max(-1000, Math.min(1000, cp));
       var pct = 50 + 50 * (2 / (1 + Math.exp(-0.0042 * cl)) - 1);
       document.getElementById('oe-eval-fill').style.height = pct + '%';
@@ -588,6 +624,7 @@
       document.getElementById('oe-eval-bot').textContent = cp >= 0 ? evalTxt : '';
       document.getElementById('oe-sf-eval').textContent = evalTxt;
       document.getElementById('oe-sf-best').textContent = bestSan ? ('Best: ' + bestSan) : '';
+      drawOeBestArrow(bestMv);
     }
 
     function evalCurrentPos() {
@@ -608,8 +645,9 @@
         if ((isMax && sc > bestSc) || (!isMax && sc < bestSc)) { bestSc = sc; bestM = ms.at(i); }
       }
       var curCp = staticEval(st);
-      paintEvalBar(curCp, (curCp >= 0 ? '+' : '') + (curCp / 100).toFixed(2), bestM ? toSan(st, bestM, ms) : '');
+      paintEvalBar(curCp, (curCp >= 0 ? '+' : '') + (curCp / 100).toFixed(2), bestM ? toSan(st, bestM, ms) : '', bestM);
     }
+
 
     function extractPgnResult(value) {
       var text = String(value || '');
@@ -767,19 +805,53 @@
     }
 
 
-    window.oePlaySan = function(sanClean) {
+        window.oePlaySan = function(sanClean) {
       var st = parseF(oeLine.at(oePly).fen);
       var ms = legalMoves(st);
       var m = ms.find(function(x) { return toSan(st, x, ms).replace(/[+#?!]/g, '') === sanClean.replace(/[+#?!]/g, ''); });
       if (!m) return;
       var fullSan = toSan(st, m, ms);
       var nx = stepMove(st, m);
+      if (window.ClubFX) window.ClubFX.playSound(fullSan.indexOf('x') !== -1 ? 'capture' : 'move');
       oeLine = oeLine.slice(0, oePly + 1);
       oeLine.push({ fen: toF(nx), san: fullSan, from: m.from, to: m.to });
       oePly = oeLine.length - 1;
       oeSel = null;
       oeRender();
       evalCurrentPos();
+    };
+
+    window.oeSaveToRepertoire = function() {
+      var btn = document.getElementById('oe-save-rep-btn');
+      if (oePly < 2) {
+        if (btn) {
+          btn.textContent = 'Play 2+ moves first';
+          setTimeout(function() { btn.textContent = '💾 Save Line'; }, 1600);
+        }
+        return;
+      }
+      var sans = Array.of();
+      for (var i = 1; i <= oePly; i++) sans.push(oeLine.at(i).san);
+      var ecoText = (document.getElementById('oe-eco-pill').textContent || '').replace('📖', '').trim();
+      var title = (ecoText && ecoText !== 'Starting Position' && ecoText !== 'Unorthodox / Sideline')
+        ? (ecoText + ' (' + sans.slice(0, 4).join(' ') + ')')
+        : ('Explorer Line: ' + sans.slice(0, 5).join(' '));
+      var side = window.oeFlip ? 'b' : 'w';
+      var list = Array.of();
+      try { list = JSON.parse(localStorage.getItem('cfaOpeningRepertoireV1') || '[]'); } catch (e) {}
+      if (!Array.isArray(list)) list = Array.of();
+      list.unshift({
+        id: 'rep_' + Date.now(),
+        side: side,
+        name: title,
+        note: 'Saved from Master Opening Explorer',
+        sans: sans
+      });
+      localStorage.setItem('cfaOpeningRepertoireV1', JSON.stringify(list));
+      if (btn) {
+        btn.textContent = '✓ Saved (' + (side === 'w' ? 'White' : 'Black') + ')!';
+        setTimeout(function() { btn.textContent = '💾 Save Line'; }, 2000);
+      }
     };
 
     window.oeStepTo = function(idx) {
@@ -918,13 +990,15 @@
         gLink.textContent = foundEco ? ('📖 Study ' + foundEco.name.split('·').at(-1).trim() + ' →') : '📖 All 41 Opening Guides →';
       }
 
-            var renderPlySnapshot = oePly;
+              drawOeBestArrow(lastBestMv);
+      var renderPlySnapshot = oePly;
       queryExplorerLive(cur.fen, cleanSeq).then(function(data) {
         if (oePly !== renderPlySnapshot) return;
         paintExplorerTables(data);
       });
       return;
     };
+
 
     function paintExplorerTables(data) {
       var listEl = document.getElementById('oe-move-list');
@@ -1027,9 +1101,10 @@
       var ms = legalMoves(st);
       if (oeSel !== null) {
         var m = ms.find(function(x) { return x.from === oeSel && x.to === idx && (!x.promo || x.promo.toLowerCase() === 'q'); });
-        if (m) {
+                if (m) {
           var fullSan = toSan(st, m, ms);
           var nx = stepMove(st, m);
+          if (window.ClubFX) window.ClubFX.playSound(fullSan.indexOf('x') !== -1 ? 'capture' : 'move');
           oeLine = oeLine.slice(0, oePly + 1);
           oeLine.push({ fen: toF(nx), san: fullSan, from: m.from, to: m.to });
           oePly = oeLine.length - 1;
@@ -1044,6 +1119,8 @@
     };
 
     document.addEventListener('keydown', function(e) {
+      var tag = (e.target && e.target.tagName) || '';
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(tag)) return;
       if (e.key === 'ArrowLeft') oeStepTo(oePly - 1);
       else if (e.key === 'ArrowRight') oeStepTo(oePly + 1);
     });
