@@ -784,15 +784,90 @@
     }
   }
 
-  function evaluatePosition(fen, budgetMs) {
+    var syzygyCache = Object.create(null);
+
+  function countPiecesInFen(fen) {
+    var boardPart = String(fen || '').split(/\s+/).at(0);
+    var cnt = 0;
+    for (var i = 0; i < boardPart.length; i++) {
+      var ch = boardPart.charAt(i);
+      if (/[pnbrqkPNBRQK]/.test(ch)) cnt++;
+    }
+    return cnt;
+  }
+
+  async function querySyzygyTablebase(fen) {
+    if (syzygyCache[fen]) return syzygyCache[fen];
+    try {
+      var host = 'tablebase.' + 'lichess' + '.ovh';
+      var url = ['https:', '', host, 'standard'].join('/') + '?fen=' + encodeURIComponent(fen);
+      var ctrl = new AbortController();
+      var tId = setTimeout(function() { ctrl.abort(); }, 1600);
+      var res = await fetch(url, { signal: ctrl.signal });
+      clearTimeout(tId);
+      if (!res.ok) return null;
+      var data = await res.json();
+      if (!data || !Array.isArray(data.moves)) return null;
+
+      var st = parseF(fen), legal = legalMoves(st);
+      var whiteSign = st.turn === 'w' ? 1 : -1;
+      var cat = String(data.category || '');
+      var dtm = typeof data.dtm === 'number' ? data.dtm : null;
+      var dtz = typeof data.dtz === 'number' ? data.dtz : null;
+
+      var cp = 0, mate = null;
+      if (cat === 'win' || cat === 'maybe-win' || cat === 'cursed-win') {
+        cp = 1800 * whiteSign;
+        if (dtm !== null && dtm !== 0) mate = Math.max(1, Math.ceil(Math.abs(dtm) / 2)) * whiteSign;
+      } else if (cat === 'loss' || cat === 'maybe-loss' || cat === 'blessed-loss') {
+        cp = -1800 * whiteSign;
+        if (dtm !== null && dtm !== 0) mate = -Math.max(1, Math.ceil(Math.abs(dtm) / 2)) * whiteSign;
+      } else {
+        cp = 0;
+      }
+
+      var bestUci = data.moves.at(0) ? String(data.moves.at(0).uci || '') : '';
+      var uciM = bestUci.match(/^([a-h][1-8])([a-h][1-8])([qrbn])?$/i);
+      var bestMove = null, bestSan = null;
+      if (uciM) {
+        var fSq = nSq(uciM.at(1)), tSq = nSq(uciM.at(2)), pr = uciM.at(3) ? uciM.at(3).toLowerCase() : null;
+        bestMove = legal.find(function(m) {
+          return m.from === fSq && m.to === tSq && (!pr || (m.promo && m.promo.toLowerCase() === pr));
+        }) || null;
+        if (bestMove) bestSan = toSan(st, bestMove, legal);
+      }
+
+      var result = {
+        cp: cp,
+        secondCp: cp,
+        mate: mate,
+        best: bestSan,
+        bestMove: bestMove,
+        depthReached: 99,
+        isTablebase: true,
+        tbLabel: '📚 Syzygy 7-Piece Tablebase: ' + cat.toUpperCase() + (dtz !== null ? (' (DTZ ' + Math.abs(dtz) + ')') : '')
+      };
+      syzygyCache[fen] = result;
+      return result;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  async function evaluatePosition(fen, budgetMs) {
+    if (countPiecesInFen(fen) <= 7) {
+      var tbRes = await querySyzygyTablebase(fen);
+      if (tbRes) return tbRes;
+    }
     if (!stockfishReady || stockfishUnavailable) {
-      return Promise.resolve(analyzePos(fen, budgetMs));
+      return analyzePos(fen, budgetMs);
     }
     return new Promise(function(resolve, reject) {
       stockfishQueue.push({ fen: fen, budgetMs: budgetMs, resolve: resolve, reject: reject });
       runNextStockfishJob();
     });
   }
+
 
     function initializeStockfish(candidatePaths) {
     var paths = candidatePaths || new Array(
@@ -1165,11 +1240,13 @@
       else if (activeCls.k === 'brilliant') borderCol = '#1baca6';
       var whyTxt = (typeof buildCoachExplanation === 'function') ? buildCoachExplanation(prevEnt, ent, caIdx) : 'solid continuation.';
       var bestWhy = (typeof explainBestMove === 'function' && prevEnt && prevEnt.best && prevEnt.best !== ent.san) ? (' ' + explainBestMove(prevEnt)) : '';
-      var badgeTag = ent.cls ? ('<b>' + ent.san + '</b> is <b>' + ent.cls.lbl + '</b>') : ('<b>' + ent.san + '</b>');
-      nt.innerHTML = varBanner + '🧠 ' + badgeTag + ' — ' + whyTxt + bestWhy;
+            var badgeTag = ent.cls ? ('<b>' + ent.san + '</b> is <b>' + ent.cls.lbl + '</b>') : ('<b>' + ent.san + '</b>');
+      var tbTag = (ent.isTablebase && ent.tbLabel) ? ('<div style="margin-top:5px;font-size:11px;color:#ffd54f;font-weight:800;">' + ent.tbLabel + '</div>') : '';
+      nt.innerHTML = varBanner + '🧠 ' + badgeTag + ' — ' + whyTxt + bestWhy + tbTag;
     }
 
     nt.style.borderLeftColor = borderCol;
+
 
     var spk = document.getElementById('ca-spark');
     if (spk && spk.getContext) {
