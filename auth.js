@@ -429,14 +429,21 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
         var single = await window.ClubDB.getSingleUser(curKey);
         window.ChessAuth.cloudStatus = 'online';
         if (single) {
-          var localTs = (db[curKey] && db[curKey].lastUpdated) || 0;
+                   var localTs = (db[curKey] && db[curKey].lastUpdated) || 0;
           var cloudTs = single.lastUpdated || 0;
-                    if (cloudTs >= localTs) {
-            var keepStreak = Math.max(Number(single.dailyActivityStreak) || 0, Number(db[curKey] && db[curKey].dailyActivityStreak) || 0);
-            db[curKey] = Object.assign({}, db[curKey] || {}, single);
+          if (cloudTs >= localTs || !db[curKey]) {
+            var localRec = db[curKey] || {};
+            var savedPass = localRec.passwordHash || localStorage.getItem('cfaSessionPassHash_' + curKey) || '';
+            var todayStr = getTodayDateStr();
+            var keepToday = (localRec.lastActivityDate === todayStr && single.lastActivityDate !== todayStr);
+            var keepStreak = Math.max(Number(single.dailyActivityStreak) || 0, Number(localRec.dailyActivityStreak) || 0);
+            db[curKey] = Object.assign({}, localRec, single);
+            if (savedPass) db[curKey].passwordHash = savedPass;
             if (keepStreak > 0) db[curKey].dailyActivityStreak = keepStreak;
+            if (keepToday) db[curKey].lastActivityDate = todayStr;
             localStorage.setItem('chessSiteUsersDB', JSON.stringify(db));
           }
+
 
         } else if (db[curKey] && isValidUserRecord(curKey, db[curKey])) {
           db[curKey].lastUpdated = Date.now();
