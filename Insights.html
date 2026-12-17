@@ -37,21 +37,27 @@
         <h1 style="margin:0; font-size:23px; font-weight:900; color:#7fffd4;">📊 Chess Insights Studio</h1>
         <div id="in-sub" style="font-size:12px; color:#aaa; margin-top:3px;">Deep analytics across your games, openings, blunders, game lengths &amp; peak hours</div>
       </div>
-      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
         <select id="in-mode-filter" class="in-filter" onchange="renderAllInsights()">
           <option value="all">All Games (Online + Bot)</option>
           <option value="online">Online Matches Only</option>
           <option value="bot">Bot Matches Only</option>
         </select>
-        <a href="Practice-Plan.html" style="padding:7px 12px; background:#252530; color:#7fffd4; border:1px solid #3c4043; border-radius:8px; font-size:12px; font-weight:900; text-decoration:none;">🧭 What Should I Practice?</a>
+        <select id="in-time-filter" class="in-filter" onchange="renderAllInsights()">
+          <option value="all">All Time</option>
+          <option value="30d">Last 30 Days</option>
+          <option value="7d">Last 7 Days</option>
+        </select>
+        <a href="Practice-Plan.html" style="padding:7px 12px; background:#252530; color:#7fffd4; border:1px solid #3c4043; border-radius:8px; font-size:12px; font-weight:900; text-decoration:none;">🧭 Practice Plan</a>
         <a href="Analysis.html" style="padding:7px 12px; background:#7fffd4; color:#16161b; border-radius:8px; font-size:12px; font-weight:900; text-decoration:none;">🔍 Game Review</a>
       </div>
     </div>
 
     <!-- 1. TOP KPI OVERVIEW -->
-    <div class="in-grid-4">
+    <div class="in-grid-4" style="grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));">
       <div class="in-kpi"><small>Games Analyzed</small><strong id="kpi-total">0</strong></div>
       <div class="in-kpi"><small>Overall Win Rate</small><strong id="kpi-winrate" style="color:#ffd54f;">0%</strong></div>
+      <div class="in-kpi"><small>Best Win Streak</small><strong id="kpi-streak" style="color:#7fffd4;">0 🔥</strong></div>
       <div class="in-kpi"><small>Avg Game Length</small><strong id="kpi-avgmoves" style="color:#fff;">0 moves</strong></div>
       <div class="in-kpi"><small>Giant Killer Wins</small><strong id="kpi-upsets" style="color:#ffab40;">0</strong></div>
     </div>
@@ -122,18 +128,18 @@
   }
 });
   (function() {
-    var OP_RULES = new Array(
+       var OP_RULES = new Array(
       { m: new Array('e4','e5','Nf3','Nc6','Bb5'), name: 'Ruy Lopez', url: 'Ruy-Lopez.html' },
       { m: new Array('e4','e5','Nf3','Nc6','Bc4'), name: 'Italian Game', url: 'Italian.html' },
-      { m: new Array('e4','e5','Nf3','Nc6','d4'), name: 'Scotch Game', url: 'Scotch-Game.html' },
+      { m: new Array('e4','e5','Nf3','Nc6','d4'), name: 'Scotch Game', url: 'Scotch.html' },
       { m: new Array('e4','e5','Nf3','Nf6'), name: "Petrov's Defense", url: 'Petrov.html' },
       { m: new Array('e4','e5','f4'), name: "King's Gambit", url: 'Kings-Gambit.html' },
       { m: new Array('e4','c5'), name: 'Sicilian Defense', url: 'Sicillian.html' },
-      { m: new Array('e4','e6'), name: 'French Defense', url: 'French-Defense.html' },
+      { m: new Array('e4','e6'), name: 'French Defense', url: 'French.html' },
       { m: new Array('e4','c6'), name: 'Caro-Kann Defense', url: 'Caro-Kann.html' },
       { m: new Array('e4','d5'), name: 'Scandinavian Defense', url: 'Scandinavian.html' },
-      { m: new Array('e4','d6','d4','Nf6'), name: 'Pirc Defense', url: 'Perc.html' },
-      { m: new Array('e4','d6','d4','g6'), name: 'Modern Defense', url: 'Perc.html' },
+      { m: new Array('e4','d6','d4','Nf6'), name: 'Pirc Defense', url: 'Pirc.html' },
+      { m: new Array('e4','d6','d4','g6'), name: 'Modern Defense', url: 'Pirc.html' },
       { m: new Array('e4','Nf6'), name: "Alekhine's Defense", url: 'Alekhines-Defense.html' },
       { m: new Array('d4','d5','Bf4'), name: 'London System', url: 'London.html' },
       { m: new Array('d4','d5','c4','c6'), name: 'Slav Defense', url: 'Slav.html' },
@@ -141,10 +147,11 @@
       { m: new Array('d4','Nf6','c4','g6'), name: "King's Indian Defense", url: 'Kings-Indian.html' },
       { m: new Array('d4','Nf6','c4','e6','Nc3','Bb4'), name: 'Nimzo-Indian Defense', url: 'Nimzo-Indian.html' },
       { m: new Array('c4'), name: 'English Opening', url: 'English.html' },
-      { m: new Array('Nf3'), name: 'Réti Opening', url: 'reti-opening.html' },
+      { m: new Array('Nf3'), name: 'Réti Opening', url: 'Reti.html' },
       { m: new Array('e4'), name: "King's Pawn Game", url: 'Openings.html' },
       { m: new Array('d4'), name: "Queen's Pawn Game", url: 'Openings.html' }
     );
+
 
     function classifyOp(mvs) {
       if (!Array.isArray(mvs) || !mvs.length) return { name: 'Unclassified', url: 'Openings.html' };
@@ -207,7 +214,9 @@
         if (storedUsers && typeof storedUsers === 'object' && !Array.isArray(storedUsers)) db = storedUsers;
       } catch (e) {}
       var user = db[curName.toLowerCase()] || {};
-      var filter = (document.getElementById('in-mode-filter') || {}).value || 'all';
+            var filter = (document.getElementById('in-mode-filter') || {}).value || 'all';
+      var timeFilter = (document.getElementById('in-time-filter') || {}).value || 'all';
+      var cutoffMs = timeFilter === '7d' ? (Date.now() - 7 * 86400000) : (timeFilter === '30d' ? (Date.now() - 30 * 86400000) : 0);
 
       var rawGames = Array.isArray(user.botGames) ? user.botGames : new Array();
       var games = rawGames.filter(function(g) {
@@ -215,10 +224,15 @@
         var isBot = isBotGame(g);
         if (filter === 'bot') return isBot;
         if (filter === 'online') return !isBot;
+        if (cutoffMs > 0 && g.date) {
+          var t = new Date(g.date).getTime();
+          if (!isNaN(t) && t < cutoffMs) return false;
+        }
         return true;
       });
 
-      var wins = 0, totalPlies = 0, upsets = 0;
+      var wins = 0, totalPlies = 0, upsets = 0, curStreak = 0, bestStreak = 0;
+
       var colStats = { W: { w:0, d:0, l:0 }, B: { w:0, d:0, l:0 } };
       var endTypes = { mate: 0, resignOrTime: 0, draw: 0 };
       var gameLengths = { short: { w:0, d:0, l:0 }, medium: { w:0, d:0, l:0 }, long: { w:0, d:0, l:0 } };
@@ -237,15 +251,20 @@
         var plies = mvs.length;
         totalPlies += plies;
 
-        if (res === 'win') {
+                if (res === 'win') {
           wins++; colStats[side].w++;
+          curStreak++;
+          if (curStreak > bestStreak) bestStreak = curStreak;
           var playerElo = Number(g.playerElo) || Number(isBotGame(g) ? user.botElo : user.onlineElo) || 1000;
           if (opponentRating(g) >= playerElo + 75) upsets++;
         } else if (res === 'draw') {
           colStats[side].d++; endTypes.draw++;
+          curStreak = 0;
         } else {
           colStats[side].l++;
+          curStreak = 0;
         }
+
 
         if (res !== 'draw') {
           var lastSan = String(mvs.at(-1) || '');
@@ -269,11 +288,14 @@
         if (res === 'win') targetMap[op.name].w++; else if (res === 'draw') targetMap[op.name].d++; else targetMap[op.name].l++;
       });
 
-      var tot = games.length;
+            var tot = games.length;
       document.getElementById('kpi-total').textContent = tot;
       document.getElementById('kpi-winrate').textContent = tot ? (Math.round((wins / tot) * 100) + '%') : '0%';
+      var stEl = document.getElementById('kpi-streak');
+      if (stEl) stEl.textContent = bestStreak + ' 🔥';
       document.getElementById('kpi-avgmoves').textContent = tot ? (Math.round((totalPlies / tot) / 2) + ' moves') : '0 moves';
       document.getElementById('kpi-upsets').textContent = upsets;
+
 
       document.getElementById('in-color-bars').innerHTML =
         renderBarRow('♔ Playing White', colStats.W.w, colStats.W.d, colStats.W.l) +
@@ -384,12 +406,17 @@
       if (ctx) {
         var W = cvs.width, H = cvs.height;
         ctx.clearRect(0, 0, W, H);
+               var puzElo = Number(user.elo) || Number(localStorage.getItem('clubPuzEloPersistent')) || 1100;
+        var onlElo = Number(user.onlineElo) || Number(localStorage.getItem('clubOnlineEloPersistent')) || 1000;
+        var botElo = Number(user.botElo) || Number(localStorage.getItem('clubBotEloPersistent')) || 1000;
+        var peakElo = Math.max(puzElo, onlElo, botElo, Number(user.peakPuzElo) || 0, Number(user.peakOnlineElo) || 0, Number(user.peakBotElo) || 0);
         var bars = new Array(
-          { lbl: 'Puzzle Elo', val: Number(user.elo) || 1100, col: '#ffd54f' },
-          { lbl: 'Online Elo', val: Number(user.onlineElo) || 1000, col: '#7fffd4' },
-          { lbl: 'Bot Elo', val: Number(user.botElo) || 1000, col: '#90caf9' },
-          { lbl: 'Peak Elo', val: Math.max(Number(user.peakPuzElo) || 1100, Number(user.peakOnlineElo) || 1000), col: '#ffab40' }
+          { lbl: 'Puzzle Elo', val: puzElo, col: '#ffd54f' },
+          { lbl: 'Online Elo', val: onlElo, col: '#7fffd4' },
+          { lbl: 'Bot Elo', val: botElo, col: '#90caf9' },
+          { lbl: 'Peak Elo', val: peakElo, col: '#ffab40' }
         );
+
         var bw = 64, gap = (W - bars.length * bw) / (bars.length + 1);
         bars.forEach(function(b, idx) {
           var x = gap + idx * (bw + gap);
@@ -421,8 +448,12 @@
       document.getElementById('in-coach-plan').innerHTML = tips.map(function(t) { return '<div class="in-coach-tip">' + t + '</div>'; }).join('');
     };
 
-    window.renderAllInsights();
+        window.renderAllInsights();
+    if (window.ChessAuth && typeof window.ChessAuth.syncFromCloud === 'function') {
+      window.ChessAuth.syncFromCloud().then(window.renderAllInsights);
+    }
   })();
   </script>
+
 </body>
 </html>
