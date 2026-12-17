@@ -1396,16 +1396,21 @@
     else caDraw();
   };
 
-  function caSendToBlunderDojo() {
+    function caSendToBlunderDojo() {
+    var namesTxt = (document.getElementById('ca-player-names') ? document.getElementById('ca-player-names').textContent : '').toLowerCase();
+    var skipWhite = namesTxt.indexOf('club bot') === 0;
+    var skipBlack = namesTxt.indexOf('vs. club bot') !== -1;
     var pushed = 0;
     for (var i = 1; i < caHist.length; i++) {
+      var isWhiteMove = (i % 2 === 1);
+      if ((isWhiteMove && skipWhite) || (!isWhiteMove && skipBlack)) continue;
       var cur = caHist.at(i), prev = caHist.at(i - 1);
       if (cur.cls && (cur.cls.k === 'blunder' || cur.cls.k === 'mistake') && prev.best) {
         if (typeof window.recordClubBlunder === 'function') {
           var whyFail = buildCoachExplanation(prev, cur, i);
           window.recordClubBlunder({
             fen: prev.fen,
-            side: i % 2 === 1 ? 'w' : 'b',
+            side: isWhiteMove ? 'w' : 'b',
             playedSan: cur.san,
             bestSan: prev.best,
             whyFailed: whyFail.charAt(0).toUpperCase() + whyFail.slice(1),
@@ -1416,6 +1421,7 @@
         }
       }
     }
+
     var btn = document.getElementById('ca-dojo-btn');
     if (btn) { btn.textContent = pushed ? ('✓ Sent ' + pushed + ' to Dojo!') : 'No Blunders Found'; setTimeout(function() { btn.textContent = '🥋 Send Blunders to Dojo'; }, 2200); }
     if (typeof window.refreshCfaSidebarAlerts === 'function') window.refreshCfaSidebarAlerts();
@@ -1512,11 +1518,16 @@
           document.getElementById('s-' + k).textContent = cnt.w[k] + ' / ' + cnt.b[k];
         });
         setTimeout(function() { box.style.display = 'none'; }, 350);
-        if (!caHist.some(function(x) { return x.isVariation; })) {
-  caMainLine = caHist.map(function(x) { return Object.assign({}, x); });
-}
+                if (!caHist.some(function(x) { return x.isVariation; })) {
+          caMainLine = caHist.map(function(x) { return Object.assign({}, x); });
+        }
+        if (localStorage.getItem('chessAutoSyncBlunders') === '1') {
+          localStorage.removeItem('chessAutoSyncBlunders');
+          caSendToBlunderDojo();
+        }
 
         caDraw();
+
         
       }
     }
