@@ -288,7 +288,7 @@ function isCheckmate(bd, forWhite) { return isKingInCheck(bd, forWhite) && getAl
     };
     window.addEventListener('storage', function(e) { if (e.key === 'chessSiteBoardTheme' || e.key === 'chessSitePieceStyle') renderRushBoard(); });
 
-        var RUSH_POOL = [], runUsedIds = [], rushGenId = 0, rushActive = false, rushScore = 0, rushCombo = 0, rushStrikes = 0, rushSeconds = 180, rushTimer = null;
+       var RUSH_POOL = [], runUsedIds = [], rushRunId = 0, rushMoveGenId = 0, rushActive = false, rushActiveMode = '3min', rushScore = 0, rushCombo = 0, rushStrikes = 0, rushSeconds = 180, rushTimer = null;
     var curRushPuz = null, curRushBd = null, rushMoveStep = 0, rushSel = null, rushLastHl = null, rushBusy = false, rushHistory = [];
 
 
@@ -329,7 +329,10 @@ function isCheckmate(bd, forWhite) { return isKingInCheck(bd, forWhite) && getAl
         ];
     }
 
-        function getBestKey() { return 'clubRushBest_' + (byId('rushModeSel').value || '3min'); }
+        function getBestKey() {
+        var m = rushActive ? rushActiveMode : (byId('rushModeSel').value || '3min');
+        return 'clubRushBest_' + m;
+    }
     function updateRushUI() {
         byId('rushScoreDisplay').innerText = rushScore;
         byId('rushBestDisplay').innerText = localStorage.getItem(getBestKey()) || '0';
@@ -341,7 +344,7 @@ function isCheckmate(bd, forWhite) { return isKingInCheck(bd, forWhite) && getAl
         var sIcons = [];
         for (var i = 0; i < 3; i++) sIcons.push(i < rushStrikes ? '❌' : '⬜');
         byId('rushStrikesDisplay').innerText = sIcons.join(' ');
-        var mode = byId('rushModeSel').value;
+        var mode = rushActive ? rushActiveMode : (byId('rushModeSel').value || '3min');
         if (mode === 'survival') { byId('rushTimerDisplay').innerText = '♾️'; }
         else {
             var m = Math.floor(rushSeconds / 60), s = rushSeconds % 60;
@@ -354,8 +357,8 @@ function isCheckmate(bd, forWhite) { return isKingInCheck(bd, forWhite) && getAl
         }).join('');
     }
 
-    function nextRushPuzzle(genSnap) {
-        if (!rushActive || (typeof genSnap === 'number' && genSnap !== rushGenId)) return;
+    function nextRushPuzzle(moveSnap) {
+        if (!rushActive || (typeof moveSnap === 'number' && moveSnap !== rushMoveGenId)) return;
         byId('rushPromoModal').style.display = 'none';
         var targetElo = 650 + (rushScore * 45);
         var avail = RUSH_POOL.filter(function(p) { return runUsedIds.indexOf(p.id) === -1; });
@@ -374,7 +377,7 @@ function isCheckmate(bd, forWhite) { return isKingInCheck(bd, forWhite) && getAl
     }
 
     function endPuzzleRush(reason) {
-        rushGenId++; rushActive = false; rushBusy = true;
+        rushRunId++; rushMoveGenId++; rushActive = false; rushBusy = true;
         byId('rushPromoModal').style.display = 'none';
         byId('rushModeSel').disabled = false;
         if (rushTimer) { clearInterval(rushTimer); rushTimer = null; }
@@ -391,22 +394,23 @@ function isCheckmate(bd, forWhite) { return isKingInCheck(bd, forWhite) && getAl
     }
 
     window.startPuzzleRush = async function() {
-        var genSnap = ++rushGenId;
+        var runSnap = ++rushRunId;
+        var moveSnap = ++rushMoveGenId;
         await ensureRushPool();
-        if (genSnap !== rushGenId) return;
+        if (runSnap !== rushRunId) return;
         if (rushTimer) { clearInterval(rushTimer); rushTimer = null; }
-        var mode = byId('rushModeSel').value;
+        rushActiveMode = byId('rushModeSel').value || '3min';
         byId('rushModeSel').disabled = true;
         rushScore = 0; rushCombo = 0; rushStrikes = 0; runUsedIds = []; rushHistory = [];
-        rushSeconds = mode === '5min' ? 300 : 180;
+        rushSeconds = rushActiveMode === '5min' ? 300 : 180;
         rushActive = true;
         byId('rushStartBtn').innerText = '↻ Restart Rush';
         byId('rushPassBtn').disabled = false; byId('rushPassBtn').style.opacity = '1';
         updateRushUI();
-        nextRushPuzzle(genSnap);
-        if (mode !== 'survival') {
+        nextRushPuzzle(moveSnap);
+        if (rushActiveMode !== 'survival') {
             rushTimer = setInterval(function() {
-                if (!rushActive || genSnap !== rushGenId) return;
+                if (!rushActive || runSnap !== rushRunId) return;
                 rushSeconds--;
                 updateRushUI();
                 if (rushSeconds <= 0) endPuzzleRush("Time's Up!");
@@ -420,9 +424,8 @@ function isCheckmate(bd, forWhite) { return isKingInCheck(bd, forWhite) && getAl
         rushHistory.push({ ok: false, elo: curRushPuz.elo });
         updateRushUI();
         if (rushStrikes >= 3) endPuzzleRush('3 Strikes!');
-        else nextRushPuzzle(++rushGenId);
+        else nextRushPuzzle(++rushMoveGenId);
     };
-
 
 window.resetRushBest = function() {
 localStorage.removeItem(getBestKey());
@@ -471,42 +474,43 @@ var exactMatch = (fr === target.fr && fc === target.fc && tr === target.tr && tc
 if (exactMatch || isAltMate) {
 applyFullMove(curRushBd, { fr: fr, fc: fc, tr: tr, tc: tc, promo: promoChoice });
 rushLastHl = { fr: fr, fc: fc, tr: tr, tc: tc }; rushSel = null;
-var genSnap = ++rushGenId;
-if (!isAltMate && rushMoveStep + 1 < curRushPuz.moves.length) {
-if (window.ClubFX) window.ClubFX.playSound(wasCap ? 'capture' : 'move');
-var rep = target.reply; rushMoveStep++; rushBusy = true; renderRushBoard();
-setTimeout(function() {
-if (!rushActive || genSnap !== rushGenId) return;
-if (rep) { var rCap = curRushBd[rep.tr][rep.tc] !== '.'; applyFullMove(curRushBd, rep); rushLastHl = rep; if (window.ClubFX) window.ClubFX.playSound(rCap ? 'capture' : 'move'); }
-rushBusy = false; renderRushBoard();
-}, 220);
-} else {
-if (window.ClubFX) window.ClubFX.playSound('mate');
-rushScore++; rushCombo++;
-if (rushCombo % 10 === 0 && byId('rushModeSel').value !== 'survival') {
-rushSeconds += 3;
-byId('rushStatusBox').innerText = '🔥 ' + rushCombo + ' Combo! +3s Bonus Time!';
-}
-rushHistory.push({ ok: true, elo: curRushPuz.elo });
-updateRushUI();
-rushBusy = true; renderRushBoard();
-setTimeout(function() { nextRushPuzzle(genSnap); }, 200);
-}
-} else {
-rushSel = null; rushCombo = 0; rushStrikes++;
-rushHistory.push({ ok: false, elo: curRushPuz.elo });
-updateRushUI();
-if (rushStrikes >= 3) {
-renderRushBoard();
-endPuzzleRush('3 Strikes!');
-} else {
-var genFail = ++rushGenId;
-byId('rushStatusBox').innerText = '❌ Strike ' + rushStrikes + '/3! Next puzzle...';
-byId('rushStatusBox').style.borderLeftColor = '#ff5252';
-rushBusy = true; renderRushBoard();
-setTimeout(function() { nextRushPuzzle(genFail); }, 350);
-}
-}
+        var moveSnap = ++rushMoveGenId;
+        if (!isAltMate && rushMoveStep + 1 < curRushPuz.moves.length) {
+            if (window.ClubFX) window.ClubFX.playSound(wasCap ? 'capture' : 'move');
+            var rep = target.reply; rushMoveStep++; rushBusy = true; renderRushBoard();
+            setTimeout(function() {
+                if (!rushActive || moveSnap !== rushMoveGenId) return;
+                if (rep) { var rCap = curRushBd[rep.tr][rep.tc] !== '.'; applyFullMove(curRushBd, rep); rushLastHl = rep; if (window.ClubFX) window.ClubFX.playSound(rCap ? 'capture' : 'move'); }
+                rushBusy = false; renderRushBoard();
+            }, 220);
+        } else {
+            if (window.ClubFX) window.ClubFX.playSound('mate');
+            rushScore++; rushCombo++;
+            if (rushCombo % 10 === 0 && rushActiveMode !== 'survival') {
+                rushSeconds += 3;
+                byId('rushStatusBox').innerText = '🔥 ' + rushCombo + ' Combo! +3s Bonus Time!';
+            }
+            rushHistory.push({ ok: true, elo: curRushPuz.elo });
+            updateRushUI();
+            rushBusy = true; renderRushBoard();
+            setTimeout(function() { nextRushPuzzle(moveSnap); }, 200);
+        }
+    } else {
+        rushSel = null; rushCombo = 0; rushStrikes++;
+        rushHistory.push({ ok: false, elo: curRushPuz.elo });
+        updateRushUI();
+        if (rushStrikes >= 3) {
+            renderRushBoard();
+            endPuzzleRush('3 Strikes!');
+        } else {
+            var moveFail = ++rushMoveGenId;
+            byId('rushStatusBox').innerText = '❌ Strike ' + rushStrikes + '/3! Next puzzle...';
+            byId('rushStatusBox').style.borderLeftColor = '#ff5252';
+            rushBusy = true; renderRushBoard();
+            setTimeout(function() { nextRushPuzzle(moveFail); }, 350);
+        }
+    }
+
 }
 
 function handleRushClick(r, c) {
