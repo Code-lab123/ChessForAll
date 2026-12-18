@@ -142,8 +142,20 @@
     .tr-progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #7fffd4, #ffd54f); transition: width 0.25s ease; }
     .tr-pills { display: flex; flex-wrap: wrap; gap: 6px; max-height: 88px; overflow-y: auto; }
     .tr-pill { padding: 4px 8px; border-radius: 6px; font-size: 12px; font-weight: 700; background: #16161b; color: #8f96a3; border: 1px solid #3c4043; }
-    .tr-pill.done { background: rgba(127, 255, 212, 0.14); color: #7fffd4; border-color: #7fffd4; }
+        .tr-pill.done { background: rgba(127, 255, 212, 0.14); color: #7fffd4; border-color: #7fffd4; }
     .tr-pill.cur { background: rgba(255, 213, 79, 0.16); color: #ffd54f; border-color: #ffd54f; }
+    .tr-diff-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-top: 9px; }
+    .tr-diff-card {
+      background: #16161b; border: 1.5px solid #3c4043; border-radius: 9px; padding: 8px 6px;
+      color: #ccc; cursor: pointer; text-align: center; font-family: inherit; transition: 0.16s ease;
+    }
+    .tr-diff-card:hover { border-color: #7fffd4; transform: translateY(-1px); }
+    .tr-diff-card.act-easy { border-color: #69f0ae; background: rgba(105, 240, 174, 0.14); color: #fff; box-shadow: 0 0 14px rgba(105, 240, 174, 0.25); }
+    .tr-diff-card.act-med { border-color: #7fffd4; background: rgba(127, 255, 212, 0.16); color: #fff; box-shadow: 0 0 16px rgba(127, 255, 212, 0.28); }
+    .tr-diff-card.act-hard { border-color: #ffd54f; background: rgba(255, 213, 79, 0.16); color: #fff; box-shadow: 0 0 18px rgba(255, 213, 79, 0.32); }
+    @keyframes trStarPop { 0% { transform: scale(0.3) rotate(-25deg); opacity: 0; } 65% { transform: scale(1.28) rotate(8deg); opacity: 1; } 100% { transform: scale(1) rotate(0); opacity: 1; } }
+    .tr-star-burst { display: inline-block; animation: trStarPop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.2) forwards; text-shadow: 0 0 12px rgba(255, 213, 79, 0.85); }
+
     @media (max-width: 900px) {
       body { padding: 62px 10px calc(84px + env(safe-area-inset-bottom)) 10px !important; }
       .tr-hero { padding: 14px 16px; }
@@ -234,18 +246,33 @@
           </div>
         </div>
 
-        <div id="pane-endgames" style="display:none; flex-direction:column; gap:11px;">
+                <div id="pane-endgames" style="display:none; flex-direction:column; gap:11px;">
           <div class="tr-card">
             <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:7px;">
               <label for="endgameSelect" style="font-size:11px; font-weight:800; color:#ffd54f; text-transform:uppercase;">Theoretical Endgame (32)</label>
               <div style="display:flex; gap:6px; align-items:center;">
-                <span id="egMoveParBadge" style="font-size:11px; font-weight:800; color:#7fffd4; background:#16161b; padding:2px 7px; border-radius:6px; border:1px solid #3c4043;">Moves: 0 · Par: ≤10</span>
-                <span id="egMasteredBadge" style="font-size:11px; font-weight:800; color:#aaa;">Not Mastered</span>
+                <span id="egMoveParBadge" style="font-size:11px; font-weight:800; color:#7fffd4; background:#16161b; padding:2px 7px; border-radius:6px; border:1px solid #3c4043;">Moves: 0 · Par: ≤12</span>
+                <span id="egMasteredBadge" style="font-size:11px; font-weight:800; color:#aaa;">☆☆☆ (2★ to Pass)</span>
               </div>
             </div>
             <select id="endgameSelect" class="tr-select" onchange="loadSelectedEndgame()"></select>
+            <div class="tr-diff-grid">
+              <button type="button" class="tr-diff-card" id="egDiffEasy" onclick="setEgDifficulty('easy')">
+                <div style="font-size:12px;font-weight:900;color:#69f0ae;">🌱 Easy</div>
+                <div style="font-size:10px;color:#ffd54f;font-weight:800;margin-top:2px;">Max ⭐☆☆</div>
+              </button>
+              <button type="button" class="tr-diff-card act-med" id="egDiffMed" onclick="setEgDifficulty('medium')">
+                <div style="font-size:12px;font-weight:900;color:#7fffd4;">⚔️ Medium</div>
+                <div style="font-size:10px;color:#ffd54f;font-weight:800;margin-top:2px;">Max ⭐⭐☆ (Pass)</div>
+              </button>
+              <button type="button" class="tr-diff-card" id="egDiffHard" onclick="setEgDifficulty('hard')">
+                <div style="font-size:12px;font-weight:900;color:#ffd54f;">🔥 Hard</div>
+                <div style="font-size:10px;color:#ffd54f;font-weight:800;margin-top:2px;">Max ⭐⭐⭐</div>
+              </button>
+            </div>
             <div id="egGoalText" style="margin-top:9px; font-size:12.5px; color:#dcdcdc; line-height:1.4;">Convert the winning endgame against the defender!</div>
           </div>
+
 
           <div class="tr-status" id="egStatusBox">Make your first winning move!</div>
 
@@ -691,7 +718,44 @@ var ENDGAMES_DB = [
       volcanic: { light:'#4a4e69', dark:'#22223b' }, blueprint: { light:'#1d3557', dark:'#0d1b2a' }
     };
 
-    var currentMode = 'openings', chess = new Chess(), playerSide = 'w', trainGenId = 0, visionBlindfold = false, egUserMoves = 0;
+        var currentMode = 'openings', chess = new Chess(), playerSide = 'w', trainGenId = 0, visionBlindfold = false, egUserMoves = 0;
+    var egDifficulty = localStorage.getItem('cfaTrainEgDiff') || 'medium';
+
+    function getEgStars(id) {
+      var v = trainProgress.endgames[id];
+      return v === true ? 3 : (Number(v) || 0);
+    }
+
+    function launchMasteryConfetti() {
+      var host = document.getElementById('tr-board');
+      if (!host) return;
+      var rect = host.getBoundingClientRect();
+      var cols = ['#7fffd4', '#ffd54f', '#69f0ae', '#ff8a80', '#64b5f6'];
+      for (var i = 0; i < 26; i++) {
+        var dot = document.createElement('div');
+        var angle = (Math.PI * 2 * i) / 26 + (Math.random() * 0.3);
+        var dist = 45 + Math.random() * 95;
+        dot.style.cssText = 'position:fixed;left:' + (rect.left + rect.width / 2) + 'px;top:' + (rect.top + rect.height / 2) + 'px;width:7px;height:7px;border-radius:50%;background:' + cols[i % cols.length] + ';pointer-events:none;z-index:99999;';
+        document.body.appendChild(dot);
+        if (dot.animate) {
+          dot.animate([
+            { transform: 'translate(-50%,-50%) scale(1)', opacity: 1 },
+            { transform: 'translate(' + (Math.cos(angle) * dist) + 'px,' + (Math.sin(angle) * dist) + 'px) scale(0.2)', opacity: 0 }
+          ], { duration: 650 + Math.random() * 250, easing: 'cubic-bezier(0.16,1,0.3,1)' }).onfinish = function() { dot.remove(); };
+        } else { dot.remove(); }
+      }
+    }
+
+    window.setEgDifficulty = function(diff) {
+      egDifficulty = diff;
+      localStorage.setItem('cfaTrainEgDiff', diff);
+      var bE = document.getElementById('egDiffEasy'), bM = document.getElementById('egDiffMed'), bH = document.getElementById('egDiffHard');
+      if (bE) bE.className = 'tr-diff-card' + (diff === 'easy' ? ' act-easy' : '');
+      if (bM) bM.className = 'tr-diff-card' + (diff === 'medium' ? ' act-med' : '');
+      if (bH) bH.className = 'tr-diff-card' + (diff === 'hard' ? ' act-hard' : '');
+      loadSelectedEndgame();
+    };
+
     var selectedSq = null, lastMoveFrom = null, lastMoveTo = null, hintFrom = null, hintTo = null, botThinking = false;
     var trainProgress = { openings: {}, traps: {}, endgames: {} };
     var visionStats = { best: 0, hits: 0, clicks: 0 };
@@ -756,10 +820,11 @@ var ENDGAMES_DB = [
       }
     }
 
-    function updateMasteryHeader() {
+        function updateMasteryHeader() {
       var opCount = OPENINGS_DB.filter(function(o) { return !!trainProgress.openings[o.id]; }).length;
       var trCount = TRAPS_DB.filter(function(t) { return !!trainProgress.traps[t.id]; }).length;
-      var egCount = ENDGAMES_DB.filter(function(e) { return !!trainProgress.endgames[e.id]; }).length;
+      var egCount = ENDGAMES_DB.filter(function(e) { return getEgStars(e.id) >= 2; }).length;
+
       var el = document.getElementById('trMasterySummary');
       if (el) el.innerHTML = '📖 ' + opCount + '/' + OPENINGS_DB.length + ' &nbsp;·&nbsp; 🪤 ' + trCount + '/' + TRAPS_DB.length + ' &nbsp;·&nbsp; ♔ ' + egCount + '/' + ENDGAMES_DB.length;
       var bestEl = document.getElementById('visionBest');
@@ -963,17 +1028,19 @@ var ENDGAMES_DB = [
     function nextTrapDrill() { document.getElementById('trapSelect').value = String((TRAPS_DB.indexOf(activeTrap) + 1) % TRAPS_DB.length); loadSelectedTrap(); }
 
     var activeEndgame = ENDGAMES_DB.at(0);
-    function populateEndgameSelect() {
+       function populateEndgameSelect() {
       var sel = document.getElementById('endgameSelect');
       if (!sel) return;
       var html = '';
       for (var i = 0; i < ENDGAMES_DB.length; i++) {
         var eg = ENDGAMES_DB.at(i);
-        var mark = trainProgress.endgames[eg.id] ? '✓ ' : '';
+        var st = getEgStars(eg.id);
+        var mark = st >= 3 ? '⭐⭐⭐ ' : (st === 2 ? '⭐⭐ ' : (st === 1 ? '⭐ ' : ''));
         html += '<option value="' + i + '">' + mark + eg.name + '</option>';
       }
       sel.innerHTML = html;
     }
+
 
     function evalEndgameBoard(g, side) {
       if (g.in_checkmate()) return g.turn() === side ? -99999 : 99999;
@@ -1049,25 +1116,37 @@ var ENDGAMES_DB = [
       chess = new Chess(activeEndgame.fen);
       playerSide = chess.turn();
       selectedSq = null; lastMoveFrom = null; lastMoveTo = null; hintFrom = null; hintTo = null; botThinking = false;
-      updateEgParUI();
+            updateEgParUI();
+      var curStars = getEgStars(activeEndgame.id);
       var bdg = document.getElementById('egMasteredBadge');
-      bdg.textContent = trainProgress.endgames[activeEndgame.id] ? '★ Mastered' : 'In Training';
-      bdg.style.color = trainProgress.endgames[activeEndgame.id] ? '#7fffd4' : '#ffd54f';
+      bdg.textContent = curStars >= 2 ? ('⭐'.repeat(curStars) + ' Mastered') : (curStars === 1 ? '⭐☆☆ (1★ — Beat Medium for 2★)' : '☆☆☆ (2★ to Pass)');
+      bdg.style.color = curStars >= 2 ? '#7fffd4' : '#ffd54f';
       document.getElementById('egGoalText').textContent = activeEndgame.goal;
-      document.getElementById('egStatusBox').innerHTML = 'Playing as <strong>' + (playerSide === 'w' ? 'White' : 'Black') + '</strong> vs. Stockfish 19 Defender!';
+      var modeTag = egDifficulty === 'easy' ? '🌱 Easy (Max 1★)' : (egDifficulty === 'hard' ? '🔥 Hard (Max 3★)' : '⚔️ Medium (Max 2★)');
+      document.getElementById('egStatusBox').innerHTML = '<strong>' + modeTag + '</strong> · Playing as <strong>' + (playerSide === 'w' ? 'White' : 'Black') + '</strong>.';
       renderBoard();
     }
 
     function completeEndgameDrill(txt) {
       var par = getEndgamePar(activeEndgame.id);
-      var stars = egUserMoves <= par ? '⭐⭐⭐ (Under Par!)' : (egUserMoves <= par + 5 ? '⭐⭐' : '⭐');
-      trainProgress.endgames[activeEndgame.id] = true;
+      var maxCap = egDifficulty === 'easy' ? 1 : (egDifficulty === 'medium' ? 2 : 3);
+      var rawEarned = egUserMoves <= par ? 3 : (egUserMoves <= par + 6 ? 2 : 1);
+      var earned = Math.min(maxCap, rawEarned);
+      if (earned > getEgStars(activeEndgame.id)) trainProgress.endgames[activeEndgame.id] = earned;
       saveProgressToCloud();
       populateEndgameSelect();
       document.getElementById('endgameSelect').value = String(ENDGAMES_DB.indexOf(activeEndgame));
-      document.getElementById('egMasteredBadge').textContent = stars;
-      document.getElementById('egMasteredBadge').style.color = '#7fffd4';
-      document.getElementById('egStatusBox').innerHTML = '🏆 <strong style="color:#7fffd4;">Endgame Converted ' + stars + '!</strong> ' + txt + ' (' + egUserMoves + ' moves)';
+      var starsHtml = '<span class="tr-star-burst">' + '⭐'.repeat(earned) + '</span>' + '☆'.repeat(3 - earned);
+      var bdg = document.getElementById('egMasteredBadge');
+      bdg.innerHTML = earned >= 2 ? (starsHtml + ' Mastered!') : (starsHtml + ' (Need 2★)');
+      bdg.style.color = earned >= 2 ? '#7fffd4' : '#ffd54f';
+      if (earned >= 2) launchMasteryConfetti();
+      var nudge = earned === 1
+        ? '<br><span style="color:#ffd54f;font-size:12px;">💡 Switch to <strong>⚔️ Medium</strong> or <strong>🔥 Hard</strong> to earn <strong>2★ Mastered</strong>!</span>'
+        : (earned === 2 && egDifficulty === 'medium'
+          ? '<br><span style="color:#ffd54f;font-size:12px;">🔥 Beat <strong>Hard</strong> in ≤' + par + ' moves for <strong>3 Gold Stars</strong>!</span>'
+          : '');
+      document.getElementById('egStatusBox').innerHTML = '🏆 <strong style="color:#7fffd4;">' + starsHtml + ' ' + txt + '</strong> (' + egUserMoves + ' moves)' + nudge;
     }
 
     function showEndgameHint() {
@@ -1177,14 +1256,30 @@ var ENDGAMES_DB = [
         else document.getElementById('egStatusBox').innerHTML = 'Defender played <strong>' + (chess.history().slice(-1)[0] || '') + '</strong>. Keep pressing!';
       }
 
-      if (trSfReady && trSfWorker) {
+           var curFenNow = chess.fen();
+      if (egDifficulty === 'easy') {
+        var legalAll = chess.moves({ verbose: true });
+        var easyPick = legalAll[Math.floor(Math.random() * legalAll.length)];
+        setTimeout(function() { applyDefenderReply(easyPick); }, 230);
+      } else if (egDifficulty === 'medium') {
+        if (trSfReady && trSfWorker) {
+          trSfCb = applyDefenderReply;
+          trSfWorker.postMessage('setoption name Skill Level value 5');
+          trSfWorker.postMessage('position fen ' + curFenNow);
+          trSfWorker.postMessage('go depth 5 movetime 220');
+        } else {
+          setTimeout(function() { applyDefenderReply(pickBestDefenderMove()); }, 240);
+        }
+      } else if (trSfReady && trSfWorker) {
         trSfCb = applyDefenderReply;
-        trSfWorker.postMessage('position fen ' + chess.fen());
-        trSfWorker.postMessage('go movetime 260');
+        trSfWorker.postMessage('setoption name Skill Level value 20');
+        trSfWorker.postMessage('position fen ' + curFenNow);
+        trSfWorker.postMessage('go depth 16 movetime 750');
       } else {
         setTimeout(function() { applyDefenderReply(pickBestDefenderMove()); }, 260);
       }
     }
+
 
     var visionActive = false, visionTimeLeft = 30, visionTimerInt = null, visionTarget = '', visionHits = 0, visionClicks = 0;
     function pickRandomCoord() { return 'abcdefgh'.charAt(Math.floor(Math.random() * 8)) + '12345678'.charAt(Math.floor(Math.random() * 8)); }
@@ -1261,11 +1356,13 @@ var ENDGAMES_DB = [
       else { if (cap) cap.textContent = 'Click the named square as fast as possible'; playerSide = 'w'; document.getElementById('visionTargetSq').textContent = 'Ready'; renderBoard(); }
     }
 
-    loadSavedProgress();
+       loadSavedProgress();
     populateOpeningSelect();
     populateTrapSelect();
     populateEndgameSelect();
+    setEgDifficulty(egDifficulty);
     switchTrainMode('openings');
+
   </script>
 </body>
 </html>
