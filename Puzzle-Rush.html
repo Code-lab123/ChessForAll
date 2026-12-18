@@ -74,9 +74,16 @@
 <div id="rushWidget" style="width: 100% !important; max-width: 1220px !important; min-height: calc(100vh - 104px) !important; margin: 0 auto !important; background-color: #1e1e24 !important; color: #ffffff !important; font-family: system-ui, -apple-system, sans-serif !important; border: 1px solid #3c4043 !important; border-radius: 12px !important; padding: 24px !important; box-sizing: border-box !important; display: grid !important; grid-template-columns: 560px 1fr !important; gap: 28px !important; align-items: center !important; clear: both !important; position: relative !important;">
 
     <!-- Left Column: Full-Height 534x534 Chessboard -->
-    <div style="display: flex !important; justify-content: center !important; align-items: center !important;">
+       <!-- Left Column: Full-Height 534x534 Chessboard -->
+    <div style="position: relative !important; display: flex !important; justify-content: center !important; align-items: center !important;">
         <div id="rushBoard" style="display: inline-grid !important; grid-template-columns: 22px repeat(8, 64px) !important; grid-template-rows: repeat(8, 64px) 22px !important; width: 534px !important; height: 534px !important; user-select: none !important; align-items: center !important; justify-items: center !important;"></div>
+        <div id="rushPromoModal" style="display:none; position:absolute; inset:0; background:rgba(12,12,16,0.84); border-radius:10px; z-index:30; align-items:center; justify-content:center; flex-direction:column; gap:10px;">
+            <div style="font-size:14px; font-weight:900; color:#ffd54f;">Choose Promotion Piece</div>
+            <div id="rushPromoChoices" style="display:flex; gap:10px;"></div>
+        </div>
     </div>
+
+
 
     <!-- Right Column: Timer, Strikes, Score & Mode Controls -->
     <div style="display: flex !important; flex-direction: column !important; gap: 12px !important; min-width: 0 !important;">
@@ -108,13 +115,17 @@
         </div>
 
         <!-- Mode Selector & Current Puzzle Rating -->
+                <!-- Mode Selector, Combo Streak & Current Puzzle Rating -->
         <div style="display: flex !important; justify-content: space-between !important; align-items: center !important; gap: 8px !important; flex-wrap: wrap !important;">
-            <select id="rushModeSel" style="padding: 8px 10px !important; border-radius: 6px !important; border: 1px solid #3c4043 !important; background: #2b2b36 !important; color: #fff !important; font-weight: 700 !important; cursor: pointer !important; font-size: 13px !important;">
+            <select id="rushModeSel" style="min-height: 40px; padding: 7px 10px !important; border-radius: 6px !important; border: 1px solid #3c4043 !important; background: #2b2b36 !important; color: #fff !important; font-weight: 700 !important; cursor: pointer !important; font-size: 16px !important;">
                 <option value="3min" selected>⚡ 3 Minutes</option>
                 <option value="5min">⏱️ 5 Minutes</option>
                 <option value="survival">♾️ Survival (No Clock)</option>
             </select>
-            <div id="rushPuzEloBadge" style="font-size: 12px !important; font-weight: 700 !important; color: #ffd54f !important; background: #2b2b36 !important; padding: 5px 12px !important; border-radius: 12px !important; border: 1px solid #3c4043 !important;">Rating: —</div>
+            <div style="display:flex; gap:6px; align-items:center;">
+                <div id="rushComboBadge" style="font-size: 12px !important; font-weight: 800 !important; color: #7fffd4 !important; background: #16161b !important; padding: 5px 10px !important; border-radius: 12px !important; border: 1px solid #3c4043 !important;">🔥 0 Combo</div>
+                <div id="rushPuzEloBadge" style="font-size: 12px !important; font-weight: 700 !important; color: #ffd54f !important; background: #2b2b36 !important; padding: 5px 12px !important; border-radius: 12px !important; border: 1px solid #3c4043 !important;">Rating: —</div>
+            </div>
         </div>
 
         <!-- Live Prompt / Status Box -->
@@ -123,10 +134,12 @@
         </div>
 
         <!-- Start / Pass Controls -->
-        <div style="display: flex !important; gap: 8px !important;">
-            <button type="button" id="rushStartBtn" onclick="startPuzzleRush()" style="flex: 1.4 !important; padding: 11px 8px !important; font-weight: 800 !important; font-size: 14px !important; cursor: pointer !important; background: #007acc !important; color: #fff !important; border: none !important; border-radius: 6px !important;">▶ Start Rush</button>
-            <button type="button" id="rushPassBtn" onclick="passRushPuzzle()" disabled style="flex: 1 !important; padding: 11px 8px !important; font-weight: 700 !important; font-size: 13px !important; cursor: pointer !important; background: #2b2b36 !important; color: #ff7f7f !important; border: 1px solid #3c4043 !important; border-radius: 6px !important; opacity: 0.5 !important;">✖ Pass (1 Strike)</button>
+        <div style="display: flex !important; gap: 8px !important; flex-wrap: wrap !important;">
+            <button type="button" id="rushStartBtn" onclick="startPuzzleRush()" style="flex: 1.4 !important; min-height: 42px !important; touch-action: manipulation; padding: 11px 8px !important; font-weight: 800 !important; font-size: 14px !important; cursor: pointer !important; background: #007acc !important; color: #fff !important; border: none !important; border-radius: 6px !important;">▶ Start Rush</button>
+            <button type="button" id="rushPassBtn" onclick="passRushPuzzle()" disabled style="flex: 1 !important; min-height: 42px !important; touch-action: manipulation; padding: 11px 8px !important; font-weight: 700 !important; font-size: 13px !important; cursor: pointer !important; background: #2b2b36 !important; color: #ff7f7f !important; border: 1px solid #3c4043 !important; border-radius: 6px !important; opacity: 0.5 !important;">✖ Pass (1 Strike)</button>
         </div>
+
+
 
         <!-- Recent Run History Strip -->
         <div style="background: #16161b !important; border: 1px solid #3c4043 !important; border-radius: 6px !important; padding: 9px 11px !important;">
@@ -222,11 +235,26 @@ if (pc === 'p' && m.tr === 7) pc = (m.promo || 'Q').toLowerCase();
 setSq(bd, m.tr, m.tc, pc); setSq(bd, m.fr, m.fc, '.');
 }
 function isFullyLegal(bd, fr, fc, tr, tc, promoChar) {
-if (!isPseudoLegal(bd, fr, fc, tr, tc)) return false;
-var isW = !!whiteMap[getSq(bd, fr, fc)], sim = cloneBd(bd);
-applyFullMove(sim, { fr: fr, fc: fc, tr: tr, tc: tc, promo: promoChar });
+var p = getSq(bd, fr, fc);
+if (!p || p === '.') return false;
+var isW = !!whiteMap[p];
+var isEp = (p.toUpperCase() === 'P' && Math.abs(tc - fc) === 1 && (tr - fr) === (isW ? -1 : 1) && getSq(bd, tr, tc) === '.');
+var isCastle = (p.toUpperCase() === 'K' && fr === tr && Math.abs(tc - fc) === 2 && ((isW && fr === 7) || (!isW && fr === 0)));
+if (isCastle) {
+if (isKingInCheck(bd, isW)) return false;
+var step = tc > fc ? 1 : -1, rookCol = tc > fc ? 7 : 0;
+if (getSq(bd, fr, rookCol) !== (isW ? 'R' : 'r')) return false;
+for (var c = fc + step; c !== rookCol; c += step) if (getSq(bd, fr, c) !== '.') return false;
+if (isSquareAttacked(bd, fr, fc + step, !isW) || isSquareAttacked(bd, fr, tc, !isW)) return false;
+} else if (!isEp && !isPseudoLegal(bd, fr, fc, tr, tc)) {
+return false;
+}
+var sim = cloneBd(bd);
+applyFullMove(sim, { fr: fr, fc: fc, tr: tr, tc: tc, promo: promoChar || 'Q' });
 return !isKingInCheck(sim, isW);
 }
+
+
 function getAllLegalMoves(bd, forWhite) {
 var list = [];
 for (var fr = 0; fr < 8; fr++) for (var fc = 0; fc < 8; fc++) {
@@ -260,8 +288,9 @@ function isCheckmate(bd, forWhite) { return isKingInCheck(bd, forWhite) && getAl
     };
     window.addEventListener('storage', function(e) { if (e.key === 'chessSiteBoardTheme' || e.key === 'chessSitePieceStyle') renderRushBoard(); });
 
-    var RUSH_POOL = [], runUsedIds = [], rushActive = false, rushScore = 0, rushStrikes = 0, rushSeconds = 180, rushTimer = null;
+        var RUSH_POOL = [], runUsedIds = [], rushGenId = 0, rushActive = false, rushScore = 0, rushCombo = 0, rushStrikes = 0, rushSeconds = 180, rushTimer = null;
     var curRushPuz = null, curRushBd = null, rushMoveStep = 0, rushSel = null, rushLastHl = null, rushBusy = false, rushHistory = [];
+
 
     function parseRushItem(item) {
         if (!item || !item.fen || !Array.isArray(item.moves) || item.moves.length < 2) return null;
@@ -300,10 +329,15 @@ function isCheckmate(bd, forWhite) { return isKingInCheck(bd, forWhite) && getAl
         ];
     }
 
-    function getBestKey() { return 'clubRushBest_' + (byId('rushModeSel').value || '3min'); }
+        function getBestKey() { return 'clubRushBest_' + (byId('rushModeSel').value || '3min'); }
     function updateRushUI() {
         byId('rushScoreDisplay').innerText = rushScore;
         byId('rushBestDisplay').innerText = localStorage.getItem(getBestKey()) || '0';
+        var cb = byId('rushComboBadge');
+        if (cb) {
+            cb.innerText = '🔥 ' + rushCombo + ' Combo';
+            cb.style.color = rushCombo >= 10 ? '#ffd54f' : '#7fffd4';
+        }
         var sIcons = [];
         for (var i = 0; i < 3; i++) sIcons.push(i < rushStrikes ? '❌' : '⬜');
         byId('rushStrikesDisplay').innerText = sIcons.join(' ');
@@ -320,9 +354,9 @@ function isCheckmate(bd, forWhite) { return isKingInCheck(bd, forWhite) && getAl
         }).join('');
     }
 
-    function nextRushPuzzle() {
-        if (!rushActive) return;
-        // Ramp target rating smoothly as score climbs (600 -> 2100+)
+    function nextRushPuzzle(genSnap) {
+        if (!rushActive || (typeof genSnap === 'number' && genSnap !== rushGenId)) return;
+        byId('rushPromoModal').style.display = 'none';
         var targetElo = 650 + (rushScore * 45);
         var avail = RUSH_POOL.filter(function(p) { return runUsedIds.indexOf(p.id) === -1; });
         var src = avail.length > 0 ? avail : RUSH_POOL;
@@ -340,17 +374,13 @@ function isCheckmate(bd, forWhite) { return isKingInCheck(bd, forWhite) && getAl
     }
 
     function endPuzzleRush(reason) {
-        rushActive = false; rushBusy = true;
+        rushGenId++; rushActive = false; rushBusy = true;
+        byId('rushPromoModal').style.display = 'none';
+        byId('rushModeSel').disabled = false;
         if (rushTimer) { clearInterval(rushTimer); rushTimer = null; }
         var key = getBestKey(), prevBest = parseInt(localStorage.getItem(key) || '0', 10);
         if (rushScore > prevBest) {
             localStorage.setItem(key, String(rushScore));
-          if (window.ChessAuth && window.ChessAuth.getUsers) {
-  var cur = (localStorage.getItem('chessSiteCurrentUser') || '').toLowerCase();
-  var db = window.ChessAuth.getUsers();
-  if (cur && db[cur]) { db[cur].lastUpdated = Date.now(); window.ChessAuth.saveUsers(db); }
-}
-
             if (window.ChessAuth && window.ChessAuth.saveWidgetStatsToUser) window.ChessAuth.saveWidgetStatsToUser();
         }
         updateRushUI();
@@ -361,19 +391,22 @@ function isCheckmate(bd, forWhite) { return isKingInCheck(bd, forWhite) && getAl
     }
 
     window.startPuzzleRush = async function() {
+        var genSnap = ++rushGenId;
         await ensureRushPool();
+        if (genSnap !== rushGenId) return;
         if (rushTimer) { clearInterval(rushTimer); rushTimer = null; }
         var mode = byId('rushModeSel').value;
-        rushScore = 0; rushStrikes = 0; runUsedIds = []; rushHistory = [];
+        byId('rushModeSel').disabled = true;
+        rushScore = 0; rushCombo = 0; rushStrikes = 0; runUsedIds = []; rushHistory = [];
         rushSeconds = mode === '5min' ? 300 : 180;
         rushActive = true;
         byId('rushStartBtn').innerText = '↻ Restart Rush';
         byId('rushPassBtn').disabled = false; byId('rushPassBtn').style.opacity = '1';
         updateRushUI();
-        nextRushPuzzle();
+        nextRushPuzzle(genSnap);
         if (mode !== 'survival') {
             rushTimer = setInterval(function() {
-                if (!rushActive) return;
+                if (!rushActive || genSnap !== rushGenId) return;
                 rushSeconds--;
                 updateRushUI();
                 if (rushSeconds <= 0) endPuzzleRush("Time's Up!");
@@ -383,12 +416,14 @@ function isCheckmate(bd, forWhite) { return isKingInCheck(bd, forWhite) && getAl
 
     window.passRushPuzzle = function() {
         if (!rushActive || rushBusy || !curRushPuz) return;
-        rushStrikes++;
+        rushCombo = 0; rushStrikes++;
         rushHistory.push({ ok: false, elo: curRushPuz.elo });
-updateRushUI();
-if (rushStrikes >= 3) endPuzzleRush('3 Strikes!');
-else nextRushPuzzle();
-};
+        updateRushUI();
+        if (rushStrikes >= 3) endPuzzleRush('3 Strikes!');
+        else nextRushPuzzle(++rushGenId);
+    };
+
+
 window.resetRushBest = function() {
 localStorage.removeItem(getBestKey());
 updateRushUI();
@@ -427,51 +462,80 @@ for (var vfc = 0; vfc < 8; vfc++) {
 var fc = flip ? 7 - vfc : vfc, fAx = document.createElement('div'); fAx.innerText = 'abcdefgh'[fc]; fAx.style.cssText = 'font-size:11px; font-weight:600; color:#9aa0a6;'; box.appendChild(fAx);
 }
 }
-function handleRushClick(r, c) {
+function executeRushCandidate(fr, fc, tr, tc, promoChoice) {
 if (!rushActive || rushBusy || !curRushPuz) return;
-var target = curRushPuz.moves[rushMoveStep], p = curRushBd[r][c], isOwn = p && p !== '.' && (!!whiteMap[p] === curRushPuz.playerIsWhite);
-if (!rushSel) { if (isOwn) { rushSel = { r: r, c: c }; renderRushBoard(); } return; }
-if (rushSel.r === r && rushSel.c === c) { rushSel = null; renderRushBoard(); return; }
-var isAltMate = false;
-if (isFullyLegal(curRushBd, rushSel.r, rushSel.c, r, c, 'Q')) {
-var test = cloneBd(curRushBd); applyFullMove(test, { fr: rushSel.r, fc: rushSel.c, tr: r, tc: c, promo: 'Q' });
-if (isCheckmate(test, !curRushPuz.playerIsWhite)) isAltMate = true;
-}
-if ((rushSel.r === target.fr && rushSel.c === target.fc && r === target.tr && c === target.tc) || isAltMate) {
-applyFullMove(curRushBd, { fr: rushSel.r, fc: rushSel.c, tr: r, tc: c, promo: target.promo || 'Q' });
-rushLastHl = { fr: rushSel.r, fc: rushSel.c, tr: r, tc: c }; rushSel = null;
+var target = curRushPuz.moves[rushMoveStep], wasCap = curRushBd[tr][tc] !== '.';
+var test = cloneBd(curRushBd); applyFullMove(test, { fr: fr, fc: fc, tr: tr, tc: tc, promo: promoChoice });
+var isAltMate = isCheckmate(test, !curRushPuz.playerIsWhite);
+var exactMatch = (fr === target.fr && fc === target.fc && tr === target.tr && tc === target.tc && (!target.promo || target.promo === promoChoice));
+if (exactMatch || isAltMate) {
+applyFullMove(curRushBd, { fr: fr, fc: fc, tr: tr, tc: tc, promo: promoChoice });
+rushLastHl = { fr: fr, fc: fc, tr: tr, tc: tc }; rushSel = null;
+var genSnap = ++rushGenId;
 if (!isAltMate && rushMoveStep + 1 < curRushPuz.moves.length) {
+if (window.ClubFX) window.ClubFX.playSound(wasCap ? 'capture' : 'move');
 var rep = target.reply; rushMoveStep++; rushBusy = true; renderRushBoard();
 setTimeout(function() {
-if (!rushActive) return;
-if (rep) { applyFullMove(curRushBd, rep); rushLastHl = rep; }
+if (!rushActive || genSnap !== rushGenId) return;
+if (rep) { var rCap = curRushBd[rep.tr][rep.tc] !== '.'; applyFullMove(curRushBd, rep); rushLastHl = rep; if (window.ClubFX) window.ClubFX.playSound(rCap ? 'capture' : 'move'); }
 rushBusy = false; renderRushBoard();
 }, 220);
 } else {
-rushScore++;
+if (window.ClubFX) window.ClubFX.playSound('mate');
+rushScore++; rushCombo++;
+if (rushCombo % 10 === 0 && byId('rushModeSel').value !== 'survival') {
+rushSeconds += 3;
+byId('rushStatusBox').innerText = '🔥 ' + rushCombo + ' Combo! +3s Bonus Time!';
+}
 rushHistory.push({ ok: true, elo: curRushPuz.elo });
 updateRushUI();
 rushBusy = true; renderRushBoard();
-setTimeout(nextRushPuzzle, 200);
+setTimeout(function() { nextRushPuzzle(genSnap); }, 200);
 }
-} else if (isOwn) {
-rushSel = { r: r, c: c }; renderRushBoard();
 } else {
-rushSel = null;
-rushStrikes++;
+rushSel = null; rushCombo = 0; rushStrikes++;
 rushHistory.push({ ok: false, elo: curRushPuz.elo });
 updateRushUI();
 if (rushStrikes >= 3) {
 renderRushBoard();
 endPuzzleRush('3 Strikes!');
 } else {
+var genFail = ++rushGenId;
 byId('rushStatusBox').innerText = '❌ Strike ' + rushStrikes + '/3! Next puzzle...';
 byId('rushStatusBox').style.borderLeftColor = '#ff5252';
 rushBusy = true; renderRushBoard();
-setTimeout(nextRushPuzzle, 350);
+setTimeout(function() { nextRushPuzzle(genFail); }, 350);
 }
 }
 }
+
+function handleRushClick(r, c) {
+if (!rushActive || rushBusy || !curRushPuz) return;
+var p = curRushBd[r][c], isOwn = p && p !== '.' && (!!whiteMap[p] === curRushPuz.playerIsWhite);
+if (!rushSel) { if (isOwn) { rushSel = { r: r, c: c }; renderRushBoard(); } return; }
+if (rushSel.r === r && rushSel.c === c) { rushSel = null; renderRushBoard(); return; }
+if (!isFullyLegal(curRushBd, rushSel.r, rushSel.c, r, c, 'Q')) {
+if (isOwn) { rushSel = { r: r, c: c }; renderRushBoard(); }
+return;
+}
+var movingPc = curRushBd[rushSel.r][rushSel.c], isPromo = movingPc.toUpperCase() === 'P' && (r === 0 || r === 7);
+if (isPromo) {
+var fr0 = rushSel.r, fc0 = rushSel.c, modal = byId('rushPromoModal'), box = byId('rushPromoChoices');
+box.innerHTML = '';
+['Q', 'N', 'R', 'B'].forEach(function(ch) {
+var btn = document.createElement('button'); btn.type = 'button';
+btn.textContent = syms[curRushPuz.playerIsWhite ? ch : ch.toLowerCase()];
+btn.style.cssText = 'width:54px;height:54px;font-size:32px;background:#2b2b36;border:1.5px solid #ffd54f;border-radius:10px;cursor:pointer;';
+btn.onclick = function() { modal.style.display = 'none'; executeRushCandidate(fr0, fc0, r, c, ch); };
+box.appendChild(btn);
+});
+modal.style.display = 'flex';
+return;
+}
+executeRushCandidate(rushSel.r, rushSel.c, r, c, 'Q');
+}
+
+
 byId('rushModeSel').onchange = function() {
 if (!rushActive) {
 rushSeconds = byId('rushModeSel').value === '5min' ? 300 : 180;
