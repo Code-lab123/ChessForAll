@@ -1090,12 +1090,36 @@
         }
       }
 
+            if (moveList.length >= 2 && typeof window.recordBotGame === 'function') {
+        var pgnResult = resultStr === 'win' ? (playerIsWhite ? '1-0' : '0-1') : (resultStr === 'loss' ? (playerIsWhite ? '0-1' : '1-0') : '1/2-1/2');
+        var pairs = [];
+        for (var mi = 0; mi < moveList.length; mi += 2) {
+          pairs.push((Math.floor(mi / 2) + 1) + '. ' + moveList[mi] + (moveList[mi + 1] ? (' ' + moveList[mi + 1]) : ''));
+        }
+        var wNm = playerIsWhite ? me.name : oppProfile.name;
+        var bNm = playerIsWhite ? oppProfile.name : me.name;
+        window.recordBotGame({
+          gameType: 'online',
+          botName: oppProfile.name + ' (' + oppElo + ')',
+          opponentElo: oppElo,
+          playerElo: myElo,
+          white: wNm,
+          black: bNm,
+          playerColor: playerIsWhite ? 'W' : 'B',
+          result: resultStr,
+          moves: moveList.slice(),
+          pgn: '[Event "Chess For All Online"]\n[White "' + wNm + '"]\n[Black "' + bNm + '"]\n[Result "' + pgnResult + '"]\n\n' + pairs.join(' ') + ' ' + pgnResult,
+          date: Date.now()
+        });
+      }
+
       if (resultStr === 'loss' && window._lastOnlineTurningPoint && typeof window.recordClubBlunder === 'function') {
         window.recordClubBlunder(window._lastOnlineTurningPoint);
         window._lastOnlineTurningPoint = null;
       }
 
       refreshMyHeaderCard();
+
       playTone(resultStr === 'win' ? 587 : 220, 0.25, 'triangle');
 
            var lastSan = (Array.isArray(moveList) && moveList.length) ? moveList[moveList.length - 1] : '';
