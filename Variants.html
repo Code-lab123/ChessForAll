@@ -279,16 +279,17 @@
     var UNI = { K:'♔', Q:'♕', R:'♖', B:'♗', N:'♘', P:'♙', k:'♚', q:'♛', r:'♜', b:'♝', n:'♞', p:'♟' };
     var HILL_SQUARES = new Set(new Array(27, 28, 35, 36));
     var VARIANT_GUIDES = {
-      chess960: { title: "📖 Chess960 (Fischer Random)", goal: "Checkmate the opponent's King from one of 960 randomized back-rank starting positions.", rules: "Back-rank pieces are mirrored with Bishops on opposite colors and the King placed between the two Rooks.", strat: "Look for undefended pawns on move 1 and develop pieces rapidly toward the center." },
-      koth: { title: "👑 King of the Hill (KOTH)", goal: "Checkmate your opponent OR march your King safely onto d4, e4, d5, or e5.", rules: "All standard check and legality rules apply. Stepping onto any gold center square wins instantly.", strat: "Control the center early with pawns and knights to escort your King up the board." },
-      threecheck: { title: "⚡ Three-Check Chess", goal: "Be the first player to give 3 legal checks—or deliver checkmate.", rules: "Every move leaving the opponent's King in check adds +1 to your check counter.", strat: "Open lines toward the enemy King aggressively; sacrifices are often worth it for consecutive checks." },
-      atomic: { title: "💥 Atomic Chess", goal: "Blow up the opponent's King in a 3×3 capture explosion—or checkmate.", rules: "Every capture destroys both pieces plus all non-pawns in a 3×3 radius. Kings cannot capture.", strat: "Shield your King with pawns (immune to collateral blasts) and launch knight/queen sacs next to the enemy King." },
-      horde: { title: "🛡️ Horde Chess", goal: "White wins by checkmating Black; Black wins by capturing all 36 White pawns!", rules: "White starts with 36 pawns and no King; Black has a standard army. White pawns on the 1st rank can advance 2 squares.", strat: "White must keep pawns connected in a rolling wave; Black should break through behind the horde with Rooks and Queen." },
-      racing: { title: "🏁 Racing Kings", goal: "Be the first player to race your King onto the 8th rank!", rules: "No checks or checkmates are allowed! Neither player may make a move that puts either King in check.", strat: "Use your Rooks, Bishops, and Knights to block the enemy King's path while clearing files for your own King." },
-      fog: { title: "👻 Fog of War (Dark Chess)", goal: "Capture the enemy King! There is no check or checkmate—hidden attacks can take the King.", rules: "You only see squares occupied by your pieces or squares your pieces can legally move to.", strat: "Use Bishops and Knights as scouts to reveal dark squares while keeping your own King hidden." },
-      antichess: { title: "🔄 Anti-Chess (Giveaway)", goal: "Lose all of your pieces—or get stalemated—to win!", rules: "Captures are mandatory! If you can capture an enemy piece, you must. Kings have no royal status and can be captured.", strat: "Force your opponent into capture chains where they must eat all of your pieces one by one." },
-           knightmate: { title: "⚔️ Knightmate", goal: "Checkmate the opponent's Royal Knight (the piece on e1/e8)!", rules: "The pieces on e1/e8 move like Knights, while the pieces on b1/g1 and b8/g8 move like Kings and can be captured!", strat: "Royal Knights cannot castle and have short range—use your two non-royal Kings and Queen to trap the enemy Royal Knight." },
-      maharajah: { title: "👑 Maharajah and the Sepoys", goal: "White checkmates Black with a single Amazon super-piece; Black checkmates the Maharajah!", rules: "White's sole piece (♔ on e1) moves as a Queen + Knight combined! Black plays with a standard full army.", strat: "White should fork undefended Black pieces early; Black should coordinate Rooks and Bishops to box the Maharajah in." },
+            chess960: { cat:"official", title: "📖 Chess960 (Fischer Random)", goal: "Checkmate the opponent's King from one of 960 randomized back-rank starting positions.", rules: "Back-rank pieces are mirrored with Bishops on opposite colors and the King placed between the two Rooks.", strat: "Look for undefended pawns on move 1 and develop pieces rapidly toward the center." },
+      koth: { cat:"official", title: "👑 King of the Hill (KOTH)", goal: "Checkmate your opponent OR march your King safely onto d4, e4, d5, or e5.", rules: "All standard check and legality rules apply. Stepping onto any gold center square wins instantly.", strat: "Control the center early with pawns and knights to escort your King up the board." },
+      threecheck: { cat:"official", title: "⚡ Three-Check Chess", goal: "Be the first player to give 3 legal checks—or deliver checkmate.", rules: "Every move leaving the opponent's King in check adds +1 to your check counter.", strat: "Open lines toward the enemy King aggressively; sacrifices are often worth it for consecutive checks." },
+      atomic: { cat:"explosive", title: "💥 Atomic Chess", goal: "Blow up the opponent's King in a 3×3 capture explosion—or checkmate.", rules: "Every capture destroys both pieces plus all non-pawns in a 3×3 radius. Kings cannot capture.", strat: "Shield your King with pawns (immune to collateral blasts) and launch knight/queen sacs next to the enemy King." },
+      horde: { cat:"army", title: "🛡️ Horde Chess", goal: "White wins by checkmating Black; Black wins by capturing all 36 White pawns!", rules: "White starts with 36 pawns and no King; Black has a standard army. White pawns on the 1st rank can advance 2 squares.", strat: "White must keep pawns connected in a rolling wave; Black should break through behind the horde with Rooks and Queen." },
+      racing: { cat:"official", title: "🏁 Racing Kings", goal: "Be the first player to race your King onto the 8th rank!", rules: "No checks or checkmates are allowed! Neither player may make a move that puts either King in check.", strat: "Use your Rooks, Bishops, and Knights to block the enemy King's path while clearing files for your own King." },
+      fog: { cat:"twist", title: "👻 Fog of War (Dark Chess)", goal: "Capture the enemy King! There is no check or checkmate—hidden attacks can take the King.", rules: "You only see squares occupied by your pieces or squares your pieces can legally move to.", strat: "Use Bishops and Knights as scouts to reveal dark squares while keeping your own King hidden." },
+      antichess: { cat:"twist", title: "🔄 Anti-Chess (Giveaway)", goal: "Lose all of your pieces—or get stalemated—to win!", rules: "Captures are mandatory! If you can capture an enemy piece, you must. Kings have no royal status and can be captured.", strat: "Force your opponent into capture chains where they must eat all of your pieces one by one." },
+      knightmate: { cat:"twist", title: "⚔️ Knightmate", goal: "Checkmate the opponent's Royal Knight (the piece on e1/e8)!", rules: "The pieces on e1/e8 move like Knights, while the pieces on b1/g1 and b8/g8 move like Kings and can be captured!", strat: "Royal Knights cannot castle and have short range—use your two non-royal Kings and Queen to trap the enemy Royal Knight." },
+      maharajah: { cat:"army", title: "👑 Maharajah and the Sepoys", goal: "White checkmates Black with a single Amazon super-piece; Black checkmates the Maharajah!", rules: "White's sole piece (♔ on e1) moves as a Queen + Knight combined! Black plays with a standard full army.", strat: "White should fork undefended Black pieces early; Black should coordinate Rooks and Bishops to box the Maharajah in." },
+
             peasants: { cat:"army", title: "🌾 Peasants' Revolt", goal: "Checkmate in an asymmetric 8-Pawns vs. 4-Knights battle!", rules: "White has King + 8 pawns; Black has King + 4 Knights + 1 pawn.", strat: "Advance connected pawn phalanxes together." },
       extinction: { cat:"explosive", title: "☄️ Extinction Chess", goal: "Eliminate ALL of any single enemy piece type!", rules: "Wiping out any enemy piece species (even Pawns or Rooks) wins immediately.", strat: "Protect your lone Queen and King at all costs!" },
       upsidedown: { cat:"twist", title: "🔄 Upside-Down Chess", goal: "Checkmate from reversed starting ranks!", rules: "White starts on ranks 7–8; Black starts on ranks 1–2.", strat: "Every pawn is 1 step from promotion—calculate forcing checks on move 1!" },
@@ -549,7 +550,7 @@ var BUNKER_FEN = "nnqqkqqn/pppppppp/8/8/8/8/PPPPPPPP/RRRRKRRR w - - 0 1";
           var dirs = new Array();
           if (t === 'r' || t === 'q') dirs.push(new Array(-1,0),new Array(1,0),new Array(0,-1),new Array(0,1));
           if (t === 'b' || t === 'q') dirs.push(new Array(-1,-1),new Array(-1,1),new Array(1,-1),new Array(1,1));
-          dirs.forEach(function(dd) {
+                    dirs.forEach(function(dd) {
             var nr = r + dd.at(0), nc = c + dd.at(1);
             while (onBoard(nr, nc)) {
               var tg = nr * 8 + nc;
@@ -558,7 +559,14 @@ var BUNKER_FEN = "nnqqkqqn/pppppppp/8/8/8/8/PPPPPPPP/RRRRKRRR w - - 0 1";
               nr += dd.at(0); nc += dd.at(1);
             }
           });
+          if (activeVariant === 'amazon' && (t === 'q' || t === 'r')) {
+            new Array(new Array(-2,-1),new Array(-2,1),new Array(-1,-2),new Array(-1,2),new Array(1,-2),new Array(1,2),new Array(2,-1),new Array(2,1)).forEach(function(dd) {
+              var nr = r + dd.at(0), nc = c + dd.at(1);
+              if (onBoard(nr, nc) && (!b.at(nr * 8 + nc) || isW(b.at(nr * 8 + nc)) !== wt)) m.push({ from:i, to:nr * 8 + nc });
+            });
+          }
         }
+
       }
       return m;
     }
@@ -721,10 +729,15 @@ var BUNKER_FEN = "nnqqkqqn/pppppppp/8/8/8/8/PPPPPPPP/RRRRKRRR w - - 0 1";
       var repKey = getVariantPosKey(st);
       if (repKey && (variantRepCounts[repKey] || 0) >= 3) return { winner: 'draw', reason: '🤝 Draw by Threefold Repetition!' };
       var oppIsWhite = (moverSide === 'b');
+            if (activeVariant === 'antiking') {
+        if (wk === -1) return { winner: 'w', reason: '👑 White King Captured — White Wins Anti-King!' };
+        if (bk === -1) return { winner: 'b', reason: '👑 Black King Captured — Black Wins Anti-King!' };
+      }
       if (legalMoves(st).length === 0) {
         if (inCheck(st, oppIsWhite)) return { winner: moverSide, reason: (moverSide === 'w' ? '🏆 Checkmate! White Wins!' : '🏆 Checkmate! Black Wins!') };
         return { winner: 'draw', reason: '🤝 Stalemate! Game Drawn.' };
       }
+
       return null;
     }
 
