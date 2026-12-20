@@ -22,16 +22,17 @@
     }
     .ar-card h2 { margin: 0 0 10px 0; font-size: 16px; font-weight: 900; color: #7fffd4; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .ar-label { display: block; font-size: 11px; font-weight: 800; color: #9aa0a6; text-transform: uppercase; letter-spacing: 0.4px; margin: 8px 0 4px 0; }
-    .ar-inp, .ar-sel {
-      width: 100%; padding: 9px 11px; background: #14151c; color: #fff; border: 1px solid #353948;
-      border-radius: 9px; font-size: 13px; font-weight: 700; font-family: inherit; box-sizing: border-box; outline: none;
+        .ar-inp, .ar-sel {
+      width: 100%; min-height: 40px; padding: 9px 11px; background: #14151c; color: #fff; border: 1px solid #353948;
+      border-radius: 9px; font-size: 16px; font-weight: 700; font-family: inherit; box-sizing: border-box; outline: none;
     }
     .ar-inp:focus, .ar-sel:focus { border-color: #7fffd4; }
     .ar-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .ar-btn {
-      background: #252836; color: #fff; border: 1px solid #383c4e; padding: 9px 13px;
+      min-height: 40px; touch-action: manipulation; background: #252836; color: #fff; border: 1px solid #383c4e; padding: 9px 13px;
       border-radius: 9px; cursor: pointer; font-size: 12.5px; font-weight: 800; font-family: inherit; transition: all 0.15s ease;
     }
+
     .ar-btn:hover { background: #303446; border-color: #7fffd4; }
     .ar-btn-mint { background: #7fffd4; color: #121318; border-color: #7fffd4; font-weight: 900; }
     .ar-btn-gold { background: #ffd54f; color: #121318; border-color: #ffd54f; font-weight: 900; }
@@ -404,11 +405,18 @@
       if (val) openArenaRoom(val);
     };
 
-    window.joinCurrentArena = async function() {
+        window.joinCurrentArena = async function() {
       if (!activeArena || activeArena.status === 'ended') return;
       var me = getMe();
-      if (activeArena.players.some(function(p) { return p.key === me.key; })) return;
       var grp = (document.getElementById('ar-my-group').value || '').trim() || prompt('Enter your Group / Team name (or leave blank for Open Group):', 'Open Group') || 'Open Group';
+      if (window.ClubDB && window.ClubDB.ready) {
+        var latest = await window.ClubDB.getRoom(activeArena.code);
+        if (latest) activeArena = latest;
+      }
+      if (activeArena.status === 'ended' || activeArena.players.some(function(p) { return p.key === me.key; })) {
+        renderArenaStage();
+        return;
+      }
       activeArena.players.push({
         key: me.key, name: me.name, elo: me.elo, avatar: me.avatar,
         group: grp.trim() || 'Open Group', pts: 0, wins: 0, draws: 0, losses: 0, streak: 0, eliminated: false
@@ -471,14 +479,34 @@
         return;
       }
 
-      for (var k = 0; k + 1 < pool.length; k += 2) {
-        var p1 = pool.at(k), p2 = pool.at(k + 1);
-        var swap = (nextR % 2 === 0);
-        createPairMatch(ar, swap ? p2 : p1, swap ? p1 : p2, nextR);
-      }
-      if (pool.length % 2 === 1) {
-        var byeP = pool.at(pool.length - 1);
-        byeP.pts += (ar.format === 'arena' ? 2 : 1);
+            var swissPlayed = new Set();
+      ar.matches.forEach(function(m) {
+        swissPlayed.add(m.whiteKey + '|' + m.blackKey);
+        swissPlayed.add(m.blackKey + '|' + m.whiteKey);
+      });
+      var pairedKeys = new Set();
+      for (var k = 0; k < pool.length; k++) {
+        var p1 = pool.at(k);
+        if (pairedKeys.has(p1.key)) continue;
+        var oppIdx = -1;
+        for (var mIdx = k + 1; mIdx < pool.length; mIdx++) {
+          if (!pairedKeys.has(pool.at(mIdx).key) && !swissPlayed.has(p1.key + '|' + pool.at(mIdx).key)) {
+            oppIdx = mIdx; break;
+          }
+        }
+        if (oppIdx === -1) {
+          for (var fIdx = k + 1; fIdx < pool.length; fIdx++) {
+            if (!pairedKeys.has(pool.at(fIdx).key)) { oppIdx = fIdx; break; }
+          }
+        }
+        if (oppIdx !== -1) {
+          var p2 = pool.at(oppIdx);
+          pairedKeys.add(p1.key); pairedKeys.add(p2.key);
+          var swap = (nextR % 2 === 0);
+          createPairMatch(ar, swap ? p2 : p1, swap ? p1 : p2, nextR);
+        } else {
+          p1.byePts = (p1.byePts || 0) + (ar.format === 'arena' ? 2 : 1);
+        }
       }
     }
 
@@ -486,7 +514,12 @@
       if (!activeArena) return;
       var me = getMe();
       if (activeArena.hostKey !== me.key) return;
+      if (window.ClubDB && window.ClubDB.ready) {
+        var latest = await window.ClubDB.getRoom(activeArena.code);
+        if (latest) activeArena = latest;
+      }
       if (activeArena.players.length < 2) { alert('Need at least 2 players to start!'); return; }
+
 
       if (activeArena.status === 'waiting') {
         activeArena.status = 'active';
@@ -562,10 +595,10 @@
       alert('📋 Invite link copied!\n' + url);
     };
 
-    function recalculateStandings(ar) {
+       function recalculateStandings(ar) {
       var map = {};
       ar.players.forEach(function(p) {
-        p.pts = 0; p.wins = 0; p.draws = 0; p.losses = 0; p.streak = 0; p.eliminated = false;
+        p.pts = p.byePts || 0; p.tb = 0; p.wins = 0; p.draws = 0; p.losses = 0; p.streak = 0; p.eliminated = false;
         map[p.key] = p;
       });
       var isArena = ar.format === 'arena';
@@ -591,7 +624,37 @@
           b.pts += isArena ? 1 : 0.5;
         }
       });
+      ar.matches.forEach(function(m) {
+        if (!m.result) return;
+        var w = map[m.whiteKey], b = map[m.blackKey];
+        if (w && b) { w.tb += b.pts; b.tb += w.pts; }
+      });
     }
+
+    function claimMyArenaMedal(ar) {
+      if (!ar || ar.status !== 'ended' || !window.ChessAuth || !window.ChessAuth.getCurrentAccount) return;
+      var acct = window.ChessAuth.getCurrentAccount();
+      var db = window.ChessAuth.getUsers ? (window.ChessAuth.getUsers() || {}) : {};
+      var myKey = acct && (acct.username || acct.displayName || '').toLowerCase();
+      if (!myKey || !db[myKey]) return;
+      var sorted = ar.players.slice().sort(function(a, b) {
+        return (b.pts - a.pts) || ((b.tb || 0) - (a.tb || 0)) || (b.wins - a.wins) || (b.elo - a.elo);
+      });
+      var idx = sorted.findIndex(function(p) { return p.key === myKey; });
+      if (idx === -1) return;
+      var u = db[myKey];
+      u.tournamentMedals = u.tournamentMedals || { gold: 0, silver: 0, bronze: 0, played: 0, history: new Array() };
+      if (u.tournamentMedals.history.some(function(h) { return h && h.code === ar.code; })) return;
+      u.tournamentMedals.played = (u.tournamentMedals.played || 0) + 1;
+      var medalIcon = '#' + (idx + 1);
+      if (idx === 0) { u.tournamentMedals.gold = (u.tournamentMedals.gold || 0) + 1; medalIcon = '🥇 1st'; }
+      else if (idx === 1) { u.tournamentMedals.silver = (u.tournamentMedals.silver || 0) + 1; medalIcon = '🥈 2nd'; }
+      else if (idx === 2) { u.tournamentMedals.bronze = (u.tournamentMedals.bronze || 0) + 1; medalIcon = '🥉 3rd'; }
+      u.tournamentMedals.history.unshift({ code: ar.code, title: ar.title, medal: medalIcon, date: Date.now() });
+      u.tournamentMedals.history = u.tournamentMedals.history.slice(0, 15);
+      if (window.ChessAuth.saveUsers) window.ChessAuth.saveUsers(db);
+    }
+
 
     window.switchArenaTab = function(tabName) {
       currentTab = tabName;
@@ -651,12 +714,13 @@
         banner.style.display = 'none';
       }
 
+            if (activeArena.status === 'ended') claimMyArenaMedal(activeArena);
       var sorted = activeArena.players.slice().sort(function(a, b) {
-        return (b.pts - a.pts) || (b.wins - a.wins) || (b.elo - a.elo);
+        return (b.pts - a.pts) || ((b.tb || 0) - (a.tb || 0)) || (b.wins - a.wins) || (b.elo - a.elo);
       });
 
       document.getElementById('ar-tab-standings').innerHTML =
-        '<table class="ar-table"><thead><tr><th>#</th><th>Player</th><th>Group</th><th>W-D-L</th><th>Pts</th></tr></thead><tbody>' +
+        '<table class="ar-table"><thead><tr><th>#</th><th>Player</th><th>Group</th><th>W-D-L</th><th>TB</th><th>Pts</th></tr></thead><tbody>' +
         sorted.map(function(p, idx) {
           var medal = idx === 0 ? '🥇' : (idx === 1 ? '🥈' : (idx === 2 ? '🥉' : (idx + 1)));
           var streakTag = (activeArena.format === 'arena' && p.streak >= 2) ? ' 🔥' : '';
@@ -664,8 +728,10 @@
           return '<tr><td><strong>' + medal + '</strong></td><td><strong>' + esc(p.name) + '</strong>' + streakTag + elimTag + ' <span style="color:#888;font-size:11px;">(' + p.elo + ')</span></td>' +
             '<td><span class="ar-pill">' + esc(p.group) + '</span></td>' +
             '<td>' + p.wins + '-' + p.draws + '-' + p.losses + '</td>' +
+            '<td style="color:#9aa0a6;font-size:11.5px;">' + (p.tb || 0).toFixed(1) + '</td>' +
             '<td style="color:#ffd54f;font-weight:900;">' + p.pts + '</td></tr>';
         }).join('') + '</tbody></table>';
+
 
       var grpMap = {};
       sorted.forEach(function(p) {
@@ -736,8 +802,10 @@
       }
     }, 1000);
 
-    var watchWs = null;
+       var watchWs = null;
+    var watchHb = null;
     var watchBoardState = null;
+
     var UNI_MAP = { K:'♔', Q:'♕', R:'♖', B:'♗', N:'♘', P:'♙', k:'♚', q:'♛', r:'♜', b:'♝', n:'♞', p:'♟' };
 
     function makeFreshWatchBoard() {
@@ -753,16 +821,19 @@
       );
     }
 
-    function applyWatchMoveObj(mv) {
+        function applyWatchMoveObj(mv) {
       if (!mv || !watchBoardState) return;
       var p = watchBoardState[mv.fr][mv.fc];
       if (!p) return;
+      if ((p === 'P' || p === 'p') && mv.fc !== mv.tc && !watchBoardState[mv.tr][mv.tc]) {
+        watchBoardState[mv.fr][mv.tc] = '';
+      }
       if ((p === 'K' || p === 'k') && Math.abs(mv.tc - mv.fc) === 2) {
         if (mv.tc === 6) { watchBoardState[mv.tr][5] = watchBoardState[mv.tr][7]; watchBoardState[mv.tr][7] = ''; }
         else if (mv.tc === 2) { watchBoardState[mv.tr][3] = watchBoardState[mv.tr][0]; watchBoardState[mv.tr][0] = ''; }
       }
-      if (p === 'P' && mv.tr === 0) p = mv.promo || 'Q';
-      if (p === 'p' && mv.tr === 7) p = mv.promo || 'q';
+      if (p === 'P' && mv.tr === 0) p = (mv.promo || 'Q').toUpperCase();
+      if (p === 'p' && mv.tr === 7) p = (mv.promo || 'q').toLowerCase();
       watchBoardState[mv.tr][mv.tc] = p;
       watchBoardState[mv.fr][mv.fc] = '';
     }
@@ -784,15 +855,18 @@
           return;
         }
         var clean = String(str || '').replace(/[+#]/g, '');
+        var promo = '';
+        if (clean.indexOf('=') !== -1) { promo = clean.split('=')[1].charAt(0); clean = clean.split('=')[0]; }
         if (clean.length >= 5) {
           var fc = clean.charCodeAt(0) - 97, fr = 8 - parseInt(clean.charAt(1), 10);
           var tc = clean.charCodeAt(3) - 97, tr = 8 - parseInt(clean.charAt(4), 10);
           if (fr >= 0 && fr < 8 && fc >= 0 && fc < 8 && tr >= 0 && tr < 8 && tc >= 0 && tc < 8) {
-            applyWatchMoveObj({ fr: fr, fc: fc, tr: tr, tc: tc });
+            applyWatchMoveObj({ fr: fr, fc: fc, tr: tr, tc: tc, promo: promo });
           }
         }
       });
     }
+
 
     function renderWatchMiniBoard() {
       var el = document.getElementById('ar-watch-board');
@@ -817,8 +891,10 @@
       watchBoardState = makeFreshWatchBoard();
       renderWatchMiniBoard();
 
+            clearInterval(watchHb);
       if (watchWs) { try { watchWs.close(); } catch (e) {} watchWs = null; }
       if (!window.ClubDB || !window.ClubDB.ready) return;
+
 
       var snap = await window.ClubDB.getRoom(roomCode);
       if (snap && Array.isArray(snap.moves)) {
@@ -834,9 +910,15 @@
       var wsUrl = window.ClubDB.url.replace(/^http/, 'ws') + '/realtime/v1/websocket?apikey=' + encodeURIComponent(window.ClubDB.key) + '&vsn=1.0.0';
       var ws = new WebSocket(wsUrl);
       watchWs = ws;
-      ws.onopen = function() {
+            ws.onopen = function() {
         ws.send(JSON.stringify({ topic: 'realtime:chess_room_' + roomCode, event: 'phx_join', payload: { config: { broadcast: { self: false } } }, ref: '1' }));
+        watchHb = setInterval(function() {
+          if (!document.hidden && ws.readyState === 1) {
+            ws.send(JSON.stringify({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(Date.now()) }));
+          }
+        }, 25000);
       };
+
       ws.onmessage = function(ev) {
         try {
           var msg = JSON.parse(ev.data || '{}');
@@ -858,8 +940,9 @@
       };
     };
 
-    window.closeWatchModal = function() {
+       window.closeWatchModal = function() {
       document.getElementById('ar-watch-modal').style.display = 'none';
+      clearInterval(watchHb);
       if (watchWs) { try { watchWs.close(); } catch (e) {} watchWs = null; }
     };
 
