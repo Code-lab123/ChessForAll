@@ -82,20 +82,94 @@
     }
     .theater-title { font-size: 16px; font-weight: 900; margin: 3px 0 1px 0; color: #ffffff; }
     .theater-sub { font-size: 12px; color: #b0b5c0; }
-    .theater-grid {
+        .theater-grid {
       display: grid;
-      grid-template-columns: 484px 1fr;
-      gap: 22px;
+      grid-template-columns: 512px 1fr;
+      gap: 20px;
       align-items: start;
+    }
+    .theater-board-row {
+      display: flex;
+      align-items: stretch;
+      gap: 8px;
+      width: 100%;
+      margin: 5px 0;
+    }
+    .th-eval-wrap {
+      width: 20px;
+      background: #14151c;
+      border: 1.5px solid #3c4043;
+      border-radius: 6px;
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      flex-shrink: 0;
+    }
+    .th-eval-fill {
+      width: 100%;
+      height: 50%;
+      background: #f0f2f5;
+      transition: height 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .th-eval-lbl {
+      position: absolute;
+      left: 0; right: 0;
+      text-align: center;
+      font-size: 8.5px;
+      font-weight: 900;
+      font-family: monospace;
+      pointer-events: none;
+      z-index: 3;
     }
     .theater-board-box {
       display: flex;
       flex-direction: column;
       align-items: center;
-      width: 484px;
+      width: 512px;
       max-width: 100%;
       margin: 0 auto;
+      position: relative;
     }
+    .th-cheer-bar {
+      display: none;
+      gap: 6px;
+      align-items: center;
+      background: #16161b;
+      border: 1px solid #2e3039;
+      border-radius: 8px;
+      padding: 6px 9px;
+      flex-wrap: wrap;
+    }
+    .th-cheer-btn {
+      min-height: 36px;
+      touch-action: manipulation;
+      background: #2b2b36;
+      border: 1px solid #3c4043;
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .th-cheer-btn:hover { border-color: #7fffd4; transform: scale(1.06); }
+    @keyframes thFloatUp { 0% { opacity: 1; transform: translateY(0) scale(0.8); } 100% { opacity: 0; transform: translateY(-75px) scale(1.35); } }
+    .th-float-cheer {
+      position: absolute;
+      bottom: 54px;
+      right: 26px;
+      background: rgba(22,22,27,0.92);
+      border: 1.5px solid #7fffd4;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 900;
+      padding: 5px 10px;
+      border-radius: 999px;
+      pointer-events: none;
+      z-index: 40;
+      animation: thFloatUp 1.8s ease-out forwards;
+    }
+
     .theater-player-bar {
       width: 100%;
       display: flex;
@@ -264,21 +338,31 @@
         <div class="theater-title" id="thGameTitle">Loading Masterpiece...</div>
         <div class="theater-sub" id="thGameMeta">Watch legendary grandmaster sacrifices &amp; checkmates live</div>
       </div>
-      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <button type="button" class="th-btn th-btn-accent" id="thPrimaryActionBtn" onclick="handlePrimaryTopAction()">🎲 Next Master Game</button>
+        <button type="button" class="th-btn" onclick="sendWatchedGameToAnalysis()">🔍 Analyze</button>
         <button type="button" class="th-btn" onclick="flipTheaterBoard()">⇅ Flip</button>
       </div>
     </div>
 
     <div class="theater-grid">
-      <div class="theater-board-box">
+      <div class="theater-board-box" id="theaterBoardBox">
         <div class="theater-player-bar">
           <span id="thTopPlayer">♚ Black Master</span>
+          <span id="thTopCap" style="color:#ff7f7f;font-size:12px;"></span>
           <span id="thResultPill" style="color:#7fffd4;"></span>
         </div>
-        <div id="theaterBoard"></div>
+        <div class="theater-board-row">
+          <div class="th-eval-wrap" title="Live Stockfish 19 Evaluation">
+            <span class="th-eval-lbl" id="thEvalTop" style="top:4px;color:#aaa;"></span>
+            <div class="th-eval-fill" id="thEvalFill"></div>
+            <span class="th-eval-lbl" id="thEvalBot" style="bottom:4px;color:#16161b;">0.0</span>
+          </div>
+          <div id="theaterBoard" style="margin:0;"></div>
+        </div>
         <div class="theater-player-bar">
           <span id="thBottomPlayer">♔ White Master</span>
+          <span id="thBottomCap" style="color:#7fffd4;font-size:12px;"></span>
           <span id="thMoveCounter" style="color:#aaa;">Ply 0</span>
         </div>
       </div>
@@ -287,6 +371,16 @@
         <div class="theater-callout">
           <div class="theater-callout-move" id="thCalloutMove">Ready to Watch</div>
           <div class="theater-callout-text" id="thCalloutText">Watch history's greatest games unfold move by move—or click any move to jump right to it!</div>
+        </div>
+
+        <div class="th-cheer-bar" id="clubCheerBar">
+          <span style="font-size:11px;font-weight:900;color:#7fffd4;margin-right:2px;">LIVE CHEER:</span>
+          <button type="button" class="th-cheer-btn" onclick="sendSpectatorCheer('🔥')">🔥</button>
+          <button type="button" class="th-cheer-btn" onclick="sendSpectatorCheer('👏')">👏</button>
+          <button type="button" class="th-cheer-btn" onclick="sendSpectatorCheer('😱')">😱</button>
+          <button type="button" class="th-cheer-btn" onclick="sendSpectatorCheer('🧠')">🧠</button>
+          <button type="button" class="th-cheer-btn" onclick="sendSpectatorCheer('👑')">👑</button>
+          <span id="thSpectatorCount" style="margin-left:auto;font-size:11px;color:#aaa;font-weight:800;">● Live Feed</span>
         </div>
 
         <div class="theater-controls" id="immortalControls">
@@ -302,6 +396,7 @@
           <div class="switcher-list" id="clubSwitcherList"></div>
         </div>
       </div>
+
     </div>
   </section>
   <script>
@@ -370,16 +465,20 @@
             b[r2][2] = b[r2][4]; b[r2][4] = ''; b[r2][3] = b[r2][0]; b[r2][0] = '';
             return;
           }
+                   var promo = '';
+          if (s.indexOf('=') !== -1) { promo = s.split('=')[1].charAt(0); s = s.split('=')[0]; }
           if (s.length >= 5 && (s.charAt(2) === '-' || s.charAt(2) === 'x')) {
             var fc = 'abcdefgh'.indexOf(s.charAt(0)), fr = 8 - parseInt(s.charAt(1), 10);
             var tc = 'abcdefgh'.indexOf(s.charAt(3)), tr = 8 - parseInt(s.charAt(4), 10);
             if (fc >= 0 && fr >= 0 && fr < 8 && tc >= 0 && tr >= 0 && tr < 8 && b[fr][fc]) {
               var pc = b[fr][fc];
-              if (pc === 'P' && tr === 0) pc = 'Q';
-              if (pc === 'p' && tr === 7) pc = 'q';
+              if ((pc === 'P' || pc === 'p') && fc !== tc && !b[tr][tc]) b[fr][tc] = '';
+              if (pc === 'P' && tr === 0) pc = (promo || 'Q').toUpperCase();
+              if (pc === 'p' && tr === 7) pc = (promo || 'q').toLowerCase();
               b[tr][tc] = pc; b[fr][fc] = '';
             }
           }
+
         });
         return b;
       }
@@ -532,17 +631,107 @@
       }
       return frames;
     }
-    var currentGame = null;
+        var currentGame = null;
     var frames = [];
     var stepIdx = 0;
+    var theaterGenId = 0;
     var playing = true;
     var flipped = false;
-        var speeds = new Array(1400, 750, 350, 2600);
+    var lastWatchedBd = null;
+    var speeds = new Array(1400, 750, 350, 2600);
 
     var speedLabels = ['⚡ 1x Speed', '🚀 2x Speed', '🔥 4x Speed', '🐢 0.5x Speed'];
     var speedIdx = 0;
     var timer = null;
     var shuffleBag = [];
+
+    var thSfWorker = null, thSfReady = false, thEvalTimer = null;
+    (function bootWatchStockfish() {
+      try {
+        thSfWorker = new Worker('stockfish/stockfish-19-lite-single.js#stockfish-19-lite-single.wasm');
+        thSfWorker.onmessage = function(ev) {
+          var line = String(ev.data || '');
+          if (line.indexOf('uciok') !== -1) { thSfWorker.postMessage('isready'); return; }
+          if (line.indexOf('readyok') !== -1) { thSfReady = true; return; }
+          var m = line.match(/\bscore\s+(cp|mate)\s+(-?\d+)/);
+          if (m && thSfWorker._sideSign) {
+            var rawVal = parseInt(m[2], 10) * thSfWorker._sideSign;
+            updateWatchEvalBar(m[1], rawVal);
+          }
+        };
+        thSfWorker.postMessage('uci');
+      } catch (e) {}
+    })();
+
+    function boardToSimpleFen(bd, sideChar) {
+      var rows = [];
+      for (var r = 0; r < 8; r++) {
+        var s = '', emp = 0;
+        for (var c = 0; c < 8; c++) {
+          if (!bd[r][c]) emp++;
+          else { if (emp) { s += emp; emp = 0; } s += bd[r][c]; }
+        }
+        if (emp) s += emp;
+        rows.push(s);
+      }
+      return rows.join('/') + ' ' + sideChar + ' - - 0 1';
+    }
+
+    function updateWatchEvalBar(type, whiteCpOrMate) {
+      var fill = document.getElementById('thEvalFill');
+      var topL = document.getElementById('thEvalTop');
+      var botL = document.getElementById('thEvalBot');
+      if (!fill || !topL || !botL) return;
+      var pct = 50, txt = '0.0';
+      if (type === 'mate') {
+        pct = whiteCpOrMate >= 0 ? 96 : 4;
+        txt = 'M' + Math.abs(whiteCpOrMate);
+      } else {
+        pct = Math.max(5, Math.min(95, 50 + (50 * (2 / (1 + Math.exp(-0.004 * whiteCpOrMate)) - 1))));
+        txt = (Math.abs(whiteCpOrMate) / 100).toFixed(1);
+      }
+      var whiteAdv = type === 'mate' ? whiteCpOrMate >= 0 : whiteCpOrMate >= 0;
+      fill.style.height = (flipped ? (100 - pct) : pct) + '%';
+      topL.textContent = !whiteAdv ? txt : '';
+      botL.textContent = whiteAdv ? txt : '';
+    }
+
+    function evaluateWatchedBoard(bd, plyCount) {
+      lastWatchedBd = bd;
+      updateWatchCaptured(bd);
+      if (!thSfWorker || !thSfReady || !bd) return;
+      clearTimeout(thEvalTimer);
+      thEvalTimer = setTimeout(function() {
+        var sideChar = (plyCount % 2 === 0) ? 'w' : 'b';
+        thSfWorker._sideSign = (sideChar === 'w') ? 1 : -1;
+        try {
+          thSfWorker.postMessage('stop');
+          thSfWorker.postMessage('position fen ' + boardToSimpleFen(bd, sideChar));
+          thSfWorker.postMessage('go depth 11 movetime 240');
+        } catch (e) {}
+      }, 90);
+    }
+
+    function updateWatchCaptured(bd) {
+      var startC = { P:8, N:2, B:2, R:2, Q:1, p:8, n:2, b:2, r:2, q:1 };
+      var curC = { P:0, N:0, B:0, R:0, Q:0, p:0, n:0, b:0, r:0, q:0 };
+      for (var r = 0; r < 8; r++) for (var c = 0; c < 8; c++) if (curC[bd[r][c]] !== undefined) curC[bd[r][c]]++;
+      var vals = { Q:9, R:5, B:3, N:3, P:1 }, wTook = '', bTook = '', wMat = 0, bMat = 0;
+      ['Q','R','B','N','P'].forEach(function(k) {
+        var lb = Math.max(0, startC[k.toLowerCase()] - curC[k.toLowerCase()]);
+        var lw = Math.max(0, startC[k] - curC[k]);
+        wMat += lb * vals[k]; bMat += lw * vals[k];
+        for (var i = 0; i < lb; i++) wTook += GLYPHS[k.toLowerCase()];
+        for (var j = 0; j < lw; j++) bTook += GLYPHS[k];
+      });
+      var diff = wMat - bMat;
+      var wStr = wTook + (diff > 0 ? ' +' + diff : '');
+      var bStr = bTook + (diff < 0 ? ' +' + (-diff) : '');
+      var topC = document.getElementById('thTopCap'), botC = document.getElementById('thBottomCap');
+      if (topC) topC.textContent = flipped ? wStr : bStr;
+      if (botC) botC.textContent = flipped ? bStr : wStr;
+    }
+
 
     function renderBoardMatrix(bd, fromSq, toSq) {
       var boardEl = document.getElementById('theaterBoard');
@@ -608,12 +797,19 @@
       restartTimer();
     }
 
-    function renderFrame() {
+        function renderFrame() {
       if (!frames[stepIdx]) return;
       var f = frames[stepIdx];
       renderBoardMatrix(f.bd, f.from, f.to);
+      evaluateWatchedBoard(f.bd, stepIdx);
+      if (stepIdx > 0 && window.ClubFX) {
+        var isMate = f.san && f.san.indexOf('#') !== -1;
+        var isCap = f.san && f.san.indexOf('x') !== -1;
+        window.ClubFX.playSound(isMate ? 'mate' : (isCap ? 'capture' : 'move'));
+      }
 
       document.getElementById('thMoveCounter').textContent = 'Ply ' + stepIdx + ' / ' + (frames.length - 1);
+
       var note = (currentGame && currentGame.notes && currentGame.notes[stepIdx]) || '';
       if (stepIdx === 0) {
         document.getElementById('thCalloutMove').textContent = 'Opening Position';
@@ -632,17 +828,19 @@
       }
     }
 
-    function restartTimer() {
+        function restartTimer() {
+      var genSnap = ++theaterGenId;
       clearInterval(timer);
       if (!playing || activeTab !== 'immortal') return;
       timer = setInterval(function() {
+        if (genSnap !== theaterGenId) { clearInterval(timer); return; }
         if (stepIdx < frames.length - 1) {
           stepIdx++;
           renderFrame();
         } else {
           clearInterval(timer);
           setTimeout(function() {
-            if (playing && activeTab === 'immortal') window.loadRandomMasterGame();
+            if (genSnap === theaterGenId && playing && activeTab === 'immortal') window.loadRandomMasterGame();
           }, 3500);
         }
       }, speeds[speedIdx]);
@@ -751,9 +949,72 @@
       }).join('');
     };
 
+        var joinedRoomTopic = '';
+
+    function joinSelectedRoomTopic(code) {
+      if (!clubSocket || clubSocket.readyState !== 1 || !code) return;
+      var topic = 'realtime:chess_room_' + code;
+      if (joinedRoomTopic === topic) return;
+      if (joinedRoomTopic) {
+        try { clubSocket.send(JSON.stringify({ topic: joinedRoomTopic, event: 'phx_leave', payload: {}, ref: String(Date.now()) })); } catch (e) {}
+      }
+      joinedRoomTopic = topic;
+      clubSocket.send(JSON.stringify({ topic: topic, event: 'phx_join', payload: { config: { broadcast: { self: true } } }, ref: String(Date.now()) }));
+    }
+
+    function showFloatingCheer(emoji, sender) {
+      var box = document.getElementById('theaterBoardBox');
+      if (!box) return;
+      var tag = document.createElement('div');
+      tag.className = 'th-float-cheer';
+      tag.textContent = emoji + ' ' + (sender || 'Spectator');
+      box.appendChild(tag);
+      setTimeout(function() { if (tag.parentNode) tag.remove(); }, 1850);
+    }
+
+    window.sendSpectatorCheer = function(emoji) {
+      markUserActive();
+      var me = (localStorage.getItem('chessSiteCurrentUser') || 'Fan').trim();
+      showFloatingCheer(emoji, me);
+      if (clubSocket && clubSocket.readyState === 1 && joinedRoomTopic) {
+        try {
+          clubSocket.send(JSON.stringify({
+            topic: joinedRoomTopic,
+            event: 'broadcast',
+            payload: { type: 'broadcast', event: 'spectator_cheer', payload: { emoji: emoji, sender: me } },
+            ref: String(Date.now())
+          }));
+        } catch (e) {}
+      }
+    };
+
+    window.sendWatchedGameToAnalysis = function() {
+      var pgn = '';
+      if (activeTab === 'immortal' && currentGame) {
+        var mvLines = [];
+        for (var i = 0; i < currentGame.moves.length; i += 2) {
+          mvLines.push((i / 2 + 1) + '. ' + currentGame.moves[i] + (currentGame.moves[i + 1] ? ' ' + currentGame.moves[i + 1] : ''));
+        }
+        pgn = '[Event "' + currentGame.event + '"]\n[White "' + currentGame.white + '"]\n[Black "' + currentGame.black + '"]\n[Result "' + currentGame.result + '"]\n\n' + mvLines.join(' ');
+      } else if (activeTab === 'club') {
+        var rm = activeClubRooms.find(function(r) { return r.code === selectedRoomCode; });
+        if (rm && rm.moves && rm.moves.length) {
+          var liveLines = [];
+          for (var j = 0; j < rm.moves.length; j += 2) {
+            liveLines.push((j / 2 + 1) + '. ' + rm.moves[j] + (rm.moves[j + 1] ? ' ' + rm.moves[j + 1] : ''));
+          }
+          pgn = '[Event "Live Club Match"]\n[White "' + rm.white + '"]\n[Black "' + rm.black + '"]\n\n' + liveLines.join(' ');
+        }
+      }
+      if (!pgn) return;
+      localStorage.setItem('chessPendingAnalysisPgn', pgn);
+      window.location.href = 'Analysis.html';
+    };
+
     window.selectClubRoom = function(code) {
       markUserActive();
       selectedRoomCode = code;
+      joinSelectedRoomTopic(code);
       var room = activeClubRooms.find(function(r) { return r.code === code; });
       if (room) renderClubRoom(room);
       window.renderClubRoomsList();
@@ -775,6 +1036,8 @@
         toSq = { r: room.lastMove.tr, c: room.lastMove.tc };
       }
       renderBoardMatrix(bd, fromSq, toSq);
+      evaluateWatchedBoard(bd, (room.moves || []).length);
+
 
       var mvs = room.moves || [];
       var lastSan = mvs.length ? mvs[mvs.length - 1] : '';
@@ -836,12 +1099,14 @@
 
       clubSocket.onopen = function() {
         if (!clubSocket || clubSocket.readyState !== 1) return;
-        clubSocket.send(JSON.stringify({
+                clubSocket.send(JSON.stringify({
           topic: 'realtime:public:live_rooms',
           event: 'phx_join',
           payload: { config: { postgres_changes: [{ event: '*', schema: 'public', table: 'live_rooms' }] } },
           ref: '1'
         }));
+        if (selectedRoomCode) joinSelectedRoomTopic(selectedRoomCode);
+
         clubHeartbeatTimer = setInterval(function() {
           if (Date.now() - lastUserActivity > IDLE_LIMIT_MS) {
             clubIdlePaused = true;
@@ -854,11 +1119,30 @@
         }, 25000);
       };
 
-      clubSocket.onmessage = function(ev) {
+            clubSocket.onmessage = function(ev) {
         if (activeTab !== 'club') return;
         try {
           var pkt = JSON.parse(ev.data);
+          if (pkt.event === 'broadcast' && pkt.payload && pkt.payload.event === 'spectator_cheer') {
+            var ch = pkt.payload.payload || {};
+            if (ch.emoji) showFloatingCheer(ch.emoji, ch.sender);
+            return;
+          }
+          if (pkt.event === 'broadcast' && pkt.payload && pkt.payload.event === 'room_patch') {
+            var pObj = pkt.payload.payload && pkt.payload.payload.patch;
+            var curRm = activeClubRooms.find(function(r) { return r.code === selectedRoomCode; });
+            if (curRm && pObj) {
+              if (Array.isArray(pObj.moves)) curRm.moves = pObj.moves;
+              if (pObj.lastMoveObj) curRm.lastMove = pObj.lastMoveObj;
+              if (pObj.status) curRm.status = pObj.status;
+              renderClubRoom(curRm);
+              window.renderClubRoomsList();
+              if (window.ClubFX) window.ClubFX.playSound('move');
+            }
+            return;
+          }
           var rec = pkt.payload && pkt.payload.data && pkt.payload.data.record;
+
           if (rec && rec.code && rec.data) {
             var norm = normalizeLiveRoom(rec.code, rec.data);
             if (!norm) return;
@@ -884,10 +1168,12 @@
       document.getElementById('tabClub').classList.toggle('active', tab === 'club');
 
       var primaryBtn = document.getElementById('thPrimaryActionBtn');
-      var immortalCtrls = document.getElementById('immortalControls');
+            var immortalCtrls = document.getElementById('immortalControls');
       var movesList = document.getElementById('thMovesList');
       var clubBox = document.getElementById('clubSwitcherBox');
+      var cheerBar = document.getElementById('clubCheerBar');
 
+      theaterGenId++;
       clearInterval(timer);
       stopClubPolling();
 
@@ -896,15 +1182,18 @@
         immortalCtrls.style.display = 'flex';
         movesList.style.display = 'block';
         clubBox.style.display = 'none';
+        if (cheerBar) cheerBar.style.display = 'none';
         if (currentGame) loadGameObject(currentGame, '🎬 World Championship & GM Archive (' + BUILTIN_IMMORTALS.length + ' Full Games)');
-                else window.loadRandomMasterGame();
+        else window.loadRandomMasterGame();
       } else {
         primaryBtn.textContent = '🔄 Refresh Live';
         immortalCtrls.style.display = 'none';
         movesList.style.display = 'none';
         clubBox.style.display = 'flex';
+        if (cheerBar) cheerBar.style.display = 'flex';
         startClubBroadcastListener();
       }
+
     };
 
     window.handlePrimaryTopAction = function() {
