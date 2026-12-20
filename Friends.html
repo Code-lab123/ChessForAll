@@ -9,13 +9,20 @@
     .friends-wrap { max-width: 780px; margin: 0 auto; padding-top: 64px; }
     .card { background: #1e1e24; border: 1px solid #3c4043; border-radius: 12px; padding: 18px 20px; margin-bottom: 16px; box-sizing: border-box; }
     .heading { font-size: 17px; font-weight: 800; color: #7fffd4; margin: 0 0 12px 0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
-    .inp { width: 100%; padding: 10px 12px; border-radius: 6px; border: 1px solid #3c4043; background: #16161b; color: #fff; font-size: 14px; box-sizing: border-box; outline: none; }
+       .inp { width: 100%; min-height: 40px; padding: 10px 12px; border-radius: 6px; border: 1px solid #3c4043; background: #16161b; color: #fff; font-size: 16px; box-sizing: border-box; outline: none; }
     .inp:focus { border-color: #7fffd4; }
-    .btn { padding: 10px 16px; background: #7fffd4; color: #16161b; font-weight: 800; font-size: 13px; border: none; border-radius: 6px; cursor: pointer; white-space: nowrap; }
+    .btn { min-height: 40px; touch-action: manipulation; padding: 10px 16px; background: #7fffd4; color: #16161b; font-weight: 800; font-size: 13px; border: none; border-radius: 6px; cursor: pointer; white-space: nowrap; }
     .btn:hover { opacity: 0.9; }
-    .btn-sm { padding: 6px 11px; background: #2b2b36; color: #7fffd4; border: 1px solid #3c4043; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .btn-sm { min-height: 36px; touch-action: manipulation; padding: 6px 11px; background: #2b2b36; color: #7fffd4; border: 1px solid #3c4043; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer; }
     .btn-sm:hover { background: #343442; }
-    .btn-danger-sm { padding: 6px 11px; background: rgba(255, 82, 82, 0.15); color: #ff7f7f; border: 1px solid #ff7f7f; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .btn-danger-sm { min-height: 36px; touch-action: manipulation; padding: 6px 11px; background: rgba(255, 82, 82, 0.15); color: #ff7f7f; border: 1px solid #ff7f7f; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .org-tab { min-height: 38px; touch-action: manipulation; }
+    @media (max-width: 900px) {
+      body { padding: 62px 10px calc(84px + env(safe-area-inset-bottom)) 10px !important; }
+      .friends-wrap { padding-top: 8px; }
+      .card { padding: 14px; }
+    }
+
     .org-tabs { display: flex; gap: 6px; background: #16161b; padding: 5px; border-radius: 8px; border: 1px solid #3c4043; margin-bottom: 14px; flex-wrap: wrap; }
     .org-tab { flex: 1; padding: 8px 10px; background: transparent; border: none; border-radius: 6px; color: #aaa; font-size: 12px; font-weight: 800; cursor: pointer; white-space: nowrap; }
     .org-tab.active { background: #2b2b36; color: #7fffd4; }
@@ -87,10 +94,12 @@
         <div>
           <div style="font-size:13px; font-weight:800; color:#ffd54f; margin-bottom:6px;" id="activeRoomHeader">Select a friend or group on the left to start chatting</div>
           <div class="chat-box" id="chatMessagesBox"></div>
-          <form id="chatSendForm" style="display:flex; gap:8px;">
-            <input type="text" id="chatMsgInp" class="inp" placeholder="Type a message..." maxlength="300" disabled />
+                    <form id="chatSendForm" style="display:flex; gap:6px; flex-wrap:wrap;">
+            <input type="text" id="chatMsgInp" class="inp" style="flex:1;min-width:160px;" placeholder="Type a message..." maxlength="300" disabled />
+            <button type="button" class="btn-sm" id="chatFenBtn" onclick="promptShareFenInChat()" title="Share a chess board position" disabled>♟️ FEN</button>
             <button type="submit" class="btn" id="chatSendBtn" disabled>Send</button>
           </form>
+
         </div>
       </div>
     </div>
@@ -594,8 +603,14 @@
       for (var i = 0; i < checks.length; i++) selected.push(checks[i].value);
       if (selected.length === 0) { msgEl.style.color = '#ff7f7f'; msgEl.textContent = 'Select at least 1 friend.'; return; }
 
+           if (typeof window.isCleanClubText === 'function' && !window.isCleanClubText(gName)) {
+        msgEl.style.color = '#ff7f7f';
+        msgEl.textContent = '⚠️ Please choose a school-appropriate group name.';
+        return;
+      }
       var myDisplay = ctx.me.displayName || ctx.me.username || ctx.myKey;
       var members = [myDisplay].concat(selected);
+
       var groupId = 'grp_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
       var newGroup = { id: groupId, name: gName, members: members, messages: [] };
 
@@ -718,9 +733,12 @@
       document.getElementById('chatSendForm').dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
     };
 
-    window.sendOneClickChallenge = async function(friendKeyRaw) {
+        window.sendOneClickChallenge = async function(friendKeyRaw, baseSecOpt, incSecOpt) {
       var ctx = getContext(true);
       if (!ctx) return;
+      var baseSec = Number(baseSecOpt) || 600;
+      var incSec = Number(incSecOpt) || 0;
+      var tcLabel = Math.round(baseSec / 60) + '+' + incSec;
       var fKey = findUserKey(ctx.db, friendKeyRaw) || friendKeyRaw;
       var friendUser = ctx.db[fKey];
       var myDisplay = ctx.me.displayName || ctx.me.username || ctx.myKey;
@@ -732,7 +750,7 @@
           await window.ClubDB.saveRoom(roomCode, {
             status: 'waiting', hostKey: ctx.myKey, hostName: myDisplay,
             hostElo: ctx.me.onlineElo || 1000, hostAvatar: ctx.me.avatar || '♚',
-            guestKey: null, guestName: null, baseSec: 600, incSec: 0,
+            guestKey: null, guestName: null, baseSec: baseSec, incSec: incSec,
             moves: [], lastMoveObj: null, drawOfferBy: null, endedBy: null, reason: null, updatedAt: now
           });
         } catch (e) {}
@@ -741,8 +759,8 @@
       var msgObj = {
         id: 'msg_' + now + '_' + Math.floor(Math.random() * 1000),
         from: myDisplay, fromKey: ctx.myKey,
-        text: '⚔️ Chess Challenge! Room Code: ' + roomCode,
-        challengeCode: roomCode, ts: now, reactions: {}
+        text: '⚔️ ' + tcLabel + ' Chess Challenge! Room Code: ' + roomCode,
+        challengeCode: roomCode, challengeTc: tcLabel, ts: now, reactions: {}
       };
 
       ctx.me.dms = ctx.me.dms || {};
@@ -885,8 +903,11 @@
         return;
       }
 
-      inpEl.disabled = false;
+            inpEl.disabled = false;
       btnEl.disabled = false;
+      var fenBtn = document.getElementById('chatFenBtn');
+      if (fenBtn) fenBtn.disabled = false;
+
       var msgs = new Array();
       var myDisplay = ctx.me.displayName || ctx.me.username || ctx.myKey;
       var quickChipsHtml = '<div style="display:flex; gap:5px; flex-wrap:wrap; margin-top:6px;">' +
@@ -908,12 +929,19 @@
         var fName = fUser.displayName || fKey;
         var blockedByPrivacy = (fUser.privacy && fUser.privacy.allowMessages === false);
         var isLiveHere = onlinePeers[fKey.toLowerCase()] && (Date.now() - onlinePeers[fKey.toLowerCase()] < 60000);
-        headerEl.innerHTML = '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">' +
+                headerEl.innerHTML = '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">' +
           '<span>' + formatAvatarHtml(fUser, 22) + escapeHtml(fName) + (isLiveHere ? ' <span style="color:#7fffd4;font-size:11px;">● In Room</span>' : '') + '</span>' +
-          '<button type="button" class="btn-sm" style="border-color:#ffd54f; color:#ffd54f; padding:4px 9px; font-size:11px;" onclick="sendOneClickChallenge(\'' + escapeJs(fKey) + '\')">⚔️ Send 1-Click Challenge</button>' +
+          '<div style="display:flex;gap:4px;align-items:center;">' +
+            '<select id="dmChalTcSel" style="background:#16161b;color:#ffd54f;border:1px solid #3c4043;border-radius:6px;padding:4px 6px;font-size:12px;font-weight:800;">' +
+              '<option value="180,0">3+0</option><option value="300,0">5+0</option><option value="600,0" selected>10+0</option><option value="900,10">15+10</option>' +
+            '</select>' +
+            '<button type="button" class="btn-sm" style="border-color:#ffd54f; color:#ffd54f; padding:4px 9px; font-size:11px;" onclick="var p=(document.getElementById(\'dmChalTcSel\').value||\'600,0\').split(\',\');sendOneClickChallenge(\'' + escapeJs(fKey) + '\',p[0],p[1])">⚔️ Challenge</button>' +
+          '</div>' +
         '</div>' + (!blockedByPrivacy ? quickChipsHtml : '') + replyBannerHtml;
         inpEl.disabled = blockedByPrivacy;
         btnEl.disabled = blockedByPrivacy;
+        if (fenBtn) fenBtn.disabled = blockedByPrivacy;
+
         inpEl.placeholder = blockedByPrivacy ? (fName + ' has disabled direct messages.') : 'Type a message...';
         msgs = getDmThread(ctx, fKey);
         if (msgs.length) markRoomSeen(ctx, 'dm_' + fKey, msgs[msgs.length - 1].ts || Date.now());
@@ -968,14 +996,35 @@
           : '';
 
         var bodyContent = quoteHtml + escapeHtml(m.text);
-        if (m.challengeCode) {
+                if (m.sharedFen) {
+          var rows = String(m.sharedFen).split(' ')[0].split('/');
+          var uMap = { K:'♔', Q:'♕', R:'♖', B:'♗', N:'♘', P:'♙', k:'♚', q:'♛', r:'♜', b:'♝', n:'♞', p:'♟' };
+          var bHtml = '<div style="display:grid;grid-template-columns:repeat(8,20px);grid-template-rows:repeat(8,20px);border:1.5px solid #7fffd4;border-radius:4px;overflow:hidden;margin:5px 0;">';
+          for (var r = 0; r < 8; r++) {
+            var line = rows[r] || '8', c = 0;
+            for (var chIdx = 0; chIdx < line.length; chIdx++) {
+              var ch = line[chIdx];
+              if (ch >= '1' && ch <= '8') {
+                for (var z = 0; z < parseInt(ch, 10); z++) { bHtml += '<div style="background:' + ((r+c)%2===0?'#eeeed2':'#769656') + ';"></div>'; c++; }
+              } else {
+                bHtml += '<div style="background:' + ((r+c)%2===0?'#eeeed2':'#769656') + ';display:flex;align-items:center;justify-content:center;font-size:14px;color:' + (ch===ch.toUpperCase()?'#fff':'#111') + ';text-shadow:' + (ch===ch.toUpperCase()?'0 1px 1px #000':'none') + ';">' + (uMap[ch]||'') + '</div>';
+                c++;
+              }
+            }
+          }
+          bHtml += '</div>';
+          bodyContent = quoteHtml + '<div style="background:#16161b;border:1px solid #3c4043;border-radius:8px;padding:7px 9px;color:#fff;">' +
+            '<div style="font-size:11px;font-weight:900;color:#7fffd4;">♟️ SHARED POSITION</div>' + bHtml +
+            '<a href="Play-Bot.html?fen=' + encodeURIComponent(m.sharedFen) + '" style="display:inline-block;padding:4px 9px;background:#7fffd4;color:#16161b;border-radius:5px;font-weight:900;font-size:11px;text-decoration:none;">⚔️ Play Position vs Bot</a>' +
+          '</div>';
+        } else if (m.challengeCode) {
           var isExpired = (Date.now() - (m.ts || 0)) > 10 * 60 * 1000;
           var playUrl = 'Play-Online.html?room=' + encodeURIComponent(m.challengeCode);
           var btnHtml = isExpired
             ? '<span style="display:inline-block; padding:4px 9px; background:#2b2b36; color:#888; border-radius:5px; font-weight:800; font-size:11px;">⌛ Challenge Expired</span>'
             : '<a href="' + playUrl + '" style="display:inline-block; padding:5px 11px; background:#7fffd4; color:#16161b; border-radius:5px; font-weight:900; font-size:11px; text-decoration:none;">' + (isMe ? '▶ Re-enter Game Room' : '▶ Accept & Join Game') + '</a>';
           bodyContent = '<div style="background:#16161b; border:1px solid #ffd54f; border-radius:8px; padding:8px 10px; color:#fff; margin-top:2px;">' +
-            '<div style="font-weight:900; color:#ffd54f; font-size:12px;">⚔️ 1-CLICK CHESS CHALLENGE</div>' +
+            '<div style="font-weight:900; color:#ffd54f; font-size:12px;">⚔️ ' + escapeHtml(m.challengeTc || '10+0') + ' CHESS CHALLENGE</div>' +
             '<div style="font-size:11px; color:#ccc; margin:3px 0 7px 0;">Room Code: <strong>' + escapeHtml(m.challengeCode) + '</strong></div>' + btnHtml +
           '</div>';
         }
@@ -995,6 +1044,17 @@
       if (wasNearBottom) boxEl.scrollTop = boxEl.scrollHeight;
     }
 
+        window.promptShareFenInChat = function() {
+      if (!activeRoom) return;
+      var fen = prompt('Paste a FEN string to share a live mini-board in chat:', 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1');
+      if (!fen || !fen.trim()) return;
+      var cleanFen = fen.trim().slice(0, 100);
+      if (cleanFen.split('/').length !== 8) { showFeedback('⚠️ Invalid FEN string (must have 8 ranks).', true); return; }
+      var inp = document.getElementById('chatMsgInp');
+      inp.value = '[FEN]' + cleanFen;
+      document.getElementById('chatSendForm').dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+    };
+
     document.getElementById('chatSendForm').addEventListener('submit', function(e) {
       e.preventDefault();
       var ctx = getContext(true);
@@ -1002,13 +1062,23 @@
       var inp = document.getElementById('chatMsgInp');
       var txt = (inp.value || '').trim().slice(0, 300);
       if (!txt) return;
+      var sharedFen = null;
+      if (txt.indexOf('[FEN]') === 0) {
+        sharedFen = txt.slice(5).trim();
+        txt = '♟️ Shared a chess position';
+      } else if (typeof window.isCleanClubText === 'function' && !window.isCleanClubText(txt)) {
+        showFeedback('⚠️ Message blocked: please keep chat school-appropriate and avoid sharing personal info.', true);
+        return;
+      }
+
 
       var myDisplay = ctx.me.displayName || ctx.me.username || ctx.myKey;
-      var msgObj = {
+           var msgObj = {
         id: 'msg_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
-        from: myDisplay, fromKey: ctx.myKey, text: txt, ts: Date.now(), reactions: {},
+        from: myDisplay, fromKey: ctx.myKey, text: txt, sharedFen: sharedFen, ts: Date.now(), reactions: {},
         replyTo: replyingToMsg ? Object.assign({}, replyingToMsg) : null
       };
+
       replyingToMsg = null;
 
       if (activeRoom.type === 'dm') {
@@ -1052,12 +1122,14 @@
       renderRoomsList(ctx);
     });
 
-    async function syncOnlyMyRow() {
+        async function syncOnlyMyRow() {
       var db = window.ClubDB;
       var ctx = getContext(false);
       if (!db || !db.ready || !ctx || !ctx.myKey) return false;
       try {
-        var res = await fetch(db.url + '/rest/v1/club_users?username=eq.' + encodeURIComponent(ctx.myKey) + '&select=username,data', { headers: { 'apikey': db.key } });
+        if (db.ensureSession) await db.ensureSession();
+        var res = await fetch(db.url + '/rest/v1/club_users?username=eq.' + encodeURIComponent(ctx.myKey) + '&select=username,data', { headers: db.getHeaders ? db.getHeaders('') : { 'apikey': db.key } });
+
         if (res.ok) {
           var rows = await res.json();
           if (rows && rows.at(0) && rows.at(0).data) {
