@@ -193,9 +193,11 @@
       line-height: 1.4;
     }
     .pm-btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
-    .pm-btn {
+        .pm-btn {
       flex: 1;
       min-width: 80px;
+      min-height: 40px;
+      touch-action: manipulation;
       padding: 9px 10px;
       border-radius: 6px;
       border: 1px solid #3c4043;
@@ -206,6 +208,27 @@
       cursor: pointer;
       transition: 0.15s;
     }
+    .pm-mini-board {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      max-width: 190px;
+      margin: 2px auto;
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      grid-template-rows: repeat(8, 1fr);
+      border: 1.5px solid #3c4043;
+      border-radius: 7px;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .pm-mini-sq {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      line-height: 1;
+    }
+
     .pm-btn:hover { border-color: #7fffd4; color: #7fffd4; }
     .pm-btn-mint {
       background: #7fffd4;
@@ -222,18 +245,20 @@
       background: #ff5252;
       color: #ffffff;
     }
-    .pm-input, .pm-select {
+        .pm-input, .pm-select {
       width: 100%;
+      min-height: 40px;
       box-sizing: border-box;
       padding: 9px 10px;
       border-radius: 6px;
       border: 1px solid #3c4043;
       background: #16161b;
       color: #fff;
-      font-size: 13px;
+      font-size: 16px;
       font-weight: 700;
       outline: none;
     }
+
     .pm-input:focus, .pm-select:focus { border-color: #7fffd4; }
     .pm-palette {
       display: grid;
@@ -387,9 +412,11 @@
 
     <!-- VIEW 1: COMMUNITY FEED -->
     <div id="view-feed">
-      <div class="pm-feed-bar">
-        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <div class="pm-feed-bar">
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; flex:1;">
+          <input type="text" id="feed-search-inp" class="pm-input" placeholder="🔍 Search title or creator..." style="max-width:210px;" oninput="renderCommunityFeed()" />
           <select id="feed-filter-diff" class="pm-select" style="width:auto;" onchange="renderCommunityFeed()">
+
             <option value="all">All Difficulties</option>
             <option value="Easy">🟢 Easy</option>
             <option value="Medium">🟡 Medium</option>
@@ -433,9 +460,10 @@
 
           <div id="solve-hint-box" style="display:none; background:#16161b; border:1px solid #ffd54f; border-radius:6px; padding:9px 11px; font-size:12px; color:#ffd54f;"></div>
 
-          <div class="pm-btn-row">
+                    <div class="pm-btn-row">
             <button type="button" class="pm-btn" id="solve-hint-btn" onclick="revealSolveHint()">💡 Show Hint</button>
             <button type="button" class="pm-btn" onclick="retryActivePuzzle()">↻ Retry</button>
+            <button type="button" class="pm-btn" onclick="sparActivePuzzleVsBot()">⚔️ Spar Bot</button>
             <button type="button" class="pm-btn" id="solve-share-btn" onclick="copyPuzzleShareLink()">🔗 Share</button>
           </div>
 
@@ -492,10 +520,13 @@
               Recorded Moves: <span id="create-rec-moves">(none yet — play move 1 on board!)</span>
             </div>
 
-            <div class="pm-btn-row">
+                       <div class="pm-btn-row">
               <button type="button" class="pm-btn" onclick="undoRecordedMove()">↩ Undo Move</button>
+              <button type="button" class="pm-btn" id="create-sf-verify-btn" onclick="verifySolutionWithStockfish()">⚡ Verify SF19</button>
               <button type="button" class="pm-btn" onclick="cancelRecordingSolution()">← Edit Board</button>
             </div>
+            <div id="create-sf-report" style="display:none;background:#16161b;border:1px solid #7fffd4;border-radius:6px;padding:8px 10px;font-size:12px;color:#7fffd4;"></div>
+
 
             <input type="text" id="create-title-input" class="pm-input" placeholder="Puzzle Title (e.g., Find the Back-Rank Mate!)" maxlength="60" />
 
@@ -538,7 +569,8 @@
       document.documentElement.style.setProperty('--board-dark', cols[1]);
     })();
 
-    var communityPuzzles = [];
+        var communityPuzzles = [];
+    var pmGenId = 0;
     var activePuzzle = null;
     var solveSt = null;
     var solveStep = 0;
@@ -719,24 +751,7 @@
       });
     }
 
-    // Ultra-Low-Egress Single-Row Supabase Helpers (zero full-table re-uploads)
-    var PUZ_CACHE_KEY = 'clubCustomPuzzles';
-    var PUZ_CACHE_TS_KEY = 'clubCustomPuzzlesSyncedAt';
-    var PUZ_FETCH_COOLDOWN_MS = 30000;
-
-    function getSingleRowHeaders(preferVal) {
-      var key = window.SUPABASE_ANON_KEY || (window.ClubDB && window.ClubDB.key) || '';
-      var h = {
-        'apikey': key,
-        'Content-Type': 'application/json',
-        'Prefer': preferVal || 'resolution=merge-duplicates,return=minimal'
-      };
-      if (key.indexOf('eyJ') === 0) h['Authorization'] = 'Bearer ' + key;
-      return h;
-    }
-
-          // Ultra-Low-Egress Single-Row Supabase Helpers
-    var PUZ_CACHE_KEY = 'clubCustomPuzzles';
+        var PUZ_CACHE_KEY = 'clubCustomPuzzles';
     var PUZ_CACHE_TS_KEY = 'clubCustomPuzzlesSyncedAt';
     var PUZ_FETCH_COOLDOWN_MS = 30000;
 
@@ -745,15 +760,26 @@
       if (window.ClubDB && window.ClubDB.ready && typeof window.ClubDB.upsertPuzzles === 'function') {
         try {
           var ok = await window.ClubDB.upsertPuzzles([puzzleObj]);
-          if (ok) {
-            setSyncPill('☁️ Supabase Synced', true);
-            return true;
-          }
+          if (ok) { setSyncPill('☁️ Supabase Synced', true); return true; }
         } catch (e) {}
       }
       setSyncPill('💾 Local Backup', false);
       return false;
     }
+
+    async function deleteSinglePuzzleInCloud(puzzleId) {
+      if (!puzzleId || !(window.ClubDB && window.ClubDB.ready)) return false;
+      try {
+        await window.ClubDB.ensureSession();
+        var res = await fetch(
+          window.ClubDB.url + '/rest/v1/club_puzzles?id=eq.' + encodeURIComponent(String(puzzleId)),
+          { method: 'DELETE', headers: window.ClubDB.getHeaders('return=minimal') }
+        );
+        if (res.ok) { setSyncPill('☁️ Supabase Synced', true); return true; }
+      } catch (e) {}
+      return false;
+    }
+
 
     async function deleteSinglePuzzleInCloud(puzzleId) {
       if (!puzzleId || !(window.ClubDB && window.ClubDB.ready)) return false;
@@ -804,24 +830,23 @@
       return localList;
     }
 
-    function saveLocalPuzzleCache(list) {
+        function saveLocalPuzzleCache(list) {
       localStorage.setItem(PUZ_CACHE_KEY, JSON.stringify(list));
       localStorage.setItem('clubCustomPuzzlesCache', JSON.stringify(list));
     }
 
-    async function loadCommunityPuzzles(forceRefresh) {
-      var grid = document.getElementById('pm-feed-grid');
-      if (forceRefresh && grid) {
-        grid.innerHTML = '<div style="color:#888; padding:24px;">Refreshing club puzzles...</div>';
+    function buildMiniBoardHtml(fen, flip) {
+      var st = parseF(fen || START_FEN);
+      var out = '<div class="pm-mini-board">';
+      for (var i = 0; i < 64; i++) {
+        var idx = flip ? 63 - i : i;
+        var r = Math.floor(idx / 8), c = idx % 8;
+        var cls = ((r + c) % 2 === 0) ? 'pm-l' : 'pm-d';
+        var p = st.b[idx];
+        var pcHtml = p ? '<span class="' + (isW(p) ? 'pm-pw' : 'pm-pb') + '">' + UNI[p] + '</span>' : '';
+        out += '<div class="pm-mini-sq ' + cls + '">' + pcHtml + '</div>';
       }
-      communityPuzzles = await fetchClubPuzzlesList(!!forceRefresh);
-      renderCommunityFeed();
-    }
-
-
-    function saveLocalPuzzleCache(list) {
-      localStorage.setItem(PUZ_CACHE_KEY, JSON.stringify(list));
-      localStorage.setItem('clubCustomPuzzlesCache', JSON.stringify(list));
+      return out + '</div>';
     }
 
     async function loadCommunityPuzzles(forceRefresh) {
@@ -854,6 +879,7 @@
       var grid = document.getElementById('pm-feed-grid');
       if (!grid) return;
 
+            var qSearch = ((document.getElementById('feed-search-inp') && document.getElementById('feed-search-inp').value) || '').trim().toLowerCase();
       var diffFilter = document.getElementById('feed-filter-diff').value;
       var sortBy = document.getElementById('feed-sort').value;
       var onlyMine = document.getElementById('feed-only-mine').checked;
@@ -862,8 +888,10 @@
       var filtered = communityPuzzles.filter(function(p) {
         if (diffFilter !== 'all' && p.difficulty !== diffFilter) return false;
         if (onlyMine && !canTakeDownPuzzle(p)) return false;
+        if (qSearch && ((p.title || '') + ' ' + (p.author || '')).toLowerCase().indexOf(qSearch) === -1) return false;
         return true;
       });
+
 
       if (sortBy === 'top') {
         filtered.sort(function(a, b) {
@@ -903,10 +931,12 @@
             '<span class="pm-badge" style="background:rgba(255,255,255,0.06); color:' + dCol + '; border:1px solid ' + dCol + ';">' + escHtml(p.difficulty || 'Medium') + ' · ' + moveCount + ' Move' + (moveCount > 1 ? 's' : '') + '</span>' +
             (solvedByMe ? '<span style="font-size:11px; font-weight:800; color:#7fffd4;">✅ Solved</span>' : '<span style="font-size:11px; color:#888;">' + (p.side === 'b' ? '♚ Black' : '♔ White') + '</span>') +
           '</div>' +
+                    buildMiniBoardHtml(p.fen, p.side === 'b') +
           '<div>' +
             '<div style="font-size:16px; font-weight:900; color:#fff;">' + escHtml(p.title || 'Untitled Puzzle') + '</div>' +
             '<div style="font-size:12px; color:#aaa; margin-top:3px;">By <strong style="color:#7fffd4;">' + escHtml(p.author || 'Member') + '</strong> • ' + (p.solves || 0) + ' Solves</div>' +
           '</div>' +
+
           '<div style="display:flex; gap:6px; align-items:center; margin-top:auto;">' +
             '<button type="button" class="pm-btn pm-btn-mint" onclick="openPuzzleToSolve(\'' + escHtml(p.id) + '\')">▶ Solve</button>' +
             '<button type="button" class="pm-vote-btn ' + (isUp ? 'up-active' : '') + '" onclick="toggleFeedVote(\'' + escHtml(p.id) + '\', \'up\')">👍 ' + ups.length + '</button>' +
@@ -1039,11 +1069,55 @@
       }
     }
 
+        function sparActivePuzzleVsBot() {
+      if (!activePuzzle || !activePuzzle.fen) return;
+      var side = activePuzzle.side === 'b' ? 'B' : 'W';
+      window.location.href = 'Play-Bot.html?fen=' + encodeURIComponent(activePuzzle.fen) + '&side=' + side;
+    }
+
+    function verifySolutionWithStockfish() {
+      var box = document.getElementById('create-sf-report');
+      if (!box || !recordBaseFen) return;
+      box.style.display = 'block';
+      box.style.color = '#ffd54f';
+      box.textContent = '⏳ Asking Stockfish 19 WASM to evaluate your position...';
+      try {
+        var w = new Worker('stockfish/stockfish-19-lite-single.js#stockfish-19-lite-single.wasm');
+        var latestEval = '0.00', bestUci = '';
+        var timer = setTimeout(function() { try { w.terminate(); } catch (e) {} box.textContent = '⚠️ Stockfish timed out.'; }, 6000);
+        w.onmessage = function(ev) {
+          var line = String(ev.data || '');
+          if (line.indexOf('uciok') !== -1) { w.postMessage('isready'); return; }
+          if (line.indexOf('readyok') !== -1) {
+            w.postMessage('position fen ' + recordBaseFen);
+            w.postMessage('go depth 14 movetime 900');
+            return;
+          }
+          var m = line.match(/\bscore\s+(cp|mate)\s+(-?\d+)/);
+          if (m) latestEval = m[1] === 'mate' ? ('#' + m[2]) : ((parseInt(m[2], 10) / 100 >= 0 ? '+' : '') + (parseInt(m[2], 10) / 100).toFixed(2));
+          var bm = line.match(/^bestmove\s+(\S+)/);
+          if (bm) {
+            clearTimeout(timer);
+            bestUci = bm[1];
+            try { w.terminate(); } catch (e) {}
+            box.style.color = '#7fffd4';
+            box.innerHTML = '⚡ <strong>Stockfish 19 Eval:</strong> ' + latestEval + ' · <strong>Engine #1 Move:</strong> <code>' + bestUci + '</code>' +
+              (recordedSans[0] ? (' · Your Move 1: <strong>' + escHtml(recordedSans[0]) + '</strong>') : '');
+          }
+        };
+        w.postMessage('uci');
+      } catch (e) {
+        box.textContent = '⚠️ Stockfish unavailable on this device.';
+      }
+    }
+
     function openPuzzleToSolve(id) {
+      pmGenId++;
       var puz = communityPuzzles.find(function(x) { return String(x.id) === String(id); });
       if (!puz) return;
 
       activePuzzle = puz;
+
       solveSt = parseF(puz.fen);
       solveStep = 0;
       solveSelSq = null;
@@ -1237,20 +1311,25 @@
             solveStep++;
             renderSolveBoard(idx, 'pm-good');
 
-            if (solveStep >= sol.length) {
+                        if (solveStep >= sol.length) {
+              if (window.ClubFX) window.ClubFX.playSound('mate');
               solveComplete = true;
               document.getElementById('solve-status').textContent = '🎉 Puzzle Solved! Awesome find!';
               markPuzzleSolvedInCloud(activePuzzle.id);
             } else {
+              if (window.ClubFX) window.ClubFX.playSound(playedSan.indexOf('x') !== -1 ? 'capture' : 'move');
+              var genSnap = ++pmGenId;
               document.getElementById('solve-status').textContent = '✓ Best move (' + playedSan + ')! Opponent replying...';
-              setTimeout(playSolveOpponentReply, 320);
+              setTimeout(function() { if (genSnap === pmGenId) playSolveOpponentReply(); }, 320);
             }
           } else {
+            var genMiss = ++pmGenId;
             solveSelSq = null;
             document.getElementById('solve-status').textContent = '❌ Not quite (' + playedSan + ') — try again!';
             renderSolveBoard(idx, 'pm-wrong');
-            setTimeout(renderSolveBoard, 420);
+            setTimeout(function() { if (genMiss === pmGenId) renderSolveBoard(); }, 420);
           }
+
           return;
         }
       }
@@ -1548,11 +1627,17 @@
         return;
       }
 
-      var title = (document.getElementById('create-title-input').value || '').trim();
+            var title = (document.getElementById('create-title-input').value || '').trim();
+      var hintVal = (document.getElementById('create-hint-input').value || '').trim();
       if (!title) {
         document.getElementById('create-status').textContent = '⚠️ Give your puzzle a title before publishing!';
         return;
       }
+      if (typeof window.isCleanClubText === 'function' && (!window.isCleanClubText(title) || (hintVal && !window.isCleanClubText(hintVal)))) {
+        document.getElementById('create-status').textContent = '⚠️ Please keep puzzle titles and hints appropriate and free of personal info.';
+        return;
+      }
+
 
       var btn = document.getElementById('create-publish-btn');
       btn.disabled = true;
