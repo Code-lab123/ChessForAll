@@ -98,12 +98,20 @@
       </div>
     </div>
 
-    <div id="bmRosterView">
+        <div id="bmRosterView">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-        <div style="font-size:12.5px; color:#9aa0ad; font-weight:700;">Click <strong style="color:#7fffd4;">⚔️ Play Bot</strong> on any card to battle that exact slider profile!</div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap; flex:1; align-items:center;">
+          <input type="text" id="bmRosterSearch" class="bm-inp" placeholder="🔍 Search bots or creators..." style="max-width:210px;min-height:40px;" oninput="renderRoster()" />
+          <select id="bmRosterEloFilter" class="bm-sel" style="width:auto;min-height:40px;" onchange="renderRoster()">
+            <option value="all">All Ratings</option>
+            <option value="low">Beginner (&lt;1000)</option>
+            <option value="mid">Club (1000–1699)</option>
+            <option value="high">Master (1700+)</option>
+          </select>
+        </div>
         <div style="display:flex; gap:8px; align-items:center;">
           <span id="bmSyncBadge" style="font-size:11px; color:#8f96a3;">⚡ Zero-Egress Cache</span>
-          <button type="button" class="bm-btn-dark" style="padding:5px 10px; font-size:11.5px;" onclick="loadAllBots(true)">↻ Refresh</button>
+          <button type="button" class="bm-btn-dark" style="min-height:40px;padding:6px 11px;font-size:12px;" onclick="loadAllBots(true)">↻ Refresh</button>
         </div>
       </div>
       <div class="bm-roster-grid" id="bmRosterGrid"></div>
@@ -113,6 +121,15 @@
       <div class="bm-builder-grid">
         <div class="bm-card">
           <h2>1. Identity &amp; Engine Playstyle Sliders</h2>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;">
+            <span style="font-size:10px;font-weight:800;color:#9aa0ad;width:100%;">⚡ QUICK ARCHETYPE PRESETS:</span>
+            <button type="button" class="bm-btn-dark" style="padding:5px 8px;font-size:11px;" onclick="applyBotPreset('berserker')">🔥 Berserker</button>
+            <button type="button" class="bm-btn-dark" style="padding:5px 8px;font-size:11px;" onclick="applyBotPreset('fortress')">🛡️ Fortress</button>
+            <button type="button" class="bm-btn-dark" style="padding:5px 8px;font-size:11px;" onclick="applyBotPreset('goblin')">💰 Pawn Goblin</button>
+            <button type="button" class="bm-btn-dark" style="padding:5px 8px;font-size:11px;" onclick="applyBotPreset('surgeon')">🏁 Endgame Pro</button>
+          </div>
+
+
           <div class="bm-row-2">
             <div><label class="bm-lbl">Bot Name</label><input type="text" id="bNameInp" class="bm-inp" maxlength="24" value="Tactical Viper" /></div>
             <div><label class="bm-lbl">Avatar</label>
@@ -171,17 +188,20 @@
           <span style="font-weight:800; color:#7fffd4;" id="arenaBotLabel">👤 You</span>
           <span id="arenaBotCaptured" style="letter-spacing:1px; color:#7fffd4; font-weight:800;"></span>
         </div>
-        <div class="bm-controls-row">
-          <button type="button" class="bm-btn-mint" onclick="restartBotMatch('w')">⬜ White</button>
-          <button type="button" class="bm-btn-dark" onclick="restartBotMatch('b')">⬛ Black</button>
-          <button type="button" class="bm-btn-dark" style="color:#ffd54f;" onclick="showBmMoveHint()">💡 Hint</button>
-          <button type="button" class="bm-btn-danger" onclick="resignBotMatch()">🏳️ Resign</button>
-          <button type="button" class="bm-btn-dark" onclick="switchBmView('roster')">◀ Bots</button>
+                <div class="bm-controls-row" style="grid-template-columns: repeat(6, 1fr);">
+          <button type="button" class="bm-btn-mint" style="min-height:40px;" onclick="restartBotMatch('w')">⬜ White</button>
+          <button type="button" class="bm-btn-dark" style="min-height:40px;" onclick="restartBotMatch('b')">⬛ Black</button>
+          <button type="button" class="bm-btn-dark" style="min-height:40px;" onclick="undoBmMove()">↩ Undo</button>
+          <button type="button" class="bm-btn-dark" style="min-height:40px;color:#ffd54f;" onclick="showBmMoveHint()">💡 Hint</button>
+          <button type="button" class="bm-btn-danger" style="min-height:40px;" onclick="resignBotMatch()">🏳️ Resign</button>
+          <button type="button" class="bm-btn-dark" style="min-height:40px;" onclick="switchBmView('roster')">◀ Bots</button>
         </div>
       </div>
 
       <div style="display:flex; flex-direction:column; gap:9px;">
         <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; border-bottom:1px solid #2e3039; padding-bottom:7px;">
+
+
           <div style="display:flex; align-items:center; gap:9px;">
             <div class="bsc-avatar" id="arenaBotAvatar">🤖</div>
             <div>
@@ -189,10 +209,13 @@
               <div style="font-size:11.5px; font-weight:800; color:#ffd54f;" id="arenaBotMeta">1250 Elo</div>
             </div>
           </div>
-          <div style="display:flex; gap:5px; align-items:center;">
+                   <div style="display:flex; gap:5px; align-items:center;">
             <span id="arenaEvalBadge" style="background:#16161b; border:1px solid #3c4043; color:#7fffd4; padding:4px 7px; border-radius:6px; font-family:monospace; font-size:11px; font-weight:800;">0.00</span>
-            <button type="button" class="bm-btn-dark" style="padding:5px 9px; font-size:11px;" onclick="copyActiveBotLink()">🔗 Share</button>
+            <button type="button" class="bm-btn-dark" style="min-height:36px;padding:5px 9px;font-size:11px;" onclick="analyzeBmGame()">🔍 Analyze</button>
+            <button type="button" class="bm-btn-dark" style="min-height:36px;padding:5px 9px;font-size:11px;" onclick="copyActiveBotLink()">🔗 Share</button>
           </div>
+
+
         </div>
         <div class="bsc-bars" id="arenaBotBars"></div>
         <div class="bm-chat-bubble">
@@ -248,13 +271,46 @@
       } catch (e) { return null; }
     }
 
-    window.syncSliders = function() {
+        window.syncSliders = function() {
       byId('valAggr').innerText = byId('slAggr').value + '%';
       byId('valTac').innerText = byId('slTac').value + '%';
       byId('valGreed').innerText = byId('slGreed').value + '%';
       byId('valPos').innerText = byId('slPos').value + '%';
       byId('valEnd').innerText = byId('slEnd').value + '%';
     };
+
+    window.applyBotPreset = function(kind) {
+      var presets = {
+        berserker: { name: 'Crimson Berserker', avatar: '🔥', elo: 1450, bio: 'All-out king hunt with relentless sacrifices.', aggr: 100, tac: 78, greed: 40, pos: 50, end: 55, tStart: 'Your king will not survive the middlegame!', tCap: 'Another defender cleared!', tCheck: 'Check! Feel the heat!', tBlunder: 'Sacrifice or blunder? Let us find out!', tWin: 'Checkmate in flames!', tLose: 'You weathered the storm!' },
+        fortress:  { name: 'Granite Bastion', avatar: '🛡️', elo: 1600, bio: 'Zero weaknesses, iron defense, surgical counterattacks.', aggr: 30, tac: 86, greed: 60, pos: 98, end: 90, tStart: 'Try to find a single weak square.', tCap: 'Cleanly neutralized.', tCheck: 'Counterattack launched.', tBlunder: 'Overextended. Thank you.', tWin: 'Defense wins championships.', tLose: 'Brilliant breakthrough!' },
+        goblin:    { name: 'Treasure Goblin', avatar: '🏴‍☠️', elo: 850, bio: 'Snatches every loose pawn on sight!', aggr: 60, tac: 35, greed: 100, pos: 25, end: 35, tStart: 'Ooh, shiny pawns everywhere!', tCap: 'Into the gold sack!', tCheck: 'Surprise!', tBlunder: 'Free loot!', tWin: 'Rich AND victorious!', tLose: 'Worth it for the pawns!' },
+        surgeon:   { name: 'Endgame Surgeon', avatar: '🧠', elo: 1850, bio: 'Trades queens early and converts tiny pawn edges.', aggr: 45, tac: 90, greed: 70, pos: 88, end: 100, tStart: 'Let us trade down to a pure endgame.', tCap: 'Simplifying the board.', tCheck: 'King activation!', tBlunder: 'That pawn weakness is fatal.', tWin: 'Textbook endgame conversion.', tLose: 'Outplayed in the finale!' }
+      };
+      var p = presets[kind]; if (!p) return;
+      byId('bNameInp').value = p.name; byId('bAvatarSel').value = p.avatar; byId('bEloInp').value = p.elo; byId('bBioInp').value = p.bio;
+      byId('slAggr').value = p.aggr; byId('slTac').value = p.tac; byId('slGreed').value = p.greed; byId('slPos').value = p.pos; byId('slEnd').value = p.end;
+      byId('tStartInp').value = p.tStart; byId('tCapInp').value = p.tCap; byId('tCheckInp').value = p.tCheck; byId('tBlunderInp').value = p.tBlunder; byId('tWinInp').value = p.tWin; byId('tLoseInp').value = p.tLose;
+      window.syncSliders();
+    };
+
+    window.cloneBotToBuilder = function(b) {
+      if (!b) return;
+      byId('bNameInp').value = (b.name + ' v2').slice(0, 24);
+      byId('bAvatarSel').value = b.avatar || '🤖';
+      byId('bEloInp').value = b.elo || 1250;
+      byId('bBioInp').value = b.bio || '';
+      byId('slAggr').value = b.aggr; byId('slTac').value = b.tac; byId('slGreed').value = b.greed; byId('slPos').value = b.pos; byId('slEnd').value = b.end;
+      if (b.talk) {
+        byId('tStartInp').value = b.talk.start || ''; byId('tCapInp').value = b.talk.cap || '';
+        byId('tCheckInp').value = b.talk.check || ''; byId('tBlunderInp').value = b.talk.blunder || '';
+        byId('tWinInp').value = b.talk.win || ''; byId('tLoseInp').value = b.talk.lose || '';
+      }
+      window.syncSliders();
+      switchBmView('create');
+      byId('bmFormMsg').innerText = '🧬 Cloned "' + b.name + '" — tweak any slider & publish!';
+    };
+
+
 
     function readFormBot() {
       var curUser = (localStorage.getItem('chessSiteCurrentUser') || '').trim() || 'Guest Creator';
@@ -320,12 +376,23 @@
       if (byId('bmSyncBadge')) byId('bmSyncBadge').innerText = '🔗 Copied ' + bot.name + ' link!';
     };
 
-         function renderRoster() {
+                  window.renderRoster = function() {
       var grid = byId('bmRosterGrid');
       if (!grid) return;
-      if (byId('bmRosterCount')) byId('bmRosterCount').innerText = ALL_BOTS.length;
+      var q = ((byId('bmRosterSearch') && byId('bmRosterSearch').value) || '').trim().toLowerCase();
+      var eloF = (byId('bmRosterEloFilter') && byId('bmRosterEloFilter').value) || 'all';
+      var shown = ALL_BOTS.filter(function(b) {
+        if (q && ((b.name + ' ' + (b.author || '') + ' ' + (b.bio || '')).toLowerCase().indexOf(q) === -1)) return false;
+        if (eloF === 'low' && b.elo >= 1000) return false;
+        if (eloF === 'mid' && (b.elo < 1000 || b.elo >= 1700)) return false;
+        if (eloF === 'high' && b.elo < 1700) return false;
+        return true;
+      });
+      if (byId('bmRosterCount')) byId('bmRosterCount').innerText = shown.length;
       grid.innerHTML = '';
-      ALL_BOTS.forEach(function(b) {
+      shown.forEach(function(b) {
+
+
         var card = document.createElement('div');
         card.className = 'bot-showcase-card';
         card.style.cssText = 'position:relative; z-index:5;';
@@ -356,10 +423,22 @@
           window.launchBotMatch(b);
         });
 
+                var cloneBtn = document.createElement('button');
+        cloneBtn.type = 'button';
+        cloneBtn.className = 'bm-btn-dark';
+        cloneBtn.style.cssText = 'padding:10px 11px; cursor:pointer;';
+        cloneBtn.title = 'Clone & Customize Bot';
+        cloneBtn.textContent = '🧬';
+        cloneBtn.addEventListener('click', function(ev) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          window.cloneBotToBuilder(b);
+        });
+
         var shareBtn = document.createElement('button');
         shareBtn.type = 'button';
         shareBtn.className = 'bm-btn-dark';
-        shareBtn.style.cssText = 'padding:10px 12px; cursor:pointer;';
+        shareBtn.style.cssText = 'padding:10px 11px; cursor:pointer;';
         shareBtn.textContent = '🔗';
         shareBtn.addEventListener('click', function(ev) {
           ev.preventDefault();
@@ -369,7 +448,10 @@
         });
 
         btnRow.appendChild(playBtn);
+        btnRow.appendChild(cloneBtn);
         btnRow.appendChild(shareBtn);
+
+
         card.appendChild(topWrap);
         card.appendChild(barsWrap);
         card.appendChild(btnRow);
@@ -824,7 +906,18 @@ fr: (chosen.code >> 9) & 7, fc: (chosen.code >> 6) & 7, tr: (chosen.code >> 3) &
 isENPassant: (chosen.code & 4096) !== 0, isCastle: (chosen.code & 8192) !== 0, score: chosen.score
 };
 }
-var bmSfWorker = null, bmSfReady = false, bmSfFailed = false, bmSfTimer = null, bmSfJob = null;
+var bmSfWorker = null, bmSfReady = false, bmSfFailed = false, bmSfTimer = null, bmSfJob = null, bmGenId = 0;
+
+function updateRookCastlingFlags(pc, fr, fc, tr, tc) {
+  if (pc === 'K') hasMoved.W_K = true;
+  if (pc === 'k') hasMoved.B_K = true;
+  if ((fr === 7 && fc === 0) || (tr === 7 && tc === 0)) hasMoved.W_R1 = true;
+  if ((fr === 7 && fc === 7) || (tr === 7 && tc === 7)) hasMoved.W_R8 = true;
+  if ((fr === 0 && fc === 0) || (tr === 0 && tc === 0)) hasMoved.B_R1 = true;
+  if ((fr === 0 && fc === 7) || (tr === 0 && tc === 7)) hasMoved.B_R8 = true;
+}
+
+
 
 function initBmStockfish(paths) {
   var list = paths || new Array(
@@ -836,7 +929,7 @@ function initBmStockfish(paths) {
   try {
     if (bmSfWorker) { try { bmSfWorker.terminate(); } catch (e) {} }
     bmSfWorker = new Worker(cur);
-    bmSfWorker.onmessage = function(ev) {
+        bmSfWorker.onmessage = function(ev) {
       var line = String(ev.data || '');
       if (line.indexOf('uciok') !== -1) {
         try { bmSfWorker.postMessage('setoption name MultiPV value 3'); bmSfWorker.postMessage('isready'); } catch (e) { bmSfFailed = true; }
@@ -847,9 +940,18 @@ function initBmStockfish(paths) {
         bmSfReady = true;
         var badge = byId('bmSyncBadge');
         if (badge) badge.innerText = '⚡ SF19 WASM + Sliders Active';
+        if (bmSfJob && bmSfJob.waitingReady && bmSfJob.gen === bmGenId) {
+          bmSfJob.waitingReady = false;
+          try {
+            bmSfWorker.postMessage('position fen ' + bmSfJob.fen);
+            bmSfWorker.postMessage(bmSfJob.goCmd);
+          } catch (e) { bmSfJob = null; bmSfFailed = true; runJsBotMove(); }
+        }
         return;
       }
-      if (!bmSfJob) return;
+      if (!bmSfJob || bmSfJob.waitingReady || bmSfJob.gen !== bmGenId) return;
+
+
       var pvM = line.match(/\bmultipv\s+(\d+)/);
       var sM = line.match(/\bscore\s+(cp|mate)\s+(-?\d+)/);
       var moveM = line.match(/\bpv\s+([a-h][1-8][a-h][1-8][qrbn]?)/i);
@@ -945,31 +1047,43 @@ function finishStockfishCustomMove(fallbackUci, job) {
   });
 }
 
-function executeBotTurn() {
-  if (gameResult !== '*') return;
+function executeBotTurn(genSnap) {
+  if (gameResult !== '*' || (typeof genSnap === 'number' && genSnap !== bmGenId)) return;
   var botColor = playerColor === 'W' ? 'B' : 'W';
   if (turn !== botColor) return;
 
   var elo = Number(activeBot.elo) || 1200;
-  // Low-Elo human slip for <1000 custom bots
   if (elo < 1000 && Math.random() < ((1000 - elo) / 1800)) {
     runJsBotMove();
     return;
   }
 
   if (bmSfReady && !bmSfFailed && bmSfWorker) {
-        var skill = Math.max(0, Math.min(20, Math.round((elo - 200) / 120)));
-    var depth = elo >= 2400 ? 22 : (elo >= 1800 ? 15 : (elo >= 1300 ? 10 : 6));
-    var mTime = elo >= 2400 ? 2500 : (elo >= 1800 ? 850 : (elo >= 1300 ? 400 : 180));
+    var genNow = ++bmGenId;
+    var skill = Math.max(0, Math.min(20, Math.round((elo - 200) / 120)));
+    var depth = elo >= 2400 ? 0 : (elo >= 1800 ? 12 : (elo >= 1300 ? 8 : 5));
+    var mTime = elo >= 2400 ? 1400 : (elo >= 1800 ? 600 : (elo >= 1300 ? 320 : 160));
+    var goCmd = depth > 0 ? ('go depth ' + depth + ' movetime ' + mTime) : ('go movetime ' + mTime);
 
     bmSfJob = {
+      gen: genNow,
+      fen: getBmFen(),
+      goCmd: goCmd,
+      waitingReady: true,
       cands: {},
-      timeout: setTimeout(function() { bmSfJob = null; bmSfFailed = true; runJsBotMove(); }, 4500)
+      timeout: setTimeout(function() {
+        if (bmSfJob && bmSfJob.gen === genNow) {
+          bmSfJob = null;
+          try { bmSfWorker.postMessage('stop'); } catch (e) {}
+          runJsBotMove();
+        }
+      }, 5000)
     };
     try {
+      bmSfWorker.postMessage('stop');
       bmSfWorker.postMessage('setoption name Skill Level value ' + skill);
-      bmSfWorker.postMessage('position fen ' + getBmFen());
-      bmSfWorker.postMessage('go depth ' + depth + ' movetime ' + mTime);
+      bmSfWorker.postMessage('setoption name UCI_LimitStrength value false');
+      bmSfWorker.postMessage('isready');
       return;
     } catch (e) {
       bmSfJob = null;
@@ -987,26 +1101,30 @@ function runJsBotMove() {
 }
 
 function commitBotMoveToBoard(mv) {
+  var pc = bd.at(mv.fr).at(mv.fc), isCap = (bd.at(mv.tr).at(mv.tc) !== '' || mv.isENPassant);
+  var san = buildSAN(mv.fr, mv.fc, mv.tr, mv.tc, mv);
+  var promoCh = mv.promo ? mv.promo.toUpperCase() : 'Q';
+  if (mv.isENPassant) bd.at(mv.fr).splice(mv.tc, 1, '');
+  bd.at(mv.tr).splice(mv.tc, 1, pc); bd.at(mv.fr).splice(mv.fc, 1, '');
+  if (pc === 'p' && mv.tr === 7) { bd.at(mv.tr).splice(mv.tc, 1, promoCh.toLowerCase()); san += '=' + promoCh; }
+  if (pc === 'P' && mv.tr === 0) { bd.at(mv.tr).splice(mv.tc, 1, promoCh); san += '=' + promoCh; }
+  if ((pc === 'K' || pc === 'k') && Math.abs(mv.tc - mv.fc) === 2) {
+    var cr = bd.at(mv.tr); if (mv.tc === 6) { cr.splice(5, 1, cr.at(7)); cr.splice(7, 1, ''); } else { cr.splice(3, 1, cr.at(0)); cr.splice(0, 1, ''); }
+  }
+  updateRookCastlingFlags(pc, mv.fr, mv.fc, mv.tr, mv.tc);
+  halfMoves = (pc === 'p' || pc === 'P' || isCap) ? 0 : halfMoves + 1;
+  lastMove = { fr: mv.fr, fc: mv.fc, tr: mv.tr, tc: mv.tc };
+  epSquare = ((pc === 'p' || pc === 'P') && Math.abs(mv.tr - mv.fr) === 2) ? { r: (mv.fr + mv.tr) / 2, c: mv.tc } : null;
+  if (check(playerColor, bd)) { san += '+'; botSpeak(activeBot.talk.check); }
+  else if (isCap) botSpeak(activeBot.talk.cap);
+  if (window.ClubFX) window.ClubFX.playSound(isCap ? 'capture' : 'move');
+  var wp = (-mv.score / 100).toFixed(2);
+  byId('arenaEvalBadge').innerText = (wp > 0 ? '+' : '') + wp;
+  moveHistory.push(san); renderMoveList(); saveState();
+  turn = playerColor; checkEndState(playerColor); drawBoard();
+}
 
-var pc = bd.at(mv.fr).at(mv.fc), isCap = (bd.at(mv.tr).at(mv.tc) !== '' || mv.isENPassant);
-var san = buildSAN(mv.fr, mv.fc, mv.tr, mv.tc, mv);
-if (mv.isENPassant) bd.at(mv.fr).splice(mv.tc, 1, '');
-bd.at(mv.tr).splice(mv.tc, 1, pc); bd.at(mv.fr).splice(mv.fc, 1, '');
-if (pc === 'p' && mv.tr === 7) bd.at(mv.tr).splice(mv.tc, 1, 'q');
-if (pc === 'P' && mv.tr === 0) bd.at(mv.tr).splice(mv.tc, 1, 'Q');
-if ((pc === 'K' || pc === 'k') && Math.abs(mv.tc - mv.fc) === 2) {
-var cr = bd.at(mv.tr); if (mv.tc === 6) { cr.splice(5, 1, cr.at(7)); cr.splice(7, 1, ''); } else { cr.splice(3, 1, cr.at(0)); cr.splice(0, 1, ''); }
-}
-if (pc === 'K') hasMoved.W_K = true; if (pc === 'k') hasMoved.B_K = true;
-lastMove = { fr: mv.fr, fc: mv.fc, tr: mv.tr, tc: mv.tc };
-epSquare = ((pc === 'p' || pc === 'P') && Math.abs(mv.tr - mv.fr) === 2) ? { r: (mv.fr + mv.tr) / 2, c: mv.tc } : null;
-if (check(playerColor, bd)) { san += '+'; botSpeak(activeBot.talk.check); }
-else if (isCap) botSpeak(activeBot.talk.cap);
-var wp = (-mv.score / 100).toFixed(2);
-byId('arenaEvalBadge').innerText = (wp > 0 ? '+' : '') + wp;
-moveHistory.push(san); renderMoveList(); saveState();
-turn = playerColor; checkEndState(playerColor); drawBoard();
-}
+
 function saveBotMatchToAccount(outcomeStr) {
 if (gameSavedToAccount || !moveHistory.length) return;
 gameSavedToAccount = true;
@@ -1083,14 +1201,45 @@ byId('arenaBotBars').innerHTML = renderBarsHtml(bot);
 switchBmView('arena');
 restartBotMatch('w');
 };
-window.restartBotMatch = function(sideChar) {
-playerColor = (sideChar === 'b' || sideChar === 'B') ? 'B' : 'W';
-bd = JSON.parse(JSON.stringify(start)); sel = hintFrom = hintTo = lastMove = epSquare = null; moves = new Array();
-turn = 'W'; halfMoves = 0; gameResult = '*'; gameSavedToAccount = false; moveHistory = new Array(); boardHistory = new Array();
-hasMoved = { W_K:false, W_R1:false, W_R8:false, B_K:false, B_R1:false, B_R8:false };
-saveState(); renderMoveList(); botSpeak(activeBot.talk.start); checkEndState('W'); drawBoard();
-if (playerColor === 'B') setTimeout(executeBotTurn, 380);
+window.undoBmMove = function() {
+  if (gameResult !== '*' || turn !== playerColor) return;
+  var minLen = playerColor === 'W' ? 3 : 4;
+  if (boardHistory.length < minLen) return;
+  bmGenId++;
+  boardHistory.pop();
+  boardHistory.pop();
+  var snap = JSON.parse(boardHistory.at(-1));
+  bd = snap.bd; hasMoved = snap.hasMoved; epSquare = snap.epSquare;
+  moveHistory = snap.moveHistory.slice(); lastMove = snap.lastMove; halfMoves = snap.halfMoves || 0;
+  sel = hintFrom = hintTo = null; moves = new Array();
+  renderMoveList(); checkEndState(playerColor); drawBoard();
 };
+
+window.analyzeBmGame = function() {
+  if (!moveHistory.length) return;
+  var pgnOut = new Array();
+  for (var i = 0; i < moveHistory.length; i += 2) {
+    pgnOut.push((i / 2 + 1) + '. ' + moveHistory.at(i) + (moveHistory.at(i + 1) ? ' ' + moveHistory.at(i + 1) : ''));
+  }
+  var wName = playerColor === 'W' ? 'Club Player' : (activeBot.name + ' (' + activeBot.elo + ')');
+  var bName = playerColor === 'B' ? 'Club Player' : (activeBot.name + ' (' + activeBot.elo + ')');
+  var fullPgn = '[Event "Custom Bot Studio Match"]\n[White "' + wName + '"]\n[Black "' + bName + '"]\n[Result "' + gameResult + '"]\n\n' + pgnOut.join(' ');
+  localStorage.setItem('chessPendingAnalysisPgn', fullPgn);
+  window.location.href = 'Analysis.html';
+};
+
+window.restartBotMatch = function(sideChar) {
+  var genSnap = ++bmGenId;
+  if (bmSfJob) { clearTimeout(bmSfJob.timeout); bmSfJob = null; }
+  playerColor = (sideChar === 'b' || sideChar === 'B') ? 'B' : 'W';
+  bd = JSON.parse(JSON.stringify(start)); sel = hintFrom = hintTo = lastMove = epSquare = null; moves = new Array();
+  turn = 'W'; halfMoves = 0; gameResult = '*'; gameSavedToAccount = false; moveHistory = new Array(); boardHistory = new Array();
+  hasMoved = { W_K:false, W_R1:false, W_R8:false, B_K:false, B_R1:false, B_R8:false };
+  saveState(); renderMoveList(); botSpeak(activeBot.talk.start); checkEndState('W'); drawBoard();
+  if (playerColor === 'B') setTimeout(function() { executeBotTurn(genSnap); }, 380);
+};
+
+
 function drawBoard() {
 updateCapturedUI();
 var box = byId('bmBoard'); if (!box) return; box.innerHTML = '';
@@ -1128,16 +1277,22 @@ sel = null; moves = new Array(); drawBoard(); return;
 if ((mvPc === 'K' || mvPc === 'k') && Math.abs(col - sel.c) === 2) {
 var cr = bd.at(row); if (col === 6) { cr.splice(5, 1, cr.at(7)); cr.splice(7, 1, ''); } else { cr.splice(3, 1, cr.at(0)); cr.splice(0, 1, ''); }
 }
-if (mvPc === 'K') hasMoved.W_K = true; if (mvPc === 'k') hasMoved.B_K = true;
+updateRookCastlingFlags(mvPc, sel.r, sel.c, row, col);
+var wasCap = (bd.at(row).at(col) !== '' || m.isENPassant);
+halfMoves = (mvPc === 'P' || mvPc === 'p' || wasCap) ? 0 : halfMoves + 1;
 lastMove = { fr: sel.r, fc: sel.c, tr: row, tc: col };
 epSquare = m.isDouble ? { r: (sel.r + row) / 2, c: col } : null;
 var nextCl = playerColor === 'W' ? 'B' : 'W';
 if (check(nextCl, bd)) san += '+';
+if (window.ClubFX) window.ClubFX.playSound(wasCap ? 'capture' : 'move');
 moveHistory.push(san); renderMoveList(); saveState();
 sel = hintFrom = hintTo = null; moves = new Array();
 if (checkEndState(nextCl)) { drawBoard(); return; }
 turn = nextCl; drawBoard();
-setTimeout(executeBotTurn, 260);
+var genTurn = ++bmGenId;
+setTimeout(function() { executeBotTurn(genTurn); }, 260);
+
+
 } else {
 sel = isOwn ? { r: row, c: col } : null;
 moves = sel ? getLegal(row, col, bd, false) : new Array();
@@ -1158,7 +1313,11 @@ var nextCl = playerColor === 'W' ? 'B' : 'W';
 moveHistory.push(pr.san + '=' + ch.toUpperCase() + (check(nextCl, bd) ? '+' : ''));
 renderMoveList(); saveState();
 if (checkEndState(nextCl)) { drawBoard(); return; }
-turn = nextCl; drawBoard(); setTimeout(executeBotTurn, 260);
+turn = nextCl; drawBoard();
+var genPromo = ++bmGenId;
+setTimeout(function() { executeBotTurn(genPromo); }, 260);
+
+
 };
 window.bootBotMaker = function() {
   if (!byId('bmRosterGrid')) return;
