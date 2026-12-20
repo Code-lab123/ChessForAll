@@ -66,8 +66,8 @@
     }
     .dp-turn-dot { width: 14px; height: 14px; border-radius: 3px; border: 1px solid #666; flex-shrink: 0; }
     .dp-btn-row { display: flex; gap: 6px; flex-wrap: wrap; }
-    .dp-btn {
-      flex: 1; min-width: 72px; background: #2b2b36; color: #fff; border: 1px solid #3c4043;
+        .dp-btn {
+      flex: 1; min-width: 72px; min-height: 40px; touch-action: manipulation; background: #2b2b36; color: #fff; border: 1px solid #3c4043;
       padding: 8px 9px; border-radius: 7px; cursor: pointer; font-size: 12px; font-weight: 700; font-family: inherit;
     }
     .dp-btn:hover:not(:disabled) { background: #353542; }
@@ -77,7 +77,8 @@
 
     .dp-cal { background: #16161b; border: 1px solid #2e3039; border-radius: 8px; padding: 10px; }
     .dp-cal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-weight: 800; font-size: 13px; }
-    .dp-cal-nav { background: #2b2b36; border: 1px solid #3c4043; color: #fff; border-radius: 5px; padding: 3px 9px; cursor: pointer; font-weight: 800; }
+    .dp-cal-nav { min-height: 36px; min-width: 36px; touch-action: manipulation; background: #2b2b36; border: 1px solid #3c4043; color: #fff; border-radius: 5px; padding: 4px 10px; cursor: pointer; font-weight: 800; }
+
     .dp-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
     .dp-cal-dow { font-size: 10px; font-weight: 800; color: #888; padding-bottom: 3px; }
     .dp-day {
@@ -103,16 +104,21 @@
 
   <main class="dp-wrap">
     <section class="dp-board-col">
-      <div class="dp-topbar">
+            <div class="dp-topbar">
         <div>
           <div class="dp-title" id="dp-title">Loading Daily Puzzle...</div>
           <div class="dp-sub" id="dp-date-lbl">Preparing today's tactical challenge...</div>
         </div>
-        <span class="dp-rating-pill" id="dp-rating">Rating: ---</span>
+        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; justify-content:flex-end;">
+          <span class="dp-rating-pill" id="dp-streak-pill" style="background:rgba(255,213,79,0.14);color:#ffd54f;border-color:rgba(255,213,79,0.4);">🔥 0d Streak</span>
+          <span class="dp-rating-pill" id="dp-rating">Rating: ---</span>
+        </div>
       </div>
 
       <div class="dp-board-wrap">
         <div class="dp-board" id="dp-board"></div>
+        <svg id="dp-hint-svg" viewBox="0 0 800 800" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:15;"></svg>
+
 
         <div class="dp-promo" id="dp-promo">
           <div class="dp-modal-card" style="max-width:260px;">
@@ -186,8 +192,10 @@
       clearance: "Clearance Sacrifice", interference: "Interference", zugzwang: "Zugzwang"
     };
 
-    var hardPool = new Array();
-    var todayStr = formatDateKey(new Date());
+        var hardPool = new Array();
+    var dpGenId = 0;
+    function getLiveTodayStr() { return formatDateKey(new Date()); }
+    var todayStr = getLiveTodayStr();
     var selectedDate = todayStr;
     var viewYear = new Date().getFullYear();
     var viewMonth = new Date().getMonth();
@@ -204,6 +212,32 @@
     var hintsUsed = 0;
     var lastMove = { from: -1, to: -1 };
     var sanHistory = new Array();
+
+    function updateDailyStreakPill() {
+      var el = document.getElementById('dp-streak-pill');
+      if (!el) return;
+      var st = computeDailyStreak(solvedMap);
+      el.textContent = '🔥 ' + st + 'd Streak (' + Object.keys(solvedMap).length + ')';
+    }
+
+    function drawDpHintArrow() {
+      var svg = document.getElementById('dp-hint-svg');
+      if (!svg) return;
+      svg.innerHTML = '';
+      if (hintFrom < 0 || hintTo < 0) return;
+      var flip = (solverSide === 'b');
+      var fIdx = flip ? 63 - hintFrom : hintFrom;
+      var tIdx = flip ? 63 - hintTo : hintTo;
+      var x1 = (fIdx % 8) * 100 + 50, y1 = Math.floor(fIdx / 8) * 100 + 50;
+      var x2 = (tIdx % 8) * 100 + 50, y2 = Math.floor(tIdx / 8) * 100 + 50;
+      var ang = Math.atan2(y2 - y1, x2 - x1);
+      var tx = x2 - Math.cos(ang) * 26, ty = y2 - Math.sin(ang) * 26;
+      var h1x = x2 - Math.cos(ang - 0.5) * 40, h1y = y2 - Math.sin(ang - 0.5) * 40;
+      var h2x = x2 - Math.cos(ang + 0.5) * 40, h2y = y2 - Math.sin(ang + 0.5) * 40;
+      svg.innerHTML = '<line x1="'+x1+'" y1="'+y1+'" x2="'+tx+'" y2="'+ty+'" stroke="rgba(127,255,212,0.9)" stroke-width="16" stroke-linecap="round"/>' +
+        '<polygon points="'+x2+','+y2+' '+h1x+','+h1y+' '+h2x+','+h2y+'" fill="rgba(127,255,212,0.95)"/>';
+    }
+
 
     function getActiveUserKey() {
       return (localStorage.getItem('chessSiteCurrentUser') || 'guest').trim().toLowerCase();
@@ -441,12 +475,15 @@
       return hardPool.at(idx);
     }
 
-    function loadDailyPuzzle(dateKey) {
+        function loadDailyPuzzle(dateKey) {
+      todayStr = getLiveTodayStr();
+      if (!dateKey || dateKey > todayStr) dateKey = todayStr;
       selectedDate = dateKey;
       var dObj = parseDateKey(dateKey);
       viewYear = dObj.getFullYear();
       viewMonth = dObj.getMonth();
       renderCalendar();
+      updateDailyStreakPill();
 
       document.getElementById('dp-modal').classList.remove('show');
       document.getElementById('dp-promo').classList.remove('show');
@@ -463,6 +500,7 @@
     }
 
     function startPuzzleState() {
+      var genSnap = ++dpGenId;
       document.getElementById('dp-modal').classList.remove('show');
       document.getElementById('dp-promo').classList.remove('show');
       boardSt = parseF(curPuzzle.fen);
@@ -483,9 +521,13 @@
       renderBoard();
 
       setTimeout(function() {
+        if (genSnap !== dpGenId || !curPuzzle) return;
         if (curPuzzle.moves && curPuzzle.moves.at(0)) {
+          var blTo = nSq(curPuzzle.moves.at(0).slice(2, 4));
+          var blCap = blTo >= 0 && !!boardSt.b[blTo];
           applyUci(curPuzzle.moves.at(0));
           moveStep = 1;
+          if (window.ClubFX) window.ClubFX.playSound(blCap ? 'capture' : 'move');
           renderBoard();
         }
       }, 320);
@@ -544,13 +586,15 @@
         var p = boardSt.b[idx];
         if (p) sq.appendChild(document.createTextNode(UNI[p]));
 
-        (function(realIdx, el) {
+               (function(realIdx, el) {
           el.onclick = function() { handleSquareClick(realIdx, el); };
         })(idx, sq);
 
         boardEl.appendChild(sq);
       }
+      drawDpHintArrow();
     }
+
 
     function openPromoPicker(fromSq, toSq) {
       var overlay = document.getElementById('dp-promo');
@@ -582,31 +626,41 @@
       var testSt = stepMove(boardSt, legal);
       var isInstantMate = inCheck(testSt, testSt.turn === 'w') && legalMoves(testSt).length === 0;
 
-      if (playedUci === expectedUci || isInstantMate) {
+            if (playedUci === expectedUci || isInstantMate) {
+        var wasCap = !!boardSt.b[tSq];
+        var genSnap = ++dpGenId;
         applyUci(isInstantMate ? playedUci : expectedUci);
         moveStep++;
         selSq = null; hintStage = 0; hintFrom = -1; hintTo = -1;
         renderBoard();
 
         if (isInstantMate || moveStep >= curPuzzle.moves.length) {
+          if (window.ClubFX) window.ClubFX.playSound('mate');
           onPuzzleSolved();
         } else {
+          if (window.ClubFX) window.ClubFX.playSound(wasCap ? 'capture' : 'move');
           document.getElementById('dp-status-txt').textContent = 'Best move! Keep going...';
           setTimeout(function() {
-            applyUci(curPuzzle.moves.at(moveStep));
+            if (genSnap !== dpGenId || !curPuzzle || moveStep >= curPuzzle.moves.length) return;
+            var repUci = curPuzzle.moves.at(moveStep);
+            var repCap = !!boardSt.b[nSq(repUci.slice(2, 4))];
+            applyUci(repUci);
             moveStep++;
+            if (window.ClubFX) window.ClubFX.playSound(repCap ? 'capture' : 'move');
             renderBoard();
           }, 300);
         }
       } else {
+        var genMiss = ++dpGenId;
         mistakesMade++;
         selSq = null;
         renderBoard();
         var wrongEl = document.getElementById('dp-board').children[solverSide === 'b' ? 63 - targetIdx : targetIdx];
         if (wrongEl) wrongEl.classList.add('dp-wrong');
         document.getElementById('dp-status-txt').textContent = 'Not quite! Try another move.';
-        setTimeout(renderBoard, 420);
+        setTimeout(function() { if (genMiss === dpGenId) renderBoard(); }, 420);
       }
+
     }
 
     function handleSquareClick(idx) {
@@ -629,13 +683,15 @@
       renderBoard();
     }
 
-    function onPuzzleSolved() {
+        function onPuzzleSolved() {
       saveSolvedDate(selectedDate);
       solvedMap = loadSolvedMap();
       renderCalendar();
+      updateDailyStreakPill();
 
       var totalSolved = Object.keys(solvedMap).length;
       var streak = computeDailyStreak(solvedMap);
+
       document.getElementById('dp-status-txt').textContent = 'Solved! Rating ' + curPuzzle.rating;
       document.getElementById('dp-m-rating').textContent = curPuzzle.rating;
       document.getElementById('dp-m-streak').textContent = streak + 'd';
@@ -743,10 +799,22 @@
       else document.getElementById('dp-modal').classList.remove('show');
     }
 
-    window.addEventListener('storage', function() {
+        window.addEventListener('storage', function() {
+      todayStr = getLiveTodayStr();
       solvedMap = loadSolvedMap();
       renderCalendar();
+      updateDailyStreakPill();
     });
+
+    setInterval(function() {
+      var liveDay = getLiveTodayStr();
+      if (liveDay !== todayStr) {
+        var wasOnToday = (selectedDate === todayStr);
+        todayStr = liveDay;
+        if (wasOnToday) loadDailyPuzzle(todayStr);
+        else renderCalendar();
+      }
+    }, 30000);
 
     fetch('puzzles(2).json')
       .then(function(r) { return r.json(); })
@@ -757,9 +825,13 @@
         loadDailyPuzzle(todayStr);
       })
       .catch(function() {
-        document.getElementById('dp-title').textContent = 'Could not load puzzles(2).json';
-        document.getElementById('dp-status-txt').textContent = 'Make sure puzzles(2).json is in the same folder.';
+        hardPool = [
+          { id: 'FB001', rating: 1920, themes: ['smotheredMate', 'sacrifice'], fen: '5r1k/6pp/7N/8/2Q5/8/5PPP/6K1 b - - 0 1', moves: ['g8h8', 'c4g8', 'f8g8', 'h6f7'] },
+          { id: 'FB002', rating: 1850, themes: ['deflection', 'backRankMate'], fen: '3r2k1/5ppp/8/8/8/3Q4/3R1PPP/6K1 b - - 0 1', moves: ['c8d8', 'd3d8', 'd8d8', 'd2d8'] }
+        ];
+        loadDailyPuzzle(todayStr);
       });
+
   </script>
 </body>
 </html>
