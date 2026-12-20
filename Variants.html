@@ -35,14 +35,48 @@
       border-bottom: 1px solid #3c4043; padding-bottom: 12px; margin-bottom: 14px;
     }
     .vr-title { font-size: 22px; font-weight: 900; color: #7fffd4; margin: 0; }
-       .vr-tabs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px; width: 100%; }
-    .vr-tab {
-      padding: 8px 6px; background: #1e1e24; color: #ccc; border: 1px solid #3c4043;
-      border-radius: 8px; font-size: 11.5px; font-weight: 800; cursor: pointer; font-family: inherit; text-align: center;
+           .vr-picker-wrap { position: relative; width: 100%; }
+    .vr-picker-trigger {
+      width: 100%; min-height: 44px; padding: 10px 14px; background: #1e1e24; color: #fff;
+      border: 1.5px solid #7fffd4; border-radius: 10px; font-size: 14px; font-weight: 900;
+      cursor: pointer; font-family: inherit; display: flex; justify-content: space-between; align-items: center; gap: 10px;
     }
+    .vr-picker-trigger:hover { background: #25252e; }
+    .vr-picker-menu {
+      display: none; position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 999;
+      background: #1a1c24; border: 1.5px solid #7fffd4; border-radius: 12px; padding: 10px;
+      box-shadow: 0 18px 44px rgba(0,0,0,0.88);
+    }
+    .vr-picker-menu.open { display: block; }
+    .vr-picker-search {
+      width: 100%; min-height: 40px; padding: 8px 11px; background: #14151c; color: #fff;
+      border: 1px solid #3c4043; border-radius: 8px; font-size: 16px; font-weight: 700;
+      font-family: inherit; outline: none; margin-bottom: 8px;
+    }
+    .vr-picker-search:focus { border-color: #7fffd4; }
+    .vr-cat-row { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 8px; }
+    .vr-cat-pill {
+      padding: 5px 9px; border-radius: 999px; border: 1px solid #3c4043; background: #14151c;
+      color: #aaa; font-size: 11px; font-weight: 800; cursor: pointer; font-family: inherit;
+    }
+    .vr-cat-pill.active { background: #7fffd4; color: #16161b; border-color: #7fffd4; }
+    .vr-picker-list {
+      max-height: 290px; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(225px, 1fr)); gap: 6px;
+    }
+    .vr-opt-btn {
+      min-height: 42px; touch-action: manipulation; padding: 8px 10px; background: #14151c; color: #e8eaed;
+      border: 1px solid #2e3240; border-radius: 8px; text-align: left; cursor: pointer; font-family: inherit;
+      display: flex; flex-direction: column; gap: 2px;
+    }
+    .vr-opt-btn:hover { border-color: #7fffd4; background: #222530; }
+    .vr-opt-btn.active { background: rgba(127,255,212,0.16); border-color: #7fffd4; color: #fff; }
+    .vr-promo-modal {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.82); z-index: 99999;
+      align-items: center; justify-content: center;
+    }
+    .vr-promo-box { background: #1e1e24; border: 2px solid #7fffd4; border-radius: 12px; padding: 16px; text-align: center; }
+    .vr-promo-choice { width: 52px; height: 52px; font-size: 32px; background: #2b2b36; border: 1px solid #3c4043; border-radius: 8px; cursor: pointer; margin: 4px; }
 
-    .vr-tab:hover { border-color: #7fffd4; color: #fff; }
-    .vr-tab.active { background: #7fffd4; color: #16161b; border-color: #7fffd4; }
     .vr-card {
       background: #1e1e24; border: 1px solid #3c4043; border-radius: 14px; padding: 16px;
       display: flex; gap: 18px; flex-wrap: wrap; justify-content: center; align-items: flex-start;
@@ -116,8 +150,8 @@
     @media (max-width: 900px) {
       body { padding: 62px 10px calc(84px + env(safe-area-inset-bottom)) 10px !important; }
       .vr-title { font-size: 20px; }
-            .vr-tabs { grid-template-columns: repeat(3, 1fr); }
-      .vr-tab { padding: 8px 4px; font-size: 11px; }
+            .vr-picker-list { grid-template-columns: 1fr; max-height: 250px; }
+
 
       .vr-card { padding: 12px; gap: 12px; }
       .vr-side { min-width: 100%; max-width: 100%; padding: 12px; }
@@ -131,27 +165,38 @@
   <script src="sidebar.js"></script>
 
   <div class="vr-wrap">
-    <div class="vr-header">
-      <div>
-        <h1 class="vr-title">🎲 Chess Variants</h1>
-        <div style="font-size:12px; color:#9aa0ad; margin-top:2px;">Play 9 wild chess variants vs. Variant Master Bot or live online</div>
+        <div class="vr-header">
+      <div style="width:100%;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+        <div>
+          <h1 class="vr-title">🎲 Chess Variants Studio (60 Modes)</h1>
+          <div style="font-size:12px; color:#9aa0ad; margin-top:2px;">60 playable chess variants — search or browse any mode vs. Bot or Online</div>
+        </div>
       </div>
-           <div class="vr-tabs">
-        <button type="button" class="vr-tab active" data-var="chess960" onclick="selectVariant('chess960')">🎲 Chess960</button>
-        <button type="button" class="vr-tab" data-var="koth" onclick="selectVariant('koth')">👑 King of Hill</button>
-        <button type="button" class="vr-tab" data-var="threecheck" onclick="selectVariant('threecheck')">⚡ Three-Check</button>
-        <button type="button" class="vr-tab" data-var="atomic" onclick="selectVariant('atomic')">💥 Atomic</button>
-        <button type="button" class="vr-tab" data-var="horde" onclick="selectVariant('horde')">🛡️ Horde</button>
-        <button type="button" class="vr-tab" data-var="racing" onclick="selectVariant('racing')">🏁 Racing Kings</button>
-        <button type="button" class="vr-tab" data-var="fog" onclick="selectVariant('fog')">👻 Fog of War</button>
-        <button type="button" class="vr-tab" data-var="antichess" onclick="selectVariant('antichess')">🔄 Anti-Chess</button>
-        <button type="button" class="vr-tab" data-var="knightmate" onclick="selectVariant('knightmate')">⚔️ Knightmate</button>
-        <button type="button" class="vr-tab" data-var="maharajah" onclick="selectVariant('maharajah')">👑 Maharajah</button>
-        <button type="button" class="vr-tab" data-var="peasants" onclick="selectVariant('peasants')">🌾 Peasants</button>
-        <button type="button" class="vr-tab" data-var="extinction" onclick="selectVariant('extinction')">☄️ Extinction</button>
+      <div class="vr-picker-wrap" id="vr-picker-wrap">
+        <button type="button" class="vr-picker-trigger" id="vr-picker-trigger" onclick="toggleVariantDropdown()">
+          <span id="vr-active-var-label">📖 Chess960 (Fischer Random)</span>
+          <span style="font-size:12px;color:#7fffd4;">Browse 60 Variants ▼</span>
+        </button>
+        <div class="vr-picker-menu" id="vr-picker-menu">
+          <input type="text" id="vr-var-search" class="vr-picker-search" placeholder="🔍 Search 60 variants (Circe, Monster, Atomic, Berolina, Kamikaze, Omega960)..." oninput="renderVariantPickerList()" />
+          <div class="vr-cat-row" id="vr-cat-row">
+            <button type="button" class="vr-cat-pill active" data-cat="all" onclick="setVarCat('all',this)">All (60)</button>
+            <button type="button" class="vr-cat-pill" data-cat="official" onclick="setVarCat('official',this)">🏆 Official</button>
+            <button type="button" class="vr-cat-pill" data-cat="explosive" onclick="setVarCat('explosive',this)">💥 Explosive</button>
+            <button type="button" class="vr-cat-pill" data-cat="army" onclick="setVarCat('army',this)">⚔️ Armies</button>
+            <button type="button" class="vr-cat-pill" data-cat="twist" onclick="setVarCat('twist',this)">🌀 Rule-Twists</button>
+          </div>
+          <div class="vr-picker-list" id="vr-picker-list"></div>
+        </div>
       </div>
-
     </div>
+    <div class="vr-promo-modal" id="vr-promo-modal">
+      <div class="vr-promo-box">
+        <div style="font-size:13px;font-weight:900;color:#7fffd4;margin-bottom:8px;">Promote Pawn To:</div>
+        <div id="vr-promo-choices"></div>
+      </div>
+    </div>
+
 
     <div class="vr-card">
       <div style="display:flex; flex-direction:column; align-items:center; gap:6px;">
@@ -244,22 +289,144 @@
       antichess: { title: "🔄 Anti-Chess (Giveaway)", goal: "Lose all of your pieces—or get stalemated—to win!", rules: "Captures are mandatory! If you can capture an enemy piece, you must. Kings have no royal status and can be captured.", strat: "Force your opponent into capture chains where they must eat all of your pieces one by one." },
            knightmate: { title: "⚔️ Knightmate", goal: "Checkmate the opponent's Royal Knight (the piece on e1/e8)!", rules: "The pieces on e1/e8 move like Knights, while the pieces on b1/g1 and b8/g8 move like Kings and can be captured!", strat: "Royal Knights cannot castle and have short range—use your two non-royal Kings and Queen to trap the enemy Royal Knight." },
       maharajah: { title: "👑 Maharajah and the Sepoys", goal: "White checkmates Black with a single Amazon super-piece; Black checkmates the Maharajah!", rules: "White's sole piece (♔ on e1) moves as a Queen + Knight combined! Black plays with a standard full army.", strat: "White should fork undefended Black pieces early; Black should coordinate Rooks and Bishops to box the Maharajah in." },
-      peasants: { title: "🌾 Peasants' Revolt", goal: "Checkmate the opponent's King in an asymmetric Pawn-army vs. Four-Knights battle!", rules: "White commands a King and 8 pawns; Black commands a King, 4 Knights, and 1 central pawn.", strat: "White must advance connected pawn phalanxes together; Black should blockade light/dark squares with Knight outposts." },
-      extinction: { title: "☄️ Extinction Chess", goal: "Be the first player to capture ALL of any single enemy piece type!", rules: "No check or checkmate—Kings can be captured! Wiping out both enemy Knights, Rooks, Bishops, the Queen, the King, or all 8 Pawns wins immediately.", strat: "Protect your lone Queen and King—losing your Queen immediately ends the game by Extinction!" }
-    };
+            peasants: { cat:"army", title: "🌾 Peasants' Revolt", goal: "Checkmate in an asymmetric 8-Pawns vs. 4-Knights battle!", rules: "White has King + 8 pawns; Black has King + 4 Knights + 1 pawn.", strat: "Advance connected pawn phalanxes together." },
+      extinction: { cat:"explosive", title: "☄️ Extinction Chess", goal: "Eliminate ALL of any single enemy piece type!", rules: "Wiping out any enemy piece species (even Pawns or Rooks) wins immediately.", strat: "Protect your lone Queen and King at all costs!" },
+      upsidedown: { cat:"twist", title: "🔄 Upside-Down Chess", goal: "Checkmate from reversed starting ranks!", rules: "White starts on ranks 7–8; Black starts on ranks 1–2.", strat: "Every pawn is 1 step from promotion—calculate forcing checks on move 1!" },
+      lightbrigade: { cat:"army", title: "🐎 Charge of the Light Brigade", goal: "Checkmate in a 7-Knights vs. 3-Queens clash!", rules: "White fields 7 Knights + King; Black fields 3 Queens + King.", strat: "Keep Knights mutually defended in a swarm." },
+      dunsany: { cat:"army", title: "🏰 Dunsany's Chess", goal: "White checkmates; Black wins by capturing all 32 White pawns!", rules: "Black starts with 32 pawns occupying ranks 5–8.", strat: "White infiltrates behind the 32-pawn wall." },
+      weak: { cat:"army", title: "⚡ Weak! (16 Knights)", goal: "Checkmate the enemy King!", rules: "Standard White army vs. Black's King + 16 Knights!", strat: "Open files for Rooks and trade off Knights." },
+      pawnless: { cat:"army", title: "🛡️ Pawnless Chess", goal: "Checkmate with zero pawns on the board!", rules: "Full back-rank officers on both sides, zero pawns.", strat: "Prioritize king safety and rapid development." },
+      queenhunt: { cat:"explosive", title: "👸 Queen Hunt (Regicide)", goal: "Checkmate OR capture the enemy Queen to win!", rules: "Capturing the opponent's Queen wins immediately.", strat: "Never trade Queens unless delivering checkmate!" },
+      corners: { cat:"twist", title: "🧱 Four Corners King Race", goal: "Checkmate OR march your King to a1, h1, a8, or h8!", rules: "Stepping your King onto any corner square wins immediately.", strat: "Clear your corner Rook and escort your King diagonally." },
+      cavalry: { cat:"army", title: "⚔️ Cavalry Charge", goal: "Checkmate in an all-Knight officer melee!", rules: "All Bishops and Rooks are replaced by Knights.", strat: "Build unassailable Knight outposts on ranks 5–6." },
+      royalrooks: { cat:"explosive", title: "🔥 Royal Rooks", goal: "Checkmate OR capture BOTH enemy Rooks!", rules: "Losing both Rooks triggers an immediate defeat.", strat: "Connect your Rooks early and avoid forks." },
+      transcendental: { cat:"official", title: "🌌 Transcendental960", goal: "Checkmate from an independent double-random back rank!", rules: "White and Black get different randomized 960 back ranks.", strat: "Scan both back ranks before move 1." },
+      legion: { cat:"army", title: "🦅 Roman Legion", goal: "Checkmate in a 4-Rooks vs. 4-Bishops war!", rules: "White has 4 Rooks; Black has 4 Bishops + Queen.", strat: "White opens files; Black opens diagonals." },
+      endgameduel: { cat:"official", title: "🎯 Endgame Duel", goal: "Checkmate or promote in a K+R+P endgame!", rules: "Starts directly in a theoretical endgame battle.", strat: "Activate your King immediately." },
+      monster: { cat:"twist", title: "👹 Monster Chess (Double Move)", goal: "White makes TWO moves per turn to checkmate Black!", rules: "White (King + 4 pawns) takes 2 consecutive moves every turn.", strat: "Step in, capture, and retreat on the same turn!" },
+      nuclear: { cat:"explosive", title: "☢️ Nuclear Atomic", goal: "Blow up the enemy King—even pawns die in blasts!", rules: "3×3 capture explosions destroy pawns too!", strat: "Keep your King far away from pawn chains!" },
+      berolina: { cat:"twist", title: "🌀 Berolina Pawns", goal: "Checkmate with inverted pawns!", rules: "Pawns move DIAGONALLY forward and capture STRAIGHT ahead!", strat: "Diagonal pawn chains slice open the center." },
+      torpedo: { cat:"twist", title: "🚀 Torpedo Pawns", goal: "Checkmate with hyper-mobile pawns!", rules: "Every pawn can advance 1 or 2 squares from ANY rank!", strat: "Watch for sudden 2-square pawn breakthroughs." },
+      doubleroyal: { cat:"twist", title: "👑 Double-Royal (King & Queen)", goal: "Checkmate or capture EITHER King OR Queen!", rules: "Both King and Queen are Royal—neither can be left in check!", strat: "Shield your Queen just as carefully as your King." },
+      blindfold: { cat:"twist", title: "🙈 Blindfold Chess", goal: "Checkmate with completely invisible pieces!", rules: "All pieces on the board are hidden—pure memory mastery!", strat: "Track coordinates out loud after every move." },
+      peacetreaty: { cat:"twist", title: "🕊️ 10-Ply Peace Treaty", goal: "Develop for 5 moves, then battle to checkmate!", rules: "No captures allowed during the first 10 half-moves.", strat: "Build an unstoppable attack before move 6!" },
+      spartan: { cat:"army", title: "🛡️ Spartans vs. Persians", goal: "Checkmate in an asymmetric ancient army clash!", rules: "White has Rooks + Knights; Black has Queen + Bishops.", strat: "Spartans dominate closed files; Persians rule diagonals." },
+      siege: { cat:"army", title: "🏰 Citadel Siege", goal: "Break or defend the corner fortress!", rules: "White defends a corner citadel vs. Black's 3 Queens!", strat: "Lock the fortress gates or sacrifice to open a file." },
+      dragonswarm: { cat:"explosive", title: "🐉 Dragon Swarm", goal: "Survive a 4-Queen + 4-Knight chaos battle!", rules: "Each side commands 4 Queens + 4 Knights + King!", strat: "Whoever lands the first forcing check usually wins!" },
+      pawnstorm: { cat:"army", title: "🌊 Double Pawn Storm", goal: "Break through a 16-pawn wall!", rules: "Both sides start with 16 pawns filling two ranks!", strat: "Use pawn levers to open files for heavy pieces." },
+      sniper: { cat:"army", title: "🎯 Sniper Chess (No Knights)", goal: "Checkmate in a pure long-range artillery battle!", rules: "All Knights replaced by extra Bishops.", strat: "Dominate long diagonals and open files." },
+      knightroyale: { cat:"army", title: "🦄 Knight Royale", goal: "Checkmate in a 14-Knight + King melee!", rules: "Every non-King piece on the board is a Knight!", strat: "Calculate 2-move Knight forks constantly." },
+      chaos960: { cat:"twist", title: "🌪️ Chaos960", goal: "Checkmate from random 960 ranks + open pawn files!", rules: "Random 960 back rank plus random pawn gaps on move 1!", strat: "Target exposed kings on open files immediately." },
+      suddendeath: { cat:"explosive", title: "💀 Sudden Death (First Blood)", goal: "Make the FIRST legal capture—or checkmate!", rules: "The very first capture wins the game on the spot!", strat: "Never offer a trade—every capture ends the game!" },
+      kingchase: { cat:"twist", title: "🏃 King of the Back Rank", goal: "March your King to the enemy 1st/8th rank!", rules: "Reaching the opponent's back rank with your King wins!", strat: "Trade heavy pieces and escort your King forward." },
+      circe: { cat:"twist", title: "♻️ Circe Rebirth", goal: "Checkmate while captured pieces respawn!", rules: "Captured pieces immediately respawn on their starting home square if empty!", strat: "Occupy the enemy's home square before capturing their Queen!" },
+      kamikaze: { cat:"explosive", title: "💣 Kamikaze Captures", goal: "Checkmate when every capture destroys BOTH pieces!", rules: "Capturing removes both the attacker and defender (Kings cannot capture).", strat: "Sacrifice low-value pieces to vaporize enemy Queens!" },
+      antiking: { cat:"twist", title: "👑 Anti-King (Check-Seeking)", goal: "Get your own King checkmated—or trap the enemy King out of check!", rules: "Reverse objective: delivering checkmate LOSES; getting checkmated WINS!", strat: "Walk your King straight into enemy firing lines!" },
+      amazon: { cat:"explosive", title: "🦄 Amazon Royale", goal: "Checkmate with Queen+Knight super-pieces!", rules: "Queens and Rooks move as combined Queen+Knight Amazons!", strat: "Watch out for long-range diagonal + L-jump forks!" },
+      crossbow: { cat:"army", title: "🏹 Bishop Crossbow", goal: "Checkmate in a 14-Bishop + King duel!", rules: "Every non-King piece is a Bishop!", strat: "Control the central long diagonals." },
+      rookfortress: { cat:"army", title: "🏰 Rook Fortress", goal: "Checkmate in a 14-Rook + King artillery war!", rules: "Every non-King piece is a Rook!", strat: "Double Rooks on open files and invade the 7th rank." },
+      fourqueens: { cat:"explosive", title: "👑 Four-Queens Blitz", goal: "Checkmate in a 4-Queen vs. 4-Queen shootout!", rules: "Each side starts with 4 Queens + King + 8 pawns!", strat: "Keep your King tucked behind pawns; checks are lethal!" },
+      nocastle: { cat:"official", title: "🚫 No-Castles Classical", goal: "Checkmate with castling disabled!", rules: "Standard chess, except neither King can castle.", strat: "Artificial castling via Kf1/Kg1 keeps your King safe." },
+      promorace: { cat:"twist", title: "🚀 Pawn Promotion Race", goal: "Be the FIRST player to promote ANY pawn!", rules: "Promoting a pawn to any piece wins the game immediately!", strat: "Push a passed pawn with full piece support." },
+      queenodds: { cat:"army", title: "⚖️ Queen Odds Challenge", goal: "Defeat the Bot without your Queen!", rules: "White starts without a Queen—pure tactical underdog mode!", strat: "Keep the position closed and play for tricks." },
+      wolfpack: { cat:"army", title: "🐺 Wolfpack (8 Knights)", goal: "Checkmate with 8 Knights + 8 Pawns!", rules: "No Rooks, Bishops, or Queens on either side!", strat: "Coordinate Knight pairs to weave mating nets." },
+fivecheck: { cat:"official", title: "🔥 Five-Check Marathon", goal: "Deliver 5 checks—or checkmate!", rules: "First player to reach 5 checks wins!", strat: "Sacrifice material to keep a perpetual check chain going." },
+centerking: { cat:"twist", title: "🌀 Center Vortex Kings", goal: "Checkmate when both Kings start on e4 & d5!", rules: "Kings start face-to-face in the dead center of the board!", strat: "Immediate tactical fireworks on move 1!" },
+pawnarmy: { cat:"army", title: "🛡️ 24-Pawn Phalanx", goal: "Checkmate in a 24-Pawn vs. 24-Pawn grind!", rules: "Both sides command 24 pawns + King!", strat: "Create a protected passed pawn breakthrough." },
+qvsrr: { cat:"official", title: "⚡ Queen vs. Double Rooks", goal: "Asymmetric Queen vs. 2-Rooks tactical battle!", rules: "White has Queen + minors; Black has 2 Rooks + minors.", strat: "Queen thrives in open chaos; Rooks thrive on files." },
+mirrorhorde: { cat:"army", title: "🎭 Mirror Horde", goal: "Eliminate the enemy pawn horde or checkmate!", rules: "32 White pawns vs. 32 Black pawns + Kings!", strat: "Break through on one wing to promote first." },
+assassins: { cat:"explosive", title: "🗡️ Silent Assassins", goal: "Checkmate with 4 Queens + 4 Bishops!", rules: "No Rooks or Knights—pure diagonal & queen slicing!", strat: "Control dark and light diagonal complexes." },
+bunker: { cat:"army", title: "🧱 Bunker Defense", goal: "White 6 Rooks vs. Black 4 Queens!", rules: "White commands 6 Rooks + King; Black commands 4 Queens + King.", strat: "Rooks defend each other horizontally; Queens hunt forks." },
+omega960: { cat:"explosive", title: "🌟 Ultimate Omega960", goal: "Chess960 + Torpedo Pawns + King of the Hill!", rules: "Random 960 rank + 2-square pawns anywhere + center Hill win!", strat: "Explosive 3-in-1 hybrid variant!" }
+};
+var CORNER_SQUARES = new Set([0, 7, 56, 63]);
+var START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+var HORDE_FEN = "rnbqkbnr/pppppppp/8/1PP2PP1/PPPPPPPP/PPPPPPPP/PPPPPPPP/PPPPPPPP w kq - 0 1";
+var RACING_FEN = "8/8/8/8/8/8/krbnNBRK/qrbnNBRQ w - - 0 1";
+var KNIGHTMATE_FEN = "rkbqnkbr/pppppppp/8/8/8/8/PPPPPPPP/RKBQNBKR w - - 0 1";
+var MAHARAJAH_FEN = "rnbqkbnr/pppppppp/8/8/8/8/8/4K3 w kq - 0 1";
+var PEASANTS_FEN = "1nn1knn1/4p3/8/8/8/8/PPPPPPPP/4K3 w - - 0 1";
+var UPSIDEDOWN_FEN = "RNBQKBNR/PPPPPPPP/8/8/8/8/pppppppp/rnbqkbnr w - - 0 1";
+var LIGHTBRIGADE_FEN = "1qqqk3/pppppppp/8/8/8/8/PPPPPPPP/NNNNKNNN w - - 0 1";
+var DUNSANY_FEN = "pppppppp/pppppppp/pppppppp/pppppppp/8/8/PPPPPPPP/RNBQKBNR w KQ - 0 1";
+var WEAK_FEN = "nnnnknnn/nnnnnnnn/8/8/8/8/PPPPPPPP/RNBQKBNR w KQ - 0 1";
+var PAWNLESS_FEN = "rnbqkbnr/8/8/8/8/8/8/RNBQKBNR w KQkq - 0 1";
+var CAVALRY_FEN = "rnnqknnr/pppppppp/8/8/8/8/PPPPPPPP/RNNQKNNR w KQkq - 0 1";
+var LEGION_FEN = "bbqbkbbb/pppppppp/8/8/8/8/PPPPPPPP/RRRRKRRR w KQ - 0 1";
+var ENDGAMEDUEL_FEN = "4k3/pp3ppp/8/8/8/8/PP3PPP/R3K2R w KQ - 0 1";
+var MONSTER_FEN = "rnbqkbnr/pppppppp/8/8/8/8/2PPPP2/4K3 w kq - 0 1";
+var SPARTAN_FEN = "bbqbkbbb/pppppppp/8/8/8/8/PPPPPPPP/RNNRKNNR w KQ - 0 1";
+var SIEGE_FEN = "4k3/1qqq4/8/8/8/8/6BB/5RRK w - - 0 1";
+var DRAGONSWARM_FEN = "nqqkqqnn/pppppppp/8/8/8/8/PPPPPPPP/NQQKQQNN w - - 0 1";
+var PAWNSTORM_FEN = "rnbqkbnr/pppppppp/pppppppp/8/8/PPPPPPPP/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+var SNIPER_FEN = "rbbqkbbr/pppppppp/8/8/8/8/PPPPPPPP/RBBQKBBR w KQkq - 0 1";
+var KNIGHTROYALE_FEN = "nnnnknnn/nnnnnnnn/8/8/8/8/NNNNNNNN/NNNNKNNN w - - 0 1";
+var CROSSBOW_FEN = "bbbbkbbb/bbbbbbbb/8/8/8/8/BBBBBBBB/BBBBKBBB w - - 0 1";
+var ROOKFORTRESS_FEN = "rrrrkrrr/rrrrrrrr/8/8/8/8/RRRRRRRR/RRRRKRRR w - - 0 1";
+var FOURQUEENS_FEN = "rqqqkqqr/pppppppp/8/8/8/8/PPPPPPPP/RQQQKQQR w KQkq - 0 1";
+var NOCASTLE_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w - - 0 1";
+var QUEENODDS_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNB1KBNR w KQkq - 0 1";
+var WOLFPACK_FEN = "nnnnknnn/pppppppp/8/8/8/8/PPPPPPPP/NNNNKNNN w - - 0 1";
+var CENTERKING_FEN = "rnbq1bnr/pppppppp/8/3k4/4K3/8/PPPPPPPP/RNBQ1BNR w - - 0 1";
+var PAWNARMY_FEN = "ppppkppp/pppppppp/pppppppp/8/8/PPPPPPPP/PPPPPPPP/PPPPKPPP w - - 0 1";
+var QVSRR_FEN = "rnb1kbnr/pppppppp/8/8/8/8/PPPPPPPP/1NBQKBN1 w kq - 0 1";
+var MIRRORHORDE_FEN = "ppppkppp/pppppppp/pppppppp/pppppppp/PPPPPPPP/PPPPPPPP/PPPPPPPP/PPPPKPPP w - - 0 1";
+var ASSASSINS_FEN = "bbqqkqqb/pppppppp/8/8/8/8/PPPPPPPP/BBQQKQQB w - - 0 1";
+var BUNKER_FEN = "nnqqkqqn/pppppppp/8/8/8/8/PPPPPPPP/RRRRKRRR w - - 0 1";
 
-    var START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
-    var HORDE_FEN = "rnbqkbnr/pppppppp/8/1PP2PP1/PPPPPPPP/PPPPPPPP/PPPPPPPP/PPPPPPPP w kq - 0 1";
-    var RACING_FEN = "8/8/8/8/8/8/krbnNBRK/qrbnNBRQ w - - 0 1";
-    var KNIGHTMATE_FEN = "rkbqnkbr/pppppppp/8/8/8/8/PPPPPPPP/RKBQNBKR w - - 0 1";
-    var MAHARAJAH_FEN = "rnbqkbnr/pppppppp/8/8/8/8/8/4K3 w kq - 0 1";
-    var PEASANTS_FEN = "1nn1knn1/4p3/8/8/8/8/PPPPPPPP/4K3 w - - 0 1";
 
-
-    var activeVariant = 'chess960', opponentMode = 'bot', userSide = 'w';
+        var activeVariant = 'chess960', opponentMode = 'bot', userSide = 'w', vrGenId = 0, activeVarCat = 'all';
     var state = null, selSq = null, lastMove = { from: -1, to: -1 }, moveLog = new Array(), gameOver = false;
     var pos960Id = 518, last960Rank = 'RNBQKBNR', variantRepCounts = {};
     var onlineRoomCode = '', onlinePollTimer = null, lastSyncedPly = 0;
+
+    window.setVarCat = function(cat, btn) {
+      activeVarCat = cat;
+      document.querySelectorAll('.vr-cat-pill').forEach(function(b) { b.classList.toggle('active', b === btn); });
+      renderVariantPickerList();
+    };
+
+    window.toggleVariantDropdown = function(forceState) {
+      var menu = document.getElementById('vr-picker-menu');
+      if (!menu) return;
+      var nextOpen = (typeof forceState === 'boolean') ? forceState : !menu.classList.contains('open');
+      menu.classList.toggle('open', nextOpen);
+      if (nextOpen) {
+        renderVariantPickerList();
+        var inp = document.getElementById('vr-var-search');
+        if (inp) { inp.value = ''; inp.focus(); }
+      }
+    };
+
+    window.renderVariantPickerList = function() {
+      var listEl = document.getElementById('vr-picker-list');
+      if (!listEl) return;
+      var q = ((document.getElementById('vr-var-search') && document.getElementById('vr-var-search').value) || '').trim().toLowerCase();
+      var keys = Object.keys(VARIANT_GUIDES).filter(function(k) {
+        var g = VARIANT_GUIDES[k];
+        if (activeVarCat !== 'all' && (g.cat || 'official') !== activeVarCat) return false;
+        if (!q) return true;
+        return (k + ' ' + g.title + ' ' + g.goal).toLowerCase().indexOf(q) !== -1;
+      });
+      listEl.innerHTML = keys.map(function(k) {
+        var g = VARIANT_GUIDES[k];
+        var act = (k === activeVariant) ? ' active' : '';
+        return '<button type="button" class="vr-opt-btn' + act + '" onclick="pickVariantFromMenu(\'' + k + '\')">' +
+          '<strong style="font-size:12.5px;color:#fff;">' + g.title + '</strong>' +
+          '<span style="font-size:10.5px;color:#9aa0ad;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + g.goal + '</span>' +
+        '</button>';
+      }).join('') || '<div style="padding:10px;color:#888;font-size:12px;">No matching variants found.</div>';
+    };
+
+    window.pickVariantFromMenu = function(k) {
+      toggleVariantDropdown(false);
+      selectVariant(k);
+    };
+
+    document.addEventListener('click', function(ev) {
+      var wrap = document.getElementById('vr-picker-wrap');
+      if (wrap && !wrap.contains(ev.target)) toggleVariantDropdown(false);
+    });
 
     function getVariantPosKey(st) { return (!st || !st.b) ? '' : st.b.map(function(x) { return x || '.'; }).join('') + '|' + st.turn + '|' + (st.cas || '-'); }
     function isW(p) { return p && p === p.toUpperCase(); }
@@ -301,24 +468,41 @@
           if (t === 'k') t = 'n';
           else if (t === 'n') t = 'k';
         }
-        if (t === 'p') {
+               if (t === 'p') {
           var d = wt ? -1 : 1, sr = wt ? 6 : 1, pr = wt ? 0 : 7, f1 = (r + d) * 8 + c;
           var promos = activeVariant === 'antichess' ? new Array('q','r','b','n','k') : new Array('q','r','b','n');
-          if (onBoard(r + d, c) && !b[f1]) {
-            if (r + d === pr) promos.forEach(function(q) { m.push({ from:i, to:f1, promo: wt ? q.toUpperCase() : q }); });
-            else m.push({ from:i, to:f1 });
-            if ((r === sr || (activeVariant === 'horde' && wt && r === 7)) && onBoard(r + d * 2, c) && !b[(r + d * 2) * 8 + c]) {
-              m.push({ from:i, to:(r + d * 2) * 8 + c });
+          if (activeVariant === 'berolina') {
+            new Array(-1, 1).forEach(function(dc) {
+              if (!onBoard(r + d, c + dc)) return;
+              var df1 = (r + d) * 8 + c + dc;
+              if (!b[df1]) {
+                if (r + d === pr) promos.forEach(function(q) { m.push({ from:i, to:df1, promo: wt ? q.toUpperCase() : q }); });
+                else m.push({ from:i, to:df1 });
+                if (r === sr && onBoard(r + d * 2, c + dc * 2) && !b[(r + d * 2) * 8 + c + dc * 2]) m.push({ from:i, to:(r + d * 2) * 8 + c + dc * 2 });
+              }
+            });
+            if (onBoard(r + d, c) && b[f1] && isW(b[f1]) !== wt) {
+              if (r + d === pr) promos.forEach(function(q) { m.push({ from:i, to:f1, promo: wt ? q.toUpperCase() : q }); });
+              else m.push({ from:i, to:f1 });
             }
+          } else {
+            if (onBoard(r + d, c) && !b[f1]) {
+              if (r + d === pr) promos.forEach(function(q) { m.push({ from:i, to:f1, promo: wt ? q.toUpperCase() : q }); });
+              else m.push({ from:i, to:f1 });
+              var canDouble = (r === sr || activeVariant === 'torpedo' || activeVariant === 'omega960' || (activeVariant === 'horde' && wt && r === 7));
+              if (canDouble && onBoard(r + d * 2, c) && !b[(r + d * 2) * 8 + c]) {
+                m.push({ from:i, to:(r + d * 2) * 8 + c });
+              }
+            }
+            new Array(-1, 1).forEach(function(dc) {
+              if (!onBoard(r + d, c + dc)) return;
+              var tg = (r + d) * 8 + c + dc, ep = nSq(st.ep);
+              if ((b.at(tg) && isW(b.at(tg)) !== wt) || tg === ep) {
+                if (r + d === pr) promos.forEach(function(q) { m.push({ from:i, to:tg, promo: wt ? q.toUpperCase() : q }); });
+                else m.push({ from:i, to:tg, ep: tg === ep });
+              }
+            });
           }
-          new Array(-1, 1).forEach(function(dc) {
-            if (!onBoard(r + d, c + dc)) return;
-            var tg = (r + d) * 8 + c + dc, ep = nSq(st.ep);
-            if ((b.at(tg) && isW(b.at(tg)) !== wt) || tg === ep) {
-              if (r + d === pr) promos.forEach(function(q) { m.push({ from:i, to:tg, promo: wt ? q.toUpperCase() : q }); });
-              else m.push({ from:i, to:tg, ep: tg === ep });
-            }
-          });
         } else if (t === 'n') {
           new Array(new Array(-2,-1),new Array(-2,1),new Array(-1,-2),new Array(-1,2),new Array(1,-2),new Array(1,2),new Array(2,-1),new Array(2,1)).forEach(function(dd) {
             var nr = r + dd.at(0), nc = c + dd.at(1);
@@ -390,7 +574,8 @@
       nx.b[m.to] = m.promo || p;
       if (m.ep) nx.b[m.to + (st.turn === 'w' ? 8 : -8)] = null;
 
-      if (activeVariant === 'atomic' && isCap) {
+            var capturedPc = st.b.at(m.to);
+      if ((activeVariant === 'atomic' || activeVariant === 'nuclear') && isCap) {
         var tr = Math.floor(m.to / 8), tc = m.to % 8;
         nx.b[m.to] = null;
         for (var dr = -1; dr <= 1; dr++) {
@@ -399,10 +584,18 @@
             var nr = tr + dr, nc = tc + dc;
             if (!onBoard(nr, nc)) continue;
             var sq = nr * 8 + nc, victim = nx.b.at(sq);
-            if (victim && victim.toLowerCase() !== 'p') nx.b[sq] = null;
+            if (victim && (activeVariant === 'nuclear' || victim.toLowerCase() !== 'p')) nx.b[sq] = null;
           }
         }
+      } else if (activeVariant === 'kamikaze' && isCap) {
+        nx.b[m.to] = null;
+      } else if (activeVariant === 'circe' && capturedPc && capturedPc.toLowerCase() !== 'k') {
+        var homeSq = isW(capturedPc) ? (56 + (m.to % 8)) : (m.to % 8);
+        if (capturedPc === 'P') homeSq = 48 + (m.to % 8);
+        if (capturedPc === 'p') homeSq = 8 + (m.to % 8);
+        if (!nx.b[homeSq]) nx.b[homeSq] = capturedPc;
       }
+
 
       if (p && p.toLowerCase() === 'p' && Math.abs(m.to - m.from) === 16) nx.ep = sqN((m.from + m.to) / 2);
       if (m.cas === 'K') { nx.b[61] = 'R'; nx.b[63] = null; }
@@ -432,24 +625,29 @@
       return pseudo({ b: st.b, turn: wk ? 'b' : 'w', cas: st.cas, ep: st.ep }).some(function(m) { return m.to === k; });
     }
 
-    function legalMoves(st) {
+        function legalMoves(st) {
       var wt = st.turn === 'w', all = pseudo(st);
+      if (activeVariant === 'peacetreaty' && moveLog.length < 10) {
+        all = all.filter(function(m) { return !st.b.at(m.to) && !m.ep; });
+      }
       if (activeVariant === 'antichess') {
         var caps = all.filter(function(m) { return !!st.b.at(m.to) || !!m.ep; });
         return caps.length ? caps : all;
       }
-           if (activeVariant === 'fog' || activeVariant === 'extinction') return all;
+      if (activeVariant === 'fog' || activeVariant === 'extinction' || activeVariant === 'suddendeath' || activeVariant === 'kamikaze' || activeVariant === 'antiking') return all;
 
       var myKing = wt ? 'K' : 'k', oppKing = wt ? 'k' : 'K';
       return all.filter(function(m) {
         if (m.cas && (inCheck(st, wt) || inCheck(stepMove(st, { from:m.from, to:(m.from + m.to) / 2 }), wt))) return false;
         var nx = stepMove(st, m);
         if (!(activeVariant === 'horde' && wt) && nx.b.indexOf(myKing) === -1) return false;
-        if (activeVariant === 'atomic' && nx.b.indexOf(oppKing) === -1) return true;
+        if (activeVariant === 'doubleroyal' && nx.b.indexOf(wt ? 'Q' : 'q') === -1) return false;
+        if ((activeVariant === 'atomic' || activeVariant === 'nuclear') && nx.b.indexOf(oppKing) === -1) return true;
         if (activeVariant === 'racing' && (inCheck(nx, true) || inCheck(nx, false))) return false;
         return !inCheck(nx, wt);
       });
     }
+
 
     function checkVariantWin(st, moverSide) {
       var wk = st.b.indexOf('K'), bk = st.b.indexOf('k');
@@ -492,14 +690,34 @@
         if (bk === -1) return { winner: 'w', reason: '💥 Black King Exploded! White Wins!' };
         if (wk === -1) return { winner: 'b', reason: '💥 White King Exploded! Black Wins!' };
       }
-      if (activeVariant === 'koth') {
+            if (activeVariant === 'dunsany' || activeVariant === 'mirrorhorde') {
+        var bP = 0, wP = 0;
+        for (var dp = 0; dp < 64; dp++) { var pcx = st.b.at(dp); if (pcx === 'p') bP++; if (pcx === 'P') wP++; }
+        if (bP === 0) return { winner: 'w', reason: '🏰 All Black Pawns Eliminated! White Wins!' };
+        if (activeVariant === 'mirrorhorde' && wP === 0) return { winner: 'b', reason: '🎭 All White Pawns Eliminated! Black Wins!' };
+      }
+      if (activeVariant === 'queenhunt') {
+        if (st.b.indexOf('q') === -1) return { winner: 'w', reason: '👸 Black Queen Captured! White Wins!' };
+        if (st.b.indexOf('Q') === -1) return { winner: 'b', reason: '👸 White Queen Captured! Black Wins!' };
+      }
+      if (activeVariant === 'royalrooks') {
+        if (st.b.indexOf('r') === -1) return { winner: 'w', reason: '🔥 Both Black Rooks Captured! White Wins!' };
+        if (st.b.indexOf('R') === -1) return { winner: 'b', reason: '🔥 Both White Rooks Captured! Black Wins!' };
+      }
+      if (activeVariant === 'corners') {
+        if (wk !== -1 && CORNER_SQUARES.has(wk)) return { winner: 'w', reason: '🧱 White King Reached a Corner! White Wins!' };
+        if (bk !== -1 && CORNER_SQUARES.has(bk)) return { winner: 'b', reason: '🧱 Black King Reached a Corner! Black Wins!' };
+      }
+      if (activeVariant === 'koth' || activeVariant === 'omega960') {
         if (wk !== -1 && HILL_SQUARES.has(wk)) return { winner: 'w', reason: '👑 White King Reached the Hill! White Wins!' };
         if (bk !== -1 && HILL_SQUARES.has(bk)) return { winner: 'b', reason: '👑 Black King Reached the Hill! Black Wins!' };
       }
-      if (activeVariant === 'threecheck' && st.checks) {
-        if (st.checks.w >= 3) return { winner: 'w', reason: '⚡ 3 Checks Delivered! White Wins!' };
-        if (st.checks.b >= 3) return { winner: 'b', reason: '⚡ 3 Checks Delivered! Black Wins!' };
+      if ((activeVariant === 'threecheck' || activeVariant === 'fivecheck') && st.checks) {
+        var needC = activeVariant === 'fivecheck' ? 5 : 3;
+        if (st.checks.w >= needC) return { winner: 'w', reason: '⚡ ' + needC + ' Checks Delivered! White Wins!' };
+        if (st.checks.b >= needC) return { winner: 'b', reason: '⚡ ' + needC + ' Checks Delivered! Black Wins!' };
       }
+
       var repKey = getVariantPosKey(st);
       if (repKey && (variantRepCounts[repKey] || 0) >= 3) return { winner: 'draw', reason: '🤝 Draw by Threefold Repetition!' };
       var oppIsWhite = (moverSide === 'b');
@@ -955,13 +1173,14 @@ room.updatedAt = Date.now(); await pushVariantRoomState(room); applyOnlineRoomSn
         }
 
 
-        var p = state.b.at(idx);
-        if (p && !isFogHidden) {
+                var p = state.b.at(idx);
+        if (p && !isFogHidden && !(activeVariant === 'blindfold' && !gameOver)) {
           var sp = document.createElement('span');
           sp.className = isW(p) ? 'vr-pw' : 'vr-pb';
           sp.textContent = UNI[p];
           sq.appendChild(sp);
         }
+
 
         (function(realIdx) { sq.onclick = function() { handleVariantClick(realIdx); }; })(idx);
         el.appendChild(sq);
@@ -1031,21 +1250,35 @@ room.updatedAt = Date.now(); await pushVariantRoomState(room); applyOnlineRoomSn
       box.scrollTop = box.scrollHeight;
     }
 
+        var monsterSubTurn = 0;
     async function executeVariantMove(m, allLegal) {
       var moverSide = state.turn, wasCapture = !!state.b.at(m.to) || !!m.ep;
       var san = toSan(state, m, allLegal);
       state = stepMove(state, m);
+      if (activeVariant === 'monster' && moverSide === 'w' && monsterSubTurn === 0 && state.b.indexOf('k') !== -1) {
+        monsterSubTurn = 1; state.turn = 'w';
+      } else {
+        monsterSubTurn = 0;
+      }
       var rkNow = getVariantPosKey(state);
       if (rkNow) variantRepCounts[rkNow] = (variantRepCounts[rkNow] || 0) + 1;
       lastMove = { from: m.from, to: m.to }; selSq = null;
       if (state.b.indexOf('K') !== -1 && state.b.indexOf('k') !== -1 && inCheck(state, state.turn === 'w')) {
         if (moverSide === 'w') state.checks.w++; else state.checks.b++;
       }
+      if (window.ClubFX) window.ClubFX.playSound(wasCapture ? 'capture' : 'move');
       moveLog.push(san); updateMoveLogUI(); updateVariantMeter();
-      if (activeVariant === 'atomic' && wasCapture) { renderBoard(m.to); setTimeout(function() { renderBoard(); }, 280); }
+      if ((activeVariant === 'atomic' || activeVariant === 'nuclear') && wasCapture) { renderBoard(m.to); setTimeout(function() { renderBoard(); }, 280); }
       else renderBoard();
 
-      var outcome = checkVariantWin(state, moverSide);
+      var outcome = (activeVariant === 'suddendeath' && wasCapture)
+        ? { winner: moverSide, reason: '💀 Sudden Death First Capture! ' + (moverSide === 'w' ? 'White' : 'Black') + ' Wins!' }
+        : ((activeVariant === 'promorace' && m.promo)
+          ? { winner: moverSide, reason: '🚀 Pawn Promoted! ' + (moverSide === 'w' ? 'White' : 'Black') + ' Wins!' }
+          : ((activeVariant === 'kingchase' && ((moverSide === 'w' && Math.floor(state.b.indexOf('K') / 8) === 0) || (moverSide === 'b' && Math.floor(state.b.indexOf('k') / 8) === 7)))
+            ? { winner: moverSide, reason: '🏃 King Reached the Enemy Back Rank! ' + (moverSide === 'w' ? 'White' : 'Black') + ' Wins!' }
+            : checkVariantWin(state, moverSide)));
+
       if (outcome) {
         gameOver = true;
         document.getElementById('vr-status').textContent = outcome.reason;
@@ -1064,17 +1297,30 @@ room.updatedAt = Date.now(); await pushVariantRoomState(room); applyOnlineRoomSn
       else { document.getElementById('vr-status').textContent = 'Variant Bot thinking...'; setTimeout(playVariantBot, 240); }
     }
 
-    function handleVariantClick(idx) {
-if (gameOver || state.turn !== userSide) return;
-if (selSq !== null) {
-var allLegal = legalMoves(state);
-var moveObj = allLegal.find(function(m) { return m.from === selSq && m.to === idx && (!m.promo || m.promo.toLowerCase() === 'q'); });
-if (moveObj) { executeVariantMove(moveObj, allLegal); return; }
-}
-var p = state.b.at(idx);
-selSq = (p && isW(p) === (userSide === 'w')) ? idx : null;
-renderBoard();
-}
+        function handleVariantClick(idx) {
+      if (gameOver || state.turn !== userSide) return;
+      if (selSq !== null) {
+        var allLegal = legalMoves(state);
+        var matching = allLegal.filter(function(m) { return m.from === selSq && m.to === idx; });
+        if (matching.length > 1) {
+          var modal = document.getElementById('vr-promo-modal'), box = document.getElementById('vr-promo-choices');
+          box.innerHTML = '';
+          matching.forEach(function(mOpt) {
+            var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'vr-promo-choice';
+            btn.textContent = UNI[mOpt.promo] || mOpt.promo;
+            btn.onclick = function() { modal.style.display = 'none'; executeVariantMove(mOpt, allLegal); };
+            box.appendChild(btn);
+          });
+          modal.style.display = 'flex';
+          return;
+        }
+        if (matching.length === 1) { executeVariantMove(matching[0], allLegal); return; }
+      }
+      var p = state.b.at(idx);
+      selSq = (p && isW(p) === (userSide === 'w')) ? idx : null;
+      renderBoard();
+    }
+
 function setOpponentMode(mode) {
 opponentMode = mode;
 document.getElementById('vr-mode-bot').classList.toggle('vr-btn-mint', mode === 'bot');
@@ -1092,25 +1338,42 @@ startVariantGame(false);
 }
 function selectVariant(v) {
 activeVariant = v;
-var tabs = document.querySelectorAll('.vr-tab');
-for (var i = 0; i < tabs.length; i++) tabs[i].classList.toggle('active', tabs[i].getAttribute('data-var') === v);
-document.getElementById('vr-960-btn').style.display = (v === 'chess960') ? 'block' : 'none';
+var lbl = document.getElementById('vr-active-var-label');
+if (lbl && VARIANT_GUIDES[v]) lbl.textContent = VARIANT_GUIDES[v].title;
+document.getElementById('vr-960-btn').style.display = (v === 'chess960' || v === 'transcendental' || v === 'chaos960' || v === 'omega960') ? 'block' : 'none';
 updateGuideUI();
 if (opponentMode === 'online' && onlineRoomCode) createOnlineVariantRoom();
-else startVariantGame(v === 'chess960');
+else startVariantGame(v === 'chess960' || v === 'transcendental' || v === 'chaos960' || v === 'omega960');
 }
 function startVariantGame(reroll960) {
+var genSnap = ++vrGenId; monsterSubTurn = 0;
 gameOver = false; selSq = null; lastMove = { from: -1, to: -1 }; moveLog = new Array();
-if (activeVariant === 'chess960') {
-if (reroll960 || pos960Id === 518) pos960Id = Math.floor(Math.random() * 960);
-last960Rank = generateChess960BackRank(pos960Id);
-state = parseF(last960Rank.toLowerCase() + '/pppppppp/8/8/8/8/PPPPPPPP/' + last960Rank + ' w KQkq - 0 1');
-      } else if (activeVariant === 'horde') state = parseF(HORDE_FEN);
-      else if (activeVariant === 'racing') state = parseF(RACING_FEN);
-      else if (activeVariant === 'knightmate') state = parseF(KNIGHTMATE_FEN);
-      else if (activeVariant === 'maharajah') state = parseF(MAHARAJAH_FEN);
-      else if (activeVariant === 'peasants') state = parseF(PEASANTS_FEN);
-      else state = parseF(START_FEN);
+var FEN_BY_VAR = {
+  horde: HORDE_FEN, racing: RACING_FEN, knightmate: KNIGHTMATE_FEN, maharajah: MAHARAJAH_FEN,
+  peasants: PEASANTS_FEN, upsidedown: UPSIDEDOWN_FEN, lightbrigade: LIGHTBRIGADE_FEN,
+  dunsany: DUNSANY_FEN, weak: WEAK_FEN, pawnless: PAWNLESS_FEN, cavalry: CAVALRY_FEN,
+  legion: LEGION_FEN, endgameduel: ENDGAMEDUEL_FEN, monster: MONSTER_FEN, spartan: SPARTAN_FEN,
+  siege: SIEGE_FEN, dragonswarm: DRAGONSWARM_FEN, pawnstorm: PAWNSTORM_FEN, sniper: SNIPER_FEN,
+  knightroyale: KNIGHTROYALE_FEN, crossbow: CROSSBOW_FEN, rookfortress: ROOKFORTRESS_FEN,
+  fourqueens: FOURQUEENS_FEN, nocastle: NOCASTLE_FEN, queenodds: QUEENODDS_FEN,
+  wolfpack: WOLFPACK_FEN, centerking: CENTERKING_FEN, pawnarmy: PAWNARMY_FEN,
+  qvsrr: QVSRR_FEN, mirrorhorde: MIRRORHORDE_FEN, assassins: ASSASSINS_FEN, bunker: BUNKER_FEN
+};
+if (activeVariant === 'chess960' || activeVariant === 'omega960') {
+  if (reroll960 || pos960Id === 518) pos960Id = Math.floor(Math.random() * 960);
+  last960Rank = generateChess960BackRank(pos960Id);
+  state = parseF(last960Rank.toLowerCase() + '/pppppppp/8/8/8/8/PPPPPPPP/' + last960Rank + ' w KQkq - 0 1');
+} else if (activeVariant === 'transcendental' || activeVariant === 'chaos960') {
+  var wRank = generateChess960BackRank(Math.floor(Math.random() * 960));
+  var bRank = generateChess960BackRank(Math.floor(Math.random() * 960)).toLowerCase();
+  last960Rank = wRank;
+  var wPawns = activeVariant === 'chaos960' ? 'PP1PP1PP' : 'PPPPPPPP';
+  var bPawns = activeVariant === 'chaos960' ? 'pp1pp1pp' : 'pppppppp';
+  state = parseF(bRank + '/' + bPawns + '/8/8/8/8/' + wPawns + '/' + wRank + ' w - - 0 1');
+} else {
+  state = parseF(FEN_BY_VAR[activeVariant] || START_FEN);
+}
+
 
 variantRepCounts = {};
 var initRk = getVariantPosKey(state);
