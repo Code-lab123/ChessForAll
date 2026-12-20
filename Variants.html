@@ -582,7 +582,7 @@ var BUNKER_FEN = "nnqqkqqn/pppppppp/8/8/8/8/PPPPPPPP/RRRRKRRR w - - 0 1";
       nx.b[m.to] = m.promo || p;
       if (m.ep) nx.b[m.to + (st.turn === 'w' ? 8 : -8)] = null;
 
-            var capturedPc = st.b.at(m.to);
+                  var capturedPc = m.ep ? (st.turn === 'w' ? 'p' : 'P') : st.b.at(m.to);
       if ((activeVariant === 'atomic' || activeVariant === 'nuclear') && isCap) {
         var tr = Math.floor(m.to / 8), tc = m.to % 8;
         nx.b[m.to] = null;
@@ -598,11 +598,17 @@ var BUNKER_FEN = "nnqqkqqn/pppppppp/8/8/8/8/PPPPPPPP/RRRRKRRR w - - 0 1";
       } else if (activeVariant === 'kamikaze' && isCap) {
         nx.b[m.to] = null;
       } else if (activeVariant === 'circe' && capturedPc && capturedPc.toLowerCase() !== 'k') {
-        var homeSq = isW(capturedPc) ? (56 + (m.to % 8)) : (m.to % 8);
-        if (capturedPc === 'P') homeSq = 48 + (m.to % 8);
-        if (capturedPc === 'p') homeSq = 8 + (m.to % 8);
-        if (!nx.b[homeSq]) nx.b[homeSq] = capturedPc;
+        var capFile = m.to % 8, capColorDark = ((Math.floor(m.to / 8) + capFile) % 2 === 1);
+        var wPc = isW(capturedPc), lowPc = capturedPc.toLowerCase(), homeSq = -1;
+        if (lowPc === 'p') homeSq = (wPc ? 48 : 8) + capFile;
+        else if (lowPc === 'q') homeSq = wPc ? 59 : 3;
+        else if (lowPc === 'r') homeSq = (wPc ? 56 : 0) + (capColorDark === wPc ? 0 : 7);
+        else if (lowPc === 'b') homeSq = (wPc ? 56 : 0) + (capColorDark ? 2 : 5);
+        else if (lowPc === 'n') homeSq = (wPc ? 56 : 0) + (capColorDark === wPc ? 6 : 1);
+        if (homeSq >= 0 && homeSq !== m.to && !nx.b[homeSq]) nx.b[homeSq] = capturedPc;
       }
+
+
 
 
       if (p && p.toLowerCase() === 'p' && Math.abs(m.to - m.from) === 16) nx.ep = sqN((m.from + m.to) / 2);
