@@ -272,15 +272,17 @@
         { href: 'Analysis.html', icon: '🔍', label: 'Analysis' }
       )
     },
-        {
+            {
       icon: '🌐',
       label: 'Community',
       items: new Array(
+        { href: 'Classroom.html', icon: '🏫', label: 'Classrooms' },
         { href: 'Friends.html', icon: '👥', label: 'Friends & Chat' },
         { href: 'Leaderboard.html', icon: '🏆', label: 'Leaderboard' },
         { href: 'Watch.html', icon: '🎬', label: 'Watch Games' }
       )
     },
+
     { href: 'Arena.html', icon: '🏟️', label: 'Tournaments' },
     { href: 'Account.html', icon: '👤', label: 'Account' },
 
