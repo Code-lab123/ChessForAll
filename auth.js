@@ -8,12 +8,24 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
   lk.href = 'favicon.svg?v=2';
   (document.head || document.documentElement).appendChild(lk);
 
-  if (!window.ChessCore && !document.querySelector('script[src*="chess-core.js"]')) {
+    if (!window.ChessCore && !document.querySelector('script[src*="chess-core.js"]')) {
     var sc = document.createElement('script');
     sc.src = 'chess-core.js';
     (document.head || document.documentElement).appendChild(sc);
   }
+
+  if (!document.querySelector('link[rel="manifest"]')) {
+    var mf = document.createElement('link');
+    mf.rel = 'manifest';
+    mf.href = 'manifest.json';
+    (document.head || document.documentElement).appendChild(mf);
+  }
+
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+    navigator.serviceWorker.register('./sw.js').catch(function() {});
+  }
 })();
+
 
 
 (function() {
