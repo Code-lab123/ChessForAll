@@ -1,13 +1,20 @@
 window.SUPABASE_URL = "https://kpvvgyivxznpgkaymyea.supabase.co";
 window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
 
-(function injectKingFavicon() {
+(function injectKingFaviconAndCore() {
   var lk = document.querySelector('link[rel*="icon"]') || document.createElement('link');
   lk.rel = 'icon';
   lk.type = 'image/svg+xml';
   lk.href = 'favicon.svg?v=2';
   (document.head || document.documentElement).appendChild(lk);
+
+  if (!window.ChessCore && !document.querySelector('script[src*="chess-core.js"]')) {
+    var sc = document.createElement('script');
+    sc.src = 'chess-core.js';
+    (document.head || document.documentElement).appendChild(sc);
+  }
 })();
+
 
 (function() {
   var SUPABASE_URL = 'https://kpvvgyivxznpgkaymyea.supabase.co';
