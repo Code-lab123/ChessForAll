@@ -547,9 +547,10 @@
       var map = {};
       if (!hasAcct || !acctV.length) {
         localV.forEach(function(d) {
-          if (d && d.id && removed.indexOf(d.id) === -1) map[d.id] = Object.assign({}, d);
-        });
-      }
+              var map = {};
+      localV.forEach(function(d) {
+        if (d && d.id && removed.indexOf(d.id) === -1) map[d.id] = Object.assign({}, d);
+      });
       acctV.forEach(function(d) {
         if (d && d.id && removed.indexOf(d.id) === -1) {
           var prev = map[d.id] || {};
@@ -559,6 +560,7 @@
           });
         }
       });
+
                  var openingNoise = { e4:1, e5:1, d4:1, d5:1, c4:1, c5:1, Nf3:1, Nc6:1, Nf6:1, e6:1, c6:1 };
       vault = Object.keys(map).filter(function(k) {
         var item = map[k];
@@ -1041,14 +1043,15 @@
               ? ('❌ That was your original blunder (' + san + ')! Find a stronger move.')
               : ('❌ Not quite (' + san + ') — try again or click 💡 Coach Why!');
             renderBoard();
+                        renderBoard();
             setTimeout(function() { if (genMiss === drillGen) { flashSq = { sq: -1, cls: '' }; renderBoard(); } }, 450);
           }
           return;
         }
       }
-    }
 
     window.toggleXray = toggleXray;
+
     window.showCoachWhy = showCoachWhy;
     window.previewBlunder = previewBlunder;
     window.sparVsBot = sparVsBot;
