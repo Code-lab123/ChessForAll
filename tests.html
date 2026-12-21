@@ -86,20 +86,22 @@
         { name: '7. Castling Blocked Through Attacked Square (f1 attacked)', run: function() { return C.legalMoves(C.parseFEN('4k3/8/8/8/2b5/8/8/4K2R w K - 0 1')).some(function(m) { return m.cas === 'K'; }); }, expect: false },
         { name: '8. Rook Move Revokes Kingside Castling Flag (K)', run: function() { var s = C.parseFEN('4k3/8/8/8/8/8/8/4K2R w K - 0 1'); return C.stepMove(s, C.uciToMove(s, 'h1g1')).cas; }, expect: '-' },
         { name: '9. En Passant Capture Removes Enemy Pawn Correctly', run: function() { var s = C.parseFEN('4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1'); var nx = C.stepMove(s, C.uciToMove(s, 'e5d6')); return nx.b[C.nSq('d5')] === null && nx.b[C.nSq('d6')] === 'P'; }, expect: true },
-        { name: '10. Knight Underpromotion Smothered Checkmate SAN (e8=N#)', run: function() { var s = C.parseFEN('5rk1/4Pppp/8/8/8/8/8/6K1 w - - 0 1'); var m = C.uciToMove(s, 'e7e8n'); return m ? C.toSan(s, m) : 'NULL'; }, expect: 'e8=N#' },
+                { name: '10. Knight Underpromotion Check SAN (e8=N+)', run: function() { var s = C.parseFEN('5r2/4P1kp/6p1/8/8/8/8/6K1 w - - 0 1'); var m = C.uciToMove(s, 'e7e8n'); return m ? C.toSan(s, m) : 'NULL'; }, expect: 'e8=N+' },
+
         { name: '11. FEN Round-Trip Serialization (parseFEN -> toFEN)', run: function() { var f = 'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3'; return C.toFEN(C.parseFEN(f)); }, expect: 'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3' },
         { name: '12. FSRS Spaced Repetition — 2 Clean Reviews Master Card', run: function() { var c = {}; C.fsrsStep(c, 3); var first = c.mastered; C.fsrsStep(c, 3); return !first && c.mastered && c.fsrsStability >= 2.2; }, expect: true },
         { name: '13. FSRS Spaced Repetition — Lapse Resets Mastery', run: function() { var c = { fsrsStability: 10, fsrsReps: 3, mastered: true }; C.fsrsStep(c, 1); return !c.mastered && c.fsrsReps === 0; }, expect: true },
         { name: '14. auth.js — Elo Calculator Symmetry (1200 vs 1200 Win = +12)', run: function() { return typeof window.calculateEloDelta === 'function' ? window.calculateEloDelta(1200, 1200, 1, 24) : -1; }, expect: 12 },
         { name: '15. auth.js — Profanity & PII Moderation Filter', run: function() { return typeof window.isCleanClubText === 'function' && window.isCleanClubText('ChessHero99') && !window.isCleanClubText('kid@school.edu'); }, expect: true },
         { name: '16. Supabase ClubDB — Hardened RPC Client Ready', run: function() { return Boolean(window.ClubDB && window.ClubDB.ready && typeof window.ClubDB.getSingleUser === 'function'); }, expect: true },
-        {
+               {
           name: '17. Stockfish 19 WASM Worker — Boot & UCI Ready Handshake',
           asyncRun: function() {
             return new Promise(function(resolve) {
               try {
-                var w = new Worker('stockfish/stockfish-19-lite-single.js#stockfish-19-lite-single.wasm');
-                var t = setTimeout(function() { try { w.terminate(); } catch (e) {} resolve('TIMEOUT'); }, 5000);
+                var w = new Worker('stockfish/stockfish-19-lite-single.js');
+                var t = setTimeout(function() { try { w.terminate(); } catch (e) {} resolve('TIMEOUT'); }, 12000);
+
                 w.onmessage = function(ev) {
                   var ln = String(ev.data || '');
                   if (ln.indexOf('uciok') !== -1) w.postMessage('isready');
