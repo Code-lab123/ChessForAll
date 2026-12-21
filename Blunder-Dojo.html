@@ -434,15 +434,25 @@
       return out;
     }
 
-    function findMoveBySan(s, targetSan) {
+        function findMoveBySan(s, targetSan) {
       var clean = String(targetSan || '').replace(/[+#?!]/g, '').replace(/0-0-0/g, 'O-O-O').replace(/0-0/g, 'O-O').trim();
       var ms = legalMoves(s);
       var exact = ms.find(function(m) { return toSan(s, m, ms).replace(/[+#?!]/g, '').trim() === clean; });
       if (exact) return exact;
       var dest = nSq(clean.slice(-2));
+      if (dest < 0) return null;
       var pc = /^[KQRBN]/.test(clean) ? clean.charAt(0) : 'P';
-      return ms.find(function(m) { return m.to === dest && s.b[m.from] && s.b[m.from].toUpperCase() === pc; }) || null;
+      var hint = clean.slice(/^[KQRBN]/.test(clean) ? 1 : 0, -2).replace('x', '');
+      return ms.find(function(m) {
+        if (m.to !== dest || !s.b[m.from] || s.b[m.from].toUpperCase() !== pc) return false;
+        if (hint.length === 1) {
+          if ('abcdefgh'.indexOf(hint) !== -1 && (m.from % 8) !== 'abcdefgh'.indexOf(hint)) return false;
+          if ('12345678'.indexOf(hint) !== -1 && (8 - Math.floor(m.from / 8)) !== parseInt(hint, 10)) return false;
+        }
+        return true;
+      }) || null;
     }
+
 
     function evalStatic(s) {
       var sc = 0;
@@ -712,14 +722,15 @@
       return notes;
     }
 
-    function buildInsight(d) {
+       function buildInsight(d) {
       var base = parseF(d.fen), pNames = { p:'pawn', n:'Knight', b:'Bishop', r:'Rook', q:'Queen', k:'King' };
       var side = base.turn === 'b' ? 'b' : 'w';
-      var fail = (d.whyFailed && d.whyFailed.indexOf('decisive tactical advantage') === -1) ? d.whyFailed : '';
-      var best = (d.whyBest && d.whyBest.indexOf('Maintains control and creates') === -1) ? d.whyBest : '';
+      var fail = '';
+      var best = '';
 
       if (!fail) {
         var bm = findMoveBySan(base, d.playedSan);
+
         if (bm) {
           var ab = stepMove(base, bm);
           var oppReplies = legalMoves(ab);
@@ -811,13 +822,17 @@
       window.location.href = 'Play-Bot.html?fen=' + encodeURIComponent(d.fen) + '&side=' + (d.side === 'b' ? 'b' : 'w');
     }
 
-    function openDrillInAnalysis() {
+       function openDrillInAnalysis() {
       var d = vault.at(curIdx);
       if (!d || !d.fen) return;
-      var pgn = '[Event "Blunder Dojo Review"]\n[SetUp "1"]\n[FEN "' + d.fen + '"]\n\n*';
-      localStorage.setItem('chessPendingAnalysisPgn', pgn);
-      window.location.href = 'Analysis.html';
+      try {
+        var pgn = '[Event "Blunder Dojo Review"]\n[SetUp "1"]\n[FEN "' + d.fen + '"]\n\n*';
+        localStorage.setItem('chessPendingAnalysisPgn', pgn);
+        localStorage.setItem('chessPendingAnalysisFen', d.fen);
+      } catch (e) {}
+      window.location.href = 'Analysis.html?fen=' + encodeURIComponent(d.fen);
     }
+
 
     function rateSolvedCard(grade) {
       var d = vault.at(curIdx);
