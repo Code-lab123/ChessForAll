@@ -547,30 +547,23 @@
       var map = {};
       if (!hasAcct || !acctV.length) {
         localV.forEach(function(d) {
-              var map = {};
-      localV.forEach(function(d) {
-        if (d && d.id && removed.indexOf(d.id) === -1) map[d.id] = Object.assign({}, d);
-      });
-      acctV.forEach(function(d) {
-        if (d && d.id && removed.indexOf(d.id) === -1) {
-          var prev = map[d.id] || {};
-          map[d.id] = Object.assign({}, prev, d, {
-            streak: Math.max(Number(prev.streak) || 0, Number(d.streak) || 0),
-            mastered: Boolean(prev.mastered || d.mastered)
-          });
-        }
-      });
+                    var map = {};
+      function addVaultItem(d, idx) {
+        if (!d || typeof d !== 'object' || !d.fen) return;
+        var key = String(d.id || (d.fen + '|' + (d.playedSan || idx)));
+        if (key.indexOf('drill_') === 0 || removed.indexOf(key) !== -1) return;
+        var prev = map[key] || {};
+        map[key] = Object.assign({}, prev, d, {
+          id: key,
+          streak: Math.max(Number(prev.streak) || 0, Number(d.streak) || 0),
+          mastered: Boolean(prev.mastered || d.mastered)
+        });
+      }
+      localV.forEach(addVaultItem);
+      acctV.forEach(addVaultItem);
 
-                 var openingNoise = { e4:1, e5:1, d4:1, d5:1, c4:1, c5:1, Nf3:1, Nc6:1, Nf6:1, e6:1, c6:1 };
-      vault = Object.keys(map).filter(function(k) {
-        var item = map[k];
-        if (!item || k.indexOf('drill_') === 0) return false;
-        var src = String(item.source || '');
-        var mv = String(item.playedSan || '').replace(/[+#?!]/g, '').trim();
-        if (src.indexOf('Move 1') !== -1 || src.indexOf('Move 2') !== -1) return false;
-        if (openingNoise[mv] && String(item.fen || '').split(' ').slice(-1)[0] === '1') return false;
-        return true;
-      }).map(function(k) { return map[k]; });
+      vault = Object.keys(map).map(function(k) { return map[k]; });
+
 
       // Sort Due Now blunders to the top automatically
       vault.sort(function(a, b) {
