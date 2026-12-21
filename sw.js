@@ -1,0 +1,81 @@
+/* sw.js — Offline-First PWA Service Worker for Chess For All */
+var CACHE_NAME = 'chess-for-all-v1';
+var CORE_ASSETS = [
+  './',
+  './index.html',
+  './Style.css',
+  './favicon.svg',
+  './manifest.json',
+  './auth.js',
+  './sidebar.js',
+  './chess-core.js',
+  './Play-Bot.html',
+  './Play-Online.html',
+  './Variants.html',
+  './Puzzle.html',
+  './Puzzle-Rush.html',
+  './Daily-Puzzle.html',
+  './Puzzle-Maker.html',
+  './Blunder-Dojo.html',
+  './Analysis.html',
+  './Lessons.html',
+  './Train.html',
+  './Practice-Plan.html',
+  './Repertoire-Builder.html',
+  './Opening-Explorer.html',
+  './Insights.html',
+  './Watch.html',
+  './Arena.html',
+  './Bot-Maker.html',
+  './Friends.html',
+  './Leaderboard.html',
+  './Account.html',
+  './Guess-Elo.html',
+  './Openings.html',
+  './Legal.html',
+  './puzzles(2).json',
+  './stockfish/stockfish-19-lite-single.js',
+  './stockfish/stockfish-19-lite-single.wasm'
+];
+
+self.addEventListener('install', function(event) {
+  self.skipWaiting();
+  event.waitUntil(
+    caches.open(CACHE_NAME).then(function(cache) {
+      return Promise.allSettled(CORE_ASSETS.map(function(url) { return cache.add(url); }));
+    })
+  );
+});
+
+self.addEventListener('activate', function(event) {
+  event.waitUntil(
+    caches.keys().then(function(keys) {
+      return Promise.all(
+        keys.filter(function(k) { return k !== CACHE_NAME; }).map(function(k) { return caches.delete(k); })
+      );
+    }).then(function() { return self.clients.claim(); })
+  );
+});
+
+self.addEventListener('fetch', function(event) {
+  var req = event.request;
+  if (req.method !== 'GET') return;
+  var url = req.url || '';
+  if (url.indexOf('supabase.co') !== -1 || url.indexOf('lichess.org') !== -1 || url.indexOf('chess.com') !== -1) {
+    return;
+  }
+
+  event.respondWith(
+    fetch(req).then(function(netRes) {
+      if (netRes && netRes.ok && netRes.type === 'basic') {
+        var copy = netRes.clone();
+        caches.open(CACHE_NAME).then(function(cache) { cache.put(req, copy); });
+      }
+      return netRes;
+    }).catch(function() {
+      return caches.match(req, { ignoreSearch: true }).then(function(cached) {
+        return cached || caches.match('./index.html');
+      });
+    })
+  );
+});
