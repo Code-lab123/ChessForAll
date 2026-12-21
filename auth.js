@@ -110,15 +110,17 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
       return map;
     },
 
-           getSingleUser: async function(usernameKey) {
+               getSingleUser: async function(usernameKey, passHashOverride) {
       if (!this.ready || !usernameKey) return null;
       await ensureAnonSession();
       var key = String(usernameKey).trim().toLowerCase();
+      var pHash = passHashOverride || localStorage.getItem('cfaSessionPassHash_' + key) || '';
       var res = await fetch(SUPABASE_URL + '/rest/v1/rpc/rpc_get_club_user', {
         method: 'POST',
         headers: getAuthHeaders(''),
-        body: JSON.stringify({ p_username: key })
+        body: JSON.stringify({ p_username: key, p_pass_hash: pHash })
       });
+
       if (!res.ok) {
         window._lastSupaErr = 'GET1 ' + res.status;
         throw new Error('Supabase single user fetch failed: ' + res.status);
@@ -162,14 +164,17 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
         }
         return true;
       }
-      if (result && result.error === 'USER_NOT_FOUND') {
-        var ins = await fetch(SUPABASE_URL + '/rest/v1/club_users', {
+            if (result && result.error === 'USER_NOT_FOUND') {
+        var reg = await fetch(SUPABASE_URL + '/rest/v1/rpc/rpc_register_club_user', {
           method: 'POST',
-          headers: getAuthHeaders('return=minimal'),
-          body: JSON.stringify([{ username: curKey, data: Object.assign({}, cleanPatch, { passwordHash: passHash }), sync_version: 1, is_banned: false, updated_at: new Date().toISOString() }])
+          headers: getAuthHeaders(''),
+          body: JSON.stringify({ p_username: curKey, p_pass_hash: passHash, p_data: cleanPatch })
         });
-        return ins.ok;
+        if (!reg.ok) return false;
+        var regData = await reg.json();
+        return Boolean(regData && regData.ok);
       }
+
       if (result && result.error === 'VERSION_CONFLICT' && result.server_data) {
         var db2 = JSON.parse(localStorage.getItem('chessSiteUsersDB') || '{}');
         db2[curKey] = Object.assign({}, result.server_data, { passwordHash: passHash, _syncVersion: result.server_version });
@@ -180,16 +185,21 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
     },
 
 
-    deleteUser: async function(usernameKey) {
+        deleteUser: async function(usernameKey) {
       if (!this.ready || !usernameKey) return false;
       await ensureAnonSession();
       var key = String(usernameKey).trim().toLowerCase();
-      var res = await fetch(
-        SUPABASE_URL + '/rest/v1/club_users?username=eq.' + encodeURIComponent(key),
-        { method: 'DELETE', headers: getAuthHeaders('return=minimal') }
-      );
-      return res.ok;
+      var pHash = localStorage.getItem('cfaSessionPassHash_' + key) || '';
+      var res = await fetch(SUPABASE_URL + '/rest/v1/rpc/rpc_delete_club_user', {
+        method: 'POST',
+        headers: getAuthHeaders(''),
+        body: JSON.stringify({ p_username: key, p_pass_hash: pHash })
+      });
+      if (!res.ok) return false;
+      var out = await res.json();
+      return Boolean(out && out.ok);
     },
+
         getAllPuzzles: async function() {
       if (!this.ready) return null;
       await ensureAnonSession();
@@ -1554,14 +1564,39 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
         loadUserStatsIntoWidget(rawU);
         overlay.remove();
         renderUserBadge(rawU);
-      } else {
+           } else {
         var acct = db[key];
+        if (window.ClubDB && window.ClubDB.ready) {
+          try {
+            var verifiedCloud = await window.ClubDB.getSingleUser(key, hashed);
+            if (!verifiedCloud) {
+              msgEl.style.color = '#ff7f7f';
+              msgEl.textContent = 'Account not found. Switch to Sign Up to create it.';
+              submitBtn.disabled = false;
+              return;
+            }
+            if (verifiedCloud.bannedReason) {
+              overlay.remove();
+              if (typeof window.showClubBanModal === 'function') window.showClubBanModal(verifiedCloud.bannedReason);
+              return;
+            }
+            if (!verifiedCloud.dms && !verifiedCloud.friendRequests && !verifiedCloud.blunderVault && acct && acct.passwordHash && acct.passwordHash !== hashed) {
+              msgEl.style.color = '#ff7f7f';
+              msgEl.textContent = 'Incorrect password.';
+              submitBtn.disabled = false;
+              return;
+            }
+            acct = Object.assign({}, acct || {}, verifiedCloud, { passwordHash: hashed });
+            db[key] = acct;
+          } catch (e) {}
+        }
         if (!acct) {
           msgEl.style.color = '#ff7f7f';
           msgEl.textContent = 'Account not found. Switch to Sign Up to create it.';
           submitBtn.disabled = false;
           return;
         }
+
         if (acct.bannedReason) {
           overlay.remove();
           if (typeof window.showClubBanModal === 'function') window.showClubBanModal(acct.bannedReason);
