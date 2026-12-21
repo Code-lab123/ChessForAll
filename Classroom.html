@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Classrooms &amp; Clubs — Chess For All</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; background: #16161b; color: #fff;
+      font-family: system-ui, -apple-system, sans-serif; min-height: 100vh;
+    }
+    body { padding: 66px 20px 48px 84px; }
+    .cl-wrap { max-width: 1080px; margin: 0 auto; }
+    .cl-header {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+      border-bottom: 1px solid #3c4043; padding-bottom: 14px; margin-bottom: 18px;
+    }
+    .cl-title { font-size: 24px; font-weight: 900; color: #7fffd4; margin: 0; }
+    .cl-dual-bar {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 18px;
+    }
+    .cl-card {
+      background: #1e1e24; border: 1px solid #3c4043; border-radius: 14px; padding: 16px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+    }
+    .cl-inp {
+      width: 100%; min-height: 42px; padding: 9px 12px; border-radius: 8px;
+      border: 1px solid #3c4043; background: #14151c; color: #fff; font-size: 16px;
+      font-weight: 700; font-family: inherit; outline: none;
+    }
+    .cl-inp:focus { border-color: #7fffd4; }
+    .cl-btn {
+      min-height: 42px; touch-action: manipulation; padding: 9px 14px; border-radius: 8px;
+      border: 1px solid #3c4043; background: #2b2b36; color: #fff; font-size: 12.5px;
+      font-weight: 800; cursor: pointer; font-family: inherit; white-space: nowrap;
+    }
+    .cl-btn:hover { border-color: #7fffd4; color: #7fffd4; }
+    .cl-mint { background: #7fffd4; color: #16161b; border-color: #7fffd4; font-weight: 900; }
+    .cl-mint:hover { background: #64e6bc; color: #16161b; }
+    .cl-red { background: rgba(255, 82, 82, 0.14); border-color: #ff7f7f; color: #ff7f7f; }
+    .cl-pills { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .cl-class-pill {
+      min-height: 40px; padding: 8px 14px; border-radius: 999px; border: 1px solid #3c4043;
+      background: #1e1e24; color: #ddd; font-size: 12.5px; font-weight: 800; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 7px;
+    }
+    .cl-class-pill.active { background: rgba(127, 255, 212, 0.16); border-color: #7fffd4; color: #fff; }
+    .cl-role-tag {
+      font-size: 10px; font-weight: 900; padding: 2px 7px; border-radius: 999px;
+      background: #14151c; color: #ffd54f; border: 1px solid rgba(255,213,79,0.4);
+    }
+    .cl-table-wrap { overflow-x: auto; border: 1px solid #2e3039; border-radius: 10px; }
+    .cl-table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
+    .cl-table th {
+      background: #14151c; color: #9aa0ad; font-size: 11px; text-transform: uppercase;
+      padding: 10px 12px; border-bottom: 1px solid #2e3039; cursor: pointer;
+    }
+    .cl-table td { padding: 10px 12px; border-bottom: 1px solid #262832; }
+    .cl-table tr:hover td { background: rgba(127, 255, 212, 0.04); }
+    .cl-assign-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 10px; }
+    .cl-assign-box {
+      background: #14151c; border: 1px solid #2e3039; border-left: 4px solid #7fffd4;
+      border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .cl-modal {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.84); z-index: 99999;
+      align-items: center; justify-content: center; padding: 16px;
+    }
+    .cl-modal.open { display: flex; }
+    .cl-modal-box {
+      background: #1e1e24; border: 1.5px solid #7fffd4; border-radius: 16px;
+      max-width: 480px; width: 100%; padding: 22px; text-align: center;
+    }
+    @media (max-width: 900px) {
+      body { padding: 62px 10px calc(84px + env(safe-area-inset-bottom)) 10px !important; }
+      .cl-dual-bar { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <script src="auth.js"></script>
+  <script src="sidebar.js"></script>
+
+  <div class="cl-wrap">
+    <div class="cl-header">
+      <div>
+        <h1 class="cl-title">🎓 Classrooms &amp; Chess Clubs</h1>
+        <div style="font-size:12.5px; color:#9aa0ad; margin-top:3px;">Join a classroom with a code or create your own club cohort — 100% free</div>
+      </div>
+      <button type="button" class="cl-btn" onclick="loadMyClassrooms(true)">↻ Sync</button>
+    </div>
+
+    <div class="cl-dual-bar">
+      <div class="cl-card">
+        <div style="font-size:12px; font-weight:900; color:#7fffd4; text-transform:uppercase; margin-bottom:8px;">Join a Classroom or Club</div>
+        <div style="display:flex; gap:8px;">
+          <input type="text" id="clJoinCodeInp" class="cl-inp" placeholder="CLASS-1234" maxlength="12" style="text-transform:uppercase;" />
+          <button type="button" class="cl-btn cl-mint" onclick="joinClassroomByCode()">Join</button>
+        </div>
+      </div>
+
+      <div class="cl-card">
+        <div style="font-size:12px; font-weight:900; color:#ffd54f; text-transform:uppercase; margin-bottom:8px;">Create a Classroom or Club</div>
+        <div style="display:flex; gap:8px;">
+          <input type="text" id="clCreateTitleInp" class="cl-inp" placeholder="e.g. Period 3 Chess Club" maxlength="48" />
+          <button type="button" class="cl-btn cl-mint" onclick="createNewClassroom()">+ Create</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="clFeedback" style="font-size:12.5px; font-weight:800; min-height:18px; margin-bottom:10px;"></div>
+    <div class="cl-pills" id="clClassPills"></div>
+    <div id="clStage"></div>
+  </div>
+
+  <div class="cl-modal" id="clPrintModal" onclick="if(event.target===this)this.classList.remove('open')">
+    <div class="cl-modal-box">
+      <div style="font-size:12px; font-weight:900; color:#ffd54f; text-transform:uppercase;">Whiteboard &amp; Handout Join Code</div>
+      <h2 id="clModalTitle" style="margin:6px 0; color:#fff; font-size:22px;">Chess Club</h2>
+      <div id="clModalCode" style="font-size:38px; font-weight:900; font-family:monospace; color:#7fffd4; background:#14151c; border:2px dashed #7fffd4; border-radius:12px; padding:14px; margin:12px 0;">CLASS-0000</div>
+      <p style="font-size:13px; color:#ccc; line-height:1.5; margin:0 0 14px 0;">
+        1. Open <strong>Chess For All</strong> and sign in.<br>
+        2. Click <strong>🎓 Classroom</strong> in the sidebar.<br>
+        3. Enter the code above and click <strong>Join</strong>!
+      </p>
+      <div style="display:flex; gap:8px; justify-content:center;">
+        <button type="button" class="cl-btn cl-mint" onclick="copyClassInviteLink()">🔗 Copy Direct Invite Link</button>
+        <button type="button" class="cl-btn" onclick="window.print()">🖨️ Print</button>
+        <button type="button" class="cl-btn" onclick="document.getElementById('clPrintModal').classList.remove('open')">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (function() {
+    var classrooms = [];
+    var activeCode = '';
+    var rosterProfiles = {};
+    var sortKey = 'elo';
+    var classWs = null, classHb = null;
+
+    var ASSIGNMENT_CATALOG = [
+      { id: 'ls_5', title: 'Complete 5 Interactive Lessons', type: 'lessons', target: 5, href: 'Lessons.html', btn: 'Open Lessons' },
+      { id: 'ls_15', title: 'Complete 15 Interactive Lessons', type: 'lessons', target: 15, href: 'Lessons.html', btn: 'Open Lessons' },
+      { id: 'crest_1', title: 'Earn Any Section Mastery Crest', type: 'crests', target: 1, href: 'Lessons.html', btn: 'Take Mastery Exam' },
+      { id: 'puz_10', title: 'Solve 10 Rated Tactical Puzzles', type: 'puzzles', target: 10, href: 'Puzzle.html', btn: 'Solve Puzzles' },
+      { id: 'rush_10', title: 'Score 10+ in 3-Minute Puzzle Rush', type: 'rush', target: 10, href: 'Puzzle-Rush.html', btn: 'Play Rush' },
+      { id: 'dojo_clear', title: 'Master Your Blunder Dojo Drills', type: 'dojo', target: 1, href: 'Blunder-Dojo.html', btn: 'Enter Dojo' }
+    ];
+
+    function esc(s) {
+      return String(s || '').replace(/[&<>"']/g, function(c) {
+        return ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[c];
+      });
+    }
+
+    function setFeedback(txt, isErr) {
+      var el = document.getElementById('clFeedback');
+      if (!el) return;
+      el.style.color = isErr ? '#ff7f7f' : '#7fffd4';
+      el.textContent = txt;
+    }
+
+    function getAuthCreds() {
+      var user = (localStorage.getItem('chessSiteCurrentUser') || '').trim().toLowerCase();
+      if (!user) return null;
+      var db = {};
+      try { db = JSON.parse(localStorage.getItem('chessSiteUsersDB') || '{}'); } catch (e) {}
+      var u = db[user] || {};
+      var pHash = u.passwordHash || localStorage.getItem('cfaSessionPassHash_' + user) || '';
+      return { user: user, pHash: pHash };
+    }
+
+    async function callClassRpc(fnName, bodyObj) {
+      if (!window.ClubDB || !window.ClubDB.ready) return { ok: false, error: 'OFFLINE' };
+      await window.ClubDB.ensureSession();
+      var res = await fetch(window.ClubDB.url + '/rest/v1/rpc/' + fnName, {
+        method: 'POST',
+        headers: window.ClubDB.getHeaders(''),
+        body: JSON.stringify(bodyObj)
+      });
+      if (!res.ok) return { ok: false, error: 'HTTP_' + res.status };
+      return await res.json();
+    }
+
+    function cacheMyClassroomsLocally(list) {
+      var creds = getAuthCreds();
+      if (!creds) return;
+      localStorage.setItem('cfaMyClassrooms_' + creds.user, JSON.stringify(list || []));
+    }
+
+    function connectClassRealtime(code) {
+      clearInterval(classHb);
+      if (classWs) { try { classWs.close(); } catch (e) {} classWs = null; }
+      if (!code || !window.ClubDB || !window.ClubDB.ready) return;
+      try {
+        var wsUrl = window.ClubDB.url.replace(/^http/, 'ws') + '/realtime/v1/websocket?apikey=' + encodeURIComponent(window.ClubDB.key) + '&vsn=1.0.0';
+        classWs = new WebSocket(wsUrl);
+        classWs.onopen = function() {
+          classWs.send(JSON.stringify({ topic: 'realtime:club_class_' + code, event: 'phx_join', payload: { config: { broadcast: { self: false } } }, ref: '1' }));
+          classHb = setInterval(function() {
+            if (!document.hidden && classWs && classWs.readyState === 1) {
+              classWs.send(JSON.stringify({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(Date.now()) }));
+            }
+          }, 25000);
+        };
+        classWs.onmessage = function(ev) {
+          try {
+            var pkt = JSON.parse(ev.data || '{}');
+            if (pkt.event === 'broadcast' && pkt.payload && pkt.payload.event === 'class_refresh') {
+              loadMyClassrooms(true);
+            }
+          } catch (e) {}
+        };
+      } catch (e) {}
+    }
+
+    function broadcastClassRefresh(code) {
+      if (classWs && classWs.readyState === 1 && code) {
+        try {
+          classWs.send(JSON.stringify({
+            topic: 'realtime:club_class_' + code,
+            event: 'broadcast',
+            payload: { type: 'broadcast', event: 'class_refresh', payload: { code: code, ts: Date.now() } },
+            ref: String(Date.now())
+          }));
+        } catch (e) {}
+      }
+    }
+
+    async function fetchMemberProfiles(usernames) {
+      if (!Array.isArray(usernames) || !usernames.length || !window.ClubDB || !window.ClubDB.ready) return;
+      var clean = usernames.map(function(u) { return String(u || '').toLowerCase(); }).filter(Boolean);
+      try {
+        await window.ClubDB.ensureSession();
+        var inFilter = '(' + clean.map(function(u) { return '"' + u.replace(/"/g, '') + '"'; }).join(',') + ')';
+        var res = await fetch(
+          window.ClubDB.url + '/rest/v1/club_leaderboard_view?username=in.' + encodeURIComponent(inFilter) + '&select=username,data',
+          { headers: window.ClubDB.getHeaders('') }
+        );
+        if (res.ok) {
+          var rows = await res.json();
+          (rows || []).forEach(function(r) {
+            if (r && r.username && r.data) rosterProfiles[r.username.toLowerCase()] = r.data;
+          });
+        }
+      } catch (e) {}
+    }
+
+    window.loadMyClassrooms = async function(refreshProfiles) {
+      var creds = getAuthCreds();
+      if (!creds) {
+        document.getElementById('clStage').innerHTML =
+          '<div class="cl-card" style="text-align:center;padding:28px;">' +
+            '<div style="font-size:34px;margin-bottom:8px;">🎓</div>' +
+            '<h2 style="margin:0 0 8px 0;color:#7fffd4;">Sign In to Access Classrooms</h2>' +
+            '<p style="color:#aaa;font-size:13.5px;max-width:440px;margin:0 auto 14px auto;">Log in or create a free nickname account to join a class or create your own chess club roster.</p>' +
+            '<button type="button" class="cl-btn cl-mint" onclick="if(window.showAuthModal)window.showAuthModal()">Log In / Sign Up</button>' +
+          '</div>';
+        return;
+      }
+
+      try {
+        var cached = JSON.parse(localStorage.getItem('cfaMyClassrooms_' + creds.user) || '[]');
+        if (Array.isArray(cached) && cached.length && !classrooms.length) classrooms = cached;
+      } catch (e) {}
+
+      var out = await callClassRpc('rpc_get_my_classrooms', { p_username: creds.user, p_pass_hash: creds.pHash });
+      if (out && out.ok && Array.isArray(out.classrooms)) {
+        classrooms = out.classrooms;
+        cacheMyClassroomsLocally(classrooms);
+      }
+
+      if (!classrooms.length) {
+        activeCode = '';
+        document.getElementById('clClassPills').innerHTML = '';
+        document.getElementById('clStage').innerHTML =
+          '<div class="cl-card" style="text-align:center;padding:28px;">' +
+            '<div style="font-size:32px;margin-bottom:8px;">♟️</div>' +
+            '<h3 style="margin:0 0 6px 0;color:#fff;">No Classrooms Yet</h3>' +
+            '<p style="color:#9aa0ad;font-size:13px;margin:0;">Enter a <strong>CLASS-XXXX</strong> code on the left to join a class, or create your own classroom on the right!</p>' +
+          '</div>';
+        return;
+      }
+
+      if (!activeCode || !classrooms.some(function(c) { return c.code === activeCode; })) {
+        activeCode = classrooms[0].code;
+      }
+
+      var curClass = classrooms.find(function(c) { return c.code === activeCode; });
+      if (curClass && (refreshProfiles || !Object.keys(rosterProfiles).length)) {
+        var allNames = [curClass.owner].concat(curClass.members || []);
+        await fetchMemberProfiles(allNames);
+      }
+
+      renderClassPills(creds.user);
+      renderActiveClassroom(creds.user);
+      connectClassRealtime(activeCode);
+    };
+
+    window.selectClassroom = function(code) {
+      activeCode = code;
+      loadMyClassrooms(true);
+    };
+
+    function renderClassPills(me) {
+      var box = document.getElementById('clClassPills');
+      box.innerHTML = classrooms.map(function(c) {
+        var isOwner = c.owner === me;
+        var act = c.code === activeCode ? ' active' : '';
+        return '<button type="button" class="cl-class-pill' + act + '" onclick="selectClassroom(\'' + esc(c.code) + '\')">' +
+          '<span>' + esc(c.title) + '</span>' +
+          '<span class="cl-role-tag">' + (isOwner ? '👑 Organizer' : '🎓 Member') + '</span>' +
+        '</button>';
+      }).join('');
+    }
+
+    function getMemberStats(uname) {
+      var u = rosterProfiles[uname.toLowerCase()] || {};
+      var lessons = Object.keys(u.lessonsDone || {}).filter(function(k) { return u.lessonsDone[k]; }).length;
+      var crests = Object.keys(u.examsDone || {}).filter(function(k) { return u.examsDone[k]; }).length;
+      return {
+        name: u.displayName || uname,
+        avatar: u.avatar || '♚',
+        onlineElo: Number(u.onlineElo) || 1000,
+        elo: Number(u.elo) || 1100,
+        rush3: Number(u.rush3) || 0,
+        solved: Number(u.solved) || 0,
+        lessons: lessons,
+        crests: crests,
+        streak: Math.max(Number(u.dailyActivityStreak) || 0, Number(u.streak) || 0)
+      };
+    }
+
+    function computeAssignmentProgress(a, st) {
+      if (a.type === 'lessons') return Math.min(a.target, st.lessons);
+      if (a.type === 'crests') return Math.min(a.target, st.crests);
+      if (a.type === 'puzzles') return Math.min(a.target, st.solved);
+      if (a.type === 'rush') return Math.min(a.target, st.rush3);
+      return 0;
+    }
+
+    function renderActiveClassroom(me) {
+      var c = classrooms.find(function(x) { return x.code === activeCode; });
+      if (!c) return;
+      var isOwner = (c.owner === me);
+      var stage = document.getElementById('clStage');
+      var members = Array.isArray(c.members) ? c.members : [];
+      var assigns = Array.isArray(c.assignments) ? c.assignments : [];
+
+      var annHtml = c.announcement
+        ? '<div style="background:rgba(255,213,79,0.12);border:1px solid #ffd54f;border-radius:10px;padding:10px 12px;margin-bottom:14px;font-size:13px;color:#ffe082;">' +
+            '<strong>📢 Class Announcement:</strong> ' + esc(c.announcement) +
+          '</div>'
+        : '';
+
+      var arenaHtml = c.activeArenaCode
+        ? '<div style="background:rgba(127,255,212,0.14);border:1px solid #7fffd4;border-radius:10px;padding:10px 12px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">' +
+            '<span style="font-size:13px;font-weight:800;color:#7fffd4;">🏟️ Class Tournament Live! Room ' + esc(c.activeArenaCode) + '</span>' +
+            '<a href="Arena.html?code=' + encodeURIComponent(c.activeArenaCode) + '" class="cl-btn cl-mint" style="text-decoration:none;min-height:36px;display:inline-flex;align-items:center;">Join Tournament ➔</a>' +
+          '</div>'
+        : '';
+
+      var mySt = getMemberStats(me);
+      var assignsHtml = assigns.length
+        ? '<div class="cl-assign-grid">' + assigns.map(function(a) {
+            var curVal = computeAssignmentProgress(a, mySt);
+            var pct = Math.min(100, Math.round((curVal / (a.target || 1)) * 100));
+            return '<div class="cl-assign-box">' +
+              '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">' +
+                '<strong style="font-size:13.5px;color:#fff;">📌 ' + esc(a.title) + '</strong>' +
+                (isOwner ? '<button type="button" onclick="removeAssignment(\'' + esc(a.id) + '\')" style="background:none;border:none;color:#ff7f7f;font-weight:900;cursor:pointer;">✕</button>' : '') +
+              '</div>' +
+              '<div style="height:6px;background:#262832;border-radius:4px;overflow:hidden;"><div style="width:' + pct + '%;height:100%;background:#7fffd4;"></div></div>' +
+              '<div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:#aaa;">' +
+                '<span>Your Progress: ' + curVal + ' / ' + a.target + ' (' + pct + '%)</span>' +
+                '<a href="' + esc(a.href) + '" style="color:#7fffd4;font-weight:800;text-decoration:none;">' + esc(a.btn) + ' ➔</a>' +
+              '</div>' +
+            '</div>';
+          }).join('') + '</div>'
+        : '<div style="font-size:12.5px;color:#888;">No active assignments posted yet.</div>';
+
+      var sortedMembers = members.slice().sort(function(a, b) {
+        var sa = getMemberStats(a), sb = getMemberStats(b);
+        return (sb[sortKey] || 0) - (sa[sortKey] || 0);
+      });
+
+      var rowsHtml = sortedMembers.length
+        ? sortedMembers.map(function(mUser, idx) {
+            var st = getMemberStats(mUser);
+            return '<tr>' +
+              '<td><strong>#' + (idx + 1) + '</strong></td>' +
+              '<td><strong>' + esc(st.name) + '</strong> <span style="color:#888;font-size:11px;">(@' + esc(mUser) + ')</span></td>' +
+              '<td style="color:#7fffd4;font-weight:800;">' + st.onlineElo + '</td>' +
+              '<td style="color:#ffd54f;font-weight:800;">' + st.elo + '</td>' +
+              '<td>⚡ ' + st.rush3 + '</td>' +
+              '<td>🎓 ' + st.lessons + '</td>' +
+              '<td>🏅 ' + st.crests + ' / 6</td>' +
+              '<td>🔥 ' + st.streak + 'd</td>' +
+              (isOwner ? '<td><button type="button" class="cl-btn cl-red" style="min-height:30px;padding:3px 8px;font-size:11px;" onclick="kickMember(\'' + esc(mUser) + '\')">Remove</button></td>' : '') +
+            '</tr>';
+          }).join('')
+        : '<tr><td colspan="8" style="text-align:center;color:#888;padding:18px;">No members joined yet — click <strong>📋 Share Join Code</strong> above to invite students!</td></tr>';
+
+      var ownerControlsHtml = isOwner ? (
+        '<div style="background:#14151c;border:1px solid #2e3039;border-radius:12px;padding:14px;margin-bottom:16px;display:flex;flex-direction:column;gap:10px;">' +
+          '<div style="font-size:12px;font-weight:900;color:#ffd54f;text-transform:uppercase;">👑 Organizer Controls</div>' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+            '<select id="clAssignSel" class="cl-inp" style="flex:1;min-width:210px;">' +
+              ASSIGNMENT_CATALOG.map(function(a) { return '<option value="' + a.id + '">' + a.title + '</option>'; }).join('') +
+            '</select>' +
+            '<button type="button" class="cl-btn cl-mint" onclick="addClassAssignment()">+ Assign to Class</button>' +
+          '</div>' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+            '<input type="text" id="clAnnInp" class="cl-inp" style="flex:1;min-width:210px;" placeholder="Post an announcement to the class..." value="' + esc(c.announcement || '') + '" maxlength="180" />' +
+            '<button type="button" class="cl-btn" onclick="saveClassAnnouncement()">📢 Post</button>' +
+          '</div>' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+            '<button type="button" class="cl-btn cl-mint" onclick="launchClassArena()">🏟️ Launch Class Tournament</button>' +
+            '<button type="button" class="cl-btn" onclick="exportClassCsv()">📥 Export CSV Gradebook</button>' +
+            '<button type="button" class="cl-btn cl-red" onclick="deleteCurrentClassroom()">🗑️ Delete Class</button>' +
+          '</div>' +
+        '</div>'
+      ) : (
+        '<div style="display:flex;justify-content:flex-end;margin-bottom:12px;">' +
+          '<button type="button" class="cl-btn cl-red" style="min-height:36px;padding:6px 12px;" onclick="leaveCurrentClassroom()">Leave Classroom</button>' +
+        '</div>'
+      );
+
+      stage.innerHTML =
+        '<div class="cl-card">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;border-bottom:1px solid #2e3039;padding-bottom:12px;margin-bottom:14px;">' +
+            '<div>' +
+              '<h2 style="margin:0;font-size:20px;color:#fff;">' + esc(c.title) + '</h2>' +
+              '<div style="font-size:12px;color:#7fffd4;font-weight:800;margin-top:2px;">Join Code: <code>' + esc(c.code) + '</code> · ' + members.length + ' / 50 Members</div>' +
+            '</div>' +
+            '<button type="button" class="cl-btn cl-mint" onclick="openJoinPosterModal()">📋 Share Join Code</button>' +
+          '</div>' +
+          annHtml + arenaHtml + ownerControlsHtml +
+          '<div style="font-size:12px;font-weight:900;color:#7fffd4;text-transform:uppercase;margin-bottom:8px;">Active Class Assignments</div>' +
+          assignsHtml +
+          '<div style="font-size:12px;font-weight:900;color:#ffd54f;text-transform:uppercase;margin:16px 0 8px 0;">Class Roster &amp; Live Progress (Click Column to Sort)</div>' +
+          '<div class="cl-table-wrap"><table class="cl-table"><thead><tr>' +
+            '<th>#</th><th>Member</th>' +
+            '<th onclick="sortRosterBy(\'onlineElo\')">Online ▾</th>' +
+            '<th onclick="sortRosterBy(\'elo\')">Puzzle ▾</th>' +
+            '<th onclick="sortRosterBy(\'rush3\')">Rush ▾</th>' +
+            '<th onclick="sortRosterBy(\'lessons\')">Lessons ▾</th>' +
+            '<th onclick="sortRosterBy(\'crests\')">Crests ▾</th>' +
+            '<th onclick="sortRosterBy(\'streak\')">Streak ▾</th>' +
+            (isOwner ? '<th>Action</th>' : '') +
+          '</tr></thead><tbody>' + rowsHtml + '</tbody></table></div>' +
+        '</div>';
+    }
+
+    window.sortRosterBy = function(k) {
+      sortKey = k;
+      var creds = getAuthCreds();
+      if (creds) renderActiveClassroom(creds.user);
+    };
+
+    window.createNewClassroom = async function() {
+      var creds = getAuthCreds();
+      if (!creds) { if (window.showAuthModal) window.showAuthModal(); return; }
+      var inp = document.getElementById('clCreateTitleInp');
+      var title = (inp.value || '').trim();
+      if (title.length < 2) { setFeedback('⚠️ Enter a classroom or club name first.', true); return; }
+      if (typeof window.isCleanClubText === 'function' && !window.isCleanClubText(title)) {
+        setFeedback('⚠️ Please use an appropriate classroom name.', true); return;
+      }
+      setFeedback('Creating classroom...', false);
+      var out = await callClassRpc('rpc_create_classroom', { p_username: creds.user, p_pass_hash: creds.pHash, p_title: title });
+      if (out && out.ok && out.classroom) {
+        inp.value = '';
+        activeCode = out.classroom.code;
+        setFeedback('✅ Created "' + out.classroom.title + '" (' + out.classroom.code + ')!', false);
+        await loadMyClassrooms(true);
+      } else {
+        setFeedback('❌ ' + (out && out.error === 'MAX_5_CLASSES' ? 'Maximum 5 classrooms per account reached.' : (out.error || 'Could not create classroom.')), true);
+      }
+    };
+
+    window.joinClassroomByCode = async function(prefill) {
+      var creds = getAuthCreds();
+      if (!creds) { if (window.showAuthModal) window.showAuthModal(); return; }
+      var inp = document.getElementById('clJoinCodeInp');
+      var code = (prefill || inp.value || '').trim().toUpperCase();
+      if (!code) { setFeedback('⚠️ Enter a CLASS-XXXX code first.', true); return; }
+      if (code.indexOf('CLASS-') !== 0) code = 'CLASS-' + code;
+      setFeedback('Joining ' + code + '...', false);
+      var out = await callClassRpc('rpc_join_classroom', { p_code: code, p_username: creds.user, p_pass_hash: creds.pHash });
+      if (out && out.ok && out.classroom) {
+        inp.value = '';
+        activeCode = out.classroom.code;
+        setFeedback('✅ Joined "' + out.classroom.title + '"!', false);
+        await loadMyClassrooms(true);
+        broadcastClassRefresh(activeCode);
+      } else {
+        setFeedback('❌ ' + (out && out.error === 'CLASS_NOT_FOUND' ? 'Classroom code not found.' : (out.error || 'Could not join.')), true);
+      }
+    };
+
+    window.addClassAssignment = async function() {
+      var creds = getAuthCreds();
+      var c = classrooms.find(function(x) { return x.code === activeCode; });
+      if (!creds || !c) return;
+      var selId = document.getElementById('clAssignSel').value;
+      var item = ASSIGNMENT_CATALOG.find(function(a) { return a.id === selId; });
+      if (!item) return;
+      var nextList = (c.assignments || []).filter(function(a) { return a.id !== item.id; });
+      nextList.push(item);
+      var out = await callClassRpc('rpc_manage_classroom', {
+        p_code: c.code, p_username: creds.user, p_pass_hash: creds.pHash,
+        p_action: 'update', p_patch: { assignments: nextList.slice(0, 4) }
+      });
+      if (out && out.ok) {
+        setFeedback('✅ Assignment posted to class!', false);
+        await loadMyClassrooms(false);
+        broadcastClassRefresh(c.code);
+      }
+    };
+
+    window.removeAssignment = async function(aId) {
+      var creds = getAuthCreds();
+      var c = classrooms.find(function(x) { return x.code === activeCode; });
+      if (!creds || !c) return;
+      var nextList = (c.assignments || []).filter(function(a) { return a.id !== aId; });
+      var out = await callClassRpc('rpc_manage_classroom', {
+        p_code: c.code, p_username: creds.user, p_pass_hash: creds.pHash,
+        p_action: 'update', p_patch: { assignments: nextList }
+      });
+      if (out && out.ok) { await loadMyClassrooms(false); broadcastClassRefresh(c.code); }
+    };
+
+    window.saveClassAnnouncement = async function() {
+      var creds = getAuthCreds();
+      var c = classrooms.find(function(x) { return x.code === activeCode; });
+      if (!creds || !c) return;
+      var txt = (document.getElementById('clAnnInp').value || '').trim().slice(0, 180);
+      if (txt && typeof window.isCleanClubText === 'function' && !window.isCleanClubText(txt)) {
+        setFeedback('⚠️ Please keep announcements appropriate.', true); return;
+      }
+      var out = await callClassRpc('rpc_manage_classroom', {
+        p_code: c.code, p_username: creds.user, p_pass_hash: creds.pHash,
+        p_action: 'update', p_patch: { announcement: txt }
+      });
+      if (out && out.ok) {
+        setFeedback('✅ Announcement updated!', false);
+        await loadMyClassrooms(false);
+        broadcastClassRefresh(c.code);
+      }
+    };
+
+    window.kickMember = async function(targetUser) {
+      var creds = getAuthCreds();
+      var c = classrooms.find(function(x) { return x.code === activeCode; });
+      if (!creds || !c) return;
+      var nextMem = (c.members || []).filter(function(m) { return m !== targetUser; });
+      var out = await callClassRpc('rpc_manage_classroom', {
+        p_code: c.code, p_username: creds.user, p_pass_hash: creds.pHash,
+        p_action: 'update', p_patch: { members: nextMem }
+      });
+      if (out && out.ok) { await loadMyClassrooms(false); broadcastClassRefresh(c.code); }
+    };
+
+    window.launchClassArena = async function() {
+      var creds = getAuthCreds();
+      var c = classrooms.find(function(x) { return x.code === activeCode; });
+      if (!creds || !c) return;
+      var arenaCode = 'ARENA-' + Math.floor(1000 + Math.random() * 9000);
+      if (window.ClubDB && window.ClubDB.ready) {
+        await window.ClubDB.saveRoom(arenaCode, {
+          code: arenaCode, title: c.title + ' Tournament', format: 'swiss', rounds: 4,
+          baseSec: 300, incSec: 2, status: 'lobby', round: 0, hostKey: creds.user,
+          players: [{ key: creds.user, name: getMemberStats(creds.user).name, elo: getMemberStats(creds.user).onlineElo, avatar: '♚', group: c.title, pts: 0, wins: 0, draws: 0, losses: 0, streak: 0, eliminated: false }],
+          matches: [], updatedAt: Date.now()
+        });
+      }
+      await callClassRpc('rpc_manage_classroom', {
+        p_code: c.code, p_username: creds.user, p_pass_hash: creds.pHash,
+        p_action: 'update', p_patch: { activeArenaCode: arenaCode }
+      });
+      broadcastClassRefresh(c.code);
+      window.location.href = 'Arena.html?code=' + encodeURIComponent(arenaCode);
+    };
+
+    window.exportClassCsv = function() {
+      var c = classrooms.find(function(x) { return x.code === activeCode; });
+      if (!c) return;
+      var lines = ['Rank,Nickname,Username,OnlineElo,PuzzleElo,Rush3Min,LessonsDone,MasteryCrests,DailyStreak'];
+      (c.members || []).forEach(function(m, idx) {
+        var st = getMemberStats(m);
+        lines.push([idx + 1, '"' + st.name.replace(/"/g, '""') + '"', m, st.onlineElo, st.elo, st.rush3, st.lessons, st.crests, st.streak].join(','));
+      });
+      var blob = new Blob([lines.join('\n')], { type: 'text/csv' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = c.title.replace(/[^a-z0-9]/gi, '_') + '_Report.csv';
+      a.click();
+    };
+
+    window.leaveCurrentClassroom = async function() {
+      var creds = getAuthCreds();
+      if (!creds || !activeCode) return;
+      var out = await callClassRpc('rpc_manage_classroom', { p_code: activeCode, p_username: creds.user, p_pass_hash: creds.pHash, p_action: 'leave' });
+      if (out && out.ok) { broadcastClassRefresh(activeCode); activeCode = ''; await loadMyClassrooms(false); }
+    };
+
+    window.deleteCurrentClassroom = async function() {
+      var creds = getAuthCreds();
+      if (!creds || !activeCode) return;
+      if (!confirm('Delete this classroom permanently?')) return;
+      var out = await callClassRpc('rpc_manage_classroom', { p_code: activeCode, p_username: creds.user, p_pass_hash: creds.pHash, p_action: 'delete' });
+      if (out && out.ok) { activeCode = ''; await loadMyClassrooms(false); }
+    };
+
+    window.openJoinPosterModal = function() {
+      var c = classrooms.find(function(x) { return x.code === activeCode; });
+      if (!c) return;
+      document.getElementById('clModalTitle').textContent = c.title;
+      document.getElementById('clModalCode').textContent = c.code;
+      document.getElementById('clPrintModal').classList.add('open');
+    };
+
+    window.copyClassInviteLink = function() {
+      if (!activeCode) return;
+      var url = window.location.origin + window.location.pathname + '?join=' + encodeURIComponent(activeCode);
+      if (navigator.clipboard) navigator.clipboard.writeText(url);
+      setFeedback('✅ Direct invite link copied to clipboard!', false);
+    };
+
+    var params = new URLSearchParams(window.location.search);
+    var joinParam = params.get('join');
+    loadMyClassrooms(true).then(function() {
+      if (joinParam) joinClassroomByCode(joinParam);
+    });
+  })();
+  </script>
+</body>
+</html>
