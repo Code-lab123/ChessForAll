@@ -25,9 +25,11 @@ var CORE_ASSETS = [
   './Opening-Explorer.html',
   './Insights.html',
   './Watch.html',
-  './Arena.html',
+    './Arena.html',
+  './Classroom.html',
   './Bot-Maker.html',
   './Friends.html',
+
   './Leaderboard.html',
   './Account.html',
   './Guess-Elo.html',
