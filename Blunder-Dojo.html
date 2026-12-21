@@ -121,7 +121,24 @@
       padding: 9px 10px; cursor: pointer; transition: 0.15s;
     }
     .bd-vitem:hover { border-color: #7fffd4; }
-    .bd-vitem.act { border-color: #7fffd4; background: rgba(127, 255, 212, 0.1); }
+       .bd-vitem.act { border-color: #7fffd4; background: rgba(127, 255, 212, 0.1); }
+    .bd-fsrs-bar {
+      display: none; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 2px;
+    }
+    .bd-fsrs-btn {
+      min-height: 38px; touch-action: manipulation; border-radius: 7px; border: 1px solid #3c4043;
+      background: #16161b; color: #fff; font-size: 11px; font-weight: 800; cursor: pointer; padding: 5px 4px;
+    }
+    .bd-fsrs-btn:hover { border-color: #7fffd4; }
+    .bd-promo-modal {
+      display: none; position: absolute; inset: 0; background: rgba(14,14,18,0.88);
+      border-radius: 8px; z-index: 30; align-items: center; justify-content: center; flex-direction: column; gap: 10px;
+    }
+    .bd-promo-btn {
+      width: 48px; height: 48px; font-size: 28px; background: #2b2b36; color: #fff;
+      border: 1.5px solid #7fffd4; border-radius: 8px; cursor: pointer;
+    }
+
     @media (max-width: 980px) {
       body { padding: 62px 10px calc(84px + env(safe-area-inset-bottom)) 10px !important; }
       .bd-grid { grid-template-columns: 1fr; }
@@ -153,14 +170,19 @@
 
     <div class="bd-grid">
       <div class="bd-studio">
-        <div class="bd-board-box">
+                <div class="bd-board-box">
           <div class="bd-board" id="bd-board"></div>
           <svg id="bd-arrow-svg" viewBox="0 0 800 800"></svg>
+          <div class="bd-promo-modal" id="bd-promo-modal">
+            <div style="font-size:13px;font-weight:900;color:#7fffd4;">Choose Promotion Piece:</div>
+            <div id="bd-promo-choices" style="display:flex;gap:8px;"></div>
+          </div>
         </div>
 
         <div class="bd-coach">
-          <div class="bd-meta">
+          <div class="bd-meta" style="flex-wrap:wrap;">
             <span class="bd-tag" id="bd-src">Club Game</span>
+            <span class="bd-tag" id="bd-eval-swing" style="color:#ffd54f;display:none;">⚡ SF19 Analyzing...</span>
             <span style="font-size:11.5px; font-weight:800; color:#ffd54f;" id="bd-mstat">Needs Practice</span>
           </div>
 
@@ -168,18 +190,27 @@
           <div class="bd-msg" id="bd-msg">Find the winning move you missed!</div>
           <div class="bd-why" id="bd-why"></div>
 
+          <div class="bd-fsrs-bar" id="bd-fsrs-bar">
+            <button type="button" class="bd-fsrs-btn" style="border-color:#ff7f7f;color:#ff7f7f;" onclick="rateSolvedCard(1)">🔁 Again<br><span style="font-size:9.5px;opacity:0.8;">Reset</span></button>
+            <button type="button" class="bd-fsrs-btn" style="border-color:#ffd54f;color:#ffd54f;" onclick="rateSolvedCard(2)">😅 Hard<br><span style="font-size:9.5px;opacity:0.8;">~12h</span></button>
+            <button type="button" class="bd-fsrs-btn" style="border-color:#7fffd4;color:#7fffd4;" onclick="rateSolvedCard(3)">✅ Good<br><span style="font-size:9.5px;opacity:0.8;">~1-3d</span></button>
+            <button type="button" class="bd-fsrs-btn" style="border-color:#90caf9;color:#90caf9;" onclick="rateSolvedCard(4)">⚡ Easy<br><span style="font-size:9.5px;opacity:0.8;">~3-7d</span></button>
+          </div>
+
           <div class="bd-row">
             <button type="button" class="bd-btn" onclick="previewBlunder()">👁️ Replay Blunder</button>
-            <button type="button" class="bd-btn" onclick="showCoachWhy()" style="border-color:#ffd54f;color:#ffd54f;">💡 Hint / Why</button>
+            <button type="button" class="bd-btn" onclick="showCoachWhy()" style="border-color:#ffd54f;color:#ffd54f;">💡 Coach Why</button>
             <button type="button" class="bd-btn" id="bd-xr-btn" onclick="toggleXray()">🎯 X-Ray: OFF</button>
           </div>
 
           <div class="bd-row">
-            <button type="button" class="bd-btn" onclick="sparVsBot()" style="border-color:#7fffd4;color:#7fffd4;">⚔️ Spar vs. Bot</button>
-            <button type="button" class="bd-btn bd-red" id="bd-del-btn" onclick="removeBlunder()" disabled>🔒 Solve to Clear</button>
+            <button type="button" class="bd-btn" onclick="sparVsBot()" style="border-color:#7fffd4;color:#7fffd4;">⚔️ Spar Bot</button>
+            <button type="button" class="bd-btn" onclick="openDrillInAnalysis()">🔍 Analysis</button>
+            <button type="button" class="bd-btn bd-red" id="bd-del-btn" onclick="removeBlunder()" disabled>🔒 Clear</button>
             <button type="button" class="bd-btn bd-mint" onclick="nextBlunder()">Next →</button>
           </div>
         </div>
+
       </div>
 
       <div class="bd-vault">
@@ -604,38 +635,151 @@
       renderBoard();
     }
 
+        var bdSfWorker = null, bdSfReady = false;
+    (function bootDojoSf() {
+      try {
+        bdSfWorker = new Worker('stockfish/stockfish-19-lite-single.js#stockfish-19-lite-single.wasm');
+        bdSfWorker.onmessage = function(ev) {
+          var line = String(ev.data || '');
+          if (line.indexOf('uciok') !== -1) { bdSfWorker.postMessage('isready'); return; }
+          if (line.indexOf('readyok') !== -1) { bdSfReady = true; if (vault.at(curIdx)) analyzeDrillWithSf(vault.at(curIdx)); return; }
+          if (bdSfWorker._onLine) bdSfWorker._onLine(line);
+        };
+        bdSfWorker.postMessage('uci');
+      } catch (e) {}
+    })();
+
+    function analyzeDrillWithSf(d) {
+      var pill = document.getElementById('bd-eval-swing');
+      if (!pill) return;
+      if (!bdSfWorker || !bdSfReady || !d || !d.fen) { pill.style.display = 'none'; return; }
+      pill.style.display = 'inline-block';
+      pill.textContent = '⚡ SF19 Analyzing...';
+      var sideSign = (d.side === 'b') ? -1 : 1;
+      var bestEval = null, bestUci = '';
+      bdSfWorker._onLine = function(line) {
+        var m = line.match(/\bscore\s+(cp|mate)\s+(-?\d+)/);
+        if (m) {
+          var raw = parseInt(m[2], 10) * sideSign;
+          bestEval = m[1] === 'mate' ? ('M' + raw) : ((raw >= 0 ? '+' : '') + (raw / 100).toFixed(2));
+        }
+        var bm = line.match(/^bestmove\s+([a-h][1-8][a-h][1-8][qrbn]?)/i);
+        if (bm) {
+          bestUci = bm[1];
+          bdSfWorker._onLine = null;
+          if (!d.bestSan || d.bestSan === d.playedSan) {
+            var base = parseF(d.fen), fIdx = nSq(bestUci.slice(0, 2)), tIdx = nSq(bestUci.slice(2, 4));
+            var ms = legalMoves(base);
+            var hit = ms.find(function(x) { return x.from === fIdx && x.to === tIdx; });
+            if (hit) d.bestSan = toSan(base, hit, ms);
+          }
+          pill.textContent = '⚡ Best Eval: ' + (bestEval || '0.00');
+        }
+      };
+      try {
+        bdSfWorker.postMessage('stop');
+        bdSfWorker.postMessage('position fen ' + d.fen);
+        bdSfWorker.postMessage('go depth 12 movetime 320');
+      } catch (e) { pill.style.display = 'none'; }
+    }
+
+    function detectTacticalMotifs(afterState, moverSide, movedToSq) {
+      var pNames = { p:'pawn', n:'Knight', b:'Bishop', r:'Rook', q:'Queen', k:'King' };
+      var oppSide = moverSide === 'w' ? 'b' : 'w';
+      var notes = [];
+      var oppMoves = legalMoves(afterState);
+      if (inCheck(afterState, oppSide === 'w') && oppMoves.length === 0) {
+        return ['delivers an unstoppable checkmate'];
+      }
+      var myNextPseudo = pseudo({ b: afterState.b, turn: moverSide, cas: afterState.cas, ep: afterState.ep });
+      var attackedHigh = [];
+      myNextPseudo.forEach(function(m) {
+        if (m.from !== movedToSq) return;
+        var victim = afterState.b[m.to];
+        if (victim && isW(victim) !== (moverSide === 'w')) {
+          var vVal = VAL[victim.toLowerCase()] || 0;
+          var defended = oppMoves.some(function(om) { return om.to === m.to; });
+          if (vVal >= 320 || !defended) {
+            attackedHigh.push((pNames[victim.toLowerCase()] || 'piece') + ' on ' + sqN(m.to));
+          }
+        }
+      });
+      if (attackedHigh.length >= 2) {
+        notes.push('creates a devastating double attack (fork) against the opponent\'s ' + attackedHigh.slice(0, 2).join(' and '));
+      } else if (attackedHigh.length === 1) {
+        notes.push('immediately threatens the opponent\'s ' + attackedHigh[0]);
+      }
+      var movedPc = afterState.b[movedToSq];
+      if (movedPc && movedPc.toLowerCase() === 'p') {
+        var rank = 8 - Math.floor(movedToSq / 8);
+        if ((moverSide === 'w' && rank >= 6) || (moverSide === 'b' && rank <= 3)) {
+          notes.push('pushes a dangerous passed pawn toward promotion');
+        }
+      }
+      return notes;
+    }
+
     function buildInsight(d) {
       var base = parseF(d.fen), pNames = { p:'pawn', n:'Knight', b:'Bishop', r:'Rook', q:'Queen', k:'King' };
+      var side = base.turn === 'b' ? 'b' : 'w';
       var fail = (d.whyFailed && d.whyFailed.indexOf('decisive tactical advantage') === -1) ? d.whyFailed : '';
       var best = (d.whyBest && d.whyBest.indexOf('Maintains control and creates') === -1) ? d.whyBest : '';
+
       if (!fail) {
         var bm = findMoveBySan(base, d.playedSan);
         if (bm) {
           var ab = stepMove(base, bm);
-          var hung = legalMoves(ab).find(function(m) { return ab.b[m.to] && (m.to === bm.to || (VAL[ab.b[m.to].toLowerCase()] || 0) >= 320); });
-          fail = hung
-            ? ('Playing ' + d.playedSan + ' leaves your ' + (pNames[ab.b[hung.to].toLowerCase()] || 'piece') + ' on ' + sqN(hung.to) + ' exposed to capture!')
-            : ('Playing ' + d.playedSan + ' surrenders the initiative and lets your opponent seize control.');
+          var oppReplies = legalMoves(ab);
+          var oppInChk = inCheck(ab, ab.turn === 'w');
+          var worstReply = null, worstGain = 0;
+          oppReplies.forEach(function(om) {
+            var vic = ab.b[om.to];
+            var gain = vic ? (VAL[vic.toLowerCase()] || 100) : (om.ep ? 100 : 0);
+            var afterOpp = stepMove(ab, om);
+            if (inCheck(afterOpp, side === 'w') && legalMoves(afterOpp).length === 0) gain = 99999;
+            if (gain > worstGain) { worstGain = gain; worstReply = om; }
+          });
+          if (worstGain >= 90000 && worstReply) {
+            fail = 'Playing ' + d.playedSan + ' walks directly into forced checkmate (' + toSan(ab, worstReply, oppReplies) + ')!';
+          } else if (worstReply && worstGain >= 300) {
+            var vicName = ab.b[worstReply.to] ? (pNames[ab.b[worstReply.to].toLowerCase()] || 'piece') : 'pawn';
+            var repSan = toSan(ab, worstReply, oppReplies);
+            fail = 'Playing ' + d.playedSan + ' allows your opponent to play ' + repSan + ', winning your ' + vicName + ' on ' + sqN(worstReply.to) + '!';
+          } else if (oppInChk) {
+            fail = 'Giving check with ' + d.playedSan + ' helps your opponent\'s King escape to safety while your own pieces lose coordination.';
+          } else {
+            fail = 'Playing ' + d.playedSan + ' misses the forcing tactical blow in the position and lets your opponent consolidate.';
+          }
         } else {
           fail = 'This move overlooked a sharper tactical continuation in the position.';
         }
       }
+
       if (!best && d.bestSan) {
         var gm = findMoveBySan(base, d.bestSan);
         if (gm) {
           var ag = stepMove(base, gm), chk = inCheck(ag, ag.turn === 'w');
-          var cap = base.b[gm.to] ? (pNames[base.b[gm.to].toLowerCase()] || 'piece') : '';
-          if (d.bestSan.slice(-1) === '#') best = d.bestSan + ' delivers forced checkmate on the spot!';
-          else if (cap && chk) best = d.bestSan + ' wins the ' + cap + ' on ' + sqN(gm.to) + ' with check!';
-          else if (cap) best = d.bestSan + ' cleanly wins the ' + cap + ' on ' + sqN(gm.to) + '.';
-          else if (chk) best = d.bestSan + ' seizes the attack with a forcing check!';
-          else best = d.bestSan + ' activates your pieces and locks down key squares.';
+          var cap = base.b[gm.to] ? (pNames[base.b[gm.to].toLowerCase()] || 'piece') : (gm.ep ? 'pawn' : '');
+          var motifs = detectTacticalMotifs(ag, side, gm.to);
+          var lead = '';
+          if (d.bestSan.slice(-1) === '#') lead = d.bestSan + ' delivers forced checkmate on the spot!';
+          else if (cap && chk) lead = d.bestSan + ' captures the ' + cap + ' on ' + sqN(gm.to) + ' with check';
+          else if (cap) lead = d.bestSan + ' cleanly wins the ' + cap + ' on ' + sqN(gm.to);
+          else if (chk) lead = d.bestSan + ' seizes the initiative with a forcing check';
+          else lead = d.bestSan + ' takes command of the critical squares';
+
+          if (d.bestSan.slice(-1) !== '#') {
+            best = motifs.length ? (lead + ' and ' + motifs[0] + '.') : (lead + ', keeping full material and positional control.');
+          } else {
+            best = lead;
+          }
         } else {
           best = d.bestSan + ' maintains full material and tactical control!';
         }
       }
       return { fail: fail, best: best };
     }
+
 
        function showCoachWhy() {
       var d = vault.at(curIdx);
@@ -668,11 +812,32 @@
       }, 1500);
     }
 
-    function sparVsBot() {
+        function sparVsBot() {
       var d = vault.at(curIdx);
       if (!d || !d.fen) { window.location.href = 'Play-Bot.html'; return; }
       window.location.href = 'Play-Bot.html?fen=' + encodeURIComponent(d.fen) + '&side=' + (d.side === 'b' ? 'b' : 'w');
     }
+
+    function openDrillInAnalysis() {
+      var d = vault.at(curIdx);
+      if (!d || !d.fen) return;
+      var pgn = '[Event "Blunder Dojo Review"]\n[SetUp "1"]\n[FEN "' + d.fen + '"]\n\n*';
+      localStorage.setItem('chessPendingAnalysisPgn', pgn);
+      window.location.href = 'Analysis.html';
+    }
+
+    function rateSolvedCard(grade) {
+      var d = vault.at(curIdx);
+      if (!d || !solved) return;
+      d.fsrsReps = Math.max(0, (Number(d.fsrsReps) || 1) - 1);
+      fsrsReview(d, grade);
+      saveVault(true);
+      document.getElementById('bd-mstat').textContent = (d.mastered ? '✅ Mastered · ' : '🔁 ') + formatNextReview(d);
+      document.getElementById('bd-msg').textContent = '📅 Interval updated: ' + formatNextReview(d) + '!';
+      updateStats(d);
+      renderVault();
+    }
+
 
     function nextBlunder() {
       if (!vault.length) { document.getElementById('bd-msg').textContent = 'ℹ️ Your vault is empty — play a game or run Game Review to add blunders!'; return; }
@@ -752,11 +917,15 @@
       document.getElementById('bd-src').textContent = d.source || 'Club Game';
       document.getElementById('bd-mstat').textContent = d.mastered ? ('✅ ' + formatNextReview(d)) : formatNextReview(d);
 
-      document.getElementById('bd-badmv').textContent = d.playedSan || '??';
+            document.getElementById('bd-badmv').textContent = d.playedSan || '??';
       document.getElementById('bd-msg').textContent = (st.turn === 'w' ? '♔ White' : '♚ Black') + ' to move — find the winning move you missed!';
       var why = document.getElementById('bd-why'); why.style.display = 'none'; why.innerHTML = '';
+      var fsrsBar = document.getElementById('bd-fsrs-bar'); if (fsrsBar) fsrsBar.style.display = 'none';
+      var pMod = document.getElementById('bd-promo-modal'); if (pMod) pMod.style.display = 'none';
+      analyzeDrillWithSf(d);
       updateStats(d); renderVault(); renderBoard();
     }
+
 
     function renderEmpty() {
       st = parseF('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1');
@@ -800,13 +969,35 @@
       if (!d || solved) return;
       var side = st.turn === 'b' ? 'b' : 'w';
       d.side = side;
-            if (selSq !== null) {
+                  if (selSq !== null) {
         var ms = legalMoves(st);
-        var expPromoMatch = String(d.bestSan || '').match(/=([QRBN])/i);
-        var targetPromo = expPromoMatch ? expPromoMatch[1].toLowerCase() : 'q';
-        var mv = ms.find(function(m) { return m.from === selSq && m.to === idx && m.promo && m.promo.toLowerCase() === targetPromo; })
-              || ms.find(function(m) { return m.from === selSq && m.to === idx && (!m.promo || m.promo.toLowerCase() === 'q'); });
-        if (mv) {
+        var matching = ms.filter(function(m) { return m.from === selSq && m.to === idx; });
+        if (matching.length > 1) {
+          var pMod = document.getElementById('bd-promo-modal'), pBox = document.getElementById('bd-promo-choices');
+          pBox.innerHTML = '';
+          matching.forEach(function(mOpt) {
+            var b = document.createElement('button'); b.type = 'button'; b.className = 'bd-promo-btn';
+            b.textContent = UNI[mOpt.promo] || mOpt.promo;
+            b.onclick = function() { pMod.style.display = 'none'; evaluateDojoMove(mOpt, ms, d, side); };
+            pBox.appendChild(b);
+          });
+          pMod.style.display = 'flex';
+          return;
+        }
+        if (matching.length === 1) {
+          evaluateDojoMove(matching[0], ms, d, side);
+          return;
+        }
+      }
+      var p = st.b[idx];
+      selSq = (p && isW(p) === (side === 'w')) ? idx : null;
+      renderBoard();
+    }
+
+    function evaluateDojoMove(mv, ms, d, side) {
+      var idx = mv.to;
+      if (mv) {
+
           var san = toSan(st, mv, ms), clean = san.replace(/[+#?!]/g, '').trim();
           var badClean = String(d.playedSan || '').replace(/[+#?!]/g, '').trim();
           var expClean = String(d.bestSan || '').replace(/[+#?!]/g, '').trim();
@@ -832,12 +1023,15 @@
             if (typeof window.refreshCfaSidebarAlerts === 'function') window.refreshCfaSidebarAlerts();
             if (window.ClubFX) window.ClubFX.playSound(san.slice(-1) === '#' ? 'mate' : 'capture');
 
+                       var fsrsBar = document.getElementById('bd-fsrs-bar');
+            if (fsrsBar) fsrsBar.style.display = 'grid';
             document.getElementById('bd-mstat').textContent = (d.mastered ? '✅ Mastered · ' : '🔁 ') + formatNextReview(d);
             document.getElementById('bd-msg').textContent = d.mastered
               ? ('🏆 Mastered! ' + san + ' solved it (' + formatNextReview(d) + ') — Clear Unlocked!')
               : ('✅ Solved! ' + san + ' worked — scheduled for ' + formatNextReview(d) + ' to lock it into memory!');
             showCoachWhy(); updateStats(d); renderVault(); renderBoard();
           } else {
+            var genMiss = drillGen;
             hadMistakeThisTry = true;
             fsrsReview(d, 1);
             saveVault(false);
@@ -845,23 +1039,22 @@
             selSq = null; flashSq = { sq: idx, cls: 'bd-bad' };
             document.getElementById('bd-msg').textContent = (clean === badClean)
               ? ('❌ That was your original blunder (' + san + ')! Find a stronger move.')
-              : ('❌ Not quite (' + san + ') — try again or click 💡 Hint / Why!');
+              : ('❌ Not quite (' + san + ') — try again or click 💡 Coach Why!');
             renderBoard();
-            setTimeout(function() { flashSq = { sq: -1, cls: '' }; renderBoard(); }, 450);
+            setTimeout(function() { if (genMiss === drillGen) { flashSq = { sq: -1, cls: '' }; renderBoard(); } }, 450);
           }
           return;
         }
       }
-
-      var p = st.b[idx];
-      selSq = (p && isW(p) === (side === 'w')) ? idx : null;
-      renderBoard();
     }
 
-       window.toggleXray = toggleXray;
+    window.toggleXray = toggleXray;
     window.showCoachWhy = showCoachWhy;
     window.previewBlunder = previewBlunder;
     window.sparVsBot = sparVsBot;
+    window.openDrillInAnalysis = openDrillInAnalysis;
+    window.rateSolvedCard = rateSolvedCard;
+
     window.nextBlunder = nextBlunder;
     window.removeBlunder = removeBlunder;
     window.renderVault = renderVault;
