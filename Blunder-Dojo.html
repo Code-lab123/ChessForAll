@@ -822,11 +822,18 @@
       window.location.href = 'Play-Bot.html?fen=' + encodeURIComponent(d.fen) + '&side=' + (d.side === 'b' ? 'b' : 'w');
     }
 
-       function openDrillInAnalysis() {
+           function openDrillInAnalysis() {
       var d = vault.at(curIdx);
       if (!d || !d.fen) return;
+      var base = parseF(d.fen);
+      var mvSan = String(d.playedSan || '').replace(/[?!]/g, '').trim();
+      if (!mvSan || !findMoveBySan(base, mvSan)) {
+        var ms = legalMoves(base);
+        mvSan = ms.length ? toSan(base, ms[0], ms) : '';
+      }
+      var moveLine = mvSan ? ((base.turn === 'b' ? '1... ' : '1. ') + mvSan) : '1. e4';
+      var pgn = '[Event "Blunder Dojo Review"]\n[SetUp "1"]\n[FEN "' + d.fen + '"]\n\n' + moveLine;
       try {
-        var pgn = '[Event "Blunder Dojo Review"]\n[SetUp "1"]\n[FEN "' + d.fen + '"]\n\n*';
         localStorage.setItem('chessPendingAnalysisPgn', pgn);
         localStorage.setItem('chessPendingAnalysisFen', d.fen);
       } catch (e) {}
