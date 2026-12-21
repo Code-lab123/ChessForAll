@@ -1164,10 +1164,46 @@ boardSnapshots.set(brd, curMap);
     ws.onclose = function() { if (hb) clearInterval(hb); };
   }
 
-  setTimeout(function() { window.refreshCfaSidebarAlerts(); connectPulseSocket(); }, 400);
+    function renderStudentClassBanner() {
+    var path = location.pathname.toLowerCase();
+    if (path !== '/' && path.indexOf('index.html') === -1 && path.indexOf('practice-plan.html') === -1) return;
+    if (document.getElementById('cfaClassAssignBanner')) return;
+    var me = (localStorage.getItem('chessSiteCurrentUser') || '').trim().toLowerCase();
+    if (!me) return;
+    var classes = [];
+    try { classes = JSON.parse(localStorage.getItem('cfaMyClassrooms_' + me) || '[]'); } catch (e) {}
+    if (!Array.isArray(classes) || !classes.length) return;
+
+    var activeItems = [];
+    classes.forEach(function(c) {
+      (c.assignments || []).forEach(function(a) {
+        activeItems.push({ classTitle: c.title, classCode: c.code, assign: a });
+      });
+    });
+    if (!activeItems.length) return;
+
+    var host = document.querySelector('.home-wrap') || document.querySelector('.pp-wrap') || document.body;
+    var box = document.createElement('div');
+    box.id = 'cfaClassAssignBanner';
+    box.style.cssText = 'background:linear-gradient(135deg,#1e2533,#1a1c24);border:1.5px solid #ffd54f;border-left:5px solid #ffd54f;border-radius:12px;padding:12px 16px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;color:#fff;font-family:system-ui,sans-serif;';
+    var first = activeItems[0];
+    box.innerHTML =
+      '<div>' +
+        '<div style="font-size:10.5px;font-weight:900;color:#ffd54f;text-transform:uppercase;">📌 Assigned by ' + String(first.classTitle || 'Classroom').replace(/[<>&]/g, '') + (activeItems.length > 1 ? (' (+' + (activeItems.length - 1) + ' more)') : '') + '</div>' +
+        '<div style="font-size:14px;font-weight:800;margin-top:2px;">' + String(first.assign.title || '').replace(/[<>&]/g, '') + '</div>' +
+      '</div>' +
+      '<div style="display:flex;gap:8px;">' +
+        '<a href="' + first.assign.href + '" style="background:#7fffd4;color:#16161b;padding:8px 14px;border-radius:8px;font-size:12.5px;font-weight:900;text-decoration:none;">' + first.assign.btn + ' ➔</a>' +
+        '<a href="Classroom.html" style="background:#2b2b36;color:#fff;border:1px solid #3c4043;padding:8px 12px;border-radius:8px;font-size:12.5px;font-weight:800;text-decoration:none;">Class Hub</a>' +
+      '</div>';
+    host.insertBefore(box, host.firstChild);
+  }
+
+  setTimeout(function() { window.refreshCfaSidebarAlerts(); connectPulseSocket(); renderStudentClassBanner(); }, 400);
   setTimeout(window.refreshCfaSidebarAlerts, 1800);
   window.addEventListener('storage', window.refreshCfaSidebarAlerts);
 })();
+
 (function initOpeningVisualPopups() {
   if (window.__cfaOpeningPopupsInstalled) return;
   window.__cfaOpeningPopupsInstalled = true;
