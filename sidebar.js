@@ -294,10 +294,11 @@
           { href: 'Insights.html', icon: '📊', label: 'Chess Insights' },
           { href: 'History-of-Chess.html', icon: '📜', label: 'History of Chess' },
           { href: 'Chess-Rules.html', icon: '♟️', label: 'Chess Rules' },
-          { href: 'Legal.html', icon: '⚖️', label: 'Privacy & Terms' },
-          { href: 'mailto:psmith@sageridge.org?subject=ChessForAll%20Club%20%26%20Tournament%20Inquiry', icon: '✉️', label: 'Contact & Host' }
+                    { href: 'Legal.html', icon: '⚖️', label: 'Privacy & Terms' },
+          { href: '#club-contact', icon: '💬', label: 'Feedback & Help' }
         )
       }
+
 
 
   );
@@ -354,6 +355,68 @@ var html = '';
         nav.innerHTML = html;
     document.body.insertBefore(nav, document.body.firstChild);
 
+        nav.querySelectorAll('a[href="#club-contact"]').forEach(function(lk) {
+      lk.addEventListener('click', function(e) {
+        e.preventDefault();
+        if (typeof window.openClubContactModal === 'function') window.openClubContactModal();
+      });
+    });
+
+    window.openClubContactModal = function() {
+      var old = document.getElementById('cfaContactModal');
+      if (old) old.remove();
+      var ov = document.createElement('div');
+      ov.id = 'cfaContactModal';
+      ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.82);z-index:100060;display:flex;align-items:center;justify-content:center;padding:16px;font-family:system-ui,-apple-system,sans-serif;color:#fff;';
+      ov.onclick = function(ev) { if (ev.target === ov) ov.remove(); };
+      ov.innerHTML =
+        '<div style="max-width:440px;width:100%;background:#1e1e24;border:1.5px solid #7fffd4;border-radius:16px;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,0.85);">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">' +
+            '<h3 style="margin:0;color:#7fffd4;font-size:18px;font-weight:900;">💬 Feedback, Bugs &amp; School Clubs</h3>' +
+            '<button type="button" id="cfaCtClose" style="background:none;border:none;color:#aaa;font-size:18px;font-weight:900;cursor:pointer;">✕</button>' +
+          '</div>' +
+          '<p style="margin:0 0 12px 0;font-size:12.5px;color:#cfd4e0;line-height:1.45;">Spot a bug, want a new chess variant, or setting up a school club? Send a message straight to the developer:</p>' +
+          '<select id="cfaCtType" style="width:100%;min-height:40px;padding:8px 10px;border-radius:8px;border:1px solid #3c4043;background:#14151c;color:#fff;font-size:15px;font-weight:700;margin-bottom:8px;">' +
+            '<option value="bug">🐞 Report a Bug</option>' +
+            '<option value="idea">💡 Feature or Variant Idea</option>' +
+            '<option value="school">🏫 School Club / Tournament Help</option>' +
+          '</select>' +
+          '<textarea id="cfaCtMsg" rows="3" maxlength="400" placeholder="Write your message here..." style="width:100%;padding:10px;border-radius:8px;border:1px solid #3c4043;background:#14151c;color:#fff;font-size:15px;font-family:inherit;resize:vertical;margin-bottom:8px;"></textarea>' +
+          '<div id="cfaCtStatus" style="font-size:12px;font-weight:700;min-height:16px;margin-bottom:8px;"></div>' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+            '<button type="button" id="cfaCtSend" style="flex:1;min-height:40px;background:#7fffd4;color:#16161b;border:none;border-radius:8px;font-weight:900;font-size:13px;cursor:pointer;">Send Message</button>' +
+            '<button type="button" id="cfaCtCopy" style="min-height:40px;background:#2b2b36;color:#ffd54f;border:1px solid #3c4043;border-radius:8px;padding:0 12px;font-weight:800;font-size:12px;cursor:pointer;">📋 Copy Email</button>' +
+          '</div>' +
+        '</div>';
+      document.body.appendChild(ov);
+      document.getElementById('cfaCtClose').onclick = function() { ov.remove(); };
+      document.getElementById('cfaCtCopy').onclick = function() {
+        var em = ['psmith', 'sageridge.org'].join('@');
+        if (navigator.clipboard) navigator.clipboard.writeText(em);
+        var st = document.getElementById('cfaCtStatus');
+        st.style.color = '#ffd54f'; st.textContent = '✓ Copied ' + em + ' to clipboard!';
+      };
+      document.getElementById('cfaCtSend').onclick = async function() {
+        var txt = (document.getElementById('cfaCtMsg').value || '').trim();
+        var kind = document.getElementById('cfaCtType').value;
+        var st = document.getElementById('cfaCtStatus');
+        if (txt.length < 4) { st.style.color = '#ff7f7f'; st.textContent = 'Please type a short message first.'; return; }
+        if (typeof window.isCleanClubText === 'function' && !window.isCleanClubText(txt)) {
+          st.style.color = '#ff7f7f'; st.textContent = 'Please keep messages school-appropriate.'; return;
+        }
+        var btn = document.getElementById('cfaCtSend');
+        btn.disabled = true; btn.textContent = 'Sending...';
+        var sender = (localStorage.getItem('chessSiteCurrentUser') || 'guest').trim();
+        if (window.ClubDB && window.ClubDB.ready && typeof window.ClubDB.saveRoom === 'function') {
+          await window.ClubDB.saveRoom('FEEDBACK-' + Date.now(), {
+            type: kind, from: sender, page: location.pathname, message: txt, createdAt: Date.now()
+          });
+        }
+        st.style.color = '#7fffd4'; st.textContent = '✅ Sent! Thanks for helping improve Chess For All.';
+        setTimeout(function() { if (ov.parentNode) ov.remove(); }, 1100);
+      };
+    };
+
     nav.querySelectorAll('a[href="Puzzle-Maker.html"], a[href="Bot-Maker.html"]').forEach(function(lk) {
       lk.addEventListener('click', function(e) {
         var curUser = (localStorage.getItem('chessSiteCurrentUser') || '').trim();
@@ -363,6 +426,7 @@ var html = '';
         }
       });
     });
+
 
 
     var mobileFlyout = null;
