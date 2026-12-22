@@ -689,7 +689,7 @@
       if (latestTs) localStorage.setItem(getRoomSeenKey(ctx, roomTag), String(latestTs));
     }
 
-    window.openDmRoom = function(friendKeyRaw) {
+        window.openDmRoom = function(friendKeyRaw) {
       var ctx = getContext(true);
       if (!ctx) return;
       var fKey = findUserKey(ctx.db, friendKeyRaw) || friendKeyRaw;
@@ -698,7 +698,11 @@
       lastRenderedChatSig = '';
       renderAll(false);
       var inp = document.getElementById('chatMsgInp');
-      if (inp) inp.focus();
+      if (window.innerWidth > 768 && inp) inp.focus();
+      else {
+        var hdr = document.getElementById('activeRoomHeader');
+        if (hdr && hdr.scrollIntoView) hdr.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
     };
 
     window.openGroupRoom = function(groupId) {
@@ -707,8 +711,13 @@
       lastRenderedChatSig = '';
       renderAll(false);
       var inp = document.getElementById('chatMsgInp');
-      if (inp) inp.focus();
+      if (window.innerWidth > 768 && inp) inp.focus();
+      else {
+        var hdr = document.getElementById('activeRoomHeader');
+        if (hdr && hdr.scrollIntoView) hdr.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
     };
+
 
     window.setReplyTarget = function(fromName, snippet) {
       replyingToMsg = { from: fromName, text: String(snippet || '').slice(0, 70) };
