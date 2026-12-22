@@ -199,17 +199,23 @@
 
           <div id="ar-my-match-banner" style="display:none;background:linear-gradient(135deg,rgba(127,255,212,0.18),rgba(255,213,79,0.12));border:1.5px solid #7fffd4;border-radius:12px;padding:11px 13px;margin-bottom:12px;"></div>
 
-          <div class="ar-tabs">
-            <button type="button" class="ar-tab active" data-tab="standings" onclick="switchArenaTab('standings')">🏅 Standings</button>
-            <button type="button" class="ar-tab" data-tab="groups" onclick="switchArenaTab('groups')">👥 Group Leaderboard</button>
-            <button type="button" class="ar-tab" data-tab="matches" onclick="switchArenaTab('matches')">👁️ Live Games &amp; Pairings</button>
-            <button type="button" class="ar-tab" data-tab="bracket" onclick="switchArenaTab('bracket')">🌲 Bracket / Matrix</button>
+                   <div class="ar-tabs" style="justify-content:space-between;align-items:center;">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="ar-tab active" data-tab="standings" onclick="switchArenaTab('standings')">🏅 Standings</button>
+              <button type="button" class="ar-tab" data-tab="crosstable" onclick="switchArenaTab('crosstable')">📊 Crosstable</button>
+              <button type="button" class="ar-tab" data-tab="groups" onclick="switchArenaTab('groups')">👥 Groups</button>
+              <button type="button" class="ar-tab" data-tab="matches" onclick="switchArenaTab('matches')">👁️ Games</button>
+              <button type="button" class="ar-tab" data-tab="bracket" onclick="switchArenaTab('bracket')">🌲 Bracket</button>
+            </div>
+            <button type="button" class="ar-btn" style="min-height:34px;padding:5px 10px;font-size:11.5px;border-color:#ffd54f;color:#ffd54f;" onclick="printTournamentCrosstable()">🖨️ Print Crosstable</button>
           </div>
 
           <div id="ar-tab-standings"></div>
+          <div id="ar-tab-crosstable" style="display:none;overflow-x:auto;"></div>
           <div id="ar-tab-groups" style="display:none;"></div>
           <div id="ar-tab-matches" style="display:none;"></div>
           <div id="ar-tab-bracket" style="display:none;"></div>
+
         </div>
       </div>
     </div>
@@ -595,10 +601,11 @@
       alert('📋 Invite link copied!\n' + url);
     };
 
-       function recalculateStandings(ar) {
+          function recalculateStandings(ar) {
       var map = {};
       ar.players.forEach(function(p) {
-        p.pts = p.byePts || 0; p.tb = 0; p.wins = 0; p.draws = 0; p.losses = 0; p.streak = 0; p.eliminated = false;
+        p.pts = p.byePts || 0; p.bh = 0; p.sb = 0; p.tb = 0;
+        p.wins = 0; p.draws = 0; p.losses = 0; p.streak = 0; p.eliminated = false;
         map[p.key] = p;
       });
       var isArena = ar.format === 'arena';
@@ -627,9 +634,17 @@
       ar.matches.forEach(function(m) {
         if (!m.result) return;
         var w = map[m.whiteKey], b = map[m.blackKey];
-        if (w && b) { w.tb += b.pts; b.tb += w.pts; }
+        if (!w || !b) return;
+        w.bh += b.pts;
+        b.bh += w.pts;
+        if (m.result === 'white') w.sb += b.pts;
+        else if (m.result === 'black') b.sb += w.pts;
+        else { w.sb += b.pts * 0.5; b.sb += w.pts * 0.5; }
+        w.tb = w.bh;
+        b.tb = b.bh;
       });
     }
+
 
     function claimMyArenaMedal(ar) {
       if (!ar || ar.status !== 'ended' || !window.ChessAuth || !window.ChessAuth.getCurrentAccount) return;
@@ -656,16 +671,76 @@
     }
 
 
-    window.switchArenaTab = function(tabName) {
+        window.switchArenaTab = function(tabName) {
       currentTab = tabName;
       document.querySelectorAll('.ar-tab').forEach(function(btn) {
         btn.classList.toggle('active', btn.getAttribute('data-tab') === tabName);
       });
-      new Array('standings', 'groups', 'matches', 'bracket').forEach(function(t) {
+      new Array('standings', 'crosstable', 'groups', 'matches', 'bracket').forEach(function(t) {
         var el = document.getElementById('ar-tab-' + t);
         if (el) el.style.display = (t === tabName) ? 'block' : 'none';
       });
     };
+
+    function buildCrosstableHtml(ar, sorted, isPrint) {
+      var h2h = {};
+      (ar.matches || []).forEach(function(m) {
+        if (!m.result) return;
+        var k1 = m.whiteKey + '|' + m.blackKey;
+        var k2 = m.blackKey + '|' + m.whiteKey;
+        var wRes = m.result === 'white' ? '1' : (m.result === 'black' ? '0' : '½');
+        var bRes = m.result === 'black' ? '1' : (m.result === 'white' ? '0' : '½');
+        h2h[k1] = h2h[k1] ? (h2h[k1] + '/' + wRes) : wRes;
+        h2h[k2] = h2h[k2] ? (h2h[k2] + '/' + bRes) : bRes;
+      });
+      var tblCls = isPrint ? '' : ' class="ar-table"';
+      var headCols = sorted.map(function(_, idx) {
+        return '<th style="text-align:center;min-width:26px;">' + (idx + 1) + '</th>';
+      }).join('');
+      var bodyRows = sorted.map(function(p, rIdx) {
+        var cells = sorted.map(function(opp, cIdx) {
+          if (rIdx === cIdx) return '<td style="text-align:center;background:' + (isPrint ? '#eee' : '#14151c') + ';color:#777;">■</td>';
+          var val = h2h[p.key + '|' + opp.key] || '·';
+          var col = val.indexOf('1') !== -1 ? (isPrint ? '#0a6e31' : '#7fffd4') : (val === '0' ? '#ff6b6b' : '');
+          return '<td style="text-align:center;font-weight:800;color:' + col + ';">' + val + '</td>';
+        }).join('');
+        return '<tr>' +
+          '<td><strong>' + (rIdx + 1) + '</strong></td>' +
+          '<td><strong>' + esc(p.name) + '</strong> <span style="font-size:11px;opacity:0.75;">(' + p.elo + ')</span></td>' +
+          cells +
+          '<td style="text-align:center;font-weight:900;color:' + (isPrint ? '#000' : '#ffd54f') + ';">' + p.pts + '</td>' +
+          '<td style="text-align:center;">' + (p.bh || 0).toFixed(1) + '</td>' +
+          '<td style="text-align:center;">' + (p.sb || 0).toFixed(2) + '</td>' +
+        '</tr>';
+      }).join('');
+      return '<table' + tblCls + '><thead><tr><th>#</th><th>Player</th>' + headCols +
+        '<th style="text-align:center;">Pts</th><th style="text-align:center;" title="Buchholz">BH</th><th style="text-align:center;" title="Sonneborn-Berger">SB</th></tr></thead>' +
+        '<tbody>' + bodyRows + '</tbody></table>';
+    }
+
+    window.printTournamentCrosstable = function() {
+      if (!activeArena) return;
+      recalculateStandings(activeArena);
+      var sorted = activeArena.players.slice().sort(function(a, b) {
+        return (b.pts - a.pts) || ((b.bh || 0) - (a.bh || 0)) || ((b.sb || 0) - (a.sb || 0)) || (b.wins - a.wins) || (b.elo - a.elo);
+      });
+      var win = window.open('', '_blank', 'width=900,height=700');
+      if (!win) { alert('Allow popups to print the tournament crosstable.'); return; }
+      win.document.write(
+        '<!DOCTYPE html><html><head><title>' + esc(activeArena.title) + ' — Crosstable</title>' +
+        '<style>body{font-family:system-ui,sans-serif;padding:24px;color:#111;}h1{margin:0 0 4px 0;font-size:22px;}' +
+        '.sub{font-size:13px;color:#444;margin-bottom:16px;}table{width:100%;border-collapse:collapse;font-size:13px;}' +
+        'th,td{border:1px solid #999;padding:7px 8px;}th{background:#f2f2f2;}</style></head><body>' +
+        '<h1>🏆 ' + esc(activeArena.title) + ' — Official Crosstable</h1>' +
+        '<div class="sub">Code: <strong>' + esc(activeArena.code) + '</strong> · Format: ' + fmtLabel(activeArena.format) +
+        ' · Time Control: ' + esc(activeArena.tc.replace('|', '+')) + ' · Date: ' + new Date().toLocaleDateString() + '</div>' +
+        buildCrosstableHtml(activeArena, sorted, true) +
+        '<p style="font-size:11px;color:#555;margin-top:14px;">Tie-Breaks: BH = Buchholz (Opponents\' Score), SB = Sonneborn-Berger (Defeated Opponents\' Score + ½ Drawn Opponents\' Score). Generated by Chess For All.</p>' +
+        '<script>window.onload=function(){window.print();};<\/script></body></html>'
+      );
+      win.document.close();
+    };
+
 
     function renderArenaStage() {
       if (!activeArena) return;
@@ -714,13 +789,13 @@
         banner.style.display = 'none';
       }
 
-            if (activeArena.status === 'ended') claimMyArenaMedal(activeArena);
+                  if (activeArena.status === 'ended') claimMyArenaMedal(activeArena);
       var sorted = activeArena.players.slice().sort(function(a, b) {
-        return (b.pts - a.pts) || ((b.tb || 0) - (a.tb || 0)) || (b.wins - a.wins) || (b.elo - a.elo);
+        return (b.pts - a.pts) || ((b.bh || 0) - (a.bh || 0)) || ((b.sb || 0) - (a.sb || 0)) || (b.wins - a.wins) || (b.elo - a.elo);
       });
 
       document.getElementById('ar-tab-standings').innerHTML =
-        '<table class="ar-table"><thead><tr><th>#</th><th>Player</th><th>Group</th><th>W-D-L</th><th>TB</th><th>Pts</th></tr></thead><tbody>' +
+        '<table class="ar-table"><thead><tr><th>#</th><th>Player</th><th>Group</th><th>W-D-L</th><th title="Buchholz">BH</th><th title="Sonneborn-Berger">SB</th><th>Pts</th></tr></thead><tbody>' +
         sorted.map(function(p, idx) {
           var medal = idx === 0 ? '🥇' : (idx === 1 ? '🥈' : (idx === 2 ? '🥉' : (idx + 1)));
           var streakTag = (activeArena.format === 'arena' && p.streak >= 2) ? ' 🔥' : '';
@@ -728,9 +803,18 @@
           return '<tr><td><strong>' + medal + '</strong></td><td><strong>' + esc(p.name) + '</strong>' + streakTag + elimTag + ' <span style="color:#888;font-size:11px;">(' + p.elo + ')</span></td>' +
             '<td><span class="ar-pill">' + esc(p.group) + '</span></td>' +
             '<td>' + p.wins + '-' + p.draws + '-' + p.losses + '</td>' +
-            '<td style="color:#9aa0a6;font-size:11.5px;">' + (p.tb || 0).toFixed(1) + '</td>' +
+            '<td style="color:#9aa0a6;font-size:11.5px;">' + (p.bh || 0).toFixed(1) + '</td>' +
+            '<td style="color:#9aa0a6;font-size:11.5px;">' + (p.sb || 0).toFixed(2) + '</td>' +
             '<td style="color:#ffd54f;font-weight:900;">' + p.pts + '</td></tr>';
         }).join('') + '</tbody></table>';
+
+      var ctEl = document.getElementById('ar-tab-crosstable');
+      if (ctEl) {
+        ctEl.innerHTML = sorted.length
+          ? buildCrosstableHtml(activeArena, sorted, false)
+          : '<div style="font-size:12.5px;color:#9aa0a6;">No players in crosstable yet.</div>';
+      }
+
 
 
       var grpMap = {};
