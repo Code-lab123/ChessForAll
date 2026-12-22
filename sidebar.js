@@ -295,9 +295,11 @@
           { href: 'History-of-Chess.html', icon: '📜', label: 'History of Chess' },
           { href: 'Chess-Rules.html', icon: '♟️', label: 'Chess Rules' },
                     { href: 'Legal.html', icon: '⚖️', label: 'Privacy & Terms' },
+          { href: '#club-install', icon: '📲', label: 'Install App' },
           { href: '#club-contact', icon: '💬', label: 'Feedback & Help' }
         )
       }
+
 
 
 
@@ -355,12 +357,64 @@ var html = '';
         nav.innerHTML = html;
     document.body.insertBefore(nav, document.body.firstChild);
 
-        nav.querySelectorAll('a[href="#club-contact"]').forEach(function(lk) {
+          var deferredInstallPrompt = null;
+    var isStandaloneApp = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    var isIosDevice = /iphone|ipad|ipod/i.test(navigator.userAgent || '');
+
+    window.addEventListener('beforeinstallprompt', function(e) {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      nav.querySelectorAll('a[href="#club-install"]').forEach(function(el) {
+        el.style.display = 'flex';
+        el.style.color = '#7fffd4';
+      });
+    });
+
+    window.addEventListener('appinstalled', function() {
+      deferredInstallPrompt = null;
+      nav.querySelectorAll('a[href="#club-install"]').forEach(function(el) { el.style.display = 'none'; });
+    });
+
+    nav.querySelectorAll('a[href="#club-install"]').forEach(function(lk) {
+      if (isStandaloneApp) lk.style.display = 'none';
+      lk.addEventListener('click', async function(e) {
+        e.preventDefault();
+        if (deferredInstallPrompt) {
+          deferredInstallPrompt.prompt();
+          try { await deferredInstallPrompt.userChoice; } catch (err) {}
+          deferredInstallPrompt = null;
+          return;
+        }
+        var old = document.getElementById('cfaInstallModal');
+        if (old) old.remove();
+        var ov = document.createElement('div');
+        ov.id = 'cfaInstallModal';
+        ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.82);z-index:100060;display:flex;align-items:center;justify-content:center;padding:16px;font-family:system-ui,-apple-system,sans-serif;color:#fff;';
+        ov.onclick = function(ev) { if (ev.target === ov) ov.remove(); };
+        var stepsHtml = isIosDevice
+          ? '1. Tap the <strong>Share (⍗)</strong> button at the bottom of Safari.<br>2. Scroll down and tap <strong>"Add to Home Screen"</strong>.<br>3. Tap <strong>Add</strong> — Chess For All is now installed &amp; works 100% offline!'
+          : '1. Look at the right side of your browser address bar for the <strong>Install (⊕ / 💻)</strong> icon, or open the browser <strong>⋮ Menu</strong>.<br>2. Click <strong>"Install Chess For All"</strong> (or <em>Save &amp; Share ➔ Install</em>).<br>3. Launch anytime from your desktop, dock, or Chromebook shelf — even offline!';
+        ov.innerHTML =
+          '<div style="max-width:420px;width:100%;background:#1e1e24;border:1.5px solid #7fffd4;border-radius:16px;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,0.85);">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
+              '<h3 style="margin:0;color:#7fffd4;font-size:18px;font-weight:900;">📲 Install Chess For All (Free)</h3>' +
+              '<button type="button" id="cfaInstClose" style="background:none;border:none;color:#aaa;font-size:18px;font-weight:900;cursor:pointer;">✕</button>' +
+            '</div>' +
+            '<p style="margin:0 0 12px 0;font-size:13px;color:#cfd4e0;line-height:1.55;">Install Chess For All as a standalone app with <strong>100% offline play, Stockfish 19 analysis, and zero app store fees</strong>:</p>' +
+            '<div style="background:#14151c;border:1px solid #2e3039;border-radius:10px;padding:12px;font-size:12.5px;color:#e8eaed;line-height:1.6;">' + stepsHtml + '</div>' +
+          '</div>';
+        document.body.appendChild(ov);
+        document.getElementById('cfaInstClose').onclick = function() { ov.remove(); };
+      });
+    });
+
+    nav.querySelectorAll('a[href="#club-contact"]').forEach(function(lk) {
       lk.addEventListener('click', function(e) {
         e.preventDefault();
         if (typeof window.openClubContactModal === 'function') window.openClubContactModal();
       });
     });
+
 
     window.openClubContactModal = function() {
       var old = document.getElementById('cfaContactModal');
