@@ -406,8 +406,8 @@ var html = '';
         }
         var btn = document.getElementById('cfaCtSend');
         btn.disabled = true; btn.textContent = 'Sending...';
-        var sender = (localStorage.getItem('chessSiteCurrentUser') || 'Guest').trim();
-        var sentOk = false;
+                var sender = (localStorage.getItem('chessSiteCurrentUser') || 'Guest').trim();
+        var sentOk = false, errDetail = '';
         try {
           if (window.ClubDB && window.ClubDB.ready) {
             await window.ClubDB.ensureSession();
@@ -416,25 +416,31 @@ var html = '';
               headers: window.ClubDB.getHeaders(''),
               body: JSON.stringify({ p_sender: sender, p_kind: kind, p_page: location.pathname, p_message: txt })
             });
-            if (res.ok) {
-              var out = await res.json();
-              sentOk = Boolean(out && out.ok);
-            }
+            var out = res.ok ? await res.json() : { ok: false, error: 'HTTP_' + res.status };
+            sentOk = Boolean(out && out.ok);
+            if (!sentOk) errDetail = (out && out.error) || 'RPC_FAILED';
+          } else {
+            errDetail = 'DB_OFFLINE';
           }
-          if (typeof window.broadcastClubPulse === 'function') {
-            window.broadcastClubPulse({ targets: ['chess-master'] });
+          if (sentOk && typeof window.broadcastClubPulse === 'function') {
+            window.broadcastClubPulse({ targets: ['chess-master', 'chessmaster'] });
           }
         } catch (err) {
-          st.style.color = '#ff7f7f';
-          st.textContent = '⚠️ Error: ' + (err && err.message ? err.message : 'Could not send');
+          errDetail = (err && err.message) ? err.message : 'NETWORK_ERR';
         }
         var em = ['psmith', 'sageridge.org'].join('@');
         var subj = encodeURIComponent('ChessForAll [' + kind.toUpperCase() + '] from ' + sender);
         var body = encodeURIComponent(txt + '\n\n(Sent from ' + location.pathname + ')');
-        st.style.color = '#7fffd4';
-        st.textContent = sentOk ? '✅ Sent straight to Chess-Master inbox & opening email!' : '✅ Opening email client...';
-        try { window.open('mailto:' + em + '?subject=' + subj + '&body=' + body, '_blank'); } catch (e) {}
-        setTimeout(function() { if (ov.parentNode) ov.remove(); }, 1300);
+        if (sentOk) {
+          st.style.color = '#7fffd4';
+          st.textContent = '✅ Delivered to Chess-Master DM inbox & opening email!';
+        } else {
+          st.style.color = '#ffd54f';
+          st.textContent = '⚠️ In-app note: ' + errDetail + ' — opening email draft now...';
+        }
+        window.location.href = 'mailto:' + em + '?subject=' + subj + '&body=' + body;
+        setTimeout(function() { if (ov.parentNode) ov.remove(); }, 1800);
+
       };
 
     };
