@@ -1,5 +1,5 @@
 /* sw.js — Offline-First PWA Service Worker for Chess For All */
-var CACHE_NAME = 'chess-for-all-v1';
+var CACHE_NAME = 'chess-for-all-v2';
 var CORE_ASSETS = [
   './',
   './index.html',
