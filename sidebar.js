@@ -1,101 +1,74 @@
 (function injectGlobalMobileFixes() {
-  if (document.getElementById('cfa-global-mobile-fix')) return;
-  const s = document.createElement('style');
-  s.id = 'cfa-global-mobile-fix';
-  s.textContent = `
-    /* 1. Tablet & Split-Screen Breakpoint (<= 1040px): Stack 2-column board + sidebar layouts */
-    @media (max-width: 1040px) {
-      [style*="grid-template-columns: 5"],
-      [style*="grid-template-columns: 4"],
-      [style*="grid-template-columns: 6"] {
-        grid-template-columns: 1fr !important;
-        gap: 16px !important;
-        padding: 16px !important;
-        min-height: auto !important;
+  const applyResponsiveOverrides = () => {
+    const w = window.innerWidth;
+    const isTablet = w <= 1040;
+    const isMobile = w <= 680;
+
+    // 1. Stack 2-column board + sidebar layouts on <= 1040px (beats inline !important)
+    document.querySelectorAll('[style*="grid-template-columns"]').forEach((el) => {
+      const gtc = el.style.gridTemplateColumns || '';
+      if (/^(4|5|6)\d\dpx\s+1fr/.test(gtc.trim())) {
+        if (!el.dataset.origGtc) el.dataset.origGtc = gtc;
+        el.style.setProperty('grid-template-columns', isTablet ? '1fr' : el.dataset.origGtc, 'important');
+        el.style.setProperty('min-height', isTablet ? 'auto' : 'calc(100vh - 104px)', 'important');
+        el.style.setProperty('padding', isMobile ? '12px' : isTablet ? '16px' : '24px', 'important');
+        Array.from(el.children).forEach((child) => {
+          if (child.id && child.id.toLowerCase().includes('modal')) return;
+          child.style.setProperty('width', isTablet ? '100%' : '', isTablet ? 'important' : '');
+          child.style.setProperty('max-width', isTablet ? '540px' : '', isTablet ? 'important' : '');
+          child.style.setProperty('margin', isTablet ? '0 auto' : '', isTablet ? 'important' : '');
+        });
       }
-      [style*="grid-template-columns: 5"] > div,
-      [style*="grid-template-columns: 4"] > div,
-      [style*="grid-template-columns: 6"] > div {
-        width: 100% !important;
-        max-width: 540px !important;
-        margin-left: auto !important;
-        margin-right: auto !important;
+      // 2. Wrap 4-column stat/bot grids to 2 columns on phones
+      if (isMobile && gtc.includes('repeat(4')) {
+        if (!el.dataset.origGtc4) el.dataset.origGtc4 = gtc;
+        el.style.setProperty('grid-template-columns', 'repeat(2, minmax(0, 1fr))', 'important');
+      } else if (!isMobile && el.dataset.origGtc4) {
+        el.style.setProperty('grid-template-columns', el.dataset.origGtc4, 'important');
       }
+      // 3. Scale 9x9 coordinate boards (Puzzle, Daily-Puzzle, etc.) on phones
+      if (isMobile && /repeat\(8,\s*6\dpx\)/.test(gtc)) {
+        if (!el.dataset.origBoardGtc) {
+          el.dataset.origBoardGtc = gtc;
+          el.dataset.origBoardGtr = el.style.gridTemplateRows;
+        }
+        el.style.setProperty('width', 'min(92vw, 400px)', 'important');
+        el.style.setProperty('height', 'min(92vw, 400px)', 'important');
+        el.style.setProperty('grid-template-columns', '18px repeat(8, 1fr)', 'important');
+        el.style.setProperty('grid-template-rows', 'repeat(8, 1fr) 18px', 'important');
+      } else if (!isMobile && el.dataset.origBoardGtc) {
+        el.style.setProperty('width', '534px', 'important');
+        el.style.setProperty('height', '534px', 'important');
+        el.style.setProperty('grid-template-columns', el.dataset.origBoardGtc, 'important');
+        el.style.setProperty('grid-template-rows', el.dataset.origBoardGtr, 'important');
+      }
+    });
+
+    // 4. Scale <table> boards (Play-Bot, Play-Online, Variants) on phones
+    document.querySelectorAll('#tbl, #onlineBoard, .vr-board').forEach((tbl) => {
+      tbl.style.setProperty('width', isMobile ? 'min(90vw, 400px)' : '512px', 'important');
+      tbl.style.setProperty('height', isMobile ? 'min(90vw, 400px)' : '512px', 'important');
+      if (tbl.parentElement) {
+        tbl.parentElement.style.setProperty('width', isMobile ? 'min(90vw, 400px)' : '518px', 'important');
+      }
+    });
+
+    // 5. Mobile body clearance
+    if (isMobile) {
+      document.body.style.setProperty('padding', '62px 10px 84px 10px', 'important');
+      document.body.style.setProperty('overflow-x', 'hidden', 'important');
+    } else {
+      document.body.style.removeProperty('padding');
+      document.body.style.removeProperty('overflow-x');
     }
+  };
 
-    /* 2. Mobile Phone Breakpoint (<= 680px): Nav clearance, fluid boards & touch ergonomics */
-    @media (max-width: 680px) {
-      html, body {
-        max-width: 100vw !important;
-        overflow-x: hidden !important;
-      }
-      body {
-        padding: 62px 10px 84px 10px !important;
-      }
-
-      /* Scale fixed 512px–560px board containers down to fit phones */
-      [style*="width: 518px"], [style*="width: 534px"],
-      [style*="width: 512px"], [style*="width: 520px"],
-      [style*="width: 540px"], [style*="width: 560px"] {
-        width: min(92vw, 400px) !important;
-        max-width: 100% !important;
-      }
-      [style*="height: 518px"], [style*="height: 534px"],
-      [style*="height: 512px"], [style*="height: 520px"] {
-        height: min(92vw, 400px) !important;
-      }
-
-      /* Scale <table> boards (Play-Bot, Play-Online, Variants, Analysis, etc.) */
-      #tbl, #onlineBoard, .vr-board, table[style*="512px"], table[style*="480px"] {
-        width: min(90vw, 400px) !important;
-        height: min(90vw, 400px) !important;
-      }
-      #tbl td, #onlineBoard td, .vr-board td {
-        width: 12.5% !important;
-        height: 12.5% !important;
-      }
-
-      /* Scale 9x9 CSS-Grid coordinate boards (Puzzle, Daily-Puzzle, Puzzle-Rush, etc.) */
-      [style*="repeat(8, 64px)"], [style*="repeat(8, 60px)"] {
-        width: min(92vw, 400px) !important;
-        height: min(92vw, 400px) !important;
-        grid-template-columns: 18px repeat(8, 1fr) !important;
-        grid-template-rows: repeat(8, 1fr) 18px !important;
-      }
-
-      /* Scale post-game overlays & promotion modals to match mobile board */
-      #reportOverlay, #promoModal, #puzPromoModal {
-        top: 0 !important;
-        left: 0 !important;
-        width: 100% !important;
-        height: 100% !important;
-        padding: 14px !important;
-      }
-
-      /* Wrap dense 3- or 4-column stat/bot/mode grids to 2 columns */
-      [style*="repeat(4, 1fr)"], [style*="repeat(3, 1fr)"] {
-        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-      }
-
-      /* Scroll wide tables (Leaderboard, Classroom, History) safely */
-      table:not(#tbl):not(#onlineBoard):not(.vr-board) {
-        display: block !important;
-        overflow-x: auto !important;
-        max-width: 100% !important;
-      }
-
-      /* Prevent iOS Safari zoom & ensure 40px touch targets */
-      input, select, textarea {
-        font-size: 16px !important;
-        min-height: 40px !important;
-      }
-      button {
-        min-height: 40px !important;
-        touch-action: manipulation;
-      }
-    }
-  `;
-  document.head.appendChild(s);
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', applyResponsiveOverrides);
+  } else {
+    applyResponsiveOverrides();
+  }
+  window.addEventListener('resize', applyResponsiveOverrides);
 })();
 
 (function injectKingFavicon() {
