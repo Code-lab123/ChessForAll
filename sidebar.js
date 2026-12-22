@@ -396,25 +396,47 @@ var html = '';
         var st = document.getElementById('cfaCtStatus');
         st.style.color = '#ffd54f'; st.textContent = '✓ Copied ' + em + ' to clipboard!';
       };
-      document.getElementById('cfaCtSend').onclick = async function() {
+            document.getElementById('cfaCtSend').onclick = async function() {
         var txt = (document.getElementById('cfaCtMsg').value || '').trim();
         var kind = document.getElementById('cfaCtType').value;
         var st = document.getElementById('cfaCtStatus');
-        if (txt.length < 4) { st.style.color = '#ff7f7f'; st.textContent = 'Please type a short message first.'; return; }
+        if (txt.length < 3) { st.style.color = '#ff7f7f'; st.textContent = 'Please type a short message first.'; return; }
         if (typeof window.isCleanClubText === 'function' && !window.isCleanClubText(txt)) {
           st.style.color = '#ff7f7f'; st.textContent = 'Please keep messages school-appropriate.'; return;
         }
         var btn = document.getElementById('cfaCtSend');
         btn.disabled = true; btn.textContent = 'Sending...';
-        var sender = (localStorage.getItem('chessSiteCurrentUser') || 'guest').trim();
-        if (window.ClubDB && window.ClubDB.ready && typeof window.ClubDB.saveRoom === 'function') {
-          await window.ClubDB.saveRoom('FEEDBACK-' + Date.now(), {
-            type: kind, from: sender, page: location.pathname, message: txt, createdAt: Date.now()
-          });
+        var sender = (localStorage.getItem('chessSiteCurrentUser') || 'Guest').trim();
+        var sentOk = false;
+        try {
+          if (window.ClubDB && window.ClubDB.ready) {
+            await window.ClubDB.ensureSession();
+            var res = await fetch(window.ClubDB.url + '/rest/v1/rpc/rpc_send_club_feedback', {
+              method: 'POST',
+              headers: window.ClubDB.getHeaders(''),
+              body: JSON.stringify({ p_sender: sender, p_kind: kind, p_page: location.pathname, p_message: txt })
+            });
+            if (res.ok) {
+              var out = await res.json();
+              sentOk = Boolean(out && out.ok);
+            }
+          }
+          if (typeof window.broadcastClubPulse === 'function') {
+            window.broadcastClubPulse({ targets: ['chess-master'] });
+          }
+        } catch (err) {
+          st.style.color = '#ff7f7f';
+          st.textContent = '⚠️ Error: ' + (err && err.message ? err.message : 'Could not send');
         }
-        st.style.color = '#7fffd4'; st.textContent = '✅ Sent! Thanks for helping improve Chess For All.';
-        setTimeout(function() { if (ov.parentNode) ov.remove(); }, 1100);
+        var em = ['psmith', 'sageridge.org'].join('@');
+        var subj = encodeURIComponent('ChessForAll [' + kind.toUpperCase() + '] from ' + sender);
+        var body = encodeURIComponent(txt + '\n\n(Sent from ' + location.pathname + ')');
+        st.style.color = '#7fffd4';
+        st.textContent = sentOk ? '✅ Sent straight to Chess-Master inbox & opening email!' : '✅ Opening email client...';
+        try { window.open('mailto:' + em + '?subject=' + subj + '&body=' + body, '_blank'); } catch (e) {}
+        setTimeout(function() { if (ov.parentNode) ov.remove(); }, 1300);
       };
+
     };
 
     nav.querySelectorAll('a[href="Puzzle-Maker.html"], a[href="Bot-Maker.html"]').forEach(function(lk) {
