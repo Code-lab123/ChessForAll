@@ -805,9 +805,16 @@ var html = '';
     }
   }
 
-  window.addEventListener('resize', applyMobileBoardFix);
-  setInterval(applyMobileBoardFix, 350);
+    window.addEventListener('resize', applyMobileBoardFix);
+  var puzObs = new MutationObserver(function() { applyMobileBoardFix(); });
+  setTimeout(function() {
+    ['puzBoard', 'rushBoard'].forEach(function(id) {
+      var el = document.getElementById(id);
+      if (el) puzObs.observe(el, { childList: true });
+    });
+  }, 300);
   applyMobileBoardFix();
+
 })();
 
 (function initGlobalMoveFXAndSounds() {
@@ -1168,7 +1175,9 @@ boardSnapshots.set(brd, curMap);
   st.textContent =
     '.cfa-svg-wrap{display:inline-flex;align-items:center;justify-content:center;width:1.15em;height:1.15em;max-width:100%;max-height:100%;vertical-align:-0.18em;pointer-events:none;flex-shrink:0;}' +
     '.cfa-svg-piece{width:100%;height:100%;display:block;pointer-events:none;user-select:none;filter:var(--cfa-fx,none);}' +
-    'td .cfa-svg-wrap,.square .cfa-svg-wrap,.sq .cfa-svg-wrap,.vr-sq .cfa-svg-wrap,.pm-sq .cfa-svg-wrap,.r-sq .cfa-svg-wrap,[data-square] .cfa-svg-wrap,#studioMiniBoard>div .cfa-svg-wrap{width:84%;height:84%;max-width:52px;max-height:52px;vertical-align:middle;}' +
+        'td .cfa-svg-wrap,.square .cfa-svg-wrap,.sq .cfa-svg-wrap,.vr-sq .cfa-svg-wrap,.pm-sq .cfa-svg-wrap,.r-sq .cfa-svg-wrap,#puzBoard>div .cfa-svg-wrap,#rushBoard>div .cfa-svg-wrap,[data-square] .cfa-svg-wrap,#studioMiniBoard>div .cfa-svg-wrap{width:82%;height:82%;max-width:52px;max-height:52px;vertical-align:middle;}' +
+    '#puzBoard,#rushBoard{box-sizing:border-box !important;} #puzBoard>div,#rushBoard>div{box-sizing:border-box !important;overflow:hidden !important;min-width:0 !important;min-height:0 !important;}' +
+
     '#piecesGrid .cfa-svg-wrap{width:26px;height:26px;}' +
     '.cfa-svg-w .cfa-f{fill:var(--cfa-wf,#ffffff);stroke:var(--cfa-ws,#141418);stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;} .cfa-svg-w .cfa-l,.cfa-svg-w .cfa-x{fill:none;stroke:var(--cfa-ws,#141418);stroke-width:1.75;stroke-linecap:round;}' +
     '.cfa-svg-b .cfa-f{fill:var(--cfa-bf,#1e1e26);stroke:var(--cfa-bs,#09090c);stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;} .cfa-svg-b .cfa-l{fill:none;stroke:var(--cfa-bl,#e6e6f0);stroke-width:1.5;stroke-linecap:round;} .cfa-svg-b .cfa-x{fill:none;stroke:var(--cfa-bs,#09090c);stroke-width:2.2;stroke-linecap:round;}';
