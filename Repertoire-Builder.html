@@ -187,7 +187,53 @@
       gap: 8px;
       cursor: pointer;
     }
-    .rb-line-item:hover { border-color: #7fffd4; }
+        .rb-line-item:hover { border-color: #7fffd4; }
+    .rb-branches {
+      background: #14151c;
+      border: 1px solid #2e3039;
+      border-radius: 9px;
+      padding: 8px 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .rb-branch-pill {
+      min-height: 32px;
+      background: #25252e;
+      border: 1px solid #3c4043;
+      color: #7fffd4;
+      border-radius: 7px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .rb-branch-pill:hover { border-color: #7fffd4; background: rgba(127, 255, 212, 0.14); }
+    .rb-tree-node {
+      border-left: 2px solid #3c4043;
+      padding: 4px 0 4px 10px;
+      margin-left: 6px;
+      font-size: 12.5px;
+    }
+    .rb-tree-mv {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #25252e;
+      border: 1px solid #3c4043;
+      border-radius: 6px;
+      padding: 3px 8px;
+      color: #fff;
+      font-weight: 800;
+      cursor: pointer;
+      margin-bottom: 4px;
+    }
+    .rb-tree-mv:hover { border-color: #7fffd4; color: #7fffd4; }
+
 
     @media (max-width: 860px) {
       body { padding: 62px 10px 84px 10px !important; }
@@ -232,8 +278,10 @@
       </div>
 
       <div class="rb-panel">
-        <div class="rb-status" id="rb-status">Play moves on the board to record a new opening line for White.</div>
+               <div class="rb-status" id="rb-status">Play moves on the board to record a new opening line for White.</div>
         <div class="rb-crumbs" id="rb-crumbs"></div>
+        <div class="rb-branches" id="rb-branches-box"></div>
+
 
         <!-- Build Mode Controls -->
         <div id="rb-build-box" class="rb-card" style="padding:12px; display:flex; flex-direction:column; gap:8px;">
@@ -256,10 +304,12 @@
                 <div class="rb-card" style="padding:12px;">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:8px;">
             <strong style="font-size:12px; color:#7fffd4; text-transform:uppercase; letter-spacing:0.4px;" id="rb-saved-hdr">Saved White Lines (0)</strong>
-            <div style="display:flex; gap:6px;">
+                        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" id="rb-view-toggle" class="rb-btn" style="flex:0 0 auto; padding:4px 9px; font-size:11px; border-color:#7fffd4; color:#7fffd4;" onclick="rbToggleTreeView()">🌳 Tree View</button>
               <button type="button" class="rb-btn" style="flex:0 0 auto; padding:4px 9px; font-size:11px; border-color:#ffd54f; color:#ffd54f;" onclick="rbTogglePgnImport()">📤 Import PGN</button>
               <button type="button" class="rb-btn" style="flex:0 0 auto; padding:4px 9px; font-size:11px;" onclick="rbExportJson()">📥 Export</button>
             </div>
+
           </div>
           <div id="rb-import-box" style="display:none; background:#16161b; border:1px solid #3c4043; border-radius:8px; padding:9px; margin-bottom:8px; flex-direction:column; gap:6px;">
             <input type="text" id="rb-imp-title" class="rb-input" placeholder="Line title (e.g., Sicilian Najdorf: English Attack)" style="font-size:12px; padding:6px 8px;" />
@@ -371,9 +421,108 @@
       return saved;
     }
 
+        var rbTreeViewOn = true;
+
+    window.rbToggleTreeView = function() {
+      rbTreeViewOn = !rbTreeViewOn;
+      var btn = document.getElementById('rb-view-toggle');
+      if (btn) btn.textContent = rbTreeViewOn ? '📋 List View' : '🌳 Tree View';
+      rbRender();
+    };
+
+    function rbPosKey(fen) {
+      return String(fen || START_FEN).trim().split(/\s+/).slice(0, 4).join(' ');
+    }
+
     function saveRepertoire(list) {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+      try {
+        var cur = (localStorage.getItem('chessSiteCurrentUser') || '').trim().toLowerCase();
+        var db = JSON.parse(localStorage.getItem('chessSiteUsersDB') || '{}');
+        if (cur && db[cur]) {
+          db[cur].repertoireLines = list.slice(0, 80);
+          localStorage.setItem('chessSiteUsersDB', JSON.stringify(db));
+        }
+      } catch (e) {}
     }
+
+    function buildRepertoireGraph(sideLines) {
+      var posMap = {};
+      var root = { san: 'Start', ply: 0, fen: START_FEN, children: {}, lines: [] };
+
+      sideLines.forEach(function(lineObj) {
+        var st = parseF(START_FEN);
+        var curNode = root;
+        var startKey = rbPosKey(START_FEN);
+        posMap[startKey] = posMap[startKey] || { moves: {}, arrivals: new Set() };
+        posMap[startKey].arrivals.add('start');
+
+        for (var i = 0; i < (lineObj.sans || []).length; i++) {
+          var ms = legalMoves(st);
+          var mv = findMoveBySan(st, lineObj.sans[i]);
+          if (!mv) break;
+          var fullSan = toSan(st, mv, ms);
+          var curKey = rbPosKey(toF(st));
+          var nx = stepMove(st, mv);
+          var nextFen = toF(nx);
+          var nextKey = rbPosKey(nextFen);
+
+          posMap[curKey] = posMap[curKey] || { moves: {}, arrivals: new Set() };
+          var mEntry = posMap[curKey].moves[fullSan] || { san: fullSan, mv: mv, count: 0, sampleLine: lineObj, nextKey: nextKey };
+          mEntry.count++;
+          posMap[curKey].moves[fullSan] = mEntry;
+
+          posMap[nextKey] = posMap[nextKey] || { moves: {}, arrivals: new Set() };
+          posMap[nextKey].arrivals.add(lineObj.sans.slice(0, i + 1).join(' '));
+
+          if (!curNode.children[fullSan]) {
+            curNode.children[fullSan] = {
+              san: fullSan, ply: i + 1, fen: nextFen,
+              pathSans: lineObj.sans.slice(0, i + 1),
+              children: {}, lines: []
+            };
+          }
+          curNode = curNode.children[fullSan];
+          if (i === lineObj.sans.length - 1) curNode.lines.push(lineObj);
+          st = nx;
+        }
+      });
+
+      return { posMap: posMap, root: root };
+    }
+
+    window.rbPlayBranchSan = function(sanStr) {
+      var cur = rbLine.at(rbPly);
+      var st = parseF(cur.fen);
+      var ms = legalMoves(st);
+      var mv = findMoveBySan(st, sanStr);
+      if (!mv) return;
+      var full = toSan(st, mv, ms);
+      var nx = stepMove(st, mv);
+      rbLine = rbLine.slice(0, rbPly + 1);
+      rbLine.push({ fen: toF(nx), san: full, from: mv.from, to: mv.to });
+      rbPly = rbLine.length - 1;
+      rbSel = null;
+      if (window.ClubFX) window.ClubFX.playSound(full.indexOf('x') !== -1 ? 'capture' : 'move');
+      rbRender();
+    };
+
+    window.rbJumpToTreePath = function(sansArr) {
+      rbLine = Array.of({ fen: START_FEN, san: '', from: -1, to: -1 });
+      var st = parseF(START_FEN);
+      for (var i = 0; i < sansArr.length; i++) {
+        var ms = legalMoves(st);
+        var mv = findMoveBySan(st, sansArr[i]);
+        if (!mv) break;
+        var full = toSan(st, mv, ms);
+        st = stepMove(st, mv);
+        rbLine.push({ fen: toF(st), san: full, from: mv.from, to: mv.to });
+      }
+      rbPly = rbLine.length - 1;
+      rbSel = null;
+      rbRender();
+    };
+
 
     function parseF(fen) {
       var p = String(fen || START_FEN).trim().split(/\s+/);
@@ -852,10 +1001,77 @@ cBtn.textContent = num + it.san;
 crumbs.appendChild(cBtn);
 }
 var sideLines = loadRepertoire().filter(function(x) { return x.side === rbSide; });
+var graph = buildRepertoireGraph(sideLines);
+var curKey = rbPosKey(cur.fen);
+var nodeInfo = graph.posMap[curKey];
+var branchBox = document.getElementById('rb-branches-box');
+if (branchBox) {
+  branchBox.innerHTML = '';
+  var mKeys = nodeInfo ? Object.keys(nodeInfo.moves) : [];
+  var isTransp = nodeInfo && nodeInfo.arrivals && nodeInfo.arrivals.size > 1;
+  var lbl = document.createElement('span');
+  lbl.style.cssText = 'font-size:11px;font-weight:900;color:#9aa0ad;text-transform:uppercase;margin-right:4px;';
+  lbl.textContent = mKeys.length ? '🌿 Branches:' : '🌿 End of branch';
+  branchBox.appendChild(lbl);
+  if (isTransp) {
+    var trBadge = document.createElement('span');
+    trBadge.style.cssText = 'font-size:10.5px;font-weight:900;background:rgba(255,213,79,0.16);color:#ffd54f;border:1px solid #ffd54f;border-radius:999px;padding:2px 8px;';
+    trBadge.textContent = '🔀 Transposition (' + nodeInfo.arrivals.size + ' move orders)';
+    branchBox.appendChild(trBadge);
+  }
+  if (rbMode === 'build') {
+    mKeys.forEach(function(mk) {
+      var info = nodeInfo.moves[mk];
+      var bBtn = document.createElement('button');
+      bBtn.type = 'button';
+      bBtn.className = 'rb-branch-pill';
+      bBtn.innerHTML = '<span>' + mk + '</span><span style="font-size:10px;color:#aaa;">(' + info.count + ')</span>';
+      bBtn.onclick = function() { window.rbPlayBranchSan(mk); };
+      branchBox.appendChild(bBtn);
+    });
+  }
+}
+
 document.getElementById('rb-saved-hdr').textContent = 'Saved ' + (rbSide === 'w' ? 'White' : 'Black') + ' Lines (' + sideLines.length + ')';
 var listEl = document.getElementById('rb-lines-list');
 listEl.innerHTML = '';
+
+if (rbTreeViewOn && sideLines.length) {
+  var vBtn = document.getElementById('rb-view-toggle');
+  if (vBtn) vBtn.textContent = '📋 List View';
+  function renderTreeBranch(node, parentEl, depth) {
+    var keys = Object.keys(node.children);
+    keys.forEach(function(k) {
+      var ch = node.children[k];
+      var row = document.createElement('div');
+      row.className = 'rb-tree-node';
+      if (depth === 0) row.style.borderLeft = 'none';
+      var mvNum = (ch.ply % 2 === 1) ? (Math.ceil(ch.ply / 2) + '. ') : (Math.ceil(ch.ply / 2) + '... ');
+      var pill = document.createElement('div');
+      pill.className = 'rb-tree-mv';
+      pill.innerHTML = '<span style="color:#7fffd4;">' + mvNum + ch.san + '</span>' +
+        (ch.lines.length ? '<span style="font-size:10.5px;color:#ffd54f;">★ ' + ch.lines[0].name + '</span>' : '');
+      pill.onclick = function() { window.rbJumpToTreePath(ch.pathSans); };
+      row.appendChild(pill);
+      if (ch.lines.length) {
+        var dBtn = document.createElement('button');
+        dBtn.type = 'button';
+        dBtn.className = 'rb-btn rb-btn-mint';
+        dBtn.style.cssText = 'flex:0 0 auto;padding:2px 7px;font-size:10px;margin-left:6px;';
+        dBtn.textContent = '🎯 Drill';
+        dBtn.onclick = function(ev) { ev.stopPropagation(); window.rbDrillSpecificLine(ch.lines[0]); };
+        row.appendChild(dBtn);
+      }
+      renderTreeBranch(ch, row, depth + 1);
+      parentEl.appendChild(row);
+    });
+  }
+  renderTreeBranch(graph.root, listEl, 0);
+  return;
+}
+
 sideLines.forEach(function(lineObj) {
+
 var row = document.createElement('div');
 row.className = 'rb-line-item';
 row.onclick = function() { window.rbLoadLineObj(lineObj); };
