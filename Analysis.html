@@ -1525,33 +1525,29 @@
       caHist.at(step).cls = cls; cnt[sd][cls.k]++;
     }
 
-    if (true) {
-
         bar.style.width = '100%'; lbl.textContent = 'Review Complete! 100%';
 
-        var aw = wDen ? (wNum / wDen) : 0, ab = bDen ? (bNum / bDen) : 0;
-        var wTot = Object.values(cnt.w).reduce(function(a, b) { return a + b; }, 0);
-        var bTot = Object.values(cnt.b).reduce(function(a, b) { return a + b; }, 0);
-        document.getElementById('ca-wa').textContent = aw.toFixed(1) + '%';
-        document.getElementById('ca-ba').textContent = ab.toFixed(1) + '%';
-        document.getElementById('ca-we').textContent = 'Rating: ' + estElo(aw, wTot, PGN_W_ELO || PGN_B_ELO, cnt.w);
-        document.getElementById('ca-be').textContent = 'Rating: ' + estElo(ab, bTot, PGN_B_ELO || PGN_W_ELO, cnt.b);
-        document.getElementById('ca-top-stat').textContent = 'Accuracy: ' + (caFlip ? aw : ab).toFixed(1) + '%';
-        document.getElementById('ca-bot-stat').textContent = 'Accuracy: ' + (caFlip ? ab : aw).toFixed(1) + '%';
-        new Array('brilliant','great','best','book','inaccuracy','mistake','blunder','good').forEach(function(k) {
-          document.getElementById('s-' + k).textContent = cnt.w[k] + ' / ' + cnt.b[k];
-        });
-        setTimeout(function() { box.style.display = 'none'; }, 350);
-                if (!caHist.some(function(x) { return x.isVariation; })) {
-          caMainLine = caHist.map(function(x) { return Object.assign({}, x); });
-        }
-        if (localStorage.getItem('chessAutoSyncBlunders') === '1') {
-          localStorage.removeItem('chessAutoSyncBlunders');
-          caSendToBlunderDojo();
-        }
-
-                caDraw();
-      }
+    var aw = wDen ? (wNum / wDen) : 0, ab = bDen ? (bNum / bDen) : 0;
+    var wTot = Object.values(cnt.w).reduce(function(a, b) { return a + b; }, 0);
+    var bTot = Object.values(cnt.b).reduce(function(a, b) { return a + b; }, 0);
+    document.getElementById('ca-wa').textContent = aw.toFixed(1) + '%';
+    document.getElementById('ca-ba').textContent = ab.toFixed(1) + '%';
+    document.getElementById('ca-we').textContent = 'Rating: ' + estElo(aw, wTot, PGN_W_ELO || PGN_B_ELO, cnt.w);
+    document.getElementById('ca-be').textContent = 'Rating: ' + estElo(ab, bTot, PGN_B_ELO || PGN_W_ELO, cnt.b);
+    document.getElementById('ca-top-stat').textContent = 'Accuracy: ' + (caFlip ? aw : ab).toFixed(1) + '%';
+    document.getElementById('ca-bot-stat').textContent = 'Accuracy: ' + (caFlip ? ab : aw).toFixed(1) + '%';
+    new Array('brilliant','great','best','book','inaccuracy','mistake','blunder','good').forEach(function(k) {
+      document.getElementById('s-' + k).textContent = cnt.w[k] + ' / ' + cnt.b[k];
+    });
+    setTimeout(function() { box.style.display = 'none'; }, 350);
+    if (!caHist.some(function(x) { return x.isVariation; })) {
+      caMainLine = caHist.map(function(x) { return Object.assign({}, x); });
+    }
+    if (localStorage.getItem('chessAutoSyncBlunders') === '1') {
+      localStorage.removeItem('chessAutoSyncBlunders');
+      caSendToBlunderDojo();
+    }
+    caDraw();
   }
 
 
