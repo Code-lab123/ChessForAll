@@ -705,7 +705,8 @@ var html = '';
     '  .pm-sq, .vr-sq, #theaterBoard > div, .ca-sq, .sq { width: 100% !important; height: 100% !important; font-size: clamp(20px, 6.4vw, 32px) !important; }\n' +
     '  #tbl, #reportOverlay { width: min(90vw, 380px) !important; height: min(90vw, 380px) !important; }\n' +
     '  #tbl td { width: calc(min(90vw, 380px) / 8) !important; height: calc(min(90vw, 380px) / 8) !important; font-size: clamp(20px, 6.4vw, 32px) !important; line-height: 1 !important; }\n' +
-    '  .ca-eval { width: min(90vw, 380px) !important; height: 18px !important; flex-direction: row !important; }\n' +
+        '  .ca-eval { width: 16px !important; max-width: 16px !important; flex-shrink: 0 !important; }\n' +
+
     '  .ca-row, .theater-controls, .co-filters, .hoc-filters { flex-wrap: wrap !important; gap: 6px !important; }\n' +
     '  .ca-btn, .th-btn, .co-filter-btn, .hoc-tab { min-height: 38px !important; font-size: 13px !important; flex: 1 1 auto !important; }\n' +
     '}\n';
