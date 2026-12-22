@@ -714,12 +714,13 @@
     return { cp: best.sc, secondCp: second.sc, mate: mateIn, best: best.san, bestMove: best.m, depthReached: reached };
   }
 
-  var stockfishWorker = null, stockfishReady = false, stockfishUnavailable = false;
-  var stockfishPending = null, stockfishQueue = new Array(), stockfishReadyTimer = null;
+    var stockfishPool = [], stockfishReady = false, stockfishUnavailable = false;
+  var stockfishQueue = [], stockfishReadyTimer = null, sfResolvedPath = null;
+  var evalFenCache = Object.create(null);
 
   function setEngineStatus(active) {
     var status = document.getElementById('ca-engine-status');
-    if (status) status.textContent = active ? '⚡ Stockfish 19 WASM' : '🧠 Club JS Engine';
+    if (status) status.textContent = active ? ('⚡ SF19 ×' + stockfishPool.length + ' Turbo') : '🧠 Club JS Engine';
   }
 
   function fallbackStockfishJob(job) {
@@ -735,18 +736,16 @@
     stockfishUnavailable = true;
     stockfishReady = false;
     clearTimeout(stockfishReadyTimer);
-    if (stockfishWorker) {
-      stockfishWorker.terminate();
-      stockfishWorker = null;
-    }
+    stockfishPool.forEach(function(slot) {
+      clearTimeout(slot.timer);
+      if (slot.pending) { fallbackStockfishJob(slot.pending); slot.pending = null; }
+      try { if (slot.worker) slot.worker.terminate(); } catch (e) {}
+    });
+    stockfishPool = [];
     setEngineStatus(false);
-    if (stockfishPending) {
-      clearTimeout(stockfishPending.timer);
-      fallbackStockfishJob(stockfishPending);
-      stockfishPending = null;
-    }
     while (stockfishQueue.length) fallbackStockfishJob(stockfishQueue.shift());
   }
+
 
   function stockfishPositionResult(job, bestMoveText) {
     var st = parseF(job.fen), legal = legalMoves(st), score = job.score || { type: 'cp', value: 0 };
@@ -784,18 +783,31 @@
   }
 
 
-  function runNextStockfishJob() {
-    if (!stockfishReady || stockfishPending || !stockfishQueue.length) return;
-    var job = stockfishQueue.shift();
-    job.score = null;
-    job.depth = 0;
-    stockfishPending = job;
-    job.timer = setTimeout(function() { disableStockfish(); }, 5000);
-    try {
-      stockfishWorker.postMessage('position fen ' + job.fen);
-      stockfishWorker.postMessage('go movetime 500');
-    } catch (error) {
-      disableStockfish();
+   function runNextStockfishJob() {
+    if (!stockfishReady || !stockfishQueue.length) return;
+    for (var i = 0; i < stockfishPool.length; i++) {
+      var slot = stockfishPool[i];
+      if (!slot.ready || slot.pending || !stockfishQueue.length) continue;
+      var job = stockfishQueue.shift();
+      if (evalFenCache[job.fen] && (!job.budgetMs || evalFenCache[job.fen].budget >= job.budgetMs)) {
+        job.resolve(evalFenCache[job.fen].res);
+        i--;
+        continue;
+      }
+      job.score = null;
+      job.secondScore = null;
+      job.pvUci = null;
+      job.depth = 0;
+      slot.pending = job;
+      var mt = Math.max(40, Math.min(360, Number(job.budgetMs) || 140));
+      slot.timer = setTimeout(function() { disableStockfish(); }, 5500);
+      try {
+        slot.worker.postMessage('position fen ' + job.fen);
+        slot.worker.postMessage('go movetime ' + mt);
+      } catch (error) {
+        disableStockfish();
+        return;
+      }
     }
   }
 
@@ -869,106 +881,109 @@
     }
   }
 
-  async function evaluatePosition(fen, budgetMs) {
+    async function evaluatePosition(fen, budgetMs) {
+    var bReq = Number(budgetMs) || 140;
+    if (evalFenCache[fen] && evalFenCache[fen].budget >= bReq) return evalFenCache[fen].res;
     if (countPiecesInFen(fen) <= 7) {
       var tbRes = await querySyzygyTablebase(fen);
-      if (tbRes) return tbRes;
+      if (tbRes) { evalFenCache[fen] = { budget: 999, res: tbRes }; return tbRes; }
     }
     if (!stockfishReady || stockfishUnavailable) {
-      return analyzePos(fen, budgetMs);
+      var jsRes = analyzePos(fen, bReq);
+      evalFenCache[fen] = { budget: bReq, res: jsRes };
+      return jsRes;
     }
     return new Promise(function(resolve, reject) {
-      stockfishQueue.push({ fen: fen, budgetMs: budgetMs, resolve: resolve, reject: reject });
+      stockfishQueue.push({ fen: fen, budgetMs: bReq, resolve: resolve, reject: reject });
       runNextStockfishJob();
     });
   }
 
+  function spawnPoolWorker(workerPath, isPrimary) {
+    var slot = { worker: new Worker(workerPath), ready: false, pending: null, timer: null };
+    stockfishPool.push(slot);
+    slot.worker.onmessage = function(event) {
+      var message = String(event.data || '');
+      if (message.indexOf('uciok') !== -1) {
+        try {
+          slot.worker.postMessage('setoption name MultiPV value 2');
+          slot.worker.postMessage('isready');
+        } catch (e) { if (isPrimary) disableStockfish(); }
+        return;
+      }
+      if (message.indexOf('readyok') !== -1) {
+        if (!slot.ready && !stockfishUnavailable) {
+          slot.ready = true;
+          if (isPrimary) {
+            clearTimeout(stockfishReadyTimer);
+            stockfishReady = true;
+            sfResolvedPath = workerPath;
+            var targetPool = Math.min(4, Math.max(2, (navigator.hardwareConcurrency || 4) - 1));
+            while (stockfishPool.length < targetPool) spawnPoolWorker(workerPath, false);
+          }
+          setEngineStatus(true);
+          runNextStockfishJob();
+        }
+        return;
+      }
+      var job = slot.pending;
+      if (!job) return;
+      var depthMatch = message.match(/\bdepth\s+(\d+)/);
+      if (depthMatch) job.depth = parseInt(depthMatch[1], 10);
+      var scoreMatch = message.match(/\bscore\s+(cp|mate)\s+(-?\d+)/);
+      if (scoreMatch) {
+        var score = { type: scoreMatch[1], value: parseInt(scoreMatch[2], 10) };
+        var multiPvMatch = message.match(/\bmultipv\s+(\d+)/);
+        var pvMatch = message.match(/\bpv\s+([a-h1-8qrbn\s]+)/i);
+        if (multiPvMatch && multiPvMatch[1] === '2') job.secondScore = score;
+        else {
+          job.score = score;
+          if (pvMatch) job.pvUci = pvMatch[1].trim().split(/\s+/).slice(0, 4);
+        }
+      }
+      var bestMatch = message.match(/^bestmove\s+(\S+)/);
+      if (bestMatch) {
+        try {
+          var result = stockfishPositionResult(job, bestMatch[1]);
+          evalFenCache[job.fen] = { budget: job.budgetMs, res: result };
+          clearTimeout(slot.timer);
+          slot.pending = null;
+          job.resolve(result);
+        } catch (e) { if (isPrimary) disableStockfish(); }
+        runNextStockfishJob();
+      }
+    };
+    slot.worker.onerror = function() {
+      if (isPrimary) { clearTimeout(stockfishReadyTimer); disableStockfish(); }
+    };
+    slot.worker.postMessage('uci');
+  }
 
-    function initializeStockfish(candidatePaths) {
+  function initializeStockfish(candidatePaths) {
     var paths = candidatePaths || new Array(
       'stockfish/stockfish-19-lite-single.js#stockfish-19-lite-single.wasm',
       'stockfish-19-lite-single.js#stockfish-19-lite-single.wasm'
     );
-    if (!paths.length) {
-      disableStockfish();
-      return;
-    }
-    var curPath = paths.at(0);
-    var restPaths = paths.slice(1);
+    if (!paths.length) { disableStockfish(); return; }
+    var curPath = paths.at(0), restPaths = paths.slice(1);
     var pill = document.getElementById('ca-engine-status');
     if (pill) pill.textContent = '⏳ Loading SF19...';
-
     try {
-      if (stockfishWorker) { try { stockfishWorker.terminate(); } catch (e) {} }
-      stockfishWorker = new Worker(curPath);
-      stockfishWorker.onmessage = function(event) {
-        var message = String(event.data || '');
-        if (message.indexOf('uciok') !== -1) {
-          try {
-            stockfishWorker.postMessage('setoption name MultiPV value 2');
-            stockfishWorker.postMessage('isready');
-          } catch (error) {
-            disableStockfish();
-          }
-          return;
-        }
-        if (message.indexOf('readyok') !== -1) {
-          if (!stockfishReady && !stockfishUnavailable) {
-            clearTimeout(stockfishReadyTimer);
-            stockfishReady = true;
-            setEngineStatus(true);
-            runNextStockfishJob();
-          }
-          return;
-        }
-        var job = stockfishPending;
-        if (!job) return;
-        var depthMatch = message.match(/\bdepth\s+(\d+)/);
-        if (depthMatch) job.depth = parseInt(depthMatch[1], 10);
-               var scoreMatch = message.match(/\bscore\s+(cp|mate)\s+(-?\d+)/);
-        if (scoreMatch) {
-          var score = { type: scoreMatch[1], value: parseInt(scoreMatch[2], 10) };
-          var multiPvMatch = message.match(/\bmultipv\s+(\d+)/);
-          var pvMatch = message.match(/\bpv\s+([a-h1-8qrbn\s]+)/i);
-          if (multiPvMatch && multiPvMatch[1] === '2') {
-            job.secondScore = score;
-          } else {
-            job.score = score;
-            if (pvMatch) job.pvUci = pvMatch[1].trim().split(/\s+/).slice(0, 4);
-          }
-        }
-
-        var bestMatch = message.match(/^bestmove\s+(\S+)/);
-        if (bestMatch) {
-          try {
-            var result = stockfishPositionResult(job, bestMatch[1]);
-            clearTimeout(job.timer);
-            stockfishPending = null;
-            job.resolve(result);
-          } catch (error) {
-            disableStockfish();
-          }
-          runNextStockfishJob();
-        }
-      };
-      stockfishWorker.onerror = function(err) {
-        clearTimeout(stockfishReadyTimer);
-        if (pill) pill.title = 'Worker error on ' + curPath + ': ' + (err && err.message ? err.message : 'blocked/not found');
-        if (restPaths.length) initializeStockfish(restPaths);
-        else disableStockfish();
-      };
+      spawnPoolWorker(curPath, true);
       stockfishReadyTimer = setTimeout(function() {
-        if (pill) pill.title = 'Timeout on ' + curPath;
-        if (restPaths.length) initializeStockfish(restPaths);
-        else disableStockfish();
-      }, 6000);
-      stockfishWorker.postMessage('uci');
-    } catch (error) {
-      if (pill) pill.title = 'Blocked: ' + (error && error.message ? error.message : 'error');
+        if (!stockfishReady) {
+          stockfishPool.forEach(function(s) { try { s.worker.terminate(); } catch (e) {} });
+          stockfishPool = [];
+          if (restPaths.length) initializeStockfish(restPaths);
+          else disableStockfish();
+        }
+      }, 6500);
+    } catch (e) {
       if (restPaths.length) initializeStockfish(restPaths);
       else disableStockfish();
     }
   }
+
 
 
   function winPct(cp) {
@@ -1464,46 +1479,54 @@
     }
     var box = document.getElementById('ca-prog'), bar = document.getElementById('ca-pbar'), lbl = document.getElementById('ca-plbl');
     box.style.display = 'block'; bar.style.width = '0%';
-    var step = 0, tot = caHist.length, wNum = 0, wDen = 0, bNum = 0, bDen = 0, line = new Array();
+        var tot = caHist.length, doneCnt = 0, wNum = 0, wDen = 0, bNum = 0, bDen = 0, line = new Array();
     var cnt = { w:{brilliant:0,great:0,best:0,book:0,inaccuracy:0,mistake:0,blunder:0,good:0}, b:{brilliant:0,great:0,best:0,book:0,inaccuracy:0,mistake:0,blunder:0,good:0} };
 
-    async function tick() {
-      var pct = Math.min(100, Math.round((step / tot) * 100));
-      bar.style.width = pct + '%'; lbl.textContent = 'Analyzing Game... ' + pct + '%';
-      if (step < tot) {
-        var candLine = step > 0 ? line.concat(caHist.at(step).san).join(' ') : '';
-        var isKnownBook = candLine && BOOK.indexOf(candLine) !== -1;
-        var stCur = parseF(caHist.at(step).fen);
-        var isSharpPos = inCheck(stCur, stCur.turn === 'w') || (step > 0 && caHist.at(step).san && (caHist.at(step).san.indexOf('x') !== -1 || caHist.at(step).san.indexOf('+') !== -1));
-        var smartBudget = isKnownBook ? 45 : (isSharpPos ? 340 : 220);
-        var res = await evaluatePosition(caHist.at(step).fen, smartBudget);
+    var prefixLines = new Array(tot);
+    for (var pIdx = 0; pIdx < tot; pIdx++) {
+      prefixLines[pIdx] = pIdx === 0 ? '' : (prefixLines[pIdx - 1] ? (prefixLines[pIdx - 1] + ' ' + caHist.at(pIdx).san) : caHist.at(pIdx).san);
+    }
 
-        Object.assign(caHist.at(step), res);
-        if (step > 0) {
-          line.push(caHist.at(step).san);
-          var w = step % 2 === 1, sd = w ? 'w' : 'b', prev = caHist.at(step - 1);
-          var wb = w ? winPct(prev.cp) : 100 - winPct(prev.cp);
-          var wa2 = w ? winPct(res.cp) : 100 - winPct(res.cp);
-          var secondWin = w ? winPct(prev.secondCp) : 100 - winPct(prev.secondCp);
-          var epl = Math.max(0, (wb - wa2) / 100), gap = Math.max(0, (wb - secondWin) / 100);
-          var acc = moveAcc(wb, wa2, w ? prev.mate : (prev.mate !== null ? -prev.mate : null), w ? res.mate : (res.mate !== null ? -res.mate : null), caHist.at(step).san.slice(-1) === '#');
-          var weight = 0.6 + Math.min(1.4, gap * 4.5);
-          if (w) { wNum += acc * weight; wDen += weight; } else { bNum += acc * weight; bDen += weight; }
+    await Promise.all(caHist.map(async function(item, idx) {
+      var isKnownBook = prefixLines[idx] && BOOK.indexOf(prefixLines[idx]) !== -1;
+      var stCur = parseF(item.fen);
+      var isSharpPos = inCheck(stCur, stCur.turn === 'w') || (idx > 0 && item.san && (item.san.indexOf('x') !== -1 || item.san.indexOf('+') !== -1));
+      var smartBudget = isKnownBook ? 45 : (isSharpPos ? 260 : 140);
+      var res = await evaluatePosition(item.fen, smartBudget);
+      Object.assign(item, res);
+      doneCnt++;
+      var pct = Math.min(100, Math.round((doneCnt / tot) * 100));
+      bar.style.width = pct + '%';
+      lbl.textContent = 'Turbo Analyzing... ' + pct + '%';
+    }));
 
-          var matDiff = matBalance(parseF(caHist.at(step).fen)) - matBalance(parseF(prev.fen));
-          var isSac = (w ? matDiff : -matDiff) <= -100;
-          var cls = BOOK.indexOf(line.join(' ')) !== -1 ? { k:'book', lbl:'Book Move', sym:'📖', css:'c-book' }
-            : (isSac && epl <= 0.02 && wb >= 45 && wb <= 88) ? { k:'brilliant', lbl:'Brilliant!!', sym:'!!', css:'c-brilliant' }
-            : (prev.best === caHist.at(step).san && epl <= 0.015 && gap >= 0.14) ? { k:'great', lbl:'Great Move!', sym:'!', css:'c-great' }
-            : (prev.best === caHist.at(step).san || epl <= 0.008) ? { k:'best', lbl:'Best Move', sym:'★', css:'c-best' }
-            : (epl <= 0.055) ? { k:'good', lbl:'Good Move', sym:'✓', css:'c-good' }
-            : (epl <= 0.10) ? { k:'inaccuracy', lbl:'Inaccuracy', sym:'?!', css:'c-inaccuracy' }
-            : (epl <= 0.20) ? { k:'mistake', lbl:'Mistake', sym:'?', css:'c-mistake' }
-            : { k:'blunder', lbl:'Blunder', sym:'??', css:'c-blunder' };
-          caHist.at(step).cls = cls; cnt[sd][cls.k]++;
-        }
-                step++; setTimeout(tick, 12);
-      } else {
+    for (var step = 1; step < tot; step++) {
+      line.push(caHist.at(step).san);
+      var res = caHist.at(step);
+      var w = step % 2 === 1, sd = w ? 'w' : 'b', prev = caHist.at(step - 1);
+      var wb = w ? winPct(prev.cp) : 100 - winPct(prev.cp);
+      var wa2 = w ? winPct(res.cp) : 100 - winPct(res.cp);
+      var secondWin = w ? winPct(prev.secondCp) : 100 - winPct(prev.secondCp);
+      var epl = Math.max(0, (wb - wa2) / 100), gap = Math.max(0, (wb - secondWin) / 100);
+      var acc = moveAcc(wb, wa2, w ? prev.mate : (prev.mate !== null ? -prev.mate : null), w ? res.mate : (res.mate !== null ? -res.mate : null), caHist.at(step).san.slice(-1) === '#');
+      var weight = 0.6 + Math.min(1.4, gap * 4.5);
+      if (w) { wNum += acc * weight; wDen += weight; } else { bNum += acc * weight; bDen += weight; }
+
+      var matDiff = matBalance(parseF(caHist.at(step).fen)) - matBalance(parseF(prev.fen));
+      var isSac = (w ? matDiff : -matDiff) <= -100;
+      var cls = BOOK.indexOf(line.join(' ')) !== -1 ? { k:'book', lbl:'Book Move', sym:'📖', css:'c-book' }
+        : (isSac && epl <= 0.02 && wb >= 45 && wb <= 88) ? { k:'brilliant', lbl:'Brilliant!!', sym:'!!', css:'c-brilliant' }
+        : (prev.best === caHist.at(step).san && epl <= 0.015 && gap >= 0.14) ? { k:'great', lbl:'Great Move!', sym:'!', css:'c-great' }
+        : (prev.best === caHist.at(step).san || epl <= 0.008) ? { k:'best', lbl:'Best Move', sym:'★', css:'c-best' }
+        : (epl <= 0.055) ? { k:'good', lbl:'Good Move', sym:'✓', css:'c-good' }
+        : (epl <= 0.10) ? { k:'inaccuracy', lbl:'Inaccuracy', sym:'?!', css:'c-inaccuracy' }
+        : (epl <= 0.20) ? { k:'mistake', lbl:'Mistake', sym:'?', css:'c-mistake' }
+        : { k:'blunder', lbl:'Blunder', sym:'??', css:'c-blunder' };
+      caHist.at(step).cls = cls; cnt[sd][cls.k]++;
+    }
+
+    if (true) {
+
         bar.style.width = '100%'; lbl.textContent = 'Review Complete! 100%';
 
         var aw = wDen ? (wNum / wDen) : 0, ab = bDen ? (bNum / bDen) : 0;
@@ -1527,13 +1550,10 @@
           caSendToBlunderDojo();
         }
 
-        caDraw();
-
-        
+                caDraw();
       }
-    }
-    tick();
   }
+
 
   function stripNested(str, openCh, closeCh) {
     var out = '', depth = 0;
