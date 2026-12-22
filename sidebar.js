@@ -1,3 +1,103 @@
+(function injectGlobalMobileFixes() {
+  if (document.getElementById('cfa-global-mobile-fix')) return;
+  const s = document.createElement('style');
+  s.id = 'cfa-global-mobile-fix';
+  s.textContent = `
+    /* 1. Tablet & Split-Screen Breakpoint (<= 1040px): Stack 2-column board + sidebar layouts */
+    @media (max-width: 1040px) {
+      [style*="grid-template-columns: 5"],
+      [style*="grid-template-columns: 4"],
+      [style*="grid-template-columns: 6"] {
+        grid-template-columns: 1fr !important;
+        gap: 16px !important;
+        padding: 16px !important;
+        min-height: auto !important;
+      }
+      [style*="grid-template-columns: 5"] > div,
+      [style*="grid-template-columns: 4"] > div,
+      [style*="grid-template-columns: 6"] > div {
+        width: 100% !important;
+        max-width: 540px !important;
+        margin-left: auto !important;
+        margin-right: auto !important;
+      }
+    }
+
+    /* 2. Mobile Phone Breakpoint (<= 680px): Nav clearance, fluid boards & touch ergonomics */
+    @media (max-width: 680px) {
+      html, body {
+        max-width: 100vw !important;
+        overflow-x: hidden !important;
+      }
+      body {
+        padding: 62px 10px 84px 10px !important;
+      }
+
+      /* Scale fixed 512px–560px board containers down to fit phones */
+      [style*="width: 518px"], [style*="width: 534px"],
+      [style*="width: 512px"], [style*="width: 520px"],
+      [style*="width: 540px"], [style*="width: 560px"] {
+        width: min(92vw, 400px) !important;
+        max-width: 100% !important;
+      }
+      [style*="height: 518px"], [style*="height: 534px"],
+      [style*="height: 512px"], [style*="height: 520px"] {
+        height: min(92vw, 400px) !important;
+      }
+
+      /* Scale <table> boards (Play-Bot, Play-Online, Variants, Analysis, etc.) */
+      #tbl, #onlineBoard, .vr-board, table[style*="512px"], table[style*="480px"] {
+        width: min(90vw, 400px) !important;
+        height: min(90vw, 400px) !important;
+      }
+      #tbl td, #onlineBoard td, .vr-board td {
+        width: 12.5% !important;
+        height: 12.5% !important;
+      }
+
+      /* Scale 9x9 CSS-Grid coordinate boards (Puzzle, Daily-Puzzle, Puzzle-Rush, etc.) */
+      [style*="repeat(8, 64px)"], [style*="repeat(8, 60px)"] {
+        width: min(92vw, 400px) !important;
+        height: min(92vw, 400px) !important;
+        grid-template-columns: 18px repeat(8, 1fr) !important;
+        grid-template-rows: repeat(8, 1fr) 18px !important;
+      }
+
+      /* Scale post-game overlays & promotion modals to match mobile board */
+      #reportOverlay, #promoModal, #puzPromoModal {
+        top: 0 !important;
+        left: 0 !important;
+        width: 100% !important;
+        height: 100% !important;
+        padding: 14px !important;
+      }
+
+      /* Wrap dense 3- or 4-column stat/bot/mode grids to 2 columns */
+      [style*="repeat(4, 1fr)"], [style*="repeat(3, 1fr)"] {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      }
+
+      /* Scroll wide tables (Leaderboard, Classroom, History) safely */
+      table:not(#tbl):not(#onlineBoard):not(.vr-board) {
+        display: block !important;
+        overflow-x: auto !important;
+        max-width: 100% !important;
+      }
+
+      /* Prevent iOS Safari zoom & ensure 40px touch targets */
+      input, select, textarea {
+        font-size: 16px !important;
+        min-height: 40px !important;
+      }
+      button {
+        min-height: 40px !important;
+        touch-action: manipulation;
+      }
+    }
+  `;
+  document.head.appendChild(s);
+})();
+
 (function injectKingFavicon() {
   document.querySelectorAll('link[rel*="icon"]').forEach(function(el) { el.remove(); });
   var lk = document.createElement('link');
