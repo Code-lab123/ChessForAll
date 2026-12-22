@@ -1752,8 +1752,9 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
     }).then(function(reports) {
       if (!Array.isArray(reports) || reports.length === 0) return;
 
-      var badge = document.createElement('button');
+            var badge = document.createElement('button');
       badge.textContent = '🛡️ Fair Play (' + reports.length + ')';
+
       badge.style.cssText = 'position:fixed;bottom:16px;right:16px;z-index:10005;background:#ff7f7f;color:#16161b;border:none;border-radius:10px;padding:10px 14px;font-weight:900;font-size:13px;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,0.5);';
       badge.onclick = function() {
         var box = document.createElement('div');
@@ -1828,7 +1829,7 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
     _pulseWs.onopen = function() {
       _pulseWs.send(JSON.stringify({ topic: 'realtime:club_social_pulse', event: 'phx_join', payload: { config: { broadcast: { self: false } } }, ref: '1' }));
       while (_pulseQueue.length) _pulseWs.send(_pulseQueue.shift());
-      setInterval(function() {
+            setInterval(function() {
         if (!document.hidden && _pulseWs && _pulseWs.readyState === 1) {
           _pulseWs.send(JSON.stringify({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(Date.now()) }));
         }
@@ -1836,5 +1837,56 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
     };
   };
 
+  if (cur && (cur.toLowerCase() === 'chess-master' || cur.toLowerCase() === 'chessmaster') && window.ClubDB && window.ClubDB.ready) {
+    var admKey = cur.toLowerCase();
+    var admHash = (db[admKey] && db[admKey].passwordHash) || localStorage.getItem('cfaSessionPassHash_' + admKey) || '';
+    window.ClubDB.ensureSession().then(function() {
+      return fetch(window.ClubDB.url + '/rest/v1/rpc/rpc_admin_feedback', {
+        method: 'POST',
+        headers: window.ClubDB.getHeaders(''),
+        body: JSON.stringify({ p_admin: admKey, p_pass_hash: admHash, p_action: 'list' })
+      });
+    }).then(function(r) { return r && r.ok ? r.json() : null; }).then(function(out) {
+      var items = (out && out.ok && Array.isArray(out.items)) ? out.items : [];
+      if (!items.length) return;
+      var fbBtn = document.createElement('button');
+      fbBtn.textContent = '📬 Feedback (' + items.length + ')';
+      fbBtn.style.cssText = 'position:fixed;bottom:16px;left:74px;z-index:10005;background:#ffd54f;color:#16161b;border:none;border-radius:10px;padding:9px 14px;font-weight:900;font-size:13px;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,0.5);';
+      fbBtn.onclick = function() {
+        var box = document.createElement('div');
+        box.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.82);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;font-family:system-ui,sans-serif;';
+        var rows = items.map(function(it) {
+          return '<div style="background:#2b2b36;border:1px solid #3c4043;border-radius:8px;padding:12px;margin-bottom:9px;">' +
+            '<div style="display:flex;justify-content:space-between;font-size:12px;font-weight:800;color:#7fffd4;">' +
+              '<span>[' + it.kind + '] from ' + it.sender + '</span><span style="color:#aaa;">' + it.page + '</span>' +
+            '</div>' +
+            '<div style="font-size:13px;color:#fff;margin:6px 0;">' + it.message + '</div>' +
+            '<button data-res-id="' + it.id + '" style="background:#7fffd4;color:#16161b;border:none;border-radius:6px;padding:5px 11px;font-weight:900;font-size:12px;cursor:pointer;">✓ Resolve &amp; Delete</button>' +
+          '</div>';
+        }).join('');
+        box.innerHTML = '<div style="max-width:500px;width:100%;max-height:80vh;overflow-y:auto;background:#1e1e24;border:1.5px solid #ffd54f;border-radius:14px;padding:18px;color:#fff;">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;"><h3 style="margin:0;color:#ffd54f;">📬 Anonymous Feedback Inbox</h3><button id="closeFbBox" style="background:none;border:none;color:#fff;font-size:18px;cursor:pointer;">✕</button></div>' +
+          rows + '</div>';
+        document.body.appendChild(box);
+        document.getElementById('closeFbBox').onclick = function() { box.remove(); };
+        box.querySelectorAll('[data-res-id]').forEach(function(b) {
+          b.onclick = async function() {
+            var id = b.getAttribute('data-res-id');
+            await fetch(window.ClubDB.url + '/rest/v1/rpc/rpc_admin_feedback', {
+              method: 'POST',
+              headers: window.ClubDB.getHeaders(''),
+              body: JSON.stringify({ p_admin: admKey, p_pass_hash: admHash, p_action: 'resolve', p_id: id })
+            });
+            b.parentElement.remove();
+            items = items.filter(function(x) { return x.id !== id; });
+            if (items.length) fbBtn.textContent = '📬 Feedback (' + items.length + ')';
+            else { fbBtn.remove(); box.remove(); }
+          };
+        });
+      };
+      document.body.appendChild(fbBtn);
+    }).catch(function() {});
+  }
 })();
+
 
