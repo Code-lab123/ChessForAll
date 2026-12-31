@@ -1216,6 +1216,14 @@
             var r2 = isW ? 7 : 0;
             b[r2][2] = isW ? 'K' : 'k'; b[r2][4] = '.';
             b[r2][3] = isW ? 'R' : 'r'; b[r2][0] = '.';
+          } else if (/^[a-h][1-8][-x]?[a-h][1-8](=?[QRBNqrbn])?$/.test(rawSan)) {
+            // Older online games were saved as e2-e4 / e4xd5 / e7-e8=Q.
+            var sq = rawSan.replace(/[-x=]/g, '');
+            var fr1 = 8 - parseInt(sq[1], 10), fc1 = files.indexOf(sq[0]), tr1 = 8 - parseInt(sq[3], 10), tc1 = files.indexOf(sq[2]);
+            var mover = b[fr1][fc1];
+            if (mover.toLowerCase() === 'p' && fc1 !== tc1 && b[tr1][tc1] === '.') b[fr1][tc1] = '.';
+            b[tr1][tc1] = sq[4] ? (isW ? sq[4].toUpperCase() : sq[4].toLowerCase()) : mover;
+            b[fr1][fc1] = '.';
           } else {
             var san = rawSan;
             var promo = null;
@@ -1894,8 +1902,9 @@
             var oppStr = String(g.botName || 'Opponent');
             if (hQuery && oppStr.toLowerCase().indexOf(hQuery) === -1) continue;
             if ((hMode === 'win' || hMode === 'loss' || hMode === 'draw') && g.result !== hMode) continue;
-            if (hMode === 'online' && g.gameType !== 'online') continue;
-            if (hMode === 'bot' && g.gameType === 'online') continue;
+            var wasOnline = g.gameType === 'online' || String(g.pgn || '').indexOf('[Event "Chess For All Online"]') !== -1;
+            if (hMode === 'online' && !wasOnline) continue;
+            if (hMode === 'bot' && wasOnline) continue;
             var cls = g.result === 'win' ? 'res-win' : (g.result === 'loss' ? 'res-loss' : 'res-draw');
 
             var label = g.result === 'win' ? 'Victory' : (g.result === 'loss' ? 'Defeat' : 'Draw');
@@ -2269,7 +2278,7 @@
 
       var userForm = document.getElementById('changeUserForm');
       if (userForm) {
-        userForm.onsubmit = function(e) {
+        userForm.onsubmit = async function(e) {
           e.preventDefault();
           var msg = document.getElementById('userChangeMsg');
           var newRaw = document.getElementById('newUsernameInp').value.trim();
@@ -2279,6 +2288,18 @@
           if (newRaw.length < 3) { msg.style.color = '#ff7f7f'; msg.textContent = 'Username must be at least 3 characters.'; return; }
           var db = JSON.parse(localStorage.getItem('chessSiteUsersDB') || '{}');
           if (newKey !== oldKey && db[newKey]) { msg.style.color = '#ff7f7f'; msg.textContent = '❌ That username is already taken.'; return; }
+          if (!db[oldKey]) return;
+          if (newKey !== oldKey) {
+            // Names saved on this device are not the whole list, so ask the server as well.
+            var takenBy = null;
+            msg.style.color = '#ffd54f'; msg.textContent = 'Checking that name...';
+            try {
+              if (!window.ClubDB || !window.ClubDB.ready) throw new Error('offline');
+              takenBy = await window.ClubDB.getSingleUser(newKey);
+            } catch (err) { msg.style.color = '#ff7f7f'; msg.textContent = '❌ Could not check that name right now. Nothing was changed.'; return; }
+            if (takenBy) { msg.style.color = '#ff7f7f'; msg.textContent = '❌ That username is already taken.'; return; }
+            db = JSON.parse(localStorage.getItem('chessSiteUsersDB') || '{}');
+          }
           var account = db[oldKey];
           if (!account) return;
           delete db[oldKey];
@@ -2310,9 +2331,23 @@
             if (account.passwordHash !== curHash) { msg.style.color = '#ff7f7f'; msg.textContent = '❌ Current password is incorrect.'; return; }
           }
           if (newPw.length < 4) { msg.style.color = '#ff7f7f'; msg.textContent = 'New password must be at least 4 characters.'; return; }
-          account.passwordHash = await hashPwLocal(newPw);
-                   delete account.passwordEnc;
+          var newHash = await hashPwLocal(newPw);
+          msg.style.color = '#ffd54f';
+          msg.textContent = 'Updating password...';
+          // Only switch this device over once the server has accepted the new password.
+          var changed = window.ClubDB && window.ClubDB.changePassword ? await window.ClubDB.changePassword(key, account.passwordHash, newHash) : false;
+          if (!changed) {
+            msg.style.color = '#ff7f7f';
+            msg.textContent = '❌ Your password was not changed, so keep using your current one. Please try again later.';
+            return;
+          }
+          db = JSON.parse(localStorage.getItem('chessSiteUsersDB') || '{}');
+          account = db[key] || account;
+          db[key] = account;
+          account.passwordHash = newHash;
+          delete account.passwordEnc;
           delete account.passwordDisplay;
+          localStorage.setItem('cfaSessionPassHash_' + key, newHash);
 
           saveDbSync(db);
           msg.style.color = '#7fffd4';

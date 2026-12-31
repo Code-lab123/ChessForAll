@@ -270,6 +270,7 @@
 
 
     function isBotGame(game) {
+      if (String(game.pgn || '').indexOf('[Event "Chess For All Online"]') !== -1) return false;
       if (game.gameType === 'bot') return true;
       if (game.gameType === 'online' || game.isImported) return false;
       return true;
@@ -299,8 +300,8 @@
         if (!g || !normalizeResult(g, curName)) return false;
 
         var isBot = isBotGame(g);
-        if (filter === 'bot') return isBot;
-        if (filter === 'online') return !isBot;
+        if (filter === 'bot' && !isBot) return false;
+        if (filter === 'online' && isBot) return false;
         if (cutoffMs > 0 && g.date) {
           var t = new Date(g.date).getTime();
           if (!isNaN(t) && t < cutoffMs) return false;

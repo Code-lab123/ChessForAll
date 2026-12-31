@@ -145,6 +145,7 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
     return 'username=in.' + encodeURIComponent('(' + names.map(function(n) { return '"' + String(n).toLowerCase().replace(/["\\]/g, '') + '"'; }).join(',') + ')');
   }
 
+  var _saveChain = Promise.resolve(), _savedVersion = {};
   window.ClubDB = {
     ready: SUPABASE_URL.indexOf('http') === 0 && SUPABASE_ANON_KEY.length > 15,
     url: SUPABASE_URL,
@@ -182,6 +183,38 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
     },
 
     // A few bytes: tells us whether our own account changed on another device
+    // 'yes', 'no' or 'unknown'. Sends an empty save, which the server only accepts with the right password.
+    checkPassword: async function(key, passHash, version) {
+      if (!this.ready || !key) return 'unknown';
+      try {
+        await ensureAnonSession();
+        var res = await fetch(SUPABASE_URL + '/rest/v1/rpc/rpc_sync_club_user', {
+          method: 'POST',
+          headers: getAuthHeaders(''),
+          body: JSON.stringify({ p_username: key, p_pass_hash: passHash, p_expected_version: Number(version) || 0, p_patch: {}, p_elo_delta: 0 })
+        });
+        if (!res.ok) return 'unknown';
+        var out = await res.json();
+        if (out && out.ok) { _savedVersion[key] = Number(out.version) || 0; return 'yes'; }
+        return /PASS|AUTH|HASH|CRED|DENIED|FORBID/i.test(String((out && out.error) || '')) ? 'no' : 'unknown';
+      } catch (e) { return 'unknown'; }
+    },
+
+    changePassword: async function(key, oldHash, newHash) {
+      if (!this.ready || !key) return false;
+      try {
+        await ensureAnonSession();
+        var res = await fetch(SUPABASE_URL + '/rest/v1/rpc/rpc_change_club_password', {
+          method: 'POST',
+          headers: getAuthHeaders(''),
+          body: JSON.stringify({ p_username: key, p_old_hash: oldHash, p_new_hash: newHash })
+        });
+        if (!res.ok) return false;
+        var out = await res.json();
+        return Boolean(out && out.ok);
+      } catch (e) { return false; }
+    },
+
     getUserHead: async function(key) {
       if (!this.ready || !key) return null;
       var map = await fetchView(['lastUpdated', 'bannedReason', 'is_banned', 'friendRequests'], 'username=eq.' + encodeURIComponent(key));
@@ -211,14 +244,24 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
       return out;
     },
 
-    upsertUsers: async function(usersObj, eloDelta) {
-      if (!this.ready || !usersObj) return false;
+    // Saves go one at a time. Two at once (rating, then game) made the server refuse the second one,
+    // and the finished game was lost.
+    upsertUsers: function(usersObj, eloDelta) {
+      if (!this.ready || !usersObj) return Promise.resolve(false);
+      var self = this, curKey = (localStorage.getItem('chessSiteCurrentUser') || '').trim().toLowerCase(), copy = {};
+      if (!curKey || !usersObj[curKey]) return Promise.resolve(true);
+      copy[curKey] = JSON.parse(JSON.stringify(usersObj[curKey]));
+      var run = _saveChain.then(function() { return self._saveOne(curKey, copy, eloDelta); });
+      _saveChain = run.catch(function() {});
+      return run;
+    },
+
+    _saveOne: async function(curKey, usersObj, eloDelta) {
       await ensureAnonSession();
-      var curKey = (localStorage.getItem('chessSiteCurrentUser') || '').trim().toLowerCase();
-      if (!curKey || !usersObj[curKey]) return true;
+      if ((localStorage.getItem('chessSiteCurrentUser') || '').trim().toLowerCase() !== curKey) return false;
       var cleanPatch = JSON.parse(JSON.stringify(usersObj[curKey]));
       var passHash = cleanPatch.passwordHash || localStorage.getItem('cfaSessionPassHash_' + curKey) || '';
-      var expectedVer = Number(cleanPatch._syncVersion) || 0;
+      var expectedVer = Math.max(Number(cleanPatch._syncVersion) || 0, _savedVersion[curKey] || 0);
       delete cleanPatch.passwordEnc; delete cleanPatch.passwordDisplay;
       delete cleanPatch.passwordHash; delete cleanPatch.password; delete cleanPatch._syncVersion;
 
@@ -234,6 +277,7 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
       var result = await res.json();
       if (result && result.ok) {
         window._lastSupaErr = '';
+        _savedVersion[curKey] = Number(result.version) || 0;
         var db = JSON.parse(localStorage.getItem('chessSiteUsersDB') || '{}');
         if (db[curKey]) {
           db[curKey]._syncVersion = result.version;
@@ -1167,7 +1211,7 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
 
     db[key].botGames.push({
       botName: gameData.botName || 'Club Bot',
-      gameType: 'bot',
+      gameType: gameData.gameType === 'online' ? 'online' : 'bot',
       result: gameData.result || 'draw',
       moves: gameData.moves || [],
       pgn: gameData.pgn || '',
@@ -1762,6 +1806,14 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
               return;
             }
             if (!verifiedCloud.dms && !verifiedCloud.friendRequests && !verifiedCloud.blunderVault && acct && acct.passwordHash && acct.passwordHash !== hashed) {
+              msgEl.style.color = '#ff7f7f';
+              msgEl.textContent = 'Incorrect password.';
+              submitBtn.disabled = false;
+              return;
+            }
+            // The server answers a wrong password with public details only, so check before letting anyone in.
+            if (!verifiedCloud.dms && !verifiedCloud.friendRequests && !verifiedCloud.blunderVault &&
+                (await window.ClubDB.checkPassword(key, hashed, verifiedCloud._syncVersion)) === 'no') {
               msgEl.style.color = '#ff7f7f';
               msgEl.textContent = 'Incorrect password.';
               submitBtn.disabled = false;

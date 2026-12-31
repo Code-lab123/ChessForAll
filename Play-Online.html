@@ -289,7 +289,8 @@
 </style>
 </head>
 <body>
-  <script src="auth.js"></script>
+  <script src="chess-core.js"></script>
+<script src="auth.js"></script>
   <script src="sidebar.js"></script>
 <script>
   window.addEventListener('error', function(e) {
@@ -1138,8 +1139,9 @@
             if (moveList.length >= 2 && typeof window.recordBotGame === 'function') {
         var pgnResult = resultStr === 'win' ? (playerIsWhite ? '1-0' : '0-1') : (resultStr === 'loss' ? (playerIsWhite ? '0-1' : '1-0') : '1/2-1/2');
         var pairs = [];
-        for (var mi = 0; mi < moveList.length; mi += 2) {
-          pairs.push((Math.floor(mi / 2) + 1) + '. ' + moveList[mi] + (moveList[mi + 1] ? (' ' + moveList[mi + 1]) : ''));
+        var savedMoves = standardMoves(moveList);
+        for (var mi = 0; mi < savedMoves.length; mi += 2) {
+          pairs.push((Math.floor(mi / 2) + 1) + '. ' + savedMoves[mi] + (savedMoves[mi + 1] ? (' ' + savedMoves[mi + 1]) : ''));
         }
         var wNm = playerIsWhite ? me.name : oppProfile.name;
         var bNm = playerIsWhite ? oppProfile.name : me.name;
@@ -1152,7 +1154,7 @@
           black: bNm,
           playerColor: playerIsWhite ? 'W' : 'B',
           result: resultStr,
-          moves: moveList.slice(),
+          moves: savedMoves,
           pgn: '[Event "Chess For All Online"]\n[White "' + wNm + '"]\n[Black "' + bNm + '"]\n[Result "' + pgnResult + '"]\n\n' + pairs.join(' ') + ' ' + pgnResult,
           date: Date.now()
         });
@@ -1274,17 +1276,34 @@
     };
 
 
+    // Standard chess notation (Nf3, O-O, exd5) so every other page can read the game.
+    function standardMoves(list) {
+      var core = window.ChessCore, out = [];
+      if (!core) return list.slice();
+      var st = core.parseFEN(core.START_FEN);
+      for (var i = 0; i < list.length; i++) {
+        var raw = String(list[i]), all = core.legalMoves(st), m = null;
+        if (raw.charAt(0) === 'O') {
+          var side = raw === 'O-O' ? 'k' : 'q';
+          m = all.find(function(x) { return x.cas && x.cas.toLowerCase() === side; });
+        } else m = core.uciToMove(st, raw.replace(/[-x=]/g, ''));
+        if (!m) return list.slice();
+        out.push(core.toSan(st, m, all));
+        st = core.stepMove(st, m);
+      }
+      return out;
+    }
+
     window.analyzeOnlineGameInReview = function() {
+      var gameMoves = standardMoves(moveList);
       var me = getMyIdentity();
       var wName = playerIsWhite ? me.name : oppProfile.name;
       var bName = playerIsWhite ? oppProfile.name : me.name;
       var wElo = playerIsWhite ? me.elo : oppProfile.elo;
       var bElo = playerIsWhite ? oppProfile.elo : me.elo;
       var pairs = [];
-      for (var i = 0; i < moveList.length; i += 2) {
-        var uci1 = moveList[i].replace('x', '').replace('-', '').replace('=', '');
-        var uci2 = moveList[i + 1] ? moveList[i + 1].replace('x', '').replace('-', '').replace('=', '') : '';
-        pairs.push((Math.floor(i / 2) + 1) + '. ' + uci1 + (uci2 ? (' ' + uci2) : ''));
+      for (var i = 0; i < gameMoves.length; i += 2) {
+        pairs.push((Math.floor(i / 2) + 1) + '. ' + gameMoves[i] + (gameMoves[i + 1] ? (' ' + gameMoves[i + 1]) : ''));
       }
       var pgn = '[Event "Chess For All Online"]\n[White "' + wName + '"]\n[Black "' + bName + '"]\n[WhiteElo "' + wElo + '"]\n[BlackElo "' + bElo + '"]\n\n' + pairs.join(' ');
       localStorage.setItem('chessPendingAnalysisPgn', pgn);

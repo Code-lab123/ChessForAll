@@ -177,7 +177,8 @@
         </div>
       </div>
 
-                    <div class="ca-coach" id="ca-note">Play moves on the board or paste a PGN / FEN below to run Game Review.</div>
+                    <div id="ca-warn" role="alert" style="display:none; margin-bottom:8px; padding:10px 12px; border-left:4px solid #ffd54f; background:#16161b; color:#ffd54f; font-size:13px; line-height:1.4; overflow-wrap:anywhere;"></div>
+    <div class="ca-coach" id="ca-note">Play moves on the board or paste a PGN / FEN below to run Game Review.</div>
 
       <canvas id="ca-spark" class="ca-spark" width="420" height="46" title="Click anywhere on the evaluation graph to jump to that move"></canvas>
       <div class="ca-moves" id="ca-moves"></div>
@@ -1451,6 +1452,7 @@
   }
 
   function clearStatsUI() {
+    caWarn('');
     document.getElementById('ca-wa').textContent = '--%'; document.getElementById('ca-ba').textContent = '--%';
     document.getElementById('ca-we').textContent = 'Rating: ---'; document.getElementById('ca-be').textContent = 'Rating: ---';
     document.getElementById('ca-top-stat').textContent = 'Accuracy: --%'; document.getElementById('ca-bot-stat').textContent = 'Accuracy: --%';
@@ -1561,6 +1563,21 @@
     return out;
   }
 
+  // The site writes moves in several styles (O-O, OO, e2-e4, e4xd5, e7-e8=Q). Turn them into one.
+  function tidyMove(tok) {
+    var t = tok.replace(/[+#!?]/g, '');
+    if (/^[O0]-?[O0]-?[O0]$/i.test(t)) return 'O-O-O';
+    if (/^[O0]-?[O0]$/i.test(t)) return 'O-O';
+    return t.replace(/^([a-h][1-8])[-x]?([a-h][1-8])=?([qrbnQRBN]?)$/, '$1$2$3');
+  }
+
+  function caWarn(text) {
+    var w = document.getElementById('ca-warn');
+    if (!w) return;
+    w.textContent = text || '';
+    w.style.display = text ? 'block' : 'none';
+  }
+
   function caImport(fromReview) {
     var raw = document.getElementById('ca-txt').value.trim();
     if (!raw) return;
@@ -1594,7 +1611,7 @@
     var toks = clean.trim().split(/\s+/).filter(Boolean), st = parseF(startFen);
     var nh = new Array({ fen: startFen, san: '', from: -1, to: -1, cp: evalStatic(st), bestMove: null }), badMove = null;
     for (var i = 0; i < toks.length; i++) {
-      var cl = toks.at(i).replace(/[+#!?]/g, '').replace(/0-0-0/g, 'O-O-O').replace(/0-0/g, 'O-O');
+      var cl = tidyMove(toks.at(i));
       if (!cl) continue;
       var ms = legalMoves(st), m = null;
       if (/^[a-h][1-8][a-h][1-8][qrbn]?$/i.test(cl)) {
@@ -1607,9 +1624,10 @@
       nh.push({ fen: toF(st), san: san, from: m.from, to: m.to, cp: 0, bestMove: null });
     }
     if (nh.length === 1 && badMove) {
-      document.getElementById('ca-note').innerHTML = '<b style="color:#ca3431;">Error:</b> Could not parse move <b>' + badMove + '</b>.';
+      caWarn('This game could not be loaded: the first move, "' + badMove + '", is not one I can read.');
       return;
     }
+    if (badMove) caWarn('Only part of this game loaded. It stops after ' + (nh.length - 1) + ' moves because "' + badMove + '" could not be read.');
     caHist = nh; caIdx = nh.length - 1; caDraw();
     if (nh.length > 1 || fromReview) caReview(true);
   }

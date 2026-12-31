@@ -781,27 +781,6 @@
     }
 
 
-    async function deleteSinglePuzzleInCloud(puzzleId) {
-      if (!puzzleId || !(window.ClubDB && window.ClubDB.ready)) return false;
-      try {
-        var res = await fetch(
-          window.ClubDB.url + '/rest/v1/club_puzzles?id=eq.' + encodeURIComponent(String(puzzleId)),
-          {
-            method: 'DELETE',
-            headers: {
-              'apikey': window.ClubDB.key,
-              'Content-Type': 'application/json'
-            }
-          }
-        );
-        if (res.ok) {
-          setSyncPill('☁️ Supabase Synced', true);
-          return true;
-        }
-      } catch (e) {}
-      return false;
-    }
-
     async function fetchClubPuzzlesList(forceRefresh) {
       var localList = [];
       try { localList = JSON.parse(localStorage.getItem(PUZ_CACHE_KEY) || '[]'); } catch (e) {}
