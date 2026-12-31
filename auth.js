@@ -28,6 +28,114 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
 
 
 
+/* Combining one account used on several devices.
+   "Base" is a small fingerprint of what the server had last time this device was in step with it.
+   Comparing with it shows which side changed, so changes from both devices are kept. */
+(function installAccountMerge() {
+  var SKIP = { passwordHash: 1, password: 1, passwordEnc: 1, passwordDisplay: 1, _syncVersion: 1, lastUpdated: 1, friendRequestCount: 1 };
+  var ADD_UP = /(elo|solved|attempts|games|wins|losses|draws|rounds|points|bullseyes|hits)$/i, HIGHEST = /^(peak|best|rush)/i;
+  var KEEP_ALL = { botGames: 1, blunderVault: 1, repertoireLines: 1, customBots: 1, dms: 1, chatGroups: 1, messages: 1 };
+
+  // The database puts fields in a different order, so sort them before comparing
+  function canon(v) {
+    if (v === undefined) return 'null';
+    if (!v || typeof v !== 'object') return JSON.stringify(v);
+    if (Array.isArray(v)) return '[' + v.map(canon).join(',') + ']';
+    return '{' + Object.keys(v).filter(function(k) { return v[k] !== undefined; }).sort().map(function(k) { return JSON.stringify(k) + ':' + canon(v[k]); }).join(',') + '}';
+  }
+  function hash(v) {
+    var s = canon(v), h = 5381;
+    for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+    return (h >>> 0).toString(36) + '.' + s.length.toString(36);
+  }
+  function itemKey(x) {
+    if (!x || typeof x !== 'object') return 'v' + canon(x);
+    var id = x.id !== undefined ? x.id : (x.date !== undefined ? x.date : x.name);
+    return id === undefined ? 'h' + hash(x) : 'k' + id;
+  }
+  function shrink(v, top) {
+    if (typeof v === 'string') return v.length > 40 ? '#' + hash(v) : v;
+    if (!v || typeof v !== 'object') return v === undefined ? null : v;
+    var o = {};
+    if (Array.isArray(v)) { v.forEach(function(x) { o[itemKey(x)] = hash(x); }); return { $a: o }; }
+    Object.keys(v).forEach(function(k) { if (v[k] !== undefined && !(top && SKIP[k])) o[k] = shrink(v[k]); });
+    return { $o: o };
+  }
+  function same(v, b) { return canon(shrink(v)) === canon(b); }
+
+  function mergeLists(b, l, s, k, localNewer, all) {
+    var had = (b && b.$a) || null;
+    if (!had && !all) return localNewer ? l : s;
+    had = had || {};
+    var sk = {}, lk = {}, added = [];
+    s.forEach(function(x) { sk[itemKey(x)] = x; });
+    l.forEach(function(x) { lk[itemKey(x)] = x; });
+    var out = s.filter(function(x) {
+      var id = itemKey(x);
+      return id in lk || k === 'botGames' || had[id] !== hash(x); // otherwise it was removed on this device
+    }).map(function(x) {
+      var id = itemKey(x), mine = lk[id];
+      if (mine === undefined || hash(mine) === hash(x) || had[id] === hash(mine)) return x;
+      if (had[id] === hash(x) || !mine || typeof mine !== 'object') return mine;
+      return merge(undefined, mine, x, k, localNewer, all);
+    });
+    l.forEach(function(x) {
+      var id = itemKey(x);
+      if (!(id in sk) && (k === 'botGames' || had[id] !== hash(x))) added.push(x); // otherwise it was removed on the other device
+    });
+    var stamp = function(x) { return x && typeof x === 'object' ? (x.ts || x.date) : 0; };
+    if (added.length && out.concat(added).every(stamp)) return out.concat(added).sort(function(p, q) { return stamp(p) - stamp(q); });
+    return added.concat(out);
+  }
+
+  function merge(b, l, s, k, localNewer, all) {
+    if (l === undefined || l === null) return s;
+    if (s === undefined || s === null) return l;
+    // Both devices solved a puzzle: count both, even when the two totals look the same
+    if (typeof l === 'number' && typeof s === 'number' && typeof b === 'number' && ADD_UP.test(k) && !HIGHEST.test(k)) return Math.max(0, s + (l - b));
+    if (canon(l) === canon(s)) return s;
+    if (b !== undefined) {
+      if (same(l, b)) return s;
+      if (same(s, b)) return l;
+    }
+    all = all || !!KEEP_ALL[k];
+    if (typeof l === 'number' && typeof s === 'number') {
+      if (HIGHEST.test(k)) return Math.max(l, s);
+      return localNewer ? l : s;
+    }
+    if (Array.isArray(l) && Array.isArray(s)) return mergeLists(b, l, s, k, localNewer, all);
+    if (typeof l === 'object' && typeof s === 'object' && !Array.isArray(l) && !Array.isArray(s)) {
+      var o = {};
+      Object.keys(s).concat(Object.keys(l)).forEach(function(f) {
+        if (!(f in o)) o[f] = merge(b && b.$o ? b.$o[f] : undefined, l[f], s[f], f, localNewer, all);
+      });
+      return o;
+    }
+    return localNewer ? l : s;
+  }
+
+  function read(key) { try { return JSON.parse(localStorage.getItem('cfaSyncBase_' + key) || 'null'); } catch (e) { return null; } }
+  window.cfaSync = {
+    canon: canon,
+    base: read,
+    setBase: function(key, serverRec) {
+      try { localStorage.setItem('cfaSyncBase_' + key, JSON.stringify({ at: serverRec.lastUpdated || 0, v: shrink(serverRec, true) })); }
+      catch (e) { localStorage.removeItem('cfaSyncBase_' + key); }
+    },
+    dirty: function(key, rec) {
+      var b = read(key);
+      return !b || canon(shrink(rec, true)) !== canon(b.v);
+    },
+    merge: function(key, localRec, serverRec) {
+      var b = read(key), out = merge(b ? b.v : undefined, localRec, serverRec, '', (localRec.lastUpdated || 0) > (serverRec.lastUpdated || 0));
+      out.lastUpdated = Math.max(localRec.lastUpdated || 0, serverRec.lastUpdated || 0);
+      out._syncVersion = serverRec._syncVersion || localRec._syncVersion;
+      if (localRec.passwordHash) out.passwordHash = localRec.passwordHash;
+      return out;
+    }
+  };
+})();
+
 (function() {
   var SUPABASE_URL = 'https://kpvvgyivxznpgkaymyea.supabase.co';
   var SUPABASE_ANON_KEY = 'sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6';
@@ -270,11 +378,17 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
       return run;
     },
 
-    _saveOne: async function(curKey, usersObj, eloDelta) {
+    _saveOne: async function(curKey, usersObj, eloDelta, tries) {
       await ensureAnonSession();
-      if ((localStorage.getItem('chessSiteCurrentUser') || '').trim().toLowerCase() !== curKey) return false;
+      tries = tries || 0;
+      var stored = JSON.parse(localStorage.getItem('chessSiteUsersDB') || '{}')[curKey];
+      // Logging out right after a change still saves it. A deleted account is no longer stored, so it is never sent again.
+      if ((localStorage.getItem('chessSiteCurrentUser') || '').trim().toLowerCase() !== curKey && !stored) return false;
+      // Always send the newest copy: this save may have waited behind others
+      if (stored && (stored.lastUpdated || 0) >= (usersObj[curKey].lastUpdated || 0)) usersObj[curKey] = stored;
       var cleanPatch = JSON.parse(JSON.stringify(usersObj[curKey]));
       var passHash = cleanPatch.passwordHash || localStorage.getItem('cfaSessionPassHash_' + curKey) || '';
+      if (!eloDelta && !tries && cleanPatch._syncVersion && !window.cfaSync.dirty(curKey, cleanPatch)) return true;
       var expectedVer = Math.max(Number(cleanPatch._syncVersion) || 0, _savedVersion[curKey] || 0);
       delete cleanPatch.passwordEnc; delete cleanPatch.passwordDisplay;
       delete cleanPatch.passwordHash; delete cleanPatch.password; delete cleanPatch._syncVersion;
@@ -292,12 +406,21 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
       if (result && result.ok) {
         window._lastSupaErr = '';
         _savedVersion[curKey] = Number(result.version) || 0;
+        var got = result.data || {}, onServer = Object.assign({}, cleanPatch), before = window.cfaSync.base(curKey);
+        ['elo', 'botElo', 'onlineElo'].forEach(function(f) { if (typeof got[f] === 'number') onServer[f] = got[f]; });
+        window.cfaSync.setBase(curKey, onServer);
         var db = JSON.parse(localStorage.getItem('chessSiteUsersDB') || '{}');
         if (db[curKey]) {
           db[curKey]._syncVersion = result.version;
           if (result.data && typeof result.data.onlineElo === 'number') db[curKey].onlineElo = result.data.onlineElo;
           localStorage.setItem('chessSiteUsersDB', JSON.stringify(db));
         }
+        // The server lets a rating move a little per save. Ratings earned as a guest get there in a few steps.
+        var was = (before && before.v && before.v.$o) || {};
+        var climbing = ['elo', 'botElo'].some(function(f) {
+          return typeof got[f] === 'number' && typeof cleanPatch[f] === 'number' && got[f] !== cleanPatch[f] && got[f] !== was[f];
+        });
+        if (climbing && tries < 14) return this._saveOne(curKey, usersObj, 0, tries + 1);
         return true;
       }
             if (result && result.error === 'USER_NOT_FOUND') {
@@ -308,18 +431,30 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
         });
         if (!reg.ok) return false;
         var regData = await reg.json();
-        return Boolean(regData && regData.ok);
+        if (!regData || !regData.ok) return false;
+        // New accounts always start at these ratings on the server
+        window.cfaSync.setBase(curKey, Object.assign({}, cleanPatch, { elo: 1100, onlineElo: 1000, botElo: 1000 }));
+        if (tries < 14 && ((cleanPatch.elo || 1100) !== 1100 || (cleanPatch.botElo || 1000) !== 1000)) {
+          await this._saveOne(curKey, usersObj, 0, tries + 1);
+        }
+        return true;
       }
 
       if (result && result.error === 'VERSION_CONFLICT' && result.server_data) {
+        // Another device saved first: combine both, then save again
         var db2 = JSON.parse(localStorage.getItem('chessSiteUsersDB') || '{}');
-        db2[curKey] = Object.assign({}, result.server_data, { passwordHash: passHash, _syncVersion: result.server_version });
+        var server = Object.assign({}, result.server_data, { _syncVersion: result.server_version });
+        db2[curKey] = window.cfaSync.merge(curKey, Object.assign({}, db2[curKey] || usersObj[curKey], { passwordHash: passHash }), server);
         localStorage.setItem('chessSiteUsersDB', JSON.stringify(db2));
+        window.cfaSync.setBase(curKey, server);
+        _savedVersion[curKey] = Number(result.server_version) || 0;
+        if (window.cfaApplyAccount) window.cfaApplyAccount(curKey);
+        usersObj[curKey] = db2[curKey];
+        if (tries < 14) return this._saveOne(curKey, usersObj, eloDelta, tries + 1);
       }
       window._lastSupaErr = (result && result.error) || 'SYNC_ERR';
       return false;
     },
-
 
         deleteUser: async function(usernameKey) {
       if (!this.ready || !usernameKey) return false;
@@ -488,20 +623,115 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
   }
 
 
-  var _origRemoveItem = localStorage.removeItem.bind(localStorage);
-  localStorage.removeItem = function(k) {
-    if (k === SESSION_KEY) clearUserDeviceCache();
-    return _origRemoveItem(k);
-  };
+  // Things pages keep on the device that belong to the account: [field in the account, name on the device]
+  var DEVICE_FIELDS = [
+    ['repertoireLines', 'cfaOpeningRepertoireV1'], ['customBots', 'clubCustomBotsV1'], ['guessEloStats', 'cfaGuessEloStats'],
+    ['trainProgress', 'clubTrainProgress'], ['visionStats', 'clubVisionStats'], ['practiceMins', 'cfaPracticeDur']
+  ];
+  var STUDIO_FIELDS = { board: 'chessSiteBoardTheme', piece: 'chessSitePieceStyle', anim: 'clubMoveAnim', sndMove: 'clubSoundMove', sndCap: 'clubSoundCapture', sndMate: 'clubSoundMate' };
+  var GUEST_ONLY_KEYS = ['cfaLessonsDone_guest', 'cfaExamsDone_guest', 'chessDailySolved_guest', 'cfaGuestGames'];
+  var GUEST_STASH = 'cfaGuestStash', PRACTICE = 'cfaPracticePlan_';
+  DEVICE_FIELDS.forEach(function(f) { USER_SCOPED_STORAGE_KEYS.push(f[1]); });
 
-  var _origSetItem = localStorage.setItem.bind(localStorage);
-  localStorage.setItem = function(k, v) {
-    if (k === SESSION_KEY && localStorage.getItem(SESSION_KEY) !== v) {
-      clearUserDeviceCache();
+  function readKey(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
+  function practiceDaysOf(who) {
+    var out = {}, pre = PRACTICE + who + '_';
+    Object.keys(localStorage).filter(function(k) { return k.indexOf(pre) === 0; }).sort().slice(-60).forEach(function(k) { out[k.slice(pre.length)] = readKey(k) || {}; });
+    return out;
+  }
+
+  // Copies what pages saved on this device into the account. Returns true when something was new.
+  function captureDevice(me, key) {
+    var changed = false;
+    DEVICE_FIELDS.forEach(function(f) {
+      var v = readKey(f[1]);
+      if (v === null) return;
+      if (Array.isArray(v)) v = v.slice(0, 80);
+      if (window.cfaSync.canon(v) !== window.cfaSync.canon(me[f[0]])) { me[f[0]] = v; changed = true; }
+    });
+    var days = practiceDaysOf(key);
+    if (Object.keys(days).length && window.cfaSync.canon(days) !== window.cfaSync.canon(me.practiceDays)) {
+      me.practiceDays = Object.assign({}, me.practiceDays, days);
+      changed = true;
     }
-    return _origSetItem(k, v);
-  };
+    return changed;
+  }
+  // And the other way round: puts the account's newest copy on this device
+  function applyDevice(u, key) {
+    DEVICE_FIELDS.forEach(function(f) {
+      if (u[f[0]] !== undefined && u[f[0]] !== null) localStorage.setItem(f[1], JSON.stringify(u[f[0]]));
+    });
+    Object.keys(u.practiceDays || {}).forEach(function(d) { localStorage.setItem(PRACTICE + key + '_' + d, JSON.stringify(u.practiceDays[d])); });
+    var p = u.studioPrefs || {}, looks = false;
+    Object.keys(STUDIO_FIELDS).forEach(function(f) {
+      if (p[f] && localStorage.getItem(STUDIO_FIELDS[f]) !== p[f]) {
+        localStorage.setItem(STUDIO_FIELDS[f], p[f]);
+        if (f === 'board' || f === 'piece') looks = true;
+      }
+    });
+    if (looks) {
+      if (window.applyCfaBoardTheme) window.applyCfaBoardTheme();
+      if (window.applyCfaSvgPieceTheme) window.applyCfaSvgPieceTheme();
+      window.dispatchEvent(new StorageEvent('storage', { key: 'chessSiteBoardTheme' }));
+    }
+  }
 
+  function guestKeys() {
+    return USER_SCOPED_STORAGE_KEYS.concat(GUEST_ONLY_KEYS, 'cfaLessonCoach',
+      Object.keys(localStorage).filter(function(k) { return k.indexOf(PRACTICE + 'guest_') === 0; }));
+  }
+  // Everything a guest did on this device, in the shape of an account
+  function guestProgress() {
+    var num = function(k) { var n = parseInt(localStorage.getItem(k), 10); return isNaN(n) ? undefined : n; };
+    var out = {
+      elo: num('clubPuzEloPersistent'), solved: num('clubPuzSolvedPersistent'), attempts: num('clubPuzAttemptsPersistent'),
+      streak: num('clubPuzStreakPersistent'), bestStreak: num('clubBestStreakPersistent'), botElo: num('clubBotEloPersistent'),
+      peakPuzElo: num('clubPeakPuzElo'), peakBotElo: num('clubPeakBotElo'),
+      rush3: num('clubRushBest_3min'), rush5: num('clubRushBest_5min'), rushSurv: num('clubRushBest_survival'),
+      avatar: localStorage.getItem('clubUserAvatar') || undefined, lessonCoach: localStorage.getItem('cfaLessonCoach') || undefined,
+      blunderVault: readKey('clubBlunderVault'), removedBlunders: readKey('clubRemovedBlunders'), unlockedAchievements: readKey('clubUnlockedAchievements'),
+      lessonsDone: readKey('cfaLessonsDone_guest'), examsDone: readKey('cfaExamsDone_guest'),
+      dailySolved: readKey('chessDailySolved_guest'), botGames: readKey('cfaGuestGames'), practiceDays: practiceDaysOf('guest')
+    };
+    DEVICE_FIELDS.forEach(function(f) { out[f[0]] = readKey(f[1]); });
+    Object.keys(out).forEach(function(k) { if (out[k] === undefined || out[k] === null) delete out[k]; });
+    return out;
+  }
+
+  var _origSetItem = Storage.prototype.setItem, _origRemoveItem = Storage.prototype.removeItem;
+  ['setItem', 'removeItem'].forEach(function(k) { try { _origRemoveItem.call(localStorage, k); } catch (e) {} });
+
+  // Keeps players on a shared computer apart: runs whenever someone signs in, signs out or switches
+  function beforeSessionChange(next) {
+    var prev = (localStorage.getItem(SESSION_KEY) || '').trim().toLowerCase();
+    next = String(next || '').trim().toLowerCase();
+    if (prev === next) return;
+    if (prev) {
+      saveWidgetStatsToUser();
+      // The board, pieces and sounds belong to the account and come back at the next sign-in
+      Object.keys(STUDIO_FIELDS).forEach(function(f) { _origRemoveItem.call(localStorage, STUDIO_FIELDS[f]); });
+    } else {
+      // Signing in to an older account: the guest's own progress waits here until they sign out again
+      var stash = {};
+      guestKeys().forEach(function(k) { var v = localStorage.getItem(k); if (v !== null) stash[k] = v; });
+      if (Object.keys(stash).length) _origSetItem.call(localStorage, GUEST_STASH, JSON.stringify(stash));
+      Object.keys(stash).forEach(function(k) { _origRemoveItem.call(localStorage, k); });
+    }
+    clearUserDeviceCache();
+    if (!next) {
+      var back = readKey(GUEST_STASH) || {};
+      Object.keys(back).forEach(function(k) { _origSetItem.call(localStorage, k, back[k]); });
+      _origRemoveItem.call(localStorage, GUEST_STASH);
+    }
+  }
+  Storage.prototype.removeItem = function(k) {
+    if (this === localStorage && k === SESSION_KEY) beforeSessionChange('');
+    return _origRemoveItem.call(this, k);
+  };
+  Storage.prototype.setItem = function(k, v) {
+    if (this === localStorage && k === SESSION_KEY) beforeSessionChange(v);
+    return _origSetItem.call(this, k, v);
+  };
   var cloudStatus = (window.ClubDB && window.ClubDB.ready) ? 'online' : 'local';
 
   function isOnLegalPage() {
@@ -647,13 +877,15 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
 
     _mePromise = (async function() {
       try {
-        var mine = readRawDb()[curKey];
-        if (!needsFull && mine && mine._syncVersion && mine.lastUpdated && isFresh(ME_FULL_AT_KEY + curKey, ME_FULL_MAX_AGE_MS)) {
+        saveWidgetStatsToUser(true);
+        var mine = readRawDb()[curKey], base = window.cfaSync.base(curKey);
+        if (!needsFull && mine && mine._syncVersion && base && isFresh(ME_FULL_AT_KEY + curKey, ME_FULL_MAX_AGE_MS)) {
           var head = await window.ClubDB.getUserHead(curKey);
-          if (head && !head.bannedReason && !head.is_banned && head.lastUpdated && head.lastUpdated <= mine.lastUpdated &&
+          if (head && !head.bannedReason && !head.is_banned && head.lastUpdated && head.lastUpdated === base.at &&
               (head.friendRequests ? head.friendRequests.length : (Number(head.friendRequestCount) || 0)) === (mine.friendRequests || []).length) {
             cloudStatus = 'online';
             _meDoneAt = Date.now();
+            if (window.cfaSync.dirty(curKey, mine)) pushAllToCloud();
             return true;
           }
         }
@@ -662,21 +894,27 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
         cloudStatus = 'online';
         var db = readRawDb();
         if (single) {
+          saveWidgetStatsToUser(true);
+          db = readRawDb();
           var localRec = db[curKey] || {};
-          if ((single.lastUpdated || 0) >= (localRec.lastUpdated || 0) || !db[curKey]) {
-            var savedPass = localRec.passwordHash || localStorage.getItem('cfaSessionPassHash_' + curKey) || '';
-            var todayStr = getTodayDateStr();
-            var keepToday = (localRec.lastActivityDate === todayStr && single.lastActivityDate !== todayStr);
-            // A streak that already ran out on this device must not come back
-            var localAlive = String(localRec.lastActivityDate || '') >= getYesterdayDateStr();
-            var keepStreak = Math.max(Number(single.dailyActivityStreak) || 0, localAlive ? (Number(localRec.dailyActivityStreak) || 0) : 0);
-            db[curKey] = Object.assign({}, localRec, single);
-            if (savedPass) db[curKey].passwordHash = savedPass;
-            if (keepStreak > 0) db[curKey].dailyActivityStreak = keepStreak;
-            if (keepToday) db[curKey].lastActivityDate = todayStr;
-            localStorage.setItem(USERS_KEY, JSON.stringify(db));
-          }
+          // An answer from before our own last save is out of date
+          if (localRec._syncVersion && single._syncVersion < localRec._syncVersion) { _meDoneAt = Date.now(); return true; }
+          var savedPass = localRec.passwordHash || localStorage.getItem('cfaSessionPassHash_' + curKey) || '';
+          var todayStr = getTodayDateStr();
+          var keepToday = (localRec.lastActivityDate === todayStr && single.lastActivityDate !== todayStr);
+          // A streak that already ran out on this device must not come back
+          var localAlive = String(localRec.lastActivityDate || '') >= getYesterdayDateStr();
+          var keepStreak = Math.max(Number(single.dailyActivityStreak) || 0, localAlive ? (Number(localRec.dailyActivityStreak) || 0) : 0);
+          var rec = db[curKey] ? window.cfaSync.merge(curKey, localRec, single) : single;
+          if (savedPass) rec.passwordHash = savedPass;
+          if (keepStreak > 0) rec.dailyActivityStreak = keepStreak;
+          rec.lastActivityDate = keepToday ? todayStr : (single.lastActivityDate || rec.lastActivityDate);
+          db[curKey] = rec;
+          localStorage.setItem(USERS_KEY, JSON.stringify(db));
+          window.cfaSync.setBase(curKey, single);
           localStorage.setItem(ME_FULL_AT_KEY + curKey, String(Date.now()));
+          window.cfaApplyAccount(curKey);
+          if (window.cfaSync.dirty(curKey, rec)) safeSetLocalDB(db);
         } else if (db[curKey] && isValidUserRecord(curKey, db[curKey])) {
           db[curKey].lastUpdated = Date.now();
           await window.ClubDB.upsertUsers(db);
@@ -918,6 +1156,7 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
 
   function ensureUserDefaults(user, fallbackName) {
     if (!user.displayName) user.displayName = fallbackName || 'Member';
+    if (!user.username) user.username = String(fallbackName || user.displayName).trim().toLowerCase();
     if (typeof user.elo !== 'number') user.elo = 1100;
     if (typeof user.solved !== 'number') user.solved = 0;
     if (typeof user.attempts !== 'number') user.attempts = 0;
@@ -1053,11 +1292,20 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
     if (u.lessonCoach) {
       localStorage.setItem('cfaLessonCoach', String(u.lessonCoach));
     }
+    applyDevice(u, key);
   }
 
+  // The account changed on another device: refresh what this page shows
+  window.cfaApplyAccount = function(key) {
+    if ((localStorage.getItem(SESSION_KEY) || '').trim().toLowerCase() !== key) return;
+    loadUserStatsIntoWidget(key);
+    window.dispatchEvent(new Event('cfa-account-updated'));
+  };
 
 
-    function saveWidgetStatsToUser() {
+
+    // deviceOnly: just note it down here, the next sync sends it
+    function saveWidgetStatsToUser(deviceOnly) {
     var current = (localStorage.getItem(SESSION_KEY) || '').trim();
     if (!current) return;
     localStorage.setItem(LAST_ACTIVE_KEY, String(Date.now()));
@@ -1128,7 +1376,8 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
     if (nextAvatar) localStorage.setItem('clubUserAvatar', nextAvatar);
     localStorage.setItem('clubUnlockedAchievements', JSON.stringify(mergedAch));
 
-    var changed = (
+    var deviceChanged = captureDevice(me, key);
+    var changed = (deviceChanged ||
       me.elo !== nextElo ||
       me.solved !== nextSolved ||
       me.attempts !== nextAttempts ||
@@ -1166,7 +1415,10 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
       me.avatar = nextAvatar;
       me.unlockedAchievements = mergedAch;
       if (localVault.length > 0) me.blunderVault = localVault.slice(0, 30);
-      safeSetLocalDB(db, eloDelta);
+      if (deviceOnly === true) {
+        me.lastUpdated = Date.now();
+        try { localStorage.setItem(USERS_KEY, JSON.stringify(db)); } catch (e) {}
+      } else safeSetLocalDB(db, eloDelta);
     }
 
   }
@@ -1293,7 +1545,17 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
     document.body.appendChild(ov);
   }
 
-   setInterval(saveWidgetStatsToUser, 5000);
+   setInterval(function() { saveWidgetStatsToUser(); }, 5000);
+  // Leaving the page or the app: keep the last few seconds. Coming back: look for changes from other devices.
+  window.addEventListener('pagehide', function() { saveWidgetStatsToUser(true); });
+  var _hiddenAt = 0;
+  document.addEventListener('visibilitychange', function() {
+    if (document.hidden) { _hiddenAt = Date.now(); saveWidgetStatsToUser(); return; }
+    var away = _hiddenAt ? Date.now() - _hiddenAt : 0;
+    // An app left open for a long time still runs the old version. These pages can safely start again.
+    if (away > 1800000 && /(^|\/)(index\.html|leaderboard\.html|insights\.html|openings\.html)?$/i.test(location.pathname)) { location.reload(); return; }
+    if (away > 20000) syncFromCloud();
+  });
   syncFromCloud();
   setInterval(function() {
     var lastAct = parseInt(localStorage.getItem(LAST_ACTIVE_KEY) || '0', 10);
@@ -1306,23 +1568,27 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
   window.recordBotGame = function(gameData) {
     
     var current = localStorage.getItem(SESSION_KEY) || '';
-    if (!current) return;
-    var db = getUsers();
-    var key = current.toLowerCase();
-    if (!db[key]) return;
-    ensureUserDefaults(db[key], current);
-
-    db[key].botGames.push({
+    var game = {
       botName: gameData.botName || 'Club Bot',
       gameType: gameData.gameType === 'online' ? 'online' : 'bot',
       result: gameData.result || 'draw',
       moves: gameData.moves || [],
       pgn: gameData.pgn || '',
       playerColor: gameData.playerColor || 'W',
-      playerElo: Number(gameData.playerElo) || Number(db[key].botElo) || 0,
+      playerElo: Number(gameData.playerElo) || parseInt(localStorage.getItem('clubBotEloPersistent') || '0', 10) || 0,
       opponentElo: Math.max(0, Number(gameData.opponentElo) || 0),
       date: Date.now()
-    });
+    };
+    if (!current) {
+      // Guests keep their last games here, so a new account starts with them
+      if (game.gameType === 'bot') localStorage.setItem('cfaGuestGames', JSON.stringify((readKey('cfaGuestGames') || []).concat(game).slice(-20)));
+      return;
+    }
+    var db = getUsers();
+    var key = current.toLowerCase();
+    if (!db[key]) return;
+    ensureUserDefaults(db[key], current);
+    db[key].botGames.push(game);
     safeSetLocalDB(db);
   };
 
@@ -1882,22 +2148,27 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
           submitBtn.disabled = false;
           return;
         }
-        clearUserDeviceCache();
-        var newAcct = ensureUserDefaults({
+        // A guest who signs up keeps everything they did
+        var fromGuest = (localStorage.getItem(SESSION_KEY) || '').trim() ? {} : guestProgress();
+        guestKeys().forEach(function(k) { localStorage.removeItem(k); });
+        localStorage.removeItem(GUEST_STASH);
+        var newAcct = ensureUserDefaults(Object.assign(fromGuest, {
           username: key,
           displayName: rawU,
           passwordHash: hashed,
           agreedTermsAt: Date.now(),
           createdAt: Date.now()
-        }, rawU);
+        }), rawU);
                db[key] = newAcct;
+        localStorage.setItem(USERS_KEY, JSON.stringify(db));
         startSession(rawU, hashed);
+        loadUserStatsIntoWidget(rawU);
         await safeSetLocalDB(db, 0);
         if (typeof window.broadcastClubPulse === 'function') {
           window.broadcastClubPulse({
             type: 'new_user',
             key: key,
-            user: { displayName: rawU, elo: 1100, onlineElo: 1000, botElo: 1000, avatar: '♚', solved: 0, attempts: 0 }
+            user: { displayName: rawU, elo: newAcct.elo, onlineElo: 1000, botElo: newAcct.botElo || 1000, avatar: '♚', solved: newAcct.solved, attempts: newAcct.attempts }
           });
         }
 
@@ -1934,7 +2205,8 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
               submitBtn.disabled = false;
               return;
             }
-            acct = Object.assign({}, acct || {}, verifiedCloud, { passwordHash: hashed });
+            acct = Object.assign({}, acct ? window.cfaSync.merge(key, acct, verifiedCloud) : verifiedCloud, { passwordHash: hashed });
+            window.cfaSync.setBase(key, verifiedCloud);
             db[key] = acct;
           } catch (e) {}
         }
@@ -1980,6 +2252,7 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
     );
 
     if (activeUser) {
+      saveWidgetStatsToUser(true);
       loadUserStatsIntoWidget(activeUser);
       renderUserBadge(activeUser);
       enforceLegalAcceptance(activeUser);

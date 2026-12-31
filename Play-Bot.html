@@ -181,6 +181,7 @@
                 <div style="font-size: 42px; line-height: 1;">🏁</div>
                 <div id="repTitle" style="font-weight: 900; font-size: 22px; color: #7fffd4;">Game Over</div>
                 <div id="repSummary" style="font-size: 14px; color: #dcdcdc; line-height: 1.5; max-width: 360px;"></div>
+                <div id="repSeason" style="font-size: 14px;"></div>
                 <button type="button" onclick="sendBotGameToAnalysis()" style="width: 100%; max-width: 320px; padding: 14px 18px; background: #7fffd4; color: #16161b; border: none; border-radius: 10px; font-size: 15px; font-weight: 900; cursor: pointer; box-shadow: 0 8px 24px rgba(127,255,212,0.3);">🔍 Analyze Game (Stockfish 19)</button>
                 <div style="display: flex; gap: 10px; width: 100%; max-width: 320px;">
                     <button type="button" onclick="rst()" style="flex: 1; padding: 10px; background: #007acc; color: #fff; border: none; border-radius: 8px; font-size: 13px; font-weight: 800; cursor: pointer;">↻ Rematch</button>
@@ -225,6 +226,7 @@
         </div>
 
                     <div id="botSelectorCard" style="background: #2b2b36; border: 1px solid #3c4043; border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px;">
+            <div id="seasonBots"></div>
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;">
 
 
@@ -280,6 +282,7 @@
                 });
                 var titleEl = document.querySelector('#botAvatar + div > div:first-child');
                 if (titleEl) titleEl.textContent = tiers[idx].name + ' (' + tiers[idx].elo + ')';
+                if (window.cfaSeasonBots) window.cfaSeasonBots.clear();
             };
             tiers.forEach(function(t, idx) {
                 var btn = document.createElement('button');
@@ -1149,6 +1152,7 @@ return score;
         var pLbl = document.getElementById('playerBoardLabel');
         var diffSel = document.getElementById('diff');
         var bTitle = (diffSel && diffSel.options && diffSel.selectedIndex >= 0) ? diffSel.options[diffSel.selectedIndex].text : 'Club Bot';
+        if (window.cfaSeasonBots && window.cfaSeasonBots.label()) bTitle = window.cfaSeasonBots.label();
         if (botLbl) botLbl.textContent = (pIsW ? '♚ ' : '♔ ') + bTitle;
         if (pLbl) pLbl.textContent = (pIsW ? '♔ You' : '♚ You');
         if (myStrip) myStrip.textContent = (pIsW ? wTook : bTook) + (myDiff > 0 ? ' +' + myDiff : '');
@@ -1187,7 +1191,7 @@ td.style.fontSize = '42px';
 td.style.lineHeight = '64px';
 td.style.cursor = 'pointer';
 
-                                var activeTheme = CLUB_THEMES[localStorage.getItem('chessSiteBoardTheme') || 'classic'] || CLUB_THEMES.classic;
+                                var activeTheme = CLUB_THEMES[localStorage.getItem('chessSiteBoardTheme') || 'classic'] || (window.CFA_BOARD_THEMES || {})[localStorage.getItem('chessSiteBoardTheme')] || CLUB_THEMES.classic;
                 var activePiece = CLUB_PIECES[localStorage.getItem('chessSitePieceStyle') || 'classic'] || CLUB_PIECES.classic;
 
                 td.style.fontFamily = activePiece.font;
@@ -1569,6 +1573,7 @@ td.style.cursor = 'pointer';
             avatar.innerText = '🤖'; mood.innerText = 'Calculating...';
             box.innerText = pick(lines.normal);
         }
+        if (window.cfaSeasonBots) window.cfaSeasonBots.paint();
     }
 
 
@@ -2882,6 +2887,7 @@ document.getElementById('msg').innerText = "Your Turn (White)";
         if (window.ChessAuth) {
             var me = window.ChessAuth.getCurrentAccount();
             if (me && typeof me.botElo === 'number') elo = me.botElo;
+            else if (!me) elo = parseInt(localStorage.getItem('clubBotEloPersistent') || '1000', 10) || 1000;
         }
         if (typeof delta === 'number') {
             var sign = delta >= 0 ? '+' : '';
@@ -2898,7 +2904,7 @@ document.getElementById('msg').innerText = "Your Turn (White)";
 
         var pColor = document.getElementById('pColor').value;
         var diffSelect = document.getElementById('diff');
-        var diffLabel = diffSelect.options[diffSelect.selectedIndex].text;
+        var diffLabel = (window.cfaSeasonBots && window.cfaSeasonBots.label()) || diffSelect.options[diffSelect.selectedIndex].text;
         var botRating = parseInt(diffSelect.value, 10) || 1200;
         var outcomeStr = 'draw', actualScore = 0.5;
         if (gameResult === '1-0') { outcomeStr = (pColor === 'W') ? 'win' : 'loss'; actualScore = (pColor === 'W') ? 1 : 0; }
@@ -2907,6 +2913,7 @@ document.getElementById('msg').innerText = "Your Turn (White)";
         var deltaTxt = '';
         if (!gameSavedToAccount && moveHistory.length > 0) {
             gameSavedToAccount = true;
+            if (window.cfaSeasonBots) document.getElementById('repSeason').innerHTML = window.cfaSeasonBots.finished(outcomeStr);
             var fensForHistory = boardHistory.map(function(entryStr) {
                 var snap = JSON.parse(entryStr);
                 return boardArrayToFEN(Array.isArray(snap) ? snap : snap.bd);
@@ -2926,6 +2933,18 @@ document.getElementById('msg').innerText = "Your Turn (White)";
                 var me = window.ChessAuth.getCurrentAccount();
                 var db = window.ChessAuth.getUsers() || {};
                 var myKey = me && me.displayName ? me.displayName.toLowerCase() : '';
+                if (!me) {
+                    // Guests have a bot rating too. It moves into their account when they sign up.
+                    var gElo = parseInt(localStorage.getItem('clubBotEloPersistent') || '1000', 10) || 1000;
+                    var gDelta = Math.round(32 * (actualScore - 1 / (1 + Math.pow(10, (botRating - gElo) / 400))));
+                    if (outcomeStr === 'win' && gDelta < 1) gDelta = 1;
+                    if (outcomeStr === 'loss' && gDelta > -1) gDelta = -1;
+                    var gNext = Math.max(100, gElo + gDelta);
+                    localStorage.setItem('clubBotEloPersistent', String(gNext));
+                    localStorage.setItem('clubPeakBotElo', String(Math.max(gNext, parseInt(localStorage.getItem('clubPeakBotElo') || '1000', 10) || 1000)));
+                    updateBotEloBadge(gDelta);
+                    deltaTxt = ' • Bot Elo: ' + gNext + ' (' + (gDelta >= 0 ? '+' : '') + gDelta + ')';
+                }
                 if (myKey && db[myKey]) {
                     var curElo = (typeof db[myKey].botElo === 'number') ? db[myKey].botElo : 1000;
                     var expected = 1 / (1 + Math.pow(10, (botRating - curElo) / 400));
@@ -2937,6 +2956,7 @@ document.getElementById('msg').innerText = "Your Turn (White)";
                     db[myKey].peakBotElo = Math.max(db[myKey].peakBotElo || 1000, nextBotElo);
                     localStorage.setItem('clubBotEloPersistent', String(nextBotElo));
                     localStorage.setItem('clubPeakBotElo', String(db[myKey].peakBotElo));
+                    try { db[myKey].unlockedAchievements = Object.assign({}, db[myKey].unlockedAchievements, JSON.parse(localStorage.getItem('clubUnlockedAchievements') || '{}')); } catch (e) {}
                     window.ChessAuth.saveUsers(db);
                     updateBotEloBadge(delta);
                     deltaTxt = ' • Bot Elo: ' + nextBotElo + ' (' + (delta >= 0 ? '+' : '') + delta + ')';
@@ -3178,6 +3198,7 @@ document.getElementById('msg').innerText = "Your Turn (White)";
             document.getElementById('botAvatar').innerText = '🤖';
             document.getElementById('botMood').innerText = 'Ready to crush';
             document.getElementById('evalReadout').innerText = 'Eval: 0.00';
+            if (window.cfaSeasonBots) window.cfaSeasonBots.paint();
         }
         renderMoveList();
         draw();
@@ -3287,6 +3308,7 @@ document.getElementById('msg').innerText = "Your Turn (White)";
 <br>
   <hr>
   <script src="sidebar.js"></script>
+  <script src="season-bots.js"></script>
 
          <p id="contact">If there is any errors or fixes that you would like to add, contact psmith@sageridge.org</p>
 <script>

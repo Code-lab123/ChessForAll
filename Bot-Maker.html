@@ -474,6 +474,7 @@
       renderRoster();
     }
 
+        window.addEventListener('cfa-account-updated', function() { loadAllBots(false); });
         window.loadAllBots = async function(forceCloud) {
       var localBots = new Array();
       try { localBots = JSON.parse(localStorage.getItem(LOCAL_BOTS_KEY) || '[]'); } catch (e) {}
@@ -1142,6 +1143,7 @@ var curElo = typeof db[myKey].botElo === 'number' ? db[myKey].botElo : 1000;
 var actual = outcomeStr === 'win' ? 1 : (outcomeStr === 'draw' ? 0.5 : 0);
 var expected = 1 / (1 + Math.pow(10, (activeBot.elo - curElo) / 400));
 db[myKey].botElo = Math.max(100, curElo + Math.round(32 * (actual - expected)));
+localStorage.setItem('clubBotEloPersistent', String(db[myKey].botElo));
 window.ChessAuth.saveUsers(db);
 }
 }

@@ -10,6 +10,7 @@ var CORE_ASSETS = [
   './sidebar.js',
   './chess-core.js',
   './Play-Bot.html',
+  './season-bots.js',
   './Play-Online.html',
   './Variants.html',
   './Puzzle.html',
@@ -67,8 +68,14 @@ self.addEventListener('fetch', function(event) {
     return;
   }
 
+  // Ask the website whether each page and script changed, instead of trusting the browser's saved copy for 10 minutes
+  var fresh = req;
+  if (url.indexOf(self.location.origin) === 0 && /(\/|\.html|\.js|\.css)$/i.test(url.split(/[?#]/)[0])) {
+    try { fresh = new Request(req, { cache: 'no-cache' }); } catch (e) {}
+  }
+
   event.respondWith(
-    fetch(req).then(function(netRes) {
+    fetch(fresh).then(function(netRes) {
       if (netRes && netRes.ok && netRes.type === 'basic') {
         var copy = netRes.clone();
         caches.open(CACHE_NAME).then(function(cache) { cache.put(req, copy); });

@@ -222,7 +222,58 @@
     arctic:       { light: '#edf6f9', dark: '#457b9d' },
     matcha:       { light: '#e9edc9', dark: '#606c38' },
     volcanic:     { light: '#4a4e69', dark: '#22223b' },
-    blueprint:    { light: '#1d3557', dark: '#0d1b2a' }
+    blueprint:    { light: '#1d3557', dark: '#0d1b2a' },
+    // Won by beating the seasonal bots on Play-Bot.html
+    snowfall:     { light: '#e3f2fd', dark: '#3a6ea5' },
+    blossom:      { light: '#fff6da', dark: '#7fb069' },
+    beachday:     { light: '#ffe8a3', dark: '#1f9bb3' },
+    spooky:       { light: '#ffb45c', dark: '#5a3570' }
+  };
+  window.CFA_BOARD_THEMES = THEMES;
+
+  window.CFA_SEASONS = {
+    winter: { board: 'snowfall', icon: '❄️', title: 'Winter Bots', prize: 'Snowfall', when: 'December to February' },
+    spring: { board: 'blossom', icon: '🌸', title: 'Spring Bots', prize: 'Blossom', when: 'March to May' },
+    summer: { board: 'beachday', icon: '☀️', title: 'Summer Bots', prize: 'Beach Day', when: 'June to August' },
+    autumn: { board: 'spooky', icon: '🎃', title: 'Spooky Bots', prize: 'Spooky Night', when: 'September to November' }
+  };
+  window.cfaSeasonNow = function() {
+    return ['winter', 'winter', 'spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter'][new Date().getMonth()];
+  };
+  function readAchievements() {
+    try { return JSON.parse(localStorage.getItem('clubUnlockedAchievements') || '{}') || {}; } catch (e) { return {}; }
+  }
+  window.cfaSeasonWins = function(id) {
+    var a = readAchievements();
+    return [0, 1, 2].map(function(i) { return !!a['season_' + id + '_' + i]; });
+  };
+  window.cfaSeasonMarkWin = function(id, i) {
+    var a = readAchievements();
+    a['season_' + id + '_' + i] = true;
+    localStorage.setItem('clubUnlockedAchievements', JSON.stringify(a));
+  };
+
+  // Small pictures: faint on the squares, and a badge on each piece.
+  function seasonArt(id, faint) {
+    var c = faint ? '#fff' : null, g = {
+      snowfall: '<path d="M12 3v18M4.200 7.500l15.600 9M19.800 7.500l-15.600 9M9.500 4.500L12 7l2.500-2.500M9.500 19.500L12 17l2.500 2.500" fill="none" stroke="' + (c || '#5bb8f5') + '" stroke-width="2.200" stroke-linecap="round"/>',
+      blossom: '<g fill="' + (c || '#ff8fb3') + '"><circle cx="12" cy="6.500" r="4"/><circle cx="17.200" cy="10.300" r="4"/><circle cx="15.200" cy="16.400" r="4"/><circle cx="8.800" cy="16.400" r="4"/><circle cx="6.800" cy="10.300" r="4"/></g>' + (c ? '' : '<circle cx="12" cy="12" r="3" fill="#ffd54f"/>'),
+      beachday: '<path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2" stroke="' + (c || '#ff9f1c') + '" stroke-width="2.400" stroke-linecap="round"/><circle cx="12" cy="12" r="5" fill="' + (c || '#ffc62e') + '"/>',
+      spooky: '<path d="M12 7l1.500-3 2 .8L14 7.200C19 6.500 22 9.500 22 13.500S18 21 12 21 2 17.500 2 13.500 6 6.500 12 7z" fill="' + (c || '#ff8f2e') + '"/>' + (c ? '' : '<path d="M7 13l1.800-3 1.700 3zM13.500 13l1.700-3 1.800 3zM6.500 15.500q5.500 3 11 0-1.500 3.500-5.500 3.500t-5.500-3.500z" fill="#2a1038"/>')
+    }[id];
+    return g ? 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"' + (faint ? ' opacity=".17"' : '') + '>' + g + '</svg>') + '")' : '';
+  }
+  window.cfaSeasonArt = seasonArt;
+  var seasonStyle = document.createElement('style');
+  seasonStyle.textContent =
+    'html[data-cfa-board] :is(#tbl td,#onlineBoard .o-sq,#tr-board .tr-sq,#puzBoard>div[style*="64px"],#rushBoard>div[style*="64px"]){background-image:var(--cfa-board-art) !important;background-position:center !important;background-repeat:no-repeat !important;background-size:64% !important;}' +
+    'html[data-cfa-pieces] :is(td,.o-sq,.tr-sq,.square,.sq,.vr-sq,.pm-sq,.r-sq,[data-square],#puzBoard>div,#rushBoard>div)>.cfa-svg-wrap{position:relative;}' +
+    'html[data-cfa-pieces] :is(td,.o-sq,.tr-sq,.square,.sq,.vr-sq,.pm-sq,.r-sq,[data-square],#puzBoard>div,#rushBoard>div)>.cfa-svg-wrap::after{content:"";position:absolute;right:2%;bottom:4%;width:34%;height:34%;background:var(--cfa-piece-art) center/contain no-repeat;pointer-events:none;}';
+  (document.head || document.documentElement).appendChild(seasonStyle);
+  window.cfaSetSeasonArt = function(attr, cssVar, id, faint) {
+    var el = document.documentElement, art = seasonArt(id, faint);
+    if (art) { el.setAttribute(attr, id); el.style.setProperty(cssVar, art); }
+    else { el.removeAttribute(attr); el.style.removeProperty(cssVar); }
   };
 
   function applySavedTheme() {
@@ -230,7 +281,9 @@
     var t = THEMES[saved] || THEMES.green;
     document.documentElement.style.setProperty('--board-light', t.light);
     document.documentElement.style.setProperty('--board-dark', t.dark);
+    window.cfaSetSeasonArt('data-cfa-board', '--cfa-board-art', saved, true);
   }
+  window.applyCfaBoardTheme = applySavedTheme;
   applySavedTheme();
   window.addEventListener('storage', function(e) { if (e.key === 'chessSiteBoardTheme') applySavedTheme(); });
 
@@ -1189,11 +1242,17 @@ boardSnapshots.set(brd, curMap);
     solar:     ['#ffd166','#370617','#240046','#ff9e00','#ff9e00','none'],
     toxic:     ['#d8f3dc','#1b4332','#14171f','#70e000','#70e000','none'],
     frost:     ['#ffffff','#1d3557','#1e3a5f','#0a1626','#ade8f4','none'],
-    mono:      ['#ffffff','#000000','#0d0d10','#000000','#ffffff','none']
+    mono:      ['#ffffff','#000000','#0d0d10','#000000','#ffffff','none'],
+    snowfall:  ['#ffffff','#1d4e7e','#10243e','#8fd3ff','#8fd3ff','none'],
+    blossom:   ['#fffafc','#b8436a','#2d5a3a','#0f2b18','#ffd1e0','none'],
+    beachday:  ['#fffdf5','#c95f10','#0b3c5d','#062233','#ffd166','none'],
+    spooky:    ['#fff1dc','#7a3b00','#1d1026','#ff8c1a','#ff8c1a','none']
   };
   window.CFA_SVG_THEMES = SVG_THEMES;
   window.applyCfaSvgPieceTheme = function(id) {
-    var t = SVG_THEMES[id || localStorage.getItem('chessSitePieceStyle') || 'classic'] || SVG_THEMES.classic;
+    id = id || localStorage.getItem('chessSitePieceStyle') || 'classic';
+    var t = SVG_THEMES[id] || SVG_THEMES.classic;
+    window.cfaSetSeasonArt('data-cfa-pieces', '--cfa-piece-art', id, false);
     var r = document.documentElement.style;
     r.setProperty('--cfa-wf', t[0]); r.setProperty('--cfa-ws', t[1]);
     r.setProperty('--cfa-bf', t[2]); r.setProperty('--cfa-bs', t[3]);

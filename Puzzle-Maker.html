@@ -566,7 +566,8 @@
     };
     (function syncBoardTheme() {
       var id = localStorage.getItem('chessSiteBoardTheme') || 'green';
-      var cols = BOARD_THEMES[id] || BOARD_THEMES.green;
+      var cols = BOARD_THEMES[id];
+      if (!cols) return; // newer boards are already set by sidebar.js
       document.documentElement.style.setProperty('--board-light', cols[0]);
       document.documentElement.style.setProperty('--board-dark', cols[1]);
     })();

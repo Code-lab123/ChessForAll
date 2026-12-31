@@ -905,6 +905,21 @@
         { id: 'frost',     name: 'Glacier Ice',      wf: '#ffffff', ws: '#1d3557', bf: '#1e3a5f', bs: '#0a1626', bl: '#ade8f4' },
         { id: 'mono',      name: 'Pure Contrast',    wf: '#ffffff', ws: '#000000', bf: '#0d0d10', bs: '#000000', bl: '#ffffff' }
       ];
+      // Prizes for beating the seasonal bots on Play-Bot.html
+      Object.keys(window.CFA_SEASONS || {}).forEach(function(sid) {
+        var s = window.CFA_SEASONS[sid], b = window.CFA_BOARD_THEMES[s.board], p = window.CFA_SVG_THEMES[s.board];
+        BOARD_THEMES.push({ id: s.board, name: s.icon + ' ' + s.prize, light: b.light, dark: b.dark, season: sid });
+        PIECE_STYLES.push({ id: s.board, name: s.icon + ' ' + s.prize, wf: p[0], ws: p[1], bf: p[2], bs: p[3], bl: p[4], season: sid });
+      });
+      function prizeLocked(item) { return !!item.season && window.cfaSeasonWins(item.season).indexOf(false) !== -1; }
+      function lockPrizeCard(card, item) {
+        if (!prizeLocked(item)) return;
+        var s = window.CFA_SEASONS[item.season];
+        card.onclick = function() { location.href = 'Play-Bot.html'; };
+        card.style.opacity = '0.6';
+        card.lastElementChild.style.color = '#ffd54f';
+        card.lastElementChild.textContent = '🔒 Beat the 3 ' + s.title + ' (' + s.when + ')';
+      }
 
 
       var uObj = (window.ChessAuth && window.ChessAuth.getUser && window.ChessAuth.getUser()) || {};
@@ -1708,6 +1723,7 @@
         document.documentElement.style.setProperty('--board-light', t.light);
         document.documentElement.style.setProperty('--board-dark', t.dark);
         if (window.applyCfaSvgPieceTheme) window.applyCfaSvgPieceTheme(pieceId);
+        if (window.cfaSetSeasonArt) window.cfaSetSeasonArt('data-cfa-board', '--cfa-board-art', themeId, true);
         if (typeof renderReplayBoard === 'function' && replayFrames.length) renderReplayBoard();
       }
 
@@ -1734,6 +1750,7 @@
             card.appendChild(sw);
             card.innerHTML += '<div style="font-size:13px;font-weight:800;color:#fff;">' + t.name + '</div>' +
               '<div style="font-size:11px;color:' + (isAct ? '#7fffd4' : '#888') + ';margin-top:3px;">' + (isAct ? '✓ Active' : 'Click to apply') + '</div>';
+            lockPrizeCard(card, t);
             grid.appendChild(card);
           });
         }
@@ -1750,6 +1767,7 @@
             card.appendChild(row);
             card.innerHTML += '<div style="font-size:13px;font-weight:800;color:#fff;">' + ps.name + '</div>' +
               '<div style="font-size:11px;color:' + (isAct ? '#7fffd4' : '#888') + ';margin-top:3px;">' + (isAct ? '✓ Active' : 'Click to apply') + '</div>';
+            lockPrizeCard(card, ps);
             pGrid.appendChild(card);
           });
         }

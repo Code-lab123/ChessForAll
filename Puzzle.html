@@ -508,8 +508,13 @@ return { elo: item.elo, theme: item.theme, goal: 'Checkmate', startBd: parseFEN(
         var dEl = byId('eloDeltaDisplay');
         dEl.innerText = (typeof delta === 'number' && delta !== 0) ? ((delta > 0 ? '+' : '') + delta) : '';
         dEl.style.color = delta > 0 ? '#7fffd4' : '#ff5252';
-        saveStat('clubPuzEloPersistent', userElo); saveStat('clubPuzSolvedPersistent', solvedCount); saveStat('clubPuzAttemptsPersistent', attemptedCount); saveStat('clubPuzStreakPersistent', streakCount);
+        // Store all four, then save once
+        localStorage.setItem('clubPuzEloPersistent', String(userElo)); localStorage.setItem('clubPuzSolvedPersistent', String(solvedCount)); localStorage.setItem('clubPuzAttemptsPersistent', String(attemptedCount)); saveStat('clubPuzStreakPersistent', streakCount);
     }
+    window.addEventListener('cfa-account-updated', function() {
+        userElo = loadStat('clubPuzEloPersistent', 1100); solvedCount = loadStat('clubPuzSolvedPersistent', 0); attemptedCount = loadStat('clubPuzAttemptsPersistent', 0); streakCount = loadStat('clubPuzStreakPersistent', 0);
+        updateStatsUI();
+    });
 
     function applyEloResult(won) {
         if (puzzleRatedDone || !currentPuz) return;
@@ -552,7 +557,7 @@ return { elo: item.elo, theme: item.theme, goal: 'Checkmate', startBd: parseFEN(
         function renderBoard() {
         var box = byId('puzBoard'); if (!box || !currentBd || !currentPuz) return;
         box.innerHTML = '';
-        var th = PUZ_THEMES[localStorage.getItem('chessSiteBoardTheme') || 'classic'] || PUZ_THEMES.classic;
+        var th = PUZ_THEMES[localStorage.getItem('chessSiteBoardTheme') || 'classic'] || (window.CFA_BOARD_THEMES || {})[localStorage.getItem('chessSiteBoardTheme')] || PUZ_THEMES.classic;
         var pc = PUZ_PIECES[localStorage.getItem('chessSitePieceStyle') || 'classic'] || PUZ_PIECES.classic;
         var flip = !currentPuz.playerIsWhite;
         for (var vr = 0; vr < 8; vr++) {
