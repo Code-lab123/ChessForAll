@@ -4,6 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Watch Chess — Chess For All</title>
+  <meta name="description" content="Watch chess games for free on Chess For All.">
+  <link rel="canonical" href="https://chessf0rall.com/Watch.html">
   <style>
     .theater-wrap {
       max-width: 1120px;
@@ -459,15 +461,15 @@
       var fen = data.fen || (typeof data === 'string' ? data : '');
       if (!fen && Array.isArray(data.moves) && data.moves.length) {
         var b = makeStartBoard();
-        data.moves.forEach(function(str) {
+        data.moves.forEach(function(str, ply) {
           var s = String(str || '').replace(/[+#?!]/g, '').trim();
           if (s === 'O-O') {
-            var r1 = b[7][4] === 'K' ? 7 : 0;
+            var r1 = ply % 2 === 0 ? 7 : 0;
             b[r1][6] = b[r1][4]; b[r1][4] = ''; b[r1][5] = b[r1][7]; b[r1][7] = '';
             return;
           }
           if (s === 'O-O-O') {
-            var r2 = b[7][4] === 'K' ? 7 : 0;
+            var r2 = ply % 2 === 0 ? 7 : 0;
             b[r2][2] = b[r2][4]; b[r2][4] = ''; b[r2][3] = b[r2][0]; b[r2][0] = '';
             return;
           }

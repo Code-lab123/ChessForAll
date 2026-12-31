@@ -20,6 +20,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Chess Variants — Chess For All</title>
+  <meta name="description" content="Play chess variants online for free on Chess For All.">
+  <link rel="canonical" href="https://chessf0rall.com/Variants.html">
   <style>
     :root { --board-light: #eeeed2; --board-dark: #769656; }
     * { box-sizing: border-box; }
@@ -918,9 +920,10 @@ var BUNKER_FEN = "nnqqkqqn/pppppppp/8/8/8/8/PPPPPPPP/RRRRKRRR w - - 0 1";
       if (!box) return;
       var openList = await fetchOpenVariantRoomsList();
       if (!openList.length) { box.innerHTML = '<div style="color:#888;">No open rooms right now—click <b>⚡ Find Match</b> or <b>Create Room</b>!</div>'; return; }
-      box.innerHTML = openList.map(function(r) {
+      var safe = function(v) { return String(v || '').replace(/[&<>"']/g, function(c) { return '&#' + c.charCodeAt(0) + ';'; }); };
+      box.innerHTML = openList.filter(function(r) { return /^[A-Z0-9]+$/i.test(r.code); }).map(function(r) {
         return '<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 4px;border-bottom:1px solid #2b2b36;">' +
-          '<div><strong style="color:#fff;">' + (r.whiteName || 'Player') + '</strong> · <span style="color:#7fffd4;">' + r.variant + '</span> <span style="color:#888;">(#' + r.code + ')</span></div>' +
+          '<div><strong style="color:#fff;">' + safe(r.whiteName || 'Player') + '</strong> · <span style="color:#7fffd4;">' + safe(r.variant) + '</span> <span style="color:#888;">(#' + r.code + ')</span></div>' +
           '<button type="button" onclick="joinOnlineVariantRoom(\'' + r.code + '\')" style="background:#7fffd4;color:#16161b;border:none;border-radius:4px;padding:4px 9px;font-weight:800;font-size:11px;cursor:pointer;">Join</button></div>';
       }).join('');
     }
@@ -937,7 +940,7 @@ var BUNKER_FEN = "nnqqkqqn/pppppppp/8/8/8/8/PPPPPPPP/RRRRKRRR w - - 0 1";
     async function findVariantMatch() {
       if (isVariantSearching) return cancelVariantMatch();
       var btn = document.getElementById('vr-match-btn');
-      var me = (localStorage.getItem('chessSiteCurrentUser') || 'Club Player').trim();
+      var me = (localStorage.getItem('chessSiteCurrentUser') || window.cfaGuestName()).trim();
       var myId = me.toLowerCase() + '_' + Math.random().toString(36).slice(2, 6);
       isVariantSearching = true;
       if (btn) { btn.textContent = '✕ Cancel Match'; btn.style.background = '#ff5252'; btn.style.color = '#fff'; }
@@ -1050,7 +1053,7 @@ var BUNKER_FEN = "nnqqkqqn/pppppppp/8/8/8/8/PPPPPPPP/RRRRKRRR w - - 0 1";
       var code = Math.random().toString(36).substring(2, 7).toUpperCase();
       onlineRoomCode = code; userSide = 'w'; lastSyncedPly = 0;
       startVariantGame(activeVariant === 'chess960');
-      var me = localStorage.getItem('chessSiteCurrentUser') || 'Club Player';
+      var me = localStorage.getItem('chessSiteCurrentUser') || window.cfaGuestName();
       var roomObj = { code: code, variant: activeVariant, whiteName: me, blackName: '', ply: 0, b: state.b, turn: state.turn, cas: state.cas, ep: state.ep, checks: state.checks, lastMove: lastMove, moveLog: new Array(), pos960Id: pos960Id, last960Rank: last960Rank, updatedAt: Date.now() };
       document.getElementById('vr-room-input').value = code;
       document.getElementById('vr-copy-room').style.display = 'block';
@@ -1066,9 +1069,14 @@ var BUNKER_FEN = "nnqqkqqn/pppppppp/8/8/8/8/PPPPPPPP/RRRRKRRR w - - 0 1";
       document.getElementById('vr-room-info').textContent = 'Joining room ' + code + '...';
       var room = await fetchVariantRoomState(code);
       if (!room) { document.getElementById('vr-room-info').textContent = '❌ Room ' + code + ' not found.'; return; }
+      var me = localStorage.getItem('chessSiteCurrentUser') || window.cfaGuestName();
+      var iAmWhite = Boolean(room.whiteName && room.whiteName.toLowerCase() === me.toLowerCase());
+      if (!iAmWhite && room.blackName && room.blackName.toLowerCase() !== me.toLowerCase()) {
+        document.getElementById('vr-room-info').textContent = '⚠️ Room ' + code + ' already has two players.';
+        return;
+      }
       onlineRoomCode = code;
-      var me = localStorage.getItem('chessSiteCurrentUser') || 'Guest';
-      if (room.whiteName && room.whiteName.toLowerCase() === me.toLowerCase()) userSide = 'w';
+      if (iAmWhite) userSide = 'w';
       else {
         userSide = 'b';
         if (!room.blackName) { room.blackName = me; room.updatedAt = Date.now(); await pushVariantRoomState(room); }

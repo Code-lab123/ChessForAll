@@ -41,7 +41,9 @@
   <meta charset="UTF-8" />
    <link href="Style.css" rel="stylesheet">
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Play Online — Club Chess</title>
+  <title>Play Chess Online Free — Chess For All</title>
+  <meta name="description" content="Play live chess online for free against club players. Create a room, share the code and start a game.">
+  <link rel="canonical" href="https://chessf0rall.com/Play-Online.html">
   <style>
     body {
       margin: 0;
@@ -565,7 +567,7 @@
       return '<span style="font-size:' + Math.round(sz * 0.85) + 'px; line-height:1; vertical-align:middle;">' + escapeHtml(val) + '</span>';
     }
 
-    var guestFallbackId = 'Guest_' + Math.floor(100 + Math.random() * 899);
+    var guestFallbackId = window.cfaGuestName ? window.cfaGuestName() : ('Guest_' + Math.floor(1000 + Math.random() * 9000));
 
     function getMyIdentity() {
       if (window.location.search.indexOf('guest=1') !== -1) {
@@ -1919,6 +1921,14 @@
         return;
       }
 
+      // Tournament games: the room's creator plays White, so Black waits for White to open it
+      if (!isFreshWaiting && new URLSearchParams(window.location.search).get('side') === 'b' &&
+          !(existing && (existing.hostKey === me.key || existing.guestKey === me.key))) {
+        document.getElementById('onlineStatusBox').textContent = '⏳ You are Black. Waiting for White to open the board...';
+        searchTimer = setTimeout(function() { window.joinOrHostRoom(code); }, 4000);
+        return;
+      }
+
       document.getElementById('startOnlineBtn').disabled = true;
       document.getElementById('timeControlSelect').disabled = true;
 
@@ -1992,7 +2002,13 @@
             reactions: {}
           });
           db[targetKey].lastUpdated = Date.now();
+          // Only my own account can be saved, so the challenge has to be in my copy of the chat too
+          if (db[me.key]) {
+            db[me.key].dms = db[me.key].dms || {};
+            db[me.key].dms[targetKey] = (db[me.key].dms[targetKey] || []).concat(db[targetKey].dms[me.key].slice(-1));
+          }
           auth.saveUsers(db);
+          if (typeof window.broadcastClubPulse === 'function') window.broadcastClubPulse({ targets: [targetKey] });
         }
       }
     };

@@ -3,7 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>My Chess Account</title>
+  <title>My Account — Chess For All</title>
+  <meta name="description" content="Your Chess For All account.">
+  <meta name="robots" content="noindex">
   <style>
     body {
       margin: 0;
@@ -2289,16 +2291,11 @@
           var db = JSON.parse(localStorage.getItem('chessSiteUsersDB') || '{}');
           if (newKey !== oldKey && db[newKey]) { msg.style.color = '#ff7f7f'; msg.textContent = '❌ That username is already taken.'; return; }
           if (!db[oldKey]) return;
+          // A different name would start a second account and leave friends, chats and classes on the old one.
           if (newKey !== oldKey) {
-            // Names saved on this device are not the whole list, so ask the server as well.
-            var takenBy = null;
-            msg.style.color = '#ffd54f'; msg.textContent = 'Checking that name...';
-            try {
-              if (!window.ClubDB || !window.ClubDB.ready) throw new Error('offline');
-              takenBy = await window.ClubDB.getSingleUser(newKey);
-            } catch (err) { msg.style.color = '#ff7f7f'; msg.textContent = '❌ Could not check that name right now. Nothing was changed.'; return; }
-            if (takenBy) { msg.style.color = '#ff7f7f'; msg.textContent = '❌ That username is already taken.'; return; }
-            db = JSON.parse(localStorage.getItem('chessSiteUsersDB') || '{}');
+            msg.style.color = '#ff7f7f';
+            msg.textContent = 'You can change capital letters here (like ' + oldKey.toUpperCase() + '), but switching to a different name is not available yet. Nothing was changed.';
+            return;
           }
           var account = db[oldKey];
           if (!account) return;

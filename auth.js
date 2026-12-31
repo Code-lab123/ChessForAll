@@ -171,6 +171,20 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
     // Friends, requests, groups, and only the chat threads that are with me
     getSocial: async function(myKey) {
       if (!this.ready || !myKey) return {};
+      await ensureAnonSession();
+      var mineRec = JSON.parse(localStorage.getItem('chessSiteUsersDB') || '{}')[myKey] || {};
+      var own = await fetch(SUPABASE_URL + '/rest/v1/rpc/rpc_get_my_social', {
+        method: 'POST',
+        headers: getAuthHeaders(''),
+        body: JSON.stringify({ p_username: myKey, p_pass_hash: mineRec.passwordHash || localStorage.getItem('cfaSessionPassHash_' + myKey) || '' })
+      });
+      if (own.ok) {
+        var mineOnly = await own.json();
+        if (!mineOnly || !mineOnly.ok) throw new Error('Chats could not be loaded: sign in again');
+        return mineOnly.people || {};
+      }
+      if (own.status !== 404) throw new Error('Chats could not be loaded: ' + own.status);
+      // Until hide-private-chats.sql has been run in Supabase, use the older way
       var simple = /^[a-z][a-z0-9_]*$/.test(myKey);
       var map = await fetchView(['lastUpdated', 'displayName', 'friends', 'friendRequests', 'sentRequests', 'chatGroups',
         simple ? ('thread:data->dms->' + myKey) : 'dms']);
@@ -217,7 +231,7 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
 
     getUserHead: async function(key) {
       if (!this.ready || !key) return null;
-      var map = await fetchView(['lastUpdated', 'bannedReason', 'is_banned', 'friendRequests'], 'username=eq.' + encodeURIComponent(key));
+      var map = await fetchView(['lastUpdated', 'bannedReason', 'is_banned', 'friendRequests', 'friendRequestCount'], 'username=eq.' + encodeURIComponent(key));
       return map[key] || null;
     },
 
@@ -637,7 +651,7 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
         if (!needsFull && mine && mine._syncVersion && mine.lastUpdated && isFresh(ME_FULL_AT_KEY + curKey, ME_FULL_MAX_AGE_MS)) {
           var head = await window.ClubDB.getUserHead(curKey);
           if (head && !head.bannedReason && !head.is_banned && head.lastUpdated && head.lastUpdated <= mine.lastUpdated &&
-              (head.friendRequests || []).length === (mine.friendRequests || []).length) {
+              (head.friendRequests ? head.friendRequests.length : (Number(head.friendRequestCount) || 0)) === (mine.friendRequests || []).length) {
             cloudStatus = 'online';
             _meDoneAt = Date.now();
             return true;
@@ -653,7 +667,9 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
             var savedPass = localRec.passwordHash || localStorage.getItem('cfaSessionPassHash_' + curKey) || '';
             var todayStr = getTodayDateStr();
             var keepToday = (localRec.lastActivityDate === todayStr && single.lastActivityDate !== todayStr);
-            var keepStreak = Math.max(Number(single.dailyActivityStreak) || 0, Number(localRec.dailyActivityStreak) || 0);
+            // A streak that already ran out on this device must not come back
+            var localAlive = String(localRec.lastActivityDate || '') >= getYesterdayDateStr();
+            var keepStreak = Math.max(Number(single.dailyActivityStreak) || 0, localAlive ? (Number(localRec.dailyActivityStreak) || 0) : 0);
             db[curKey] = Object.assign({}, localRec, single);
             if (savedPass) db[curKey].passwordHash = savedPass;
             if (keepStreak > 0) db[curKey].dailyActivityStreak = keepStreak;
@@ -696,6 +712,91 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
     return done[0] && done[1];
   }
 
+  // Requests I declined and groups I left, so they do not come back
+  function hiddenSocial(me, curKey) {
+    var ls = {};
+    try { ls = JSON.parse(localStorage.getItem('cfaHiddenSocial_' + curKey) || '{}') || {}; } catch (e) {}
+    var rec = me.hiddenSocial || {};
+    var join = function(k) { return (rec[k] || []).concat(ls[k] || []).filter(function(v, i, a) { return a.indexOf(v) === i; }); };
+    return { req: join('req'), grp: join('grp') };
+  }
+  window.cfaHideSocial = function(me, curKey, kind, id, undo) {
+    var h = hiddenSocial(me, curKey);
+    h[kind] = h[kind].filter(function(x) { return x !== id; });
+    if (!undo) h[kind].push(id);
+    h[kind] = h[kind].slice(-100);
+    me.hiddenSocial = h;
+    try { localStorage.setItem('cfaHiddenSocial_' + curKey, JSON.stringify(h)); } catch (e) {}
+  };
+
+  // Every player can only save their own account. So a request, an accepted request or a group message
+  // is picked up here from the account of the person who made it.
+  function mergeSocialIntoMe(db, curKey, social) {
+    var me = db[curKey];
+    if (!me) return false;
+    var before = JSON.stringify([me.friends, me.friendRequests, me.sentRequests, me.chatGroups, me.hiddenSocial]);
+    var low = function(x) { return String(x || '').toLowerCase(); };
+    var mine = [curKey, low(me.displayName)];
+    var hasMe = function(list) { return (Array.isArray(list) ? list : []).some(function(x) { return mine.indexOf(low(x)) !== -1; }); };
+    me.friends = me.friends || []; me.friendRequests = me.friendRequests || [];
+    me.sentRequests = me.sentRequests || []; me.chatGroups = me.chatGroups || [];
+
+    // Someone who took a request back is no longer in the answer, so look at those people too
+    var people = Object.keys(social);
+    hiddenSocial(me, curKey).req.concat(Object.keys(db).filter(function(k) {
+      return db[k] && me.friendRequests.some(function(x) { return low(x) === k || low(x) === low(db[k].displayName); });
+    })).forEach(function(k) { if (people.indexOf(k) === -1) people.push(k); });
+
+    people.forEach(function(k) {
+      if (k === curKey || !db[k] || db[k].bannedReason) return;
+      var s = social[k] || {}, name = s.displayName || db[k].displayName || k, them = [k, low(name)];
+      var isThem = function(x) { return them.indexOf(low(x)) !== -1; };
+      var notThem = function(x) { return !isThem(x); };
+      var asked = hasMe(s.sentRequests), hid = hiddenSocial(me, curKey);
+
+      if (hasMe(s.friends) && me.sentRequests.some(isThem)) {
+        me.sentRequests = me.sentRequests.filter(notThem);
+        if (!me.friends.some(isThem)) me.friends.push(name);
+      }
+      if (asked && me.sentRequests.some(isThem)) {
+        me.sentRequests = me.sentRequests.filter(notThem);
+        if (!me.friends.some(isThem)) me.friends.push(name);
+      }
+      if (me.friends.some(isThem)) me.friendRequests = me.friendRequests.filter(notThem);
+      else if (asked && hid.req.indexOf(k) === -1) { if (!me.friendRequests.some(isThem)) me.friendRequests.push(name); }
+      else if (!asked) {
+        me.friendRequests = me.friendRequests.filter(notThem);
+        if (hid.req.indexOf(k) !== -1) window.cfaHideSocial(me, curKey, 'req', k, true);
+      }
+
+      (Array.isArray(s.chatGroups) ? s.chatGroups : []).forEach(function(g) {
+        if (!g || !/^[\w-]{1,60}$/.test(String(g.id)) || !hasMe(g.members) || hid.grp.indexOf(g.id) !== -1) return;
+        var own = me.chatGroups.filter(function(x) { return x && x.id === g.id; })[0];
+        if (!own) { own = { id: g.id, name: g.name, members: (g.members || []).slice(), messages: [] }; me.chatGroups.push(own); }
+        if (!Array.isArray(own.messages)) own.messages = [];
+        (Array.isArray(g.messages) ? g.messages : []).forEach(function(m) {
+          if (!m || !/^[\w-]{1,60}$/.test(String(m.id))) return;
+          var have = own.messages.filter(function(x) { return x.id === m.id; })[0];
+          if (!have) {
+            // Only take what this person wrote themself
+            if (low(m.fromKey) === k || (!m.fromKey && isThem(m.from))) own.messages.push(JSON.parse(JSON.stringify(m)));
+            return;
+          }
+          Object.keys(m.reactions || {}).forEach(function(em) {
+            (Array.isArray(m.reactions[em]) ? m.reactions[em] : []).filter(isThem).forEach(function(who) {
+              have.reactions = have.reactions || {};
+              have.reactions[em] = have.reactions[em] || [];
+              if (have.reactions[em].indexOf(who) === -1) have.reactions[em].push(who);
+            });
+          });
+        });
+        own.messages.sort(function(a, b) { return (a.ts || 0) - (b.ts || 0); });
+        own.messages = own.messages.slice(-60);
+      });
+    });
+    return JSON.stringify([me.friends, me.friendRequests, me.sentRequests, me.chatGroups, me.hiddenSocial]) !== before;
+  }
+
   // Friends page: friend lists, requests, groups and my own chat threads
   var _socialPromise = null;
   function refreshSocial() {
@@ -719,7 +820,9 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
             db[k].dms[curKey] = thread;
           }
         });
-        localStorage.setItem(USERS_KEY, JSON.stringify(db));
+        var meChanged = mergeSocialIntoMe(db, curKey, social);
+        if (meChanged) safeSetLocalDB(db);
+        else localStorage.setItem(USERS_KEY, JSON.stringify(db));
         return true;
       } catch (e) { return false; }
       finally { _socialPromise = null; }
@@ -1261,6 +1364,18 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
     decodePwDisplay: decodePwDisplay,
     hashPassword: hashPassword,
     saveWidgetStatsToUser: saveWidgetStatsToUser
+  };
+
+  // One guest name per tab, so a guest is still the same person after a refresh or on the next page
+  window.cfaGuestName = function() {
+    var g = '';
+    try { g = sessionStorage.getItem('cfaGuestName') || ''; } catch (e) {}
+    if (!g) {
+      g = window._cfaGuestName || ('Guest_' + Math.floor(1000 + Math.random() * 9000));
+      window._cfaGuestName = g;
+      try { sessionStorage.setItem('cfaGuestName', g); } catch (e) {}
+    }
+    return g;
   };
 
   function getTodayDateStr() {

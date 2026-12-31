@@ -4,6 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Live Tournaments &amp; Multi-Group Arenas — Chess For All</title>
+  <meta name="description" content="Create and join free live chess tournaments for clubs and groups.">
+  <link rel="canonical" href="https://chessf0rall.com/Arena.html">
   <style>
     :root { --board-light: #eeeed2; --board-dark: #769656; }
     html, body { background: #121318; color: #ffffff; font-family: system-ui, -apple-system, sans-serif; margin: 0; padding: 0; min-height: 100vh; }
@@ -258,10 +260,13 @@
       });
     }
 
+    // For names placed inside a button's click code
+    function escArg(s) { return esc(String(s || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'")); }
+
     function getMe() {
       var auth = window.ChessAuth || {};
       var u = (auth.getUser && auth.getUser()) || (auth.getCurrentAccount && auth.getCurrentAccount()) || null;
-      var name = (u && (u.displayName || u.username)) || localStorage.getItem('chessSiteCurrentUser') || ('Guest_' + Math.floor(100 + Math.random() * 899));
+      var name = (u && (u.displayName || u.username)) || localStorage.getItem('chessSiteCurrentUser') || window.cfaGuestName();
       var key = ((u && u.username) || name).trim().toLowerCase();
       var elo = (u && u.onlineElo) || parseInt(localStorage.getItem('clubOnlineEloPersistent') || '1000', 10);
       var avatar = (u && u.avatar) || localStorage.getItem('clubUserAvatar') || '♚';
@@ -358,7 +363,7 @@
             '<div style="font-weight:900;color:#fff;font-size:13.5px;">' + esc(r.title) + ' <span class="ar-pill gold">' + esc(r.code) + '</span></div>' +
             '<div style="font-size:11px;color:#9aa0a6;margin-top:3px;">' + fmtLabel(r.format) + ' · ' + pCnt + ' Players · Host: ' + esc(r.hostName) + '</div>' +
           '</div>' +
-          '<button type="button" class="ar-btn ar-btn-mint" onclick="openArenaRoom(\'' + esc(r.code) + '\')">Open / Watch</button>' +
+          '<button type="button" class="ar-btn ar-btn-mint" onclick="openArenaRoom(\'' + escArg(r.code) + '\')">Open / Watch</button>' +
         '</div>';
       }).join('');
     };
@@ -538,6 +543,8 @@
           pairNextRound(activeArena);
         }
       } else if (activeArena.format !== 'arena') {
+        var open = activeArena.matches.filter(function(m) { return !m.result; }).length;
+        if (open && !confirm(open + (open === 1 ? ' game is' : ' games are') + ' not finished yet. Start the next round anyway?')) return;
         pairNextRound(activeArena);
       } else {
         pairContinuousArena(activeArena);
@@ -545,37 +552,9 @@
       await saveAndBroadcastArena(activeArena);
     };
 
-        function awardTournamentMedals(ar) {
-      if (!ar || ar.medalsAwarded || !window.ChessAuth || !window.ChessAuth.getUsers) return;
-      ar.medalsAwarded = true;
-      recalculateStandings(ar);
-      var sorted = ar.players.slice().sort(function(a, b) {
-        return (b.pts - a.pts) || (b.wins - a.wins) || (b.elo - a.elo);
-      });
-      var db = window.ChessAuth.getUsers() || {};
-      var changed = false;
-      sorted.forEach(function(p, idx) {
-        var u = db[p.key];
-        if (!u) return;
-        u.tournamentMedals = u.tournamentMedals || { gold: 0, silver: 0, bronze: 0, played: 0, history: new Array() };
-        u.tournamentMedals.played = (u.tournamentMedals.played || 0) + 1;
-        var medalIcon = '#' + (idx + 1);
-        if (idx === 0) { u.tournamentMedals.gold = (u.tournamentMedals.gold || 0) + 1; medalIcon = '🥇 1st'; }
-        else if (idx === 1) { u.tournamentMedals.silver = (u.tournamentMedals.silver || 0) + 1; medalIcon = '🥈 2nd'; }
-        else if (idx === 2) { u.tournamentMedals.bronze = (u.tournamentMedals.bronze || 0) + 1; medalIcon = '🥉 3rd'; }
-        u.tournamentMedals.history = u.tournamentMedals.history || new Array();
-        u.tournamentMedals.history.unshift({ title: ar.title, medal: medalIcon, date: Date.now() });
-        u.tournamentMedals.history = u.tournamentMedals.history.slice(0, 15);
-        u.lastUpdated = Date.now();
-        changed = true;
-      });
-      if (changed && window.ChessAuth.saveUsers) window.ChessAuth.saveUsers(db);
-    }
-
     window.organizerEndTournament = async function() {
       if (!activeArena || activeArena.hostKey !== getMe().key) return;
       activeArena.status = 'ended';
-      awardTournamentMedals(activeArena);
       await saveAndBroadcastArena(activeArena);
       refreshOpenArenas();
     };
@@ -777,7 +756,7 @@
       if (myActiveMatch && activeArena.status === 'active') {
         var oppName = myActiveMatch.whiteKey === me.key ? myActiveMatch.blackName : myActiveMatch.whiteName;
         var myColor = myActiveMatch.whiteKey === me.key ? 'White ♔' : 'Black ♚';
-        var playUrl = 'Play-Online.html?room=' + encodeURIComponent(myActiveMatch.roomCode) + '&arena=' + encodeURIComponent(activeArena.code) + '&tc=' + encodeURIComponent(activeArena.tc);
+        var playUrl = 'Play-Online.html?room=' + encodeURIComponent(myActiveMatch.roomCode) + '&arena=' + encodeURIComponent(activeArena.code) + '&tc=' + encodeURIComponent(activeArena.tc) + '&side=' + (myActiveMatch.whiteKey === me.key ? 'w' : 'b');
         banner.style.display = 'block';
         banner.innerHTML =
           '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">' +
@@ -839,7 +818,7 @@
                 '<div style="font-size:11px;color:#9aa0a6;font-weight:800;">Round ' + m.round + ' · Board ' + esc(m.roomCode) + ' ' + resBadge + '</div>' +
                 '<div style="font-size:13px;font-weight:900;color:#fff;margin-top:3px;">♔ ' + esc(m.whiteName) + ' vs ♚ ' + esc(m.blackName) + '</div>' +
               '</div>' +
-              '<button type="button" class="ar-btn ar-btn-mint" onclick="openWatchModal(\'' + esc(m.roomCode) + '\',\'' + esc(m.whiteName) + '\',\'' + esc(m.blackName) + '\')">👁️ Watch Live</button>' +
+              '<button type="button" class="ar-btn ar-btn-mint" onclick="openWatchModal(\'' + escArg(m.roomCode) + '\',\'' + escArg(m.whiteName) + '\',\'' + escArg(m.blackName) + '\')">👁️ Watch Live</button>' +
             '</div>';
           }).join('')
         : '<div style="font-size:12.5px;color:#9aa0a6;">No games paired yet. Click Start Tournament above!</div>';
@@ -862,7 +841,7 @@
                   '<div style="margin-top:4px;' + bBold + '">♚ ' + esc(m.blackName) + (m.result === 'black' ? ' ✓' : '') + '</div>' +
                   '<div style="margin-top:6px;display:flex;justify-content:space-between;align-items:center;">' +
                     '<span style="font-size:10px;color:#9aa0a6;">' + (m.result ? 'Finished' : 'In Progress') + '</span>' +
-                    '<button type="button" class="ar-btn" style="padding:2px 7px;font-size:10px;" onclick="openWatchModal(\'' + esc(m.roomCode) + '\',\'' + esc(m.whiteName) + '\',\'' + esc(m.blackName) + '\')">👁️ Watch</button>' +
+                    '<button type="button" class="ar-btn" style="padding:2px 7px;font-size:10px;" onclick="openWatchModal(\'' + escArg(m.roomCode) + '\',\'' + escArg(m.whiteName) + '\',\'' + escArg(m.blackName) + '\')">👁️ Watch</button>' +
                   '</div>' +
                 '</div>';
               }).join('') + '</div>';
@@ -925,15 +904,15 @@
     function replayAlgebraicMoves(movesArr) {
       watchBoardState = makeFreshWatchBoard();
       if (!Array.isArray(movesArr)) return;
-      movesArr.forEach(function(str) {
+      movesArr.forEach(function(str, ply) {
         if (str === 'O-O') {
-          var r1 = watchBoardState[7][4] === 'K' ? 7 : 0;
+          var r1 = ply % 2 === 0 ? 7 : 0;
           watchBoardState[r1][6] = watchBoardState[r1][4]; watchBoardState[r1][4] = '';
           watchBoardState[r1][5] = watchBoardState[r1][7]; watchBoardState[r1][7] = '';
           return;
         }
         if (str === 'O-O-O') {
-          var r2 = watchBoardState[7][4] === 'K' ? 7 : 0;
+          var r2 = ply % 2 === 0 ? 7 : 0;
           watchBoardState[r2][2] = watchBoardState[r2][4]; watchBoardState[r2][4] = '';
           watchBoardState[r2][3] = watchBoardState[r2][0]; watchBoardState[r2][0] = '';
           return;

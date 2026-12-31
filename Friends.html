@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Friends &amp; Chat Rooms — Chess For All</title>
+  <meta name="description" content="Find friends and chat with other players on Chess For All.">
+  <meta name="robots" content="noindex">
   <style>
     body { margin: 0; padding: 24px 20px 48px 84px; background-color: #16161b; color: #ffffff; font-family: system-ui, -apple-system, sans-serif; }
     .friends-wrap { max-width: 780px; margin: 0 auto; padding-top: 64px; }
@@ -129,7 +131,7 @@
     }
 
     function escapeJs(str) {
-      return String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+      return escapeHtml(String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
     }
 
     var CLUB_BOT_NAMES = [
@@ -338,6 +340,7 @@
 
       ctx.me.sentRequests = ctx.me.sentRequests || [];
       targetUser.friendRequests = targetUser.friendRequests || [];
+      if (window.cfaHideSocial) window.cfaHideSocial(ctx.me, ctx.myKey, 'req', targetKey.toLowerCase(), true);
       ctx.me.sentRequests.push(targetDisplay);
       targetUser.friendRequests.push(myDisplay);
       ctx.me.lastUpdated = Date.now();
@@ -393,6 +396,7 @@
         });
         sender.lastUpdated = Date.now();
       }
+      if (window.cfaHideSocial) window.cfaHideSocial(ctx.me, ctx.myKey, 'req', fromKey.toLowerCase());
       ctx.me.lastUpdated = Date.now();
       saveClubDb(ctx.db);
       renderAll(false);
@@ -638,6 +642,7 @@
       var myDisplay = ctx.me.displayName || ctx.me.username || ctx.myKey;
       var grp = (ctx.me.chatGroups || []).filter(function(g) { return g.id === groupId; })[0];
       ctx.me.chatGroups = (ctx.me.chatGroups || []).filter(function(g) { return g.id !== groupId; });
+      if (window.cfaHideSocial) window.cfaHideSocial(ctx.me, ctx.myKey, 'grp', groupId);
       ctx.me.lastUpdated = Date.now();
       if (grp && Array.isArray(grp.members)) {
         grp.members.forEach(function(mName) {
