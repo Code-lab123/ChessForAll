@@ -1,5 +1,5 @@
 /* sw.js — Offline-First PWA Service Worker for Chess For All */
-var CACHE_NAME = 'chess-for-all-v2';
+var CACHE_NAME = 'chess-for-all-v3';
 var CORE_ASSETS = [
   './',
   './index.html',
@@ -36,8 +36,8 @@ var CORE_ASSETS = [
   './Openings.html',
   './Legal.html',
   './puzzles(2).json',
-  './stockfish/stockfish-19-lite-single.js',
-  './stockfish/stockfish-19-lite-single.wasm'
+  './stockfish-19-lite-single.js',
+  './stockfish-19-lite-single.wasm'
 ];
 
 self.addEventListener('install', function(event) {

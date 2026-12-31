@@ -4,6 +4,29 @@
     const isTablet = w <= 1040;
     const isMobile = w <= 680;
 
+    // 0. Play-Online and Play-Bot bring their own phone layout: undo wide-screen sizes and leave them alone
+    if (isMobile && document.getElementById('cfa-mobile-play')) {
+      document.body.style.removeProperty('padding');
+      document.body.style.removeProperty('overflow-x');
+      document.querySelectorAll('#tbl, #onlineBoard').forEach((b) => {
+        [b, b.parentElement].forEach((el) => {
+          el.style.removeProperty('width');
+          el.style.removeProperty('height');
+        });
+      });
+      const bw = document.getElementById('botWidget');
+      if (bw && bw.dataset.origGtc) {
+        bw.style.setProperty('grid-template-columns', bw.dataset.origGtc);
+        bw.style.removeProperty('padding');
+        bw.style.removeProperty('min-height');
+        Array.from(bw.children).forEach((child) => {
+          if (child.id && child.id.toLowerCase().includes('modal')) return;
+          ['width', 'max-width', 'margin'].forEach((k) => child.style.removeProperty(k));
+        });
+      }
+      return;
+    }
+
     // 1. Stack 2-column board + sidebar layouts on <= 1040px (beats inline !important)
     document.querySelectorAll('[style*="grid-template-columns"]').forEach((el) => {
       const gtc = el.style.gridTemplateColumns || '';
@@ -46,6 +69,10 @@
 
     // 4. Scale <table> boards (Play-Bot, Play-Online, Variants) on phones
     document.querySelectorAll('#tbl, #onlineBoard, .vr-board').forEach((tbl) => {
+      if (tbl.id === 'onlineBoard') { // sized by Play-Online's own styles
+        [tbl, tbl.parentElement].forEach((el) => { el.style.removeProperty('width'); el.style.removeProperty('height'); });
+        return;
+      }
       tbl.style.setProperty('width', isMobile ? 'min(90vw, 400px)' : '512px', 'important');
       tbl.style.setProperty('height', isMobile ? 'min(90vw, 400px)' : '512px', 'important');
       if (tbl.parentElement) {
@@ -741,6 +768,10 @@ var html = '';
     ['tacticsTrainerWidget', 'rushWidget', 'botWidget'].forEach(function(wid) {
       var w = document.getElementById(wid);
       if (!w) return;
+      if (mob && document.getElementById('cfa-mobile-play')) {
+        ['display', 'flex-direction', 'padding', 'gap', 'min-height'].forEach(function(k) { w.style.removeProperty(k); });
+        return;
+      }
       if (mob) {
         w.style.setProperty('display', 'flex', 'important');
         w.style.setProperty('flex-direction', 'column', 'important');

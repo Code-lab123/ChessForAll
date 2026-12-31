@@ -244,6 +244,49 @@
   }
 </style>
 
+<style id="cfa-mobile-play">
+/* Phones: opponent, full-width board, you, moves, then controls. Computer layout is unchanged. */
+@media (max-width: 680px) {
+  :root { --play-board: min(100vw, max(280px, calc(100vh - 190px))); }
+  html:root body { padding: 60px 0 calc(84px + env(safe-area-inset-bottom, 0px)) 0 !important; }
+  .online-wrap { max-width: none; }
+  .online-card { display: flex; flex-direction: column; padding: 0; border: 0; border-radius: 0; background: transparent; }
+  .online-card .play-layout, .online-card .side-col { display: contents !important; }
+  .opp-bar { order: 1; }
+  .board-col { order: 2; flex: none; width: 100%; }
+  .my-bar { order: 3; }
+  .mid-controls { order: 4; background: transparent; border: 0; border-radius: 0; padding: 10px 12px; gap: 10px; }
+  #liveLobbyStrip { order: 5; margin: 4px 12px 10px !important; }
+  .online-header { order: 6; margin: 0 12px; border-bottom: 0; }
+
+  .player-bar { background: #1e1e24; border: 0; border-radius: 0; padding: 6px 12px; min-height: 46px; box-sizing: border-box; }
+  .player-info > div > div { line-height: 1.25; }
+  #oppCaptured:empty, #myCaptured:empty { display: none; }
+  .clock-box { font-size: 20px; min-width: 78px; padding: 6px 10px; box-sizing: border-box; }
+  .clock-box.active { background: #7fffd4; color: #16161b; }
+  .clock-box.active.low { background: #ff7f7f; border-color: #ff7f7f; color: #16161b; }
+
+  .online-card #onlineBoard { width: var(--play-board); height: var(--play-board); border: 0; border-radius: 0 !important; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); touch-action: manipulation; }
+  #onlineBoard .o-sq { width: 100%; height: 100%; min-width: 0; min-height: 0; font-size: calc(var(--play-board) / 8 * 0.74); }
+  #drawOfferBanner, #rematchOfferBanner { border-radius: 0 !important; margin-bottom: 0 !important; }
+
+  .tc-select { order: 1; min-height: 48px; font-size: 16px; border-radius: 10px; }
+  .btn-find { order: 2; min-height: 54px; font-size: 18px; border-radius: 12px; }
+  #onlineStatusBox { order: 3; font-size: 13px; }
+  #roomCodeRow { order: 4; }
+  #roomCodeRow input { min-width: 0; min-height: 44px; font-size: 16px !important; box-sizing: border-box; }
+  #roomCodeRow button { min-height: 44px; min-width: 46px; }
+  #onlineMoveLog { display: none; order: 0; height: 34px !important; padding: 0 10px !important; line-height: 32px !important; font-size: 13px !important; white-space: nowrap; overflow-x: auto !important; overflow-y: hidden !important; box-sizing: border-box; scrollbar-width: none; }
+  #onlineMoveLog::-webkit-scrollbar { display: none; }
+  #onlineMoveLog > div { display: inline-block; margin-right: 10px; }
+  body.has-moves #onlineMoveLog, body.in-match #onlineMoveLog { display: block; }
+
+  body.in-match .tc-select, body.in-match .btn-find, body.in-match #roomCodeRow,
+  body.in-match #liveLobbyStrip, body.in-match .online-header { display: none !important; }
+  body.in-match #gameBtnRow { position: fixed; left: 0; right: 0; bottom: 0; z-index: 900; padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px)); background: #1e1e24; border-top: 1px solid #3c4043; }
+  body.in-match #gameBtnRow button { min-height: 48px; font-size: 15px !important; border-radius: 10px !important; }
+}
+</style>
 </head>
 <body>
   <script src="auth.js"></script>
@@ -313,7 +356,7 @@
 
         <!-- Right: Opponent, Controls, Move Log & Your Info -->
         <div class="side-col">
-                   <div class="player-bar">
+                   <div class="player-bar opp-bar">
             <div class="player-info">
               <span id="oppAvatarSlot" style="font-size:20px;">🏳️</span>
               <div>
@@ -339,7 +382,7 @@
               <option value="900|10">⏱️ 15 + 10 Rapid</option>
             </select>
 
-                        <div style="display:flex; gap:6px;">
+                        <div id="roomCodeRow" style="display:flex; gap:6px;">
               <input type="text" id="roomCodeInp" placeholder="Room code (e.g. CLUB-1234)" style="flex:1; padding:7px 9px; background:#22222a; color:#fff; border:1px solid #3c4043; border-radius:6px; font-size:12px; outline:none;" />
               <button type="button" onclick="joinCustomRoomCode()" style="padding:7px 11px; background:#2b2b36; color:#7fffd4; border:1px solid #3c4043; border-radius:6px; font-size:12px; font-weight:800; cursor:pointer;">Join</button>
               <button type="button" id="copyInviteBtn" onclick="copyOnlineInviteLink()" title="Copy 1-Click Friend Challenge Link" style="padding:7px 9px; background:#2b2b36; color:#ffd54f; border:1px solid #3c4043; border-radius:6px; font-size:12px; font-weight:800; cursor:pointer;">🔗</button>
@@ -348,7 +391,7 @@
             
 
             <button type="button" id="startOnlineBtn" class="btn-find" onclick="startMatchmaking()">Find Match</button>
-            <div style="display:flex; gap:6px;">
+            <div id="gameBtnRow" style="display:flex; gap:6px;">
               <button type="button" id="drawOnlineBtn" onclick="offerOnlineDraw()" style="display:none; flex:1; padding:8px; background:transparent; border:1px solid #ffd54f; color:#ffd54f; font-weight:700; font-size:12px; border-radius:6px; cursor:pointer;">½ Offer Draw</button>
               <button type="button" id="resignOnlineBtn" class="btn-resign" style="flex:1;" onclick="resignOnlineGame()">🏳️ Resign</button>
             </div>
@@ -362,7 +405,7 @@
             </div>
           </div>
 
-                    <div class="player-bar">
+                    <div class="player-bar my-bar">
             <div class="player-info">
               <span id="myAvatarSlot" style="font-size:20px;">♚</span>
               <div>
@@ -2109,6 +2152,21 @@ previewClock();
 
 })();
       </script>
+<script>
+/* Tells the phone layout when a match is running and keeps the newest move in view. */
+(function initMobilePlayLayout() {
+  var resign = document.getElementById('resignOnlineBtn'), log = document.getElementById('onlineMoveLog');
+  if (!resign || !log) return;
+  function sync() {
+    document.body.classList.toggle('in-match', resign.style.display === 'block');
+    document.body.classList.toggle('has-moves', log.textContent.indexOf('Moves will appear') === -1);
+    log.scrollLeft = log.scrollWidth;
+  }
+  new MutationObserver(sync).observe(resign, { attributes: true, attributeFilter: ['style'] });
+  new MutationObserver(sync).observe(log, { childList: true, characterData: true, subtree: true });
+  sync();
+})();
+</script>
 </body>
 </html>
 

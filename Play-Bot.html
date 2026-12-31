@@ -70,6 +70,42 @@
   
 </style>
 
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style id="cfa-mobile-play">
+/* Phones: bot message, bot, full-width board, you, moves, then controls. Computer layout is unchanged. */
+@media (max-width: 680px) {
+  :root { --play-board: min(100vw, max(280px, calc(100vh - 230px))); }
+  html:root body { padding: 60px 0 calc(84px + env(safe-area-inset-bottom, 0px)) 0 !important; }
+  body #botWidget#botWidget { display: flex !important; flex-direction: column; max-width: none !important; box-shadow: none !important; gap: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; min-height: 0 !important; align-items: stretch !important; }
+  body #botWidget > .bot-board-col, body #botWidget > .bot-side-col { display: contents !important; }
+  #promoModal { position: fixed !important; border-radius: 0 !important; z-index: 10050 !important; }
+
+  #trashTalkBox { order: 1; margin: 0 12px 6px; min-height: 0 !important; padding: 8px 12px !important; font-size: 13px !important; line-height: 1.35 !important; border-radius: 10px !important; }
+  .bot-strip, .you-strip { max-width: none !important; border: 0 !important; border-radius: 0 !important; background: #1e1e24 !important; min-height: 42px !important; padding: 6px 12px !important; }
+  .bot-strip { order: 2; }
+  #botBoardLabel, #playerBoardLabel { font-size: 15px !important; }
+  #botBoardLabel { color: #ffffff !important; }
+  #botWidget #boardOuterWrap { order: 3; width: var(--play-board) !important; height: var(--play-board) !important; margin: 0 auto !important; }
+  #botWidget #tbl { width: var(--play-board) !important; height: var(--play-board) !important; border: 0 !important; border-radius: 0 !important; touch-action: manipulation; }
+  #botWidget #tbl td { width: calc(var(--play-board) / 8) !important; height: calc(var(--play-board) / 8) !important; font-size: calc(var(--play-board) / 8 * 0.74) !important; line-height: 1 !important; }
+  #botWidget #reportOverlay { top: 0 !important; left: 0 !important; width: 100% !important; height: 100% !important; }
+  .you-strip { order: 4; }
+
+  #msg { order: 5; margin: 8px 12px 0; padding: 8px 12px !important; font-size: 15px !important; }
+  #botWidget #pgnBox { order: 6; margin: 8px 12px 0; height: 34px !important; padding: 0 10px !important; line-height: 32px !important; font-size: 13px !important; white-space: nowrap; overflow-x: auto !important; overflow-y: hidden !important; box-sizing: border-box; scrollbar-width: none; }
+  #pgnBox::-webkit-scrollbar { display: none; }
+  #pgnBox > div { display: inline-block; margin-right: 10px; }
+  body.bot-pregame #botWidget #pgnBox { display: none; }
+  #botSelectorCard { order: 7; margin: 8px 12px 0; border-radius: 12px !important; }
+  #botWidget #botTierGrid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+  #botTierGrid button { min-height: 58px; }
+  #postGameAnalyzeRow { order: 8; margin: 10px 12px 0; }
+  #exportBtnRow { order: 9; margin: 8px 12px 0; }
+  .bot-profile { order: 10; margin: 12px 12px 0; border-bottom: 0 !important; }
+  #actionBtnRow { position: fixed; left: 0; right: 0; bottom: 0; z-index: 900; padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px)); background: #1e1e24; border-top: 1px solid #3c4043; }
+  #actionBtnRow button { min-height: 48px !important; font-size: 15px !important; border-radius: 10px !important; }
+}
+</style>
 </head>
 
 
@@ -128,8 +164,8 @@
 
     <!-- Left Column: Full-Height 518x518 Chess Board & Report Overlay -->
       <!-- Left Column: Top Bot Strip + 518x518 Chess Board + Bottom Player Strip -->
-    <div style="display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 6px;">
-        <div style="width: 100%; max-width: 518px; display: flex; justify-content: space-between; align-items: center; background: #16161b; border: 1px solid #3c4043; border-radius: 8px; padding: 5px 10px; box-sizing: border-box; min-height: 30px;">
+    <div class="bot-board-col" style="display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 6px;">
+        <div class="bot-strip" style="width: 100%; max-width: 518px; display: flex; justify-content: space-between; align-items: center; background: #16161b; border: 1px solid #3c4043; border-radius: 8px; padding: 5px 10px; box-sizing: border-box; min-height: 30px;">
             <span id="botBoardLabel" style="font-size: 12px; font-weight: 800; color: #aaa;">🤖 Club Bot</span>
             <span id="botCapturedStrip" style="font-size: 13px; color: #ff7f7f; font-weight: 800; letter-spacing: 0.5px;"></span>
         </div>
@@ -155,7 +191,7 @@
           
         </div>
 
-        <div style="width: 100%; max-width: 518px; display: flex; justify-content: space-between; align-items: center; background: #16161b; border: 1px solid #3c4043; border-radius: 8px; padding: 5px 10px; box-sizing: border-box; min-height: 30px;">
+        <div class="you-strip" style="width: 100%; max-width: 518px; display: flex; justify-content: space-between; align-items: center; background: #16161b; border: 1px solid #3c4043; border-radius: 8px; padding: 5px 10px; box-sizing: border-box; min-height: 30px;">
             <span id="playerBoardLabel" style="font-size: 12px; font-weight: 800; color: #7fffd4;">♔ You</span>
             <span id="playerCapturedStrip" style="font-size: 13px; color: #7fffd4; font-weight: 800; letter-spacing: 0.5px;"></span>
         </div>
@@ -163,8 +199,8 @@
 
 
     <!-- Right Column: Bot Profile, Turn Status, Selectors, Move Log & Controls -->
-    <div style="display: flex; flex-direction: column; gap: 12px; min-width: 0;">
-        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #3c4043; padding-bottom: 10px; gap: 10px;">
+    <div class="bot-side-col" style="display: flex; flex-direction: column; gap: 12px; min-width: 0;">
+        <div class="bot-profile" style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #3c4043; padding-bottom: 10px; gap: 10px;">
             <div style="display: flex; align-items: center; gap: 10px;">
                 <div id="botAvatar" style="font-size: 26px; background: #2b2b36; border: 1px solid #3c4043; width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center;">🤖</div>
                 <div>
@@ -1582,7 +1618,6 @@ td.style.cursor = 'pointer';
 
     function initPbStockfish(paths) {
         var list = paths || new Array(
-            'stockfish/stockfish-19-lite-single.js#stockfish-19-lite-single.wasm',
             'stockfish-19-lite-single.js#stockfish-19-lite-single.wasm'
         );
         if (!list.length) { disablePbStockfish('Stockfish files not found'); return; }
@@ -3252,5 +3287,19 @@ document.getElementById('msg').innerText = "Your Turn (White)";
   <script src="sidebar.js"></script>
 
          <p id="contact">If there is any errors or fixes that you would like to add, contact psmith@sageridge.org</p>
+<script>
+/* Hides the empty move list before a game on phones and keeps the newest move in view. */
+(function initMobilePlayLayout() {
+  var card = document.getElementById('botSelectorCard'), log = document.getElementById('pgnBox');
+  if (!card || !log) return;
+  function sync() {
+    document.body.classList.toggle('bot-pregame', card.style.display !== 'none');
+    log.scrollLeft = log.scrollWidth;
+  }
+  new MutationObserver(sync).observe(card, { attributes: true, attributeFilter: ['style'] });
+  new MutationObserver(sync).observe(log, { childList: true, characterData: true, subtree: true });
+  sync();
+})();
+</script>
 </body>
 </html>

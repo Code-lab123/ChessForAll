@@ -270,8 +270,8 @@
         </div>
         <div class="oe-controls">
           <button type="button" class="oe-btn" onclick="oeStepTo(0)" title="Start">⏮</button>
-          <button type="button" class="oe-btn" onclick="oeStepTo(oePly - 1)" title="Back">◀</button>
-          <button type="button" class="oe-btn" onclick="oeStepTo(oePly + 1)" title="Forward">▶</button>
+          <button type="button" class="oe-btn" onclick="oeStepBy(-1)" title="Back">◀</button>
+          <button type="button" class="oe-btn" onclick="oeStepBy(1)" title="Forward">▶</button>
           <button type="button" id="oe-flip-btn" class="oe-btn" onclick="oeFlip = !oeFlip; oeRender()" title="Flip Board (F)">⇅ Flip</button>
           <button type="button" class="oe-btn" onclick="oeReset()" title="Reset">↻ Reset</button>
         </div>
@@ -323,16 +323,16 @@
     var ECO_LIST = new Array(
       { seq: "e4 e5 Nf3 Nc6 Bb5", name: "C60 · Ruy Lopez", url: "Ruy-Lopez.html" },
       { seq: "e4 e5 Nf3 Nc6 Bc4", name: "C50 · Italian Game", url: "Italian.html" },
-      { seq: "e4 e5 Nf3 Nc6 d4", name: "C44 · Scotch Game", url: "Scotch.html" },
+      { seq: "e4 e5 Nf3 Nc6 d4", name: "C44 · Scotch Game", url: "Scotch-Game.html" },
       { seq: "e4 e5 Nf3 Nf6", name: "C42 · Petrov's Defense", url: "Petrov.html" },
       { seq: "e4 e5 f4", name: "C30 · King's Gambit", url: "Kings-Gambit.html" },
       { seq: "e4 c5 Nf3 d6 d4", name: "B50 · Open Sicilian", url: "Sicillian.html" },
       { seq: "e4 c5 c3", name: "B22 · Alapin Sicilian", url: "Sicillian.html" },
       { seq: "e4 c5", name: "B20 · Sicilian Defense", url: "Sicillian.html" },
-      { seq: "e4 e6", name: "C00 · French Defense", url: "French.html" },
+      { seq: "e4 e6", name: "C00 · French Defense", url: "French-Defense.html" },
       { seq: "e4 c6", name: "B10 · Caro-Kann Defense", url: "Caro-Kann.html" },
       { seq: "e4 d5", name: "B01 · Scandinavian Defense", url: "Scandinavian.html" },
-      { seq: "e4 d6", name: "B07 · Pirc Defense", url: "Pirc.html" },
+      { seq: "e4 d6", name: "B07 · Pirc Defense", url: "Perc.html" },
       { seq: "d4 d5 c4 e6", name: "D30 · Queen's Gambit Declined", url: "Queens-Gambit.html" },
       { seq: "d4 d5 c4 c6", name: "D10 · Slav Defense", url: "Slav.html" },
       { seq: "d4 d5 c4", name: "D06 · Queen's Gambit", url: "Queens-Gambit.html" },
@@ -340,7 +340,7 @@
       { seq: "d4 Nf6 c4 g6", name: "E60 · King's Indian Defense", url: "Kings-Indian.html" },
       { seq: "d4 Nf6 c4 e6 Nc3 Bb4", name: "E20 · Nimzo-Indian Defense", url: "Nimzo-Indian.html" },
       { seq: "c4", name: "A10 · English Opening", url: "English.html" },
-      { seq: "Nf3", name: "A04 · Réti Opening", url: "Reti.html" },
+      { seq: "Nf3", name: "A04 · Réti Opening", url: "reti-opening.html" },
       { seq: "e4", name: "B00 · King's Pawn Game", url: "Openings.html" },
       { seq: "d4", name: "A40 · Queen's Pawn Game", url: "Openings.html" }
     );
@@ -348,6 +348,7 @@
     window.oeFlip = false;
     var oeLine = new Array({ fen: START_FEN, san: '', from: -1, to: -1 });
     var oePly = 0;
+    window.oeStepBy = function(d) { window.oeStepTo(oePly + d); };
     var oeSel = null;
     var MASTER_GAMES = new Array();
 
@@ -519,7 +520,6 @@
 
     function initSf(paths) {
       var list = paths || Array.of(
-        'stockfish/stockfish-19-lite-single.js#stockfish-19-lite-single.wasm',
         'stockfish-19-lite-single.js#stockfish-19-lite-single.wasm'
       );
       var pill = document.getElementById('oe-sf-pill');

@@ -450,6 +450,13 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
     var needsAllUsers = Boolean(forceFull) || page.indexOf('leaderboard') !== -1 || page.indexOf('friends') !== -1;
     var curKey = (localStorage.getItem('chessSiteCurrentUser') || '').trim().toLowerCase();
 
+    // Guests have no account to sync. Skipping here saves a full player-list download on every page view.
+    // Home, Leaderboard and login still fetch the list themselves when they need it.
+    if (!curKey && !forceFull) {
+      if (window.ChessAuth) window.ChessAuth.cloudStatus = 'online';
+      return true;
+    }
+
     try {
       var db = {};
       try { db = JSON.parse(localStorage.getItem('chessSiteUsersDB') || '{}'); } catch (e) {}

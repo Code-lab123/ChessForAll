@@ -315,10 +315,11 @@
     .th-btn:hover { background: #363644; }
     .th-btn-accent { background: #7fffd4; color: #16161b; border-color: #7fffd4; font-weight: 800; }
     .th-btn-accent:hover { background: #64e8bc; }
+    @media (max-width: 680px) { .theater-board-row #theaterBoard { width: min(calc(100vw - 90px), 380px) !important; height: min(calc(100vw - 90px), 380px) !important; } }
         @media (max-width: 900px) {
       body { padding: 62px 10px 84px 10px !important; overflow-x: hidden !important; }
-      .theater-grid { grid-template-columns: 1fr; gap: 14px; }
-      .theater-board-box { width: min(94vw, 420px); }
+      .theater-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+      .theater-grid > * { min-width: 0; } .theater-board-box { width: min(100%, 420px); }
       #theaterBoard { width: calc(min(94vw, 420px) - 28px); height: calc(min(94vw, 420px) - 28px); }
       .theater-moves, .switcher-list { height: 220px; }
       .th-sq { font-size: clamp(24px, 7.2vw, 34px); }
@@ -653,7 +654,7 @@
     var thSfWorker = null, thSfReady = false, thEvalTimer = null;
     (function bootWatchStockfish() {
       try {
-        thSfWorker = new Worker('stockfish/stockfish-19-lite-single.js#stockfish-19-lite-single.wasm');
+        thSfWorker = new Worker('stockfish-19-lite-single.js#stockfish-19-lite-single.wasm');
         thSfWorker.onmessage = function(ev) {
           var line = String(ev.data || '');
           if (line.indexOf('uciok') !== -1) { thSfWorker.postMessage('isready'); return; }

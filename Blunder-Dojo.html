@@ -143,7 +143,7 @@
       body { padding: 62px 10px calc(84px + env(safe-area-inset-bottom)) 10px !important; }
       .bd-grid { grid-template-columns: 1fr; }
       .bd-studio { grid-template-columns: 1fr; padding: 12px; gap: 12px; }
-      .bd-board-box { width: min(92vw, 410px); height: min(92vw, 410px); margin: 0 auto; }
+      .bd-studio, .bd-vault { box-sizing: border-box; min-width: 0; } .bd-board-box { width: min(calc(100vw - 46px), 410px); height: min(calc(100vw - 46px), 410px); margin: 0 auto; }
       .bd-btn { min-height: 40px; touch-action: manipulation; }
       .bd-vault { max-height: 240px; }
     }
@@ -641,7 +641,7 @@
         var bdSfWorker = null, bdSfReady = false;
     (function bootDojoSf() {
       try {
-        bdSfWorker = new Worker('stockfish/stockfish-19-lite-single.js#stockfish-19-lite-single.wasm');
+        bdSfWorker = new Worker('stockfish-19-lite-single.js#stockfish-19-lite-single.wasm');
         bdSfWorker.onmessage = function(ev) {
           var line = String(ev.data || '');
           if (line.indexOf('uciok') !== -1) { bdSfWorker.postMessage('isready'); return; }
