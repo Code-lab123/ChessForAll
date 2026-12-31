@@ -234,18 +234,8 @@
       if (!Array.isArray(usernames) || !usernames.length || !window.ClubDB || !window.ClubDB.ready) return;
       var clean = usernames.map(function(u) { return String(u || '').toLowerCase(); }).filter(Boolean);
       try {
-        await window.ClubDB.ensureSession();
-        var inFilter = '(' + clean.map(function(u) { return '"' + u.replace(/"/g, '') + '"'; }).join(',') + ')';
-        var res = await fetch(
-          window.ClubDB.url + '/rest/v1/club_leaderboard_view?username=in.' + encodeURIComponent(inFilter) + '&select=username,data',
-          { headers: window.ClubDB.getHeaders('') }
-        );
-        if (res.ok) {
-          var rows = await res.json();
-          (rows || []).forEach(function(r) {
-            if (r && r.username && r.data) rosterProfiles[r.username.toLowerCase()] = r.data;
-          });
-        }
+        var found = await window.ClubDB.getPlayers(clean);
+        Object.keys(found).forEach(function(k) { rosterProfiles[k] = found[k]; });
       } catch (e) {}
     }
 

@@ -1053,11 +1053,9 @@
       renderHomeStats();
       window.addEventListener('storage', renderHomeStats);
 
-      // Only fetch leaderboard from Supabase once every 5 minutes to keep egress near 0 for 1,000+ users
-      var lastLbFetch = parseInt(localStorage.getItem('cfaHomeLbCacheAt') || '0', 10);
-      if (window.ChessAuth && typeof window.ChessAuth.syncFromCloud === 'function' && (Date.now() - lastLbFetch > 300000)) {
-        localStorage.setItem('cfaHomeLbCacheAt', String(Date.now()));
-        await window.ChessAuth.syncFromCloud(true);
+      // The small player list is shared with the Leaderboard and reused for 10 minutes
+      if (window.ChessAuth && typeof window.ChessAuth.refreshPlayers === 'function') {
+        await window.ChessAuth.refreshPlayers(600000);
         renderHomeStats();
       }
     })();

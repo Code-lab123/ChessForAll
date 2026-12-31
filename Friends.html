@@ -1131,37 +1131,16 @@
       renderRoomsList(ctx);
     });
 
-        async function syncOnlyMyRow() {
-      var db = window.ClubDB;
-      var ctx = getContext(false);
-      if (!db || !db.ready || !ctx || !ctx.myKey) return false;
-      try {
-        if (db.ensureSession) await db.ensureSession();
-        var res = await fetch(db.url + '/rest/v1/club_users?username=eq.' + encodeURIComponent(ctx.myKey) + '&select=username,data', { headers: db.getHeaders ? db.getHeaders('') : { 'apikey': db.key } });
-
-        if (res.ok) {
-          var rows = await res.json();
-          if (rows && rows.at(0) && rows.at(0).data) {
-            var localUsers = window.ChessAuth.getUsers() || {};
-            localUsers[ctx.myKey] = Object.assign({}, localUsers[ctx.myKey] || {}, rows.at(0).data);
-            localStorage.setItem('chessSiteUsersDB', JSON.stringify(localUsers));
-            return true;
-          }
-        }
-      } catch (e) {}
-      return false;
-    }
-
     async function renderAll(shouldSyncCloud) {
-      if (shouldSyncCloud) {
-        var gotSingle = await syncOnlyMyRow();
-        if (!gotSingle && window.ChessAuth && window.ChessAuth.syncFromCloud) {
-          try { await window.ChessAuth.syncFromCloud(); } catch (e) {}
-        }
+      if (shouldSyncCloud && window.ChessAuth && window.ChessAuth.syncFromCloud) {
+        renderAll(false);
+        try {
+          await window.ChessAuth.syncFromCloud();
+          await window.ChessAuth.refreshSocial();
+        } catch (e) {}
       }
       var ctx = getContext(false);
       if (!ctx) return;
-      if (typeof window.broadcastClubPulse === 'function') window.broadcastClubPulse({ presence: ctx.myKey });
       renderOrganizer(ctx);
       renderRoomsList(ctx);
       renderChatBox(ctx);
@@ -1172,6 +1151,12 @@
     });
 
     renderAll(true);
+    // Someone just messaged or added me: fetch it now instead of waiting for the next sync
+    var pingTimer = null;
+    window.cfaOnSocialPing = function() {
+      clearTimeout(pingTimer);
+      pingTimer = setTimeout(function() { renderAll(true); }, 1500);
+    };
     setInterval(function() { if (!document.hidden) renderAll(false); }, 2500);
   })();
   </script>

@@ -56,7 +56,22 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
   }
 
     var _anonPromise = null;
-  var _anonBackoffUntil = 0;
+  var ANON_BACKOFF_KEY = 'cfaAnonBackoffUntil';
+
+  function anonHeaders() {
+    return { 'apikey': SUPABASE_ANON_KEY, 'Content-Type': 'application/json' };
+  }
+
+  function storeAnonSession(data) {
+    if (!data || !data.access_token) return null;
+    localStorage.setItem(ANON_JWT_KEY, JSON.stringify({
+      access_token: data.access_token,
+      refresh_token: data.refresh_token || '',
+      expires_at: data.expires_at || (Math.floor(Date.now() / 1000) + 3600),
+      user_id: data.user && data.user.id
+    }));
+    return data.access_token;
+  }
 
   async function ensureAnonSession() {
     try {
@@ -64,31 +79,26 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
       if (sess && sess.access_token && sess.expires_at && (Date.now() / 1000) < (sess.expires_at - 120)) {
         return sess.access_token;
       }
-      if (Date.now() < _anonBackoffUntil) return null;
+      var backoffLeft = (parseInt(localStorage.getItem(ANON_BACKOFF_KEY) || '0', 10) || 0) - Date.now();
+      if (backoffLeft > 0 && backoffLeft <= 300000) return null;
       if (_anonPromise) return await _anonPromise;
 
       _anonPromise = (async function() {
-        var res = await fetch(SUPABASE_URL + '/auth/v1/signup', {
-          method: 'POST',
-          headers: {
-            'apikey': SUPABASE_ANON_KEY,
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({ data: {} })
-        });
-        if (res.ok) {
-          var data = await res.json();
-          if (data && data.access_token) {
-            localStorage.setItem(ANON_JWT_KEY, JSON.stringify({
-              access_token: data.access_token,
-              expires_at: data.expires_at || (Math.floor(Date.now() / 1000) + 3600),
-              user_id: data.user && data.user.id
-            }));
-            return data.access_token;
+        // Renew this browser's existing guest pass instead of creating a new one every hour
+        if (sess && sess.refresh_token) {
+          var ren = await fetch(SUPABASE_URL + '/auth/v1/token?grant_type=refresh_token', {
+            method: 'POST', headers: anonHeaders(), body: JSON.stringify({ refresh_token: sess.refresh_token })
+          });
+          if (ren.ok) {
+            var renTok = storeAnonSession(await ren.json());
+            if (renTok) return renTok;
           }
-        } else if (res.status === 429) {
-          _anonBackoffUntil = Date.now() + 5 * 60 * 1000;
         }
+        var res = await fetch(SUPABASE_URL + '/auth/v1/signup', {
+          method: 'POST', headers: anonHeaders(), body: JSON.stringify({ data: {} })
+        });
+        if (res.ok) return storeAnonSession(await res.json());
+        if (res.status === 429) localStorage.setItem(ANON_BACKOFF_KEY, String(Date.now() + 5 * 60 * 1000));
         return null;
       })();
 
@@ -100,8 +110,40 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
       return null;
     }
   }
-  ensureAnonSession();
+  // Only pages that talk to the database straight away need a pass up front; the rest get one when needed
+  if (localStorage.getItem('chessSiteCurrentUser') ||
+      /play-online|variants|arena|watch|friends|puzzle-maker|bot-maker|classroom|leaderboard|account/i.test(location.pathname)) {
+    ensureAnonSession();
+  }
 
+  // The player list only needs these small fields. Saved games, pictures, chats and blunders are left out.
+  var LIST_FIELDS = ['displayName', 'elo', 'solved', 'attempts', 'streak', 'bestStreak', 'rush3', 'rush5', 'rushSurv',
+    'onlineElo', 'peakOnlineElo', 'onlineGames', 'onlineWins', 'botElo', 'botWins', 'botLosses', 'botDraws', 'peakPuzElo',
+    'peakBotElo', 'wins', 'privacy', 'bannedReason', 'is_banned', 'isBanned', 'isBot', 'equippedTitle', 'variantStats',
+    'tournamentMedals', 'examsDone', 'lessonsDone', 'guessEloStats', 'dailySolved', 'dailyCount', 'dailyActivityStreak', 'lastUpdated'];
+  var _roomSeen = {};
+
+  async function fetchView(fields, filter) {
+    await ensureAnonSession();
+    var sel = 'username,' + fields.map(function(f) { return f.indexOf(':') === -1 ? (f + ':data->' + f) : f; }).join(',');
+    var res = await fetch(SUPABASE_URL + '/rest/v1/club_leaderboard_view?select=' + sel + (filter ? '&' + filter : ''), { headers: getAuthHeaders('') });
+    if (!res.ok) {
+      window._lastSupaErr = 'GET ' + res.status;
+      throw new Error('Supabase users fetch failed: ' + res.status);
+    }
+    var map = {};
+    (await res.json()).forEach(function(r) {
+      if (!r || !r.username) return;
+      var o = {};
+      Object.keys(r).forEach(function(k) { if (k !== 'username' && r[k] !== null) o[k] = r[k]; });
+      map[r.username.toLowerCase()] = o;
+    });
+    return map;
+  }
+
+  function nameFilter(names) {
+    return 'username=in.' + encodeURIComponent('(' + names.map(function(n) { return '"' + String(n).toLowerCase().replace(/["\\]/g, '') + '"'; }).join(',') + ')');
+  }
 
   window.ClubDB = {
     ready: SUPABASE_URL.indexOf('http') === 0 && SUPABASE_ANON_KEY.length > 15,
@@ -109,24 +151,41 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
     key: SUPABASE_ANON_KEY,
     getHeaders: getAuthHeaders,
     ensureSession: ensureAnonSession,
-        getAllUsers: async function() {
-      if (!this.ready) return null;
-      await ensureAnonSession();
-            var res = await fetch(SUPABASE_URL + '/rest/v1/club_leaderboard_view?select=username,data', { headers: getAuthHeaders('') });
+    getAllUsers: async function() {
+      return this.ready ? fetchView(LIST_FIELDS) : null;
+    },
 
-              if (!res.ok) {
-        window._lastSupaErr = 'GET ' + res.status;
-        throw new Error('Supabase users fetch failed: ' + res.status);
-      }
+    getPlayers: async function(names) {
+      return (this.ready && names && names.length) ? fetchView(LIST_FIELDS.concat('avatar'), nameFilter(names)) : {};
+    },
 
+    getAvatars: async function() {
+      return this.ready ? fetchView(['avatar'], 'data->>avatar=not.is.null') : {};
+    },
 
+    getBotGames: async function(names) {
+      return (this.ready && names && names.length) ? fetchView(['botGames', 'lastUpdated'], nameFilter(names)) : {};
+    },
 
-      var rows = await res.json();
-      var map = {};
-      rows.forEach(function(r) {
-        if (r && r.username && r.data) map[r.username.toLowerCase()] = r.data;
+    // Friends, requests, groups, and only the chat threads that are with me
+    getSocial: async function(myKey) {
+      if (!this.ready || !myKey) return {};
+      var simple = /^[a-z][a-z0-9_]*$/.test(myKey);
+      var map = await fetchView(['lastUpdated', 'displayName', 'friends', 'friendRequests', 'sentRequests', 'chatGroups',
+        simple ? ('thread:data->dms->' + myKey) : 'dms']);
+      Object.keys(map).forEach(function(k) {
+        var thread = simple ? map[k].thread : (map[k].dms && map[k].dms[myKey]);
+        delete map[k].thread; delete map[k].dms;
+        if (Array.isArray(thread)) map[k].threadWithMe = thread;
       });
       return map;
+    },
+
+    // A few bytes: tells us whether our own account changed on another device
+    getUserHead: async function(key) {
+      if (!this.ready || !key) return null;
+      var map = await fetchView(['lastUpdated', 'bannedReason', 'is_banned', 'friendRequests'], 'username=eq.' + encodeURIComponent(key));
+      return map[key] || null;
     },
 
                getSingleUser: async function(usernameKey, passHashOverride) {
@@ -243,6 +302,7 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
     },
         getOpenRooms: async function(prefix) {
       if (!this.ready) return [];
+      await ensureAnonSession();
       var p = encodeURIComponent(String(prefix || 'VAR-') + '*');
       var res = await fetch(SUPABASE_URL + '/rest/v1/live_rooms?code=like.' + p + '&select=code,data&order=updated_at.desc&limit=12', { headers: getAuthHeaders('') });
       if (!res.ok) return [];
@@ -252,10 +312,37 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
 
     getRoom: async function(code) {
       if (!this.ready || !code) return null;
+      await ensureAnonSession();
       var res = await fetch(SUPABASE_URL + '/rest/v1/live_rooms?code=eq.' + encodeURIComponent(code) + '&select=data', { headers: getAuthHeaders('') });
       if (!res.ok) return null;
       var rows = await res.json();
       return (rows && rows[0] && rows[0].data) ? rows[0].data : null;
+    },
+
+    // Returns the room only if it changed since the last time we asked, otherwise null
+    getRoomIfChanged: async function(code) {
+      if (!this.ready || !code) return null;
+      await ensureAnonSession();
+      var seen = _roomSeen[code];
+      var res = await fetch(SUPABASE_URL + '/rest/v1/live_rooms?code=eq.' + encodeURIComponent(code) +
+        (seen ? '&updated_at=neq.' + encodeURIComponent(seen) : '') + '&select=data,updated_at', { headers: getAuthHeaders('') });
+      if (!res.ok) return null;
+      var rows = await res.json();
+      if (!rows || !rows[0] || !rows[0].data) return null;
+      _roomSeen[code] = rows[0].updated_at;
+      return rows[0].data;
+    },
+
+    // Refreshes a waiting room, but never overwrites it once somebody has joined
+    touchWaitingRoom: async function(code, roomData) {
+      if (!this.ready || !code) return false;
+      await ensureAnonSession();
+      var res = await fetch(SUPABASE_URL + '/rest/v1/live_rooms?code=eq.' + encodeURIComponent(code) + '&data->>status=eq.waiting', {
+        method: 'PATCH',
+        headers: getAuthHeaders('return=minimal'),
+        body: JSON.stringify({ data: roomData, updated_at: new Date().toISOString() })
+      });
+      return res.ok;
     },
         saveRoom: async function(code, roomData) {
       if (!this.ready || !code) return false;
@@ -437,38 +524,88 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
     }
   }
 
-  var lastFullCloudSyncAt = 0;
-  var FULL_SYNC_COOLDOWN_MS = 15000;
+  var PLAYERS_AT_KEY = 'cfaPlayersSyncedAt', AVATARS_AT_KEY = 'cfaAvatarsSyncedAt', ME_FULL_AT_KEY = 'cfaMeFullAt_';
+  var PLAYERS_MAX_AGE_MS = 600000, AVATARS_MAX_AGE_MS = 86400000, ME_FULL_MAX_AGE_MS = 1800000;
+  var _playersPromise = null, _mePromise = null, _meKey = '', _meDoneAt = 0;
 
-  async function syncFromCloud(forceFull) {
-    if (!window.ClubDB || !window.ClubDB.ready) {
-      window.ChessAuth.cloudStatus = 'local';
-      return false;
-    }
+  function readRawDb() {
+    try { return JSON.parse(localStorage.getItem(USERS_KEY) || '{}') || {}; } catch (e) { return {}; }
+  }
+  function isFresh(key, maxAgeMs) {
+    var age = Date.now() - (parseInt(localStorage.getItem(key) || '0', 10) || 0);
+    return age >= 0 && age < maxAgeMs;
+  }
 
-    var page = (window.location.pathname || '').toLowerCase();
-    var needsAllUsers = Boolean(forceFull) || page.indexOf('leaderboard') !== -1 || page.indexOf('friends') !== -1;
-    var curKey = (localStorage.getItem('chessSiteCurrentUser') || '').trim().toLowerCase();
+  // One shared copy of the player list for Home, Leaderboard and Friends. Reused for 10 minutes.
+  function refreshPlayers(maxAgeMs) {
+    if (!window.ClubDB || !window.ClubDB.ready) return Promise.resolve(false);
+    if (_playersPromise) return _playersPromise;
+    if (maxAgeMs && isFresh(PLAYERS_AT_KEY, maxAgeMs) && Object.keys(getUsers()).length > 1) return Promise.resolve(true);
 
-    // Guests have no account to sync. Skipping here saves a full player-list download on every page view.
-    // Home, Leaderboard and login still fetch the list themselves when they need it.
-    if (!curKey && !forceFull) {
-      if (window.ChessAuth) window.ChessAuth.cloudStatus = 'online';
-      return true;
-    }
+    _playersPromise = (async function() {
+      try {
+        var wantAvatars = !isFresh(AVATARS_AT_KEY, AVATARS_MAX_AGE_MS);
+        var got = await Promise.all([
+          window.ClubDB.getAllUsers(),
+          wantAvatars ? window.ClubDB.getAvatars().catch(function() { return null; }) : null
+        ]);
+        var cloudUsers = got[0], avatars = got[1];
+        if (!cloudUsers) return false;
+        cloudStatus = 'online';
 
-    try {
-      var db = {};
-      try { db = JSON.parse(localStorage.getItem('chessSiteUsersDB') || '{}'); } catch (e) {}
+        var curKey = (localStorage.getItem(SESSION_KEY) || '').trim().toLowerCase();
+        var db = readRawDb();
+        Object.keys(cloudUsers).forEach(function(k) {
+          if (k === curKey && db[curKey]) return;
+          var localTs = (db[k] && db[k].lastUpdated) || 0;
+          if ((cloudUsers[k].lastUpdated || 0) >= localTs || !db[k]) db[k] = Object.assign({}, db[k] || {}, cloudUsers[k]);
+        });
+        if (avatars) {
+          Object.keys(avatars).forEach(function(k) {
+            if (k !== curKey && db[k] && avatars[k].avatar) db[k].avatar = avatars[k].avatar;
+          });
+        }
+        var iAmMissing = Boolean(curKey && !cloudUsers[curKey] && db[curKey] && isValidUserRecord(curKey, db[curKey]));
+        if (iAmMissing) db[curKey].lastUpdated = Date.now();
+        localStorage.setItem(USERS_KEY, JSON.stringify(db));
+        localStorage.setItem(PLAYERS_AT_KEY, String(Date.now()));
+        if (avatars) localStorage.setItem(AVATARS_AT_KEY, String(Date.now()));
+        if (iAmMissing) await window.ClubDB.upsertUsers(db);
+        return true;
+      } catch (e) {
+        cloudStatus = 'blocked';
+        window._lastSupaErr = (e && e.message) ? e.message : 'SyncErr';
+        return false;
+      } finally { _playersPromise = null; }
+    })();
+    return _playersPromise;
+  }
 
-      if (!needsAllUsers && curKey) {
+  // Bring in changes made to my own account on another device
+  function syncMyRecord(curKey, needsFull) {
+    if (_mePromise && _meKey === curKey) return _mePromise;
+    if (_meKey === curKey && (Date.now() - _meDoneAt) < 5000) return Promise.resolve(true);
+    _meKey = curKey;
+
+    _mePromise = (async function() {
+      try {
+        var mine = readRawDb()[curKey];
+        if (!needsFull && mine && mine._syncVersion && mine.lastUpdated && isFresh(ME_FULL_AT_KEY + curKey, ME_FULL_MAX_AGE_MS)) {
+          var head = await window.ClubDB.getUserHead(curKey);
+          if (head && !head.bannedReason && !head.is_banned && head.lastUpdated && head.lastUpdated <= mine.lastUpdated &&
+              (head.friendRequests || []).length === (mine.friendRequests || []).length) {
+            cloudStatus = 'online';
+            _meDoneAt = Date.now();
+            return true;
+          }
+        }
+
         var single = await window.ClubDB.getSingleUser(curKey);
-        window.ChessAuth.cloudStatus = 'online';
+        cloudStatus = 'online';
+        var db = readRawDb();
         if (single) {
-                   var localTs = (db[curKey] && db[curKey].lastUpdated) || 0;
-          var cloudTs = single.lastUpdated || 0;
-          if (cloudTs >= localTs || !db[curKey]) {
-            var localRec = db[curKey] || {};
+          var localRec = db[curKey] || {};
+          if ((single.lastUpdated || 0) >= (localRec.lastUpdated || 0) || !db[curKey]) {
             var savedPass = localRec.passwordHash || localStorage.getItem('cfaSessionPassHash_' + curKey) || '';
             var todayStr = getTodayDateStr();
             var keepToday = (localRec.lastActivityDate === todayStr && single.lastActivityDate !== todayStr);
@@ -477,59 +614,73 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
             if (savedPass) db[curKey].passwordHash = savedPass;
             if (keepStreak > 0) db[curKey].dailyActivityStreak = keepStreak;
             if (keepToday) db[curKey].lastActivityDate = todayStr;
-            localStorage.setItem('chessSiteUsersDB', JSON.stringify(db));
+            localStorage.setItem(USERS_KEY, JSON.stringify(db));
           }
-
-
+          localStorage.setItem(ME_FULL_AT_KEY + curKey, String(Date.now()));
         } else if (db[curKey] && isValidUserRecord(curKey, db[curKey])) {
           db[curKey].lastUpdated = Date.now();
           await window.ClubDB.upsertUsers(db);
         }
+        _meDoneAt = Date.now();
         return true;
-      }
+      } catch (e) {
+        cloudStatus = 'blocked';
+        window._lastSupaErr = (e && e.message) ? e.message : 'SyncErr';
+        return false;
+      } finally { _mePromise = null; }
+    })();
+    return _mePromise;
+  }
 
-      if (!forceFull && Object.keys(db).length > 1 && (Date.now() - lastFullCloudSyncAt) < FULL_SYNC_COOLDOWN_MS) {
-        window.ChessAuth.cloudStatus = 'online';
-        return true;
-      }
-
-      var cloudUsers = await window.ClubDB.getAllUsers();
-      window.ChessAuth.cloudStatus = 'online';
-      lastFullCloudSyncAt = Date.now();
-      var missingInCloud = false;
-
-      if (cloudUsers && typeof cloudUsers === 'object') {
-        Object.keys(cloudUsers).forEach(function(k) {
-          if (k === curKey && db[curKey]) return;
-          var localTs = (db[k] && db[k].lastUpdated) || 0;
-          var cloudTs = (cloudUsers[k] && cloudUsers[k].lastUpdated) || 0;
-          if (cloudTs >= localTs || !db[k]) {
-            db[k] = Object.assign({}, db[k] || {}, cloudUsers[k]);
-          }
-        });
-        if (curKey) {
-          var myFull = await window.ClubDB.getSingleUser(curKey);
-          if (myFull && ((myFull.lastUpdated || 0) >= ((db[curKey] && db[curKey].lastUpdated) || 0) || !db[curKey])) {
-            db[curKey] = Object.assign({}, db[curKey] || {}, myFull);
-          }
-        }
-        Object.keys(db).forEach(function(k) {
-          if (isValidUserRecord(k, db[k]) && !cloudUsers[k]) {
-            db[k].lastUpdated = Date.now();
-            missingInCloud = true;
-          }
-        });
-        localStorage.setItem('chessSiteUsersDB', JSON.stringify(db));
-        if (missingInCloud) {
-          await window.ClubDB.upsertUsers(db);
-        }
-      }
-      return true;
-    } catch (e) {
-      window.ChessAuth.cloudStatus = 'blocked';
-      window._lastSupaErr = (e && e.message) ? e.message : 'SyncErr';
+  async function syncFromCloud(forceFull) {
+    if (!window.ClubDB || !window.ClubDB.ready) {
+      cloudStatus = 'local';
       return false;
     }
+    var page = (window.location.pathname || '').toLowerCase();
+    var onFriends = page.indexOf('friends') !== -1;
+    var needsAllUsers = Boolean(forceFull) || onFriends || page.indexOf('leaderboard') !== -1;
+    var curKey = (localStorage.getItem(SESSION_KEY) || '').trim().toLowerCase();
+
+    // Guests have no account to sync, so an ordinary page view costs them nothing
+    if (!curKey && !forceFull) { cloudStatus = 'online'; return true; }
+
+    var done = await Promise.all([
+      curKey ? syncMyRecord(curKey, onFriends || page.indexOf('account') !== -1) : true,
+      needsAllUsers ? refreshPlayers(forceFull ? 0 : PLAYERS_MAX_AGE_MS) : true
+    ]);
+    return done[0] && done[1];
+  }
+
+  // Friends page: friend lists, requests, groups and my own chat threads
+  var _socialPromise = null;
+  function refreshSocial() {
+    var curKey = (localStorage.getItem(SESSION_KEY) || '').trim().toLowerCase();
+    if (!curKey || !window.ClubDB || !window.ClubDB.ready) return Promise.resolve(false);
+    if (_socialPromise) return _socialPromise;
+    _socialPromise = (async function() {
+      try {
+        var social = await window.ClubDB.getSocial(curKey);
+        var db = readRawDb();
+        Object.keys(social).forEach(function(k) {
+          if (k === curKey) return;
+          var s = social[k], thread = s.threadWithMe;
+          delete s.threadWithMe;
+          var ts = s.lastUpdated || 0;
+          delete s.lastUpdated;
+          if (!db[k]) db[k] = {};
+          if (ts >= (db[k].lastUpdated || 0)) Object.assign(db[k], s);
+          if (thread) {
+            db[k].dms = db[k].dms || {};
+            db[k].dms[curKey] = thread;
+          }
+        });
+        localStorage.setItem(USERS_KEY, JSON.stringify(db));
+        return true;
+      } catch (e) { return false; }
+      finally { _socialPromise = null; }
+    })();
+    return _socialPromise;
   }
 
     async function pushAllToCloud(dbOverride, eloDelta) {
@@ -586,8 +737,9 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
       for (var i = 0; i < localStorage.length; i++) {
         var lsKey = localStorage.key(i);
         if (!lsKey) continue;
-        var lowKey = lsKey.toLowerCase();
-        if (lowKey.indexOf('chess') !== -1 || lowKey.indexOf('club') !== -1 || lsKey === USERS_KEY) {
+        // Only the player list holds accounts. Checking other saved items here used to erase them on every
+        // page load (guest pass, solved daily puzzles, achievements).
+        if (lsKey === USERS_KEY) {
           var rawVal = localStorage.getItem(lsKey);
           if (!rawVal || rawVal.charAt(0) !== '{') continue;
           var parsed = JSON.parse(rawVal);
@@ -1045,6 +1197,8 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
     getUsers: getUsers,
     saveUsers: saveUsers,
     syncFromCloud: syncFromCloud,
+    refreshPlayers: refreshPlayers,
+    refreshSocial: refreshSocial,
     deleteAccount: deleteAccount,
     clearLocalPlayerSession: clearLocalPlayerSession,
     get cloudStatus() { return cloudStatus; },
@@ -1555,8 +1709,9 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
       msgEl.style.color = '#7fffd4';
       msgEl.textContent = 'Connecting...';
 
-         await syncFromCloud(true);
-   var db = getUsers();
+      // Sign-up needs the current list to see whether the name is taken. Logging in only needs one account.
+      if (mode === 'signup') await syncFromCloud(true);
+      var db = getUsers();
 
       var key = rawU.toLowerCase();
       var hashed = await hashPassword(pw);
@@ -1635,6 +1790,8 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
           return;
         }
         ensureUserDefaults(acct, rawU);
+        db[key] = acct;
+        localStorage.setItem(USERS_KEY, JSON.stringify(db));
         startSession(acct.displayName || rawU, hashed);
         loadUserStatsIntoWidget(acct.displayName || rawU);
         overlay.remove();

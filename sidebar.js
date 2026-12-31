@@ -1402,6 +1402,8 @@ boardSnapshots.set(brd, curMap);
             if (location.pathname.toLowerCase().indexOf('friends.html') === -1) {
               var curCnt = parseInt(localStorage.getItem('cfaUnreadSocial_' + me) || '0', 10) || 0;
               localStorage.setItem('cfaUnreadSocial_' + me, String(curCnt + 1));
+            } else if (typeof window.cfaOnSocialPing === 'function') {
+              window.cfaOnSocialPing();
             }
             window.refreshCfaSidebarAlerts();
           }

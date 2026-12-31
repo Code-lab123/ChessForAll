@@ -212,9 +212,48 @@
       return true;
     }
 
+    // Bot wins are counted from saved games, which are big. They are fetched only when a tab or profile
+    // shows them, only for players who have played since last time, and only the totals are kept.
+    var BOT_RECORDS_KEY = 'cfaLbBotRecordsV1';
+    var botRecords = {};
+    try { botRecords = JSON.parse(localStorage.getItem(BOT_RECORDS_KEY) || '{}') || {}; } catch (e) {}
+    var botRecordsBusy = null;
+
+    async function ensureBotRecords(list) {
+      if (botRecordsBusy) await botRecordsBusy;
+      var need = list.filter(function(u) {
+        if (u._isMe || !u.username) return false;
+        var r = botRecords[u.username.toLowerCase()];
+        return !r || r.ts < (Number(u.lastUpdated) || 0);
+      }).map(function(u) { return u.username.toLowerCase(); });
+      if (!need.length || !window.ClubDB || !window.ClubDB.getBotGames) return false;
+      botRecordsBusy = (async function() {
+        try {
+          var got = await window.ClubDB.getBotGames(need);
+          var tsByKey = {};
+          list.forEach(function(u) { tsByKey[String(u.username || '').toLowerCase()] = Number(u.lastUpdated) || 0; });
+          need.forEach(function(k) {
+            var games = (got[k] && Array.isArray(got[k].botGames)) ? got[k].botGames : [];
+            botRecords[k] = {
+              ts: Math.max(tsByKey[k] || 0, Number(got[k] && got[k].lastUpdated) || 0),
+              n: games.filter(function(g) { return g && String(g.result || '').toLowerCase() === 'win'; }).length,
+              last: games.slice(-3).map(function(g) { return { result: g && g.result, botName: g && (g.botName || g.opponent) }; })
+            };
+          });
+          localStorage.setItem(BOT_RECORDS_KEY, JSON.stringify(botRecords));
+          return true;
+        } catch (e) { return false; }
+      })();
+      var ok = await botRecordsBusy;
+      botRecordsBusy = null;
+      return ok;
+    }
+
     function getBotWins(u) {
       if (typeof u.botWins === 'number' && u.botWins > 0) return u.botWins;
       if (Number(u.botWins) > 0) return Number(u.botWins);
+      var saved = botRecords[String(u.username || '').toLowerCase()];
+      if (saved && !u._isMe) return saved.n;
       if (Array.isArray(u.botGames)) {
         return u.botGames.filter(function(g) { return g && String(g.result || '').toLowerCase() === 'win'; }).length;
       }
@@ -469,6 +508,11 @@
       }).join('');
     }
 
+    function loadBotWinsIfShown() {
+      if (activeCat !== 'bot' && activeCat !== 'games') return;
+      ensureBotRecords(cachedPlayers).then(function(changed) { if (changed) renderLbRows(); });
+    }
+
     window.switchLbCategory = function(cat) {
       activeCat = cat;
       var tabs = document.querySelectorAll('.lb-tab');
@@ -476,6 +520,7 @@
         tabs[i].classList.toggle('active', tabs[i].getAttribute('data-cat') === cat);
       }
       renderLbRows();
+      loadBotWinsIfShown();
     };
 
     function renderModalCard(u) {
@@ -484,7 +529,8 @@
       var bestStrk = Math.max(Number(u.bestStreak) || 0, Number(u.streak) || 0);
       var dispName = escHtml(u.displayName || u.username || 'Player');
       var userTag = u.username ? '@' + escHtml(u.username) : '';
-      var recentGames = Array.isArray(u.botGames) ? u.botGames.slice(-3).reverse() : [];
+      var savedRec = u._isMe ? null : botRecords[String(u.username || '').toLowerCase()];
+      var recentGames = savedRec ? (savedRec.last || []).slice().reverse() : (Array.isArray(u.botGames) ? u.botGames.slice(-3).reverse() : []);
 
       var gamesHtml = recentGames.length === 0 ? '' : '<div style="margin-top:8px;"><div style="font-size:11px; color:#888; text-transform:uppercase; margin-bottom:5px;">Recent Games</div>' +
         recentGames.map(function(g) {
@@ -526,24 +572,9 @@
       renderModalCard(u);
       document.getElementById('lbPlayerModal').classList.add('open');
 
-           var db = window.ClubDB;
-      if (db && db.ready && u.username && !u._fullLoaded) {
-        try {
-          if (db.ensureSession) await db.ensureSession();
-          var res = await fetch(
-            db.url + '/rest/v1/club_users?username=eq.' + encodeURIComponent(u.username.toLowerCase()) + '&select=username,data',
-            { headers: db.getHeaders ? db.getHeaders('') : { 'apikey': db.key } }
-          );
-
-          if (res.ok) {
-            var rows = await res.json();
-            if (rows && rows[0] && rows[0].data) {
-              Object.assign(u, rows[0].data, { _fullLoaded: true });
-              renderModalCard(u);
-              renderLbRows();
-            }
-          }
-        } catch (e) {}
+      if (await ensureBotRecords([u])) {
+        renderModalCard(u);
+        renderLbRows();
       }
     };
 
@@ -598,32 +629,22 @@
       }
     };
 
+    // Show the saved standings at once, then update them if they are more than 10 minutes old.
+    // The refresh button asks for new ones straight away (at most every 15 seconds).
     window.loadClubLeaderboard = async function(forceRefresh) {
+      var auth = window.ChessAuth || {};
+      showStandings(false);
+      var cloudOk = auth.refreshPlayers ? await auth.refreshPlayers(forceRefresh ? 15000 : 600000) : false;
+      showStandings(cloudOk);
+      connectLeaderboardRealtime();
+      loadBotWinsIfShown();
+    };
 
+    function showStandings(cloudOk) {
       var auth = window.ChessAuth || {};
       var db = (typeof auth.getUsers === 'function') ? Object.assign({}, auth.getUsers() || {}) : {};
       if (!Object.keys(db).length) {
         try { db = JSON.parse(localStorage.getItem('chessSiteUsersDB') || '{}'); } catch (e) {}
-      }
-
-            var cloudOk = false;
-      if (window.ClubDB && window.ClubDB.ready) {
-        try {
-          if (window.ClubDB.ensureSession) await window.ClubDB.ensureSession();
-          var res = await fetch(window.ClubDB.url + '/rest/v1/club_leaderboard_view?select=username,data', {
-            headers: window.ClubDB.getHeaders ? window.ClubDB.getHeaders('') : { 'apikey': window.ClubDB.key }
-          });
-
-          if (res.ok) {
-            var rows = await res.json();
-            cloudOk = true;
-            (rows || []).forEach(function(r) {
-              if (!r || !r.username || !r.data) return;
-              var k = String(r.username).trim().toLowerCase();
-              db[k] = Object.assign({}, db[k] || {}, r.data, { username: k });
-            });
-          }
-        } catch (e) {}
       }
 
       var me = (typeof auth.getUser === 'function') ? auth.getUser() : null;
@@ -633,7 +654,7 @@
         me.friends.forEach(function(f) { myFriendsSet[String(f || '').toLowerCase()] = true; });
       }
       if (me && myKey) {
-        db[myKey] = Object.assign({}, db[myKey] || {}, me, { username: myKey });
+        db[myKey] = Object.assign({}, db[myKey] || {}, me, { username: myKey, _isMe: true });
       }
 
       var players = new Array();
@@ -645,14 +666,14 @@
         players.push(u);
       });
 
+      if (!players.length && !cloudOk) return;
       cachedPlayers = players;
       var sub = document.getElementById('lbSubtitle');
       var badge = (cloudOk || auth.cloudStatus === 'online') ? '🟢 Live WebSocket Sync' : '🟡 Local Backup';
       if (sub) sub.textContent = 'Showing ' + cachedPlayers.length + ' club accounts · ' + badge;
 
       renderLbRows();
-      connectLeaderboardRealtime();
-    };
+    }
 
     window.loadClubLeaderboard(false);
 })();

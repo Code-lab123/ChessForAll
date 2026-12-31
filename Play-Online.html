@@ -1062,7 +1062,7 @@
 
            // Send instant WebSocket + DB end packet BEFORE nulling activeRoomCode!
       if (notifyRemote && finishedRoom) {
-        updateRoomInCloud(finishedRoom, { status: 'ended', reason: reasonText, endedBy: getMyIdentity().key });
+        updateRoomInCloud(finishedRoom, { status: 'ended', reason: reasonText, endResult: resultStr, endedBy: getMyIdentity().key });
       }
 
       // Keep polling finishedRoom for 60s so rematch requests & accepts arrive even if WebSocket missed
@@ -1073,7 +1073,9 @@
             clearInterval(pollRoomTimer);
             return;
           }
-          var rmPost = await fetchLiveRoomDirect(finishedRoom);
+          // Rematch messages arrive instantly over the WebSocket; the database is only a backup
+          if (isRoomSocketHealthy(finishedRoom) && postTicks % 5 !== 0) return;
+          var rmPost = await fetchLiveRoomChanged(finishedRoom);
           if (rmPost) applyIncomingRoomState(rmPost, finishedRoom, lastBaseSec);
         }, 2000);
       }
@@ -1459,6 +1461,44 @@
       return liveRoomCache[code] || null;
     }
 
+    // Same as above, but the database only sends the room back when something in it changed
+    async function fetchLiveRoomChanged(code) {
+      if (!code) return null;
+      if (window.ClubDB && window.ClubDB.ready && window.ClubDB.getRoomIfChanged) {
+        try {
+          var rm = await window.ClubDB.getRoomIfChanged(code);
+          if (rm) liveRoomCache[code] = rm;
+        } catch (e) {}
+        return liveRoomCache[code] || null;
+      }
+      return fetchLiveRoomDirect(code);
+    }
+
+    // True while the WebSocket is joined and (during a game) the opponent is still pinging us
+    function isRoomSocketHealthy(code) {
+      var ws = activeRoomWs;
+      if (!ws || ws._code !== code || ws.readyState !== 1 || !ws._joined) return false;
+      return !gameActive || (Date.now() - oppLastPingAt < 9000);
+    }
+
+    // Send now, or as soon as the socket has finished joining the room
+    function sendOverRoomSocket(code, msg) {
+      var ws = activeRoomWs;
+      if (!ws || ws._code !== code || ws.readyState > 1) return;
+      if (ws.readyState === 1 && ws._joined) { try { ws.send(msg); } catch (e) {} }
+      else ws._pending.push(msg);
+    }
+
+    // After a rematch is accepted, wait until the other player has created the new room
+    async function joinRematchWhenReady(newCode) {
+      for (var i = 0; i < 12; i++) {
+        var rm = await fetchLiveRoomDirect(newCode);
+        if (rm && rm.status === 'waiting') break;
+        await new Promise(function(res) { setTimeout(res, 400); });
+      }
+      if (!gameActive) window.joinOrHostRoom(newCode);
+    }
+
     async function updateRoomInCloud(code, patch) {
       if (!code) return false;
       var now = Date.now();
@@ -1468,21 +1508,16 @@
 
       // Broadcast instant move/end/draw events over native WebSocket (0 DB egress!)
             // Broadcast instant move/end/draw/rematch events over native WebSocket even right as activeRoomCode clears
-      if (activeRoomWs && activeRoomWs.readyState === 1 && (code === activeRoomCode || code === lastFinishedRoom)) {
-
-        try {
-          activeRoomWs.send(JSON.stringify({
-            topic: 'realtime:chess_room_' + code,
-            event: 'broadcast',
-            payload: {
-              type: 'broadcast',
-              event: 'room_patch',
-              payload: { patch: patch, by: getMyIdentity().key }
-            },
-            ref: String(now)
-          }));
-        } catch (e) {}
-      }
+      sendOverRoomSocket(code, JSON.stringify({
+        topic: 'realtime:chess_room_' + code,
+        event: 'broadcast',
+        payload: {
+          type: 'broadcast',
+          event: 'room_patch',
+          payload: { patch: patch, by: getMyIdentity().key }
+        },
+        ref: String(now)
+      }));
 
       // Only hit Postgres REST when creating, joining, ending, or offering draw (NOT on every move)
            // Hit Postgres REST on lifecycle events, or on tournament matches so spectators can watch live
@@ -1505,6 +1540,7 @@
     }
 
     async function clearQueueSlotIfOwned(code) {
+      if (String(code || '').indexOf('QUEUE-') !== 0) return;
       var qSlot = await fetchLiveRoomDirect('GLOBAL_MATCH_QUEUE');
       if (qSlot && qSlot.code === code) {
         await createFreshRoomInCloud('GLOBAL_MATCH_QUEUE', { code: null, hostKey: null, updatedAt: 0 });
@@ -1542,14 +1578,28 @@
           if (rBanner2) rBanner2.style.display = 'none';
           var card2 = document.getElementById('onlineGameOverCard');
           if (card2) card2.remove();
-          setTimeout(function() { window.joinOrHostRoom(rm.rematchRoom); }, 400);
+          joinRematchWhenReady(rm.rematchRoom);
         }
         return;
       }
 
       if (rm.status === 'ended' && rm.endedBy !== me.key) {
         var isWinForMe = rm.reason && (rm.reason.indexOf('resigned') !== -1 || rm.reason.indexOf('time') !== -1 || rm.reason.indexOf('disconnected') !== -1);
-        finishOnlineGame(isWinForMe ? 'win' : 'loss', rm.reason || 'Opponent ended the game.', false);
+        var endReason = rm.reason || 'Opponent ended the game.';
+        var endForMe = isWinForMe ? 'win' : 'loss';
+        // The other player says how it ended for them, so it is the opposite for me (a draw stays a draw)
+        if (rm.endResult === 'draw') endForMe = 'draw';
+        else if (rm.endResult === 'win') {
+          endForMe = 'loss';
+          if (endReason.indexOf('Checkmate') !== -1) endReason = 'Checkmate! ' + oppProfile.name + ' wins.';
+          else if (endReason.indexOf('time') !== -1) endReason = 'You ran out of time!';
+          else if (endReason.indexOf('disconnected') !== -1) endReason = 'You were disconnected (forfeit).';
+        } else if (rm.endResult === 'loss') {
+          endForMe = 'win';
+          if (endReason.indexOf('resigned') !== -1) endReason = oppProfile.name + ' resigned.';
+          else if (endReason.indexOf('time') !== -1) endReason = oppProfile.name + ' ran out of time!';
+        }
+        finishOnlineGame(endForMe, endReason, false);
         return;
       }
       if (rm.drawOfferBy && rm.drawOfferBy !== me.key) {
@@ -1615,6 +1665,8 @@
 
     function subscribeToRoomRealtime(code, baseSec) {
       if (!window.ClubDB || !window.ClubDB.ready) return false;
+      // Keep the socket we already have for this room instead of reconnecting
+      if (activeRoomWs && activeRoomWs._code === code && activeRoomWs.readyState <= 1) return true;
       closeRoomSocket();
       try {
         var wsUrl = window.ClubDB.url.replace(/^http/, 'ws') +
@@ -1622,6 +1674,10 @@
         var topic = 'realtime:chess_room_' + code;
         var ws = new WebSocket(wsUrl);
         activeRoomWs = ws;
+        ws._code = code;
+        ws._joined = false;
+        ws._pending = [];
+        var wsTicks = 0;
 
         ws.onopen = function() {
           ws.send(JSON.stringify({
@@ -1630,10 +1686,10 @@
             payload: { config: { broadcast: { self: false, ack: false } } },
             ref: '1'
           }));
-                    sendRoomPresencePacket('conn_ping');
+          clearInterval(activeRoomWsPing);
           activeRoomWsPing = setInterval(function() {
             if (ws.readyState === 1) {
-              ws.send(JSON.stringify({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(Date.now()) }));
+              if (++wsTicks % 6 === 0) ws.send(JSON.stringify({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(Date.now()) }));
               if (gameActive) sendRoomPresencePacket('conn_ping');
             }
           }, 4000);
@@ -1642,6 +1698,14 @@
         ws.onmessage = function(ev) {
           try {
             var msg = JSON.parse(ev.data);
+            if (msg.event === 'phx_reply' && msg.ref === '1' && msg.topic === topic) {
+              if (msg.payload && msg.payload.status === 'ok') {
+                ws._joined = true;
+                while (ws._pending.length) ws.send(ws._pending.shift());
+                if (gameActive) sendRoomPresencePacket('conn_ping');
+              }
+              return;
+            }
             if (msg.event === 'broadcast' && msg.payload && msg.payload.event === 'conn_ping') {
               var pData = msg.payload.payload;
               if (pData && pData.by !== getMyIdentity().key) {
@@ -1747,38 +1811,63 @@
 
         function startRoomPolling(code, baseSec) {
       clearInterval(pollRoomTimer);
-      var hasRealtime = subscribeToRoomRealtime(code, baseSec);
+      subscribeToRoomRealtime(code, baseSec);
       var inFlight = false;
-      var intervalMs = hasRealtime ? 1800 : 1100;
+      var isQueue = code.indexOf('QUEUE-') === 0;
+      var startedAt = Date.now(), lastPollAt = 0, lastReconnectAt = Date.now(), lastTouchAt = Date.now();
+
+      // Moves travel over the WebSocket. The database is a safety net: checked rarely while the
+      // socket is healthy, and quickly the moment it is not.
+      function pollGapMs(now) {
+        var healthy = isRoomSocketHealthy(code);
+        if (gameActive) return (healthy && now - startedAt > 6000) ? 20000 : 1500;
+        if (isQueue) return 2500;
+        return healthy ? 10000 : 2000;
+      }
 
       pollRoomTimer = setInterval(async function() {
         if (inFlight) return;
+        var now = Date.now();
+
+        if ((!activeRoomWs || activeRoomWs._code !== code || activeRoomWs.readyState > 1) && now - lastReconnectAt > 5000) {
+          lastReconnectAt = now;
+          subscribeToRoomRealtime(code, baseSec);
+        }
+        if (now - lastPollAt < pollGapMs(now)) return;
+        lastPollAt = now;
 
         inFlight = true;
         try {
-          var rm = await fetchLiveRoomDirect(code);
+          // Keep a shared room open while waiting, so a friend can still join after 30 seconds
+          var mine = liveRoomCache[code];
+          if (!gameActive && !isQueue && now - lastTouchAt > 20000 && mine && mine.status === 'waiting' && mine.hostKey === getMyIdentity().key && window.ClubDB.touchWaitingRoom) {
+            lastTouchAt = now;
+            await window.ClubDB.touchWaitingRoom(code, Object.assign({}, mine, { updatedAt: now }));
+          }
+          var rm = await fetchLiveRoomChanged(code);
           if (!rm) return;
           var me = getMyIdentity();
 
           if (!gameActive && rm.status === 'active' && rm.hostKey === me.key && rm.guestKey && rm.guestKey !== me.key) {
             await clearQueueSlotIfOwned(code);
+            if (gameActive) return;
             beginMatchUI(true, { name: rm.guestName, elo: rm.guestElo || 1000, avatar: rm.guestAvatar || '♚' }, true, code, rm.baseSec || baseSec);
             return;
           }
 
-          if (!gameActive && code.indexOf('QUEUE-') === 0 && rm.status === 'waiting') {
-            var qSlot = await fetchLiveRoomDirect('GLOBAL_MATCH_QUEUE');
-            var now = Date.now();
+          if (!gameActive && isQueue && rm.status === 'waiting') {
+            var qSlot = await fetchLiveRoomChanged('GLOBAL_MATCH_QUEUE');
+            now = Date.now();
             if (qSlot && qSlot.code && qSlot.code !== code && qSlot.hostKey && qSlot.hostKey !== me.key && (now - (qSlot.updatedAt || 0) < 20000)) {
-              if (me.key > qSlot.hostKey) {
-                var targetRm = await fetchLiveRoomDirect(qSlot.code);
-                if (targetRm && targetRm.status === 'waiting' && targetRm.hostKey !== me.key) {
-                  clearInterval(pollRoomTimer);
-                  clearTimeout(searchTimer);
-                  await updateRoomInCloud(code, { status: 'expired' });
-                  await window.joinOrHostRoom(qSlot.code);
-                  return;
-                }
+              // The queue has one slot, so whoever is not in it joins whoever is
+              var targetRm = await fetchLiveRoomDirect(qSlot.code);
+              if (!gameActive && targetRm && targetRm.status === 'waiting' && targetRm.hostKey !== me.key) {
+                clearInterval(pollRoomTimer);
+                clearTimeout(searchTimer);
+                await updateRoomInCloud(code, { status: 'expired' });
+                activeQueueCode = null;
+                await window.joinOrHostRoom(qSlot.code);
+                return;
               }
             }
           }
@@ -1787,7 +1876,7 @@
         } finally {
           inFlight = false;
         }
-      }, intervalMs);
+      }, 500);
     }
      window.joinOrHostRoom = async function(rawCode) {
       var code = (rawCode || '').trim().toUpperCase();
@@ -1801,7 +1890,15 @@
       var me = getMyIdentity();
 
       var existing = await fetchLiveRoomDirect(code);
-      var isFreshWaiting = existing && existing.status === 'waiting' && existing.hostKey && existing.hostKey !== me.key && (Date.now() - (existing.updatedAt || 0) < 30000);
+      var freshMs = code.indexOf('QUEUE-') === 0 ? 30000 : 120000;
+      var isFreshWaiting = existing && existing.status === 'waiting' && existing.hostKey && existing.hostKey !== me.key && (Date.now() - (existing.updatedAt || 0) < freshMs);
+
+      // Never take over a room where two other people are playing
+      if (existing && existing.status === 'active' && existing.guestKey && existing.hostKey !== me.key && existing.guestKey !== me.key && (Date.now() - (existing.updatedAt || 0) < 600000)) {
+        if (code.indexOf('QUEUE-') === 0) { window.startMatchmaking(); return; }
+        document.getElementById('onlineStatusBox').textContent = '⚠️ Room ' + code + ' already has two players. Ask your friend for a new code.';
+        return;
+      }
 
       document.getElementById('startOnlineBtn').disabled = true;
       document.getElementById('timeControlSelect').disabled = true;
@@ -2049,7 +2146,7 @@ payload: { config: { broadcast: { self: false, ack: false } } },
 ref: '1'
 }));
 sendPulse();
-setInterval(sendPulse, 10000);
+setInterval(sendPulse, 15000);
 setInterval(function() {
 if (ws.readyState === 1) {
 ws.send(JSON.stringify({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(Date.now()) }));
@@ -2087,6 +2184,16 @@ previewClock();
     previewClock();
   }
   var roomParam = params.get('room');
+  // Refreshing the page of an invite link in the middle of a game rejoins that game instead of restarting it
+  if (roomParam) {
+    try {
+      var inProgress = JSON.parse(localStorage.getItem('cfaActiveOnlineMatch') || 'null');
+      if (inProgress && inProgress.roomCode === roomParam.toUpperCase()) {
+        var liveRm = await fetchLiveRoomDirect(inProgress.roomCode);
+        if (liveRm && liveRm.status === 'active' && (liveRm.hostKey === inProgress.myKey || liveRm.guestKey === inProgress.myKey)) roomParam = null;
+      }
+    } catch (e) {}
+  }
   if (roomParam) {
     var inp = document.getElementById('roomCodeInp');
     if (inp) inp.value = roomParam.toUpperCase();
