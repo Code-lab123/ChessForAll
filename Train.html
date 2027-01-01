@@ -790,7 +790,7 @@ var ENDGAMES_DB = [
         if (raw.traps) trainProgress.traps = raw.traps;
         if (raw.endgames) trainProgress.endgames = raw.endgames;
         var vRaw = JSON.parse(localStorage.getItem('clubVisionStats') || '{}');
-        if (vRaw.best) visionStats.best = Number(vRaw.best) || 0;
+        ['best', 'hits', 'clicks'].forEach(function(f) { visionStats[f] = Number(vRaw[f]) || 0; });
       } catch (e) {}
       if (window.ChessAuth && typeof window.ChessAuth.getCurrentAccount === 'function') {
         var acct = window.ChessAuth.getCurrentAccount();
@@ -799,8 +799,12 @@ var ENDGAMES_DB = [
           trainProgress.traps = Object.assign({}, acct.trainProgress.traps || {}, trainProgress.traps);
           trainProgress.endgames = Object.assign({}, acct.trainProgress.endgames || {}, trainProgress.endgames);
         }
-        if (acct && acct.visionStats && (Number(acct.visionStats.best) || 0) > visionStats.best) {
-          visionStats.best = Number(acct.visionStats.best) || 0;
+        if (acct && acct.visionStats) {
+          visionStats.best = Math.max(visionStats.best, Number(acct.visionStats.best) || 0);
+          if ((Number(acct.visionStats.clicks) || 0) > visionStats.clicks) {
+            visionStats.hits = Number(acct.visionStats.hits) || 0;
+            visionStats.clicks = Number(acct.visionStats.clicks) || 0;
+          }
         }
       }
       updateMasteryHeader();

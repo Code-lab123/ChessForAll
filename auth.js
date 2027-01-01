@@ -33,7 +33,7 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
    Comparing with it shows which side changed, so changes from both devices are kept. */
 (function installAccountMerge() {
   var SKIP = { passwordHash: 1, password: 1, passwordEnc: 1, passwordDisplay: 1, _syncVersion: 1, lastUpdated: 1, friendRequestCount: 1 };
-  var ADD_UP = /(elo|solved|attempts|games|wins|losses|draws|rounds|points|bullseyes|hits)$/i, HIGHEST = /^(peak|best|rush)/i;
+  var ADD_UP = /(elo|solved|attempts|games|wins|losses|draws|rounds|points|bullseyes|hits|clicks)$/i, HIGHEST = /^(peak|best|rush)/i;
   var KEEP_ALL = { botGames: 1, blunderVault: 1, repertoireLines: 1, customBots: 1, dms: 1, chatGroups: 1, messages: 1 };
 
   // The database puts fields in a different order, so sort them before comparing
@@ -1103,7 +1103,7 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
       Object.keys(db).forEach(function(k) {
         if (db[k] && Array.isArray(db[k].botGames)) {
           db[k].botGames = db[k].botGames.slice(-25).map(function(g) {
-            return { botName: g.botName, result: g.result, moves: g.moves, pgn: g.pgn, playerColor: g.playerColor, date: g.date };
+            return { botName: g.botName, gameType: g.gameType, isImported: g.isImported, result: g.result, moves: g.moves, pgn: g.pgn, playerColor: g.playerColor, playerElo: g.playerElo, opponentElo: g.opponentElo, date: g.date, noTime: g.noTime };
           });
         }
       });
@@ -1274,7 +1274,7 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
        if (u.unlockedAchievements) {
       var curAch = {};
       try { curAch = JSON.parse(localStorage.getItem('clubUnlockedAchievements') || '{}'); } catch (e) {}
-      localStorage.setItem('clubUnlockedAchievements', JSON.stringify(Object.assign({}, u.unlockedAchievements, curAch)));
+      localStorage.setItem('clubUnlockedAchievements', JSON.stringify(joinBadges(u.unlockedAchievements, curAch)));
     }
 
     if (u.lessonsDone && typeof u.lessonsDone === 'object') {
@@ -1359,7 +1359,7 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
     var localAch = {};
 
     try { localAch = JSON.parse(localStorage.getItem('clubUnlockedAchievements') || '{}'); } catch (e) {}
-    var mergedAch = Object.assign({}, me.unlockedAchievements || {}, localAch);
+    var mergedAch = joinBadges(me.unlockedAchievements, localAch);
 
     var localVault = [];
     try { localVault = JSON.parse(localStorage.getItem('clubBlunderVault') || '[]'); } catch (e) {}
@@ -1565,9 +1565,28 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
   }, 300000);
 
 
-  window.recordBotGame = function(gameData) {
-    
-    var current = localStorage.getItem(SESSION_KEY) || '';
+  // Badges only ever get added, and the win counters keep the higher number
+  function joinBadges(a, b) {
+    var o = Object.assign({}, a || {});
+    Object.keys(b || {}).forEach(function(k) { o[k] = typeof b[k] === 'number' ? Math.max(b[k], Number(o[k]) || 0) : b[k]; });
+    return o;
+  }
+  // Running totals for the badges, because old games drop off the list
+  function countGame(game, earlier) {
+    var a = readKey('clubUnlockedAchievements') || {}, win = game.result === 'win', on = game.gameType === 'online';
+    var won = function(g) { return g && g.result === 'win'; }, isOn = function(g) { return g.gameType === 'online'; };
+    a.n_games = Math.max(Number(a.n_games) || 0, earlier.length) + 1;
+    a.n_wins = Math.max(Number(a.n_wins) || 0, earlier.filter(won).length) + (win ? 1 : 0);
+    a.n_online_wins = Math.max(Number(a.n_online_wins) || 0, earlier.filter(won).filter(isOn).length) + (win && on ? 1 : 0);
+    var bot = /^Club Bot.*\((\d+)\)$/.exec(game.botName);
+    if (win && bot) a['beat_' + bot[1]] = true;
+    if (win && game.playerColor === 'B') a.black_win = true;
+    if (win && on && game.opponentElo >= game.playerElo + 200 && game.playerElo) a.giant = true;
+    localStorage.setItem('clubUnlockedAchievements', JSON.stringify(a));
+    return a;
+  }
+
+  window.recordBotGame = function(gameData) {    var current = localStorage.getItem(SESSION_KEY) || '';
     var game = {
       botName: gameData.botName || 'Club Bot',
       gameType: gameData.gameType === 'online' ? 'online' : 'bot',
@@ -1580,6 +1599,7 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
       date: Date.now()
     };
     if (!current) {
+      countGame(game, readKey('cfaGuestGames') || []);
       // Guests keep their last games here, so a new account starts with them
       if (game.gameType === 'bot') localStorage.setItem('cfaGuestGames', JSON.stringify((readKey('cfaGuestGames') || []).concat(game).slice(-20)));
       return;
@@ -1588,6 +1608,7 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
     var key = current.toLowerCase();
     if (!db[key]) return;
     ensureUserDefaults(db[key], current);
+    db[key].unlockedAchievements = joinBadges(db[key].unlockedAchievements, countGame(game, db[key].botGames));
     db[key].botGames.push(game);
     safeSetLocalDB(db);
   };

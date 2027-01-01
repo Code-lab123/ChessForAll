@@ -26,24 +26,15 @@
       box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
     }
 
-    .ls-tabs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 9px; margin-bottom: 16px; }
-    .ls-tab {
-      background: linear-gradient(180deg, #1d202b 0%, #171922 100%);
-      border: 1.5px solid #2c3142; border-radius: 14px; padding: 11px 12px;
-      color: #c8cdd8; font-family: inherit; cursor: pointer; text-align: left;
-      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
-    }
-    .ls-tab:hover { border-color: rgba(127, 255, 212, 0.65); transform: translateY(-2px); box-shadow: 0 6px 18px rgba(0,0,0,0.35); }
-    .ls-tab.active {
-      background: linear-gradient(135deg, rgba(127, 255, 212, 0.22), rgba(127, 255, 212, 0.06));
-      border-color: #7fffd4; color: #ffffff;
-      box-shadow: 0 8px 22px rgba(127, 255, 212, 0.18), inset 0 1px 0 rgba(255,255,255,0.1);
-    }
-    .ls-tab-title { font-size: 13px; font-weight: 900; display: block; }
-    .ls-tab-sub { font-size: 11px; color: #8f96a6; font-weight: 700; margin-top: 3px; display: block; }
-    .ls-tab.active .ls-tab-sub { color: #7fffd4; }
-
-    .ls-main { display: grid; grid-template-columns: 1.05fr 1fr; gap: 20px; align-items: start; }
+    .ls-tabs { display: flex; gap: 8px; margin-bottom: 14px; overflow-x: auto; scrollbar-width: none; }
+    .ls-tabs::-webkit-scrollbar { display: none; }
+    .ls-tab { flex: 1 0 auto; min-height: 44px; padding: 8px 11px; border: 1px solid #2e3240; border-radius: 10px; background: #1a1c24; color: #cfd4e0; font-family: inherit; cursor: pointer; }
+    .ls-tab:hover { border-color: #7fffd4; }
+    .ls-tab.active { border-color: #7fffd4; color: #fff; background: rgba(127, 255, 212, 0.1); }
+    .ls-tab-title { display: block; font-size: 13px; font-weight: 800; white-space: nowrap; }
+    .ls-tab-bar { display: block; height: 4px; border-radius: 9px; background: #2a2e3c; margin-top: 6px; overflow: hidden; }
+    .ls-tab-bar i { display: block; height: 100%; background: #7fffd4; }
+    .ls-main { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 16px; align-items: start; }
     .ls-tree-card, .ls-stage-card {
       background: linear-gradient(180deg, #1b1e28 0%, #151720 100%);
       border: 1px solid #2e3344; border-radius: 18px; padding: 18px;
@@ -51,49 +42,42 @@
       box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.04);
     }
 
-    .ls-tree-scroll { max-height: 640px; overflow-y: auto; padding-right: 6px; }
+
     .ls-tree-scroll::-webkit-scrollbar { width: 6px; }
     .ls-tree-scroll::-webkit-scrollbar-track { background: #121319; border-radius: 99px; }
     .ls-tree-scroll::-webkit-scrollbar-thumb { background: #33384a; border-radius: 99px; }
     .ls-tree-scroll::-webkit-scrollbar-thumb:hover { background: #7fffd4; }
 
-    .ls-tier { margin-bottom: 20px; }
-    .ls-tier-lbl {
-      font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.7px;
-      color: #ffd54f; margin-bottom: 10px; display: flex; align-items: center; gap: 10px;
-    }
-    .ls-tier-lbl::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, #323748, transparent); }
-
-    .ls-nodes { display: grid; grid-template-columns: repeat(auto-fill, minmax(154px, 1fr)); gap: 10px; }
-    .ls-node {
-      background: #13151d; border: 1.5px solid #2a2f3f; border-radius: 13px; padding: 11px 12px;
-      cursor: pointer; text-align: left; color: #eef0f4; font-family: inherit;
-      transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
-    }
-    .ls-node:hover:not(.locked) {
-      border-color: #7fffd4; transform: translateY(-2px); background: #1b1f2c;
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
-    }
-    .ls-node.active {
-      border-color: #7fffd4;
-      background: linear-gradient(135deg, rgba(127, 255, 212, 0.16), rgba(127, 255, 212, 0.05));
-      box-shadow: 0 0 18px rgba(127, 255, 212, 0.22);
-    }
-    .ls-node.done { border-color: rgba(76, 175, 80, 0.75); background: rgba(76, 175, 80, 0.06); }
-    .ls-node.locked { opacity: 0.4; cursor: not-allowed; }
-    .ls-node-top { display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: 800; margin-bottom: 5px; }
-    .ls-node-name { font-size: 13px; font-weight: 800; line-height: 1.28; }
-
+    .ls-levels { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; background: #121319; border-radius: 9px; padding: 4px; }
+    .ls-level { min-height: 36px; border: 0; border-radius: 7px; background: transparent; color: #aab0bd; font: 800 12px/1 inherit; font-family: inherit; cursor: pointer; }
+    .ls-level:hover { color: #7fffd4; }
+    .ls-level.active { background: #7fffd4; color: #16161b; }
+    .ls-level-name { font-size: 12.5px; font-weight: 800; color: #ffd54f; margin: 12px 0 6px; }
+    .ls-path { list-style: none; margin: 0; padding: 0; max-height: 348px; overflow-y: auto; }
+    .ls-path li { position: relative; }
+    .ls-path li + li::before { content: ""; position: absolute; left: 24px; top: -12px; width: 2px; height: 22px; background: #323748; }
+    .ls-step { width: 100%; min-height: 52px; display: flex; align-items: center; gap: 12px; padding: 6px 10px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: #fff; text-align: left; font-family: inherit; cursor: pointer; position: relative; }
+    .ls-step:hover:not(.locked) { background: #222531; }
+    .ls-step-num { width: 30px; height: 30px; flex-shrink: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 900; background: #262a38; color: #cfd4e0; }
+    .ls-step-name { flex: 1; min-width: 0; font-size: 14px; font-weight: 800; line-height: 1.3; }
+    .ls-step-tag { font-size: 11.5px; font-weight: 800; color: #aab0bd; white-space: nowrap; }
+    .ls-step.next .ls-step-num { background: #7fffd4; color: #16161b; }
+    .ls-step.next .ls-step-tag { color: #7fffd4; }
+    .ls-step.active { background: rgba(127, 255, 212, 0.1); border-color: rgba(127, 255, 212, 0.55); }
+    .ls-step.active .ls-step-tag { color: #7fffd4; }
+    .ls-step.done .ls-step-num { background: #4caf50; color: #fff; }
+    .ls-step.locked { cursor: not-allowed; color: #8f96a6; }
+    .ls-step.locked .ls-step-num { font-size: 11px; background: #1c1f29; }
     .ls-exam-banner {
       margin-top: 12px;
       background: linear-gradient(135deg, rgba(255, 213, 79, 0.16), rgba(127, 255, 212, 0.07));
       border: 1.5px solid rgba(255, 213, 79, 0.6); border-radius: 14px; padding: 13px 16px;
-      display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
       box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
     }
 
     .ls-board-wrap {
-      position: relative; width: min(86vw, 440px); height: min(86vw, 440px); margin: 12px auto;
+      position: relative; box-sizing: border-box; width: 100%; max-width: max(320px, min(560px, calc(100dvh - 330px))); aspect-ratio: 1; margin: 0 auto;
       padding: 4px; background: #121319; border-radius: 14px; border: 1px solid #323748;
       box-shadow: 0 16px 36px rgba(0, 0, 0, 0.55);
     }
@@ -128,26 +112,25 @@
     .ls-step-dot.wrong { background: #ef5350; box-shadow: 0 0 8px rgba(239, 83, 80, 0.45); }
     .ls-step-dot.cur { background: #7fffd4; box-shadow: 0 0 10px rgba(127, 255, 212, 0.55); }
 
+    .ls-stage { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(230px, 1fr); gap: 16px; align-items: start; }
+    .ls-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 10px; }
     .ls-coach-card {
-      background: linear-gradient(180deg, #161822 0%, #12131b 100%);
-      border: 1px solid #2e3344; border-left: 4px solid #7fffd4;
-      border-radius: 14px; padding: 12px 14px; margin-bottom: 10px;
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28); transition: all 0.2s ease;
+      background: #16161b; border: 1px solid #3c4043; border-radius: 12px; padding: 12px;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }    .ls-coach-card.is-wrong { border-color: #ef5350; background: rgba(239, 83, 80, 0.1); }
+    .ls-coach-card.is-right { border-color: #4caf50; background: rgba(76, 175, 80, 0.1); }
+    .ls-coach-pick {
+      display: flex; align-items: center; gap: 10px; width: 100%; padding: 0 0 10px; margin-bottom: 10px; text-align: left;
+      background: none; border: 0; border-bottom: 1px solid #2e3240; color: #fff; font-family: inherit; cursor: pointer;
     }
-    .ls-coach-card.is-wrong { border-color: #ef5350; border-left-color: #ef5350; background: rgba(239, 83, 80, 0.12); }
-    .ls-coach-card.is-right { border-color: #4caf50; border-left-color: #4caf50; background: rgba(76, 175, 80, 0.12); }
-    .ls-coach-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
-    .ls-coach-id { display: flex; align-items: center; gap: 10px; }
-    .ls-coach-av {
-      width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
-      font-size: 18px; background: #202432; border: 1.5px solid #7fffd4; flex-shrink: 0;
-      box-shadow: 0 0 12px rgba(127, 255, 212, 0.2);
-    }
-    .ls-coach-sel {
-      background: #202432; color: #fff; border: 1px solid #3a4054; border-radius: 9px;
-      padding: 5px 10px; font-size: 11.5px; font-weight: 800; font-family: inherit; cursor: pointer;
-    }
-    .ls-coach-msg { font-size: 13px; line-height: 1.5; color: #eceff4; }
+    .ls-coach-av { width: 52px; height: 52px; font-size: 20px; flex-shrink: 0; }
+    .ls-coach-who { flex: 1; min-width: 0; }
+    .ls-coach-who b { display: block; font-size: 14px; }
+    .ls-coach-who small { font-size: 12px; color: #aab0bd; }
+    .ls-coach-swap { font-size: 12px; font-weight: 800; color: #7fffd4; white-space: nowrap; }
+    .ls-coach-pick:hover .ls-coach-swap { text-decoration: underline; }    .ls-coach-msg { font-size: 14px; line-height: 1.55; color: #eceff4; }
+    .ls-coach-msg p { margin: 0 0 8px; }
+    .ls-coach-msg .ls-say { color: #b8c0d0; font-size: 13px; margin: 0; }
 
     .ls-btn {
       background: #232736; color: #fff; border: 1px solid #383e52; padding: 9px 14px;
@@ -167,17 +150,17 @@
 
     @media (max-width: 960px) {
       body { padding: 68px 10px 88px 10px !important; }
-      .ls-tabs { grid-template-columns: repeat(2, 1fr); }
       .ls-main { grid-template-columns: minmax(0, 1fr); }
-      .ls-board-wrap { box-sizing: border-box; width: min(100%, 440px); height: auto; aspect-ratio: 1; }
-      .ls-tree-scroll { max-height: 320px; }
+      .ls-stage-card { order: -1; }
     }
-  </style>
+    @media (max-width: 760px) { .ls-stage { grid-template-columns: minmax(0, 1fr); gap: 12px; } .ls-board-wrap { max-width: 440px; } }  </style>
 </head>
 <body>
   <script src="immortal-games.js"></script>
   <script src="auth.js"></script>
   <script src="sidebar.js"></script>
+  <script src="coaches.js"></script>
+  <script src="puzzle-packs.js"></script>
 
   <div class="ls-wrap">
     <div class="ls-hero">
@@ -187,7 +170,7 @@
       </div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
         <span id="ls-xp-pill" style="background:#14151c;border:1px solid #2e3240;border-radius:999px;padding:5px 12px;font-size:12px;font-weight:800;color:#ffd54f;">🏅 0 Completed</span>
-        <button type="button" class="ls-btn" id="ls-sandbox-btn" onclick="toggleSandboxUnlock()">🔒 Sandbox: Off</button>
+        <button type="button" class="ls-btn" id="ls-sandbox-btn" onclick="toggleSandboxUnlock()">🔓 Unlock all</button>
       </div>
     </div>
 
@@ -205,7 +188,7 @@
             <div style="font-size:13px;font-weight:900;color:#ffd54f;" id="ls-exam-title">🎓 Section Mastery Exam</div>
             <div style="font-size:11px;color:#d4d8e2;" id="ls-exam-desc">Pass 8/10 mixed drills to earn the Section Crest!</div>
           </div>
-          <button type="button" class="ls-btn ls-btn-gold" onclick="startSectionExam()">Take Section Exam</button>
+          <button type="button" class="ls-btn ls-btn-gold" onclick="startSectionExam()">Start</button>
         </div>
       </div>
 
@@ -220,37 +203,27 @@
 
         <div class="ls-dots" id="ls-step-dots"></div>
 
-        <div class="ls-coach-card" id="ls-coach-card">
-          <div class="ls-coach-top">
-            <div class="ls-coach-id">
-              <div class="ls-coach-av" id="ls-coach-av">🇳🇴</div>
-              <div>
-                <div style="font-size:12px;font-weight:900;color:#7fffd4;" id="ls-coach-name">GM Magnus Carlsen</div>
-                <div style="font-size:10px;color:#9aa0a6;font-weight:700;" id="ls-coach-style">Universal Precision</div>
-              </div>
+        <div class="ls-stage">
+          <div>
+            <div class="ls-board-wrap">
+              <div class="ls-board" id="ls-board"></div>
+              <svg id="ls-arrow-svg" viewBox="0 0 800 800"></svg>
             </div>
-            <select id="ls-coach-select" class="ls-coach-sel" onchange="changeLessonCoach(this.value)" title="Switch Coach Anytime">
-              <option value="magnus">🇳🇴 Magnus Carlsen</option>
-              <option value="hikaru">⚡ Hikaru Nakamura</option>
-              <option value="tal">🔥 Mikhail Tal</option>
-              <option value="judit">👑 Judit Polgár</option>
-              <option value="capa">🏛️ Capablanca</option>
-              <option value="fischer">🦅 Bobby Fischer</option>
-            </select>
+            <div class="ls-actions">
+              <button type="button" class="ls-btn" id="ls-hint-btn" onclick="showLessonHint()">💡 Hint</button>
+              <button type="button" class="ls-btn" onclick="retryLessonStep()">↺ Retry</button>
+              <button type="button" class="ls-btn" onclick="sparLessonVsBot()" title="Practice this exact position against Stockfish 19">⚔️ Play vs. Bot</button>
+              <button type="button" class="ls-btn ls-btn-mint" id="ls-next-btn" onclick="advanceLessonStep()" style="display:none;">Next Step ➔</button>
+            </div>
           </div>
-          <div class="ls-coach-msg" id="ls-coach-box">Pick any lesson on the left skill tree—or switch between all 6 skill trees above!</div>
-        </div>
-
-        <div class="ls-board-wrap">
-          <div class="ls-board" id="ls-board"></div>
-          <svg id="ls-arrow-svg" viewBox="0 0 800 800"></svg>
-        </div>
-
-        <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px;">
-          <button type="button" class="ls-btn" id="ls-hint-btn" onclick="showLessonHint()">💡 Hint 1: Piece</button>
-          <button type="button" class="ls-btn" onclick="retryLessonStep()">↺ Retry Step</button>
-          <button type="button" class="ls-btn" onclick="sparLessonVsBot()" title="Practice this exact position against Stockfish 19">⚔️ Spar vs. Bot</button>
-          <button type="button" class="ls-btn ls-btn-mint" id="ls-next-btn" onclick="advanceLessonStep()" style="display:none;">Next Step ➔</button>
+          <div class="ls-coach-card" id="ls-coach-card">
+            <button type="button" class="ls-coach-pick" onclick="openCoachPicker()" aria-haspopup="dialog">
+              <span class="ls-coach-av" id="ls-coach-av"></span>
+              <span class="ls-coach-who"><b id="ls-coach-name"></b><small id="ls-coach-style"></small></span>
+              <span class="ls-coach-swap">Change coach</span>
+            </button>
+            <div class="ls-coach-msg" id="ls-coach-box" aria-live="polite">Pick a lesson and your coach will help you through it.</div>
+          </div>
         </div>
       </div>
     </div>
@@ -259,54 +232,17 @@
   <script>
   (function() {
     var UNI = { K:'♔', Q:'♕', R:'♖', B:'♗', N:'♘', P:'♙', k:'♚', q:'♛', r:'♜', b:'♝', n:'♞', p:'♟' };
-    var GM_COACHES = {
-      magnus: {
-        name: 'GM Magnus Carlsen', avatar: '🇳🇴', style: 'Universal Precision',
-        intro: 'Keep it practical. Spot the forcing idea and squeeze every drop out of the position.',
-        wrong: 'Not quite—calculate your opponent’s best reply first and re-check the board.',
-        right: 'Clean and clinical. Once you spot the forcing sequence, the rest plays itself.'
-      },
-      hikaru: {
-        name: 'GM Hikaru Nakamura', avatar: '⚡', style: 'Speed & Tactics',
-        intro: 'Scan checks, captures, and threats immediately—there’s a concrete tactical shot here.',
-        wrong: 'Hold on—look at all checks and captures again before moving!',
-        right: 'Takes, takes, boom! Super clean tactical vision right there.'
-      },
-      tal: {
-        name: 'GM Mikhail Tal', avatar: '🔥', style: 'Magician of Riga',
-        intro: 'Look for energy and initiative! Put maximum pressure on the enemy pieces.',
-        wrong: 'Too tame—look for a sharper move that forces your opponent onto their heels!',
-        right: 'Magnificent! When your pieces work together with tempo, the defense collapses.'
-      },
-      judit: {
-        name: 'GM Judit Polgár', avatar: '👑', style: 'Queen of Attack',
-        intro: 'Seize the initiative! Every move should ask a tough question.',
-        wrong: 'That lets your opponent off the hook—find the move that keeps total control.',
-        right: 'Precision aggression! That move completely dominates the key squares.'
-      },
-      capa: {
-        name: 'GM José Raúl Capablanca', avatar: '🏛️', style: 'The Chess Machine',
-        intro: 'Harmony and clarity win games. Find the simplest, most logical move on the board.',
-        wrong: 'Look for loose pieces and coordinate your forces with crystal clarity.',
-        right: 'Effortless and logical. Every piece is now doing its exact job.'
-      },
-      fischer: {
-        name: 'GM Bobby Fischer', avatar: '🦅', style: 'Relentless Truth',
-        intro: 'There is one objectively best move here. Calculate accurately and play with conviction.',
-        wrong: 'That’s an inaccuracy—find the single forcing line that refutes the defense.',
-        right: 'Exact! No guesswork, just pure concrete calculation.'
-      }
-    };
+    var GM_COACHES = window.CFA_COACHES;
     var SECTIONS = new Array(
       {
         id: 'foundations', icon: '🌱', name: '1. Foundations', range: '600–950',
         topics: new Array(
-          { tag: 'mateIn1', title: 'Checkmate in 1', lookFor: 'Scan every checking square around the enemy king and verify it has zero escape squares or defenders.' },
-          { tag: 'hangingPiece', title: 'Undefended Pieces', lookFor: 'Count attackers vs. defenders on every enemy piece—spot a piece left completely unguarded.' },
-          { tag: 'fork', title: 'Basic Double Attacks', lookFor: 'Find a square where one of your pieces simultaneously attacks two higher-value enemy targets.' },
-          { tag: 'pin', title: 'Pinning to the King', lookFor: 'Look along ranks, files, and diagonals for an enemy piece aligned directly in front of their king.' },
-          { tag: 'backRankMate', title: 'Back-Rank Traps', lookFor: 'Check if the enemy king is boxed in by its own pawns on the back rank with no escape square.' },
-          { tag: 'promotion', title: 'Pawn Promotion', lookFor: 'Look at your passed pawns—can you push forward or clear the promotion square with tempo?' }
+          { tag: 'mateIn1', title: 'Checkmate in 1', lookFor: 'Look at every check you can give. Which one leaves the king with nowhere to go?' },
+          { tag: 'hangingPiece', title: 'Undefended Pieces', lookFor: 'Look at each enemy piece and ask: is anything guarding it? If not, take it.' },
+          { tag: 'fork', title: 'Basic Double Attacks', lookFor: 'Find one move that attacks two things at once. They can only save one.' },
+          { tag: 'pin', title: 'Pinning to the King', lookFor: 'Look for an enemy piece standing in line with its king. It is stuck, and you can use that.' },
+          { tag: 'backRankMate', title: 'Back-Rank Traps', lookFor: 'Is the king stuck behind its own pawns? A rook or queen on the last row can finish it.' },
+          { tag: 'promotion', title: 'Pawn Promotion', lookFor: 'Find your most advanced pawn. How can you get it safely to the last row?' }
         ),
         tiers: new Array(
           { label: 'Tier 1 · First Steps (600)', min: 400, max: 780 },
@@ -318,12 +254,12 @@
       {
         id: 'tactics', icon: '⚔️', name: '2. Tactical Weapons', range: '950–1350',
         topics: new Array(
-          { tag: 'fork', title: 'Knight Forks', lookFor: 'Look at the color of the enemy king and queen—if they stand on the same square color, a knight jump hits both!' },
-          { tag: 'skewer', title: 'Deadly Skewers', lookFor: 'Check long-range lines (files, ranks, diagonals) where a high-value piece shields another piece behind it.' },
-          { tag: 'discoveredAttack', title: 'Discovered Attacks', lookFor: 'Look for a masked battery—moving your front piece with a threat unleashes the piece behind it.' },
-          { tag: 'mateIn2', title: 'Forced Mate in 2', lookFor: 'Start with a forcing check or capture that restricts the enemy king to a single legal response.' },
-          { tag: 'pin', title: 'Piling Up on Pins', lookFor: 'Identify an immobilized enemy piece and bring a second attacker to win it cleanly.' },
-          { tag: 'trappedPiece', title: 'Trapping Pieces', lookFor: 'Check enemy bishops, knights, or queens deep in your territory—cut off their last safe retreat square.' }
+          { tag: 'fork', title: 'Knight Forks', lookFor: 'Find a square where your knight attacks two big pieces at once, even better with check.' },
+          { tag: 'skewer', title: 'Deadly Skewers', lookFor: 'Attack a big piece that has another one behind it. When the first moves, you take the second.' },
+          { tag: 'discoveredAttack', title: 'Discovered Attacks', lookFor: 'Move one piece out of the way so the piece behind it attacks. Make both moves hurt.' },
+          { tag: 'mateIn2', title: 'Forced Mate in 2', lookFor: 'Start with a check or a threat that leaves them only one or two answers, then finish it.' },
+          { tag: 'pin', title: 'Piling Up on Pins', lookFor: 'Find the piece that cannot move because of what is behind it. Then attack it again.' },
+          { tag: 'trappedPiece', title: 'Trapping Pieces', lookFor: 'Find an enemy piece with few safe squares. Take the last one away.' }
         ),
         tiers: new Array(
           { label: 'Tier 1 · Sharp Eyes (1000)', min: 950, max: 1120 },
@@ -335,12 +271,12 @@
       {
         id: 'attacking', icon: '🔥', name: '3. Attacking & Mates', range: '1300–1700',
         topics: new Array(
-          { tag: 'sacrifice', title: 'Tactical Sacrifices', lookFor: 'Look for a bold capture that rips open the enemy king’s pawn shield or removes its key defender.' },
-          { tag: 'deflection', title: 'Deflection', lookFor: 'Ask which enemy piece is holding their whole position together—then force it away from its duty.' },
-          { tag: 'attraction', title: 'Decoy & Attraction', lookFor: 'Look for a forcing check or sacrifice that drags the enemy king or queen onto a fatal square.' },
-          { tag: 'smotheredMate', title: 'Smothered Mate', lookFor: 'See if the enemy king is hemmed in by its own pieces where a knight check cannot be captured.' },
-          { tag: 'backRankMate', title: 'Back-Rank Overloads', lookFor: 'Check if one enemy defender is overworked guarding both a piece and the back rank.' },
-          { tag: 'crushing', title: 'Crushing Attacks', lookFor: 'Keep the initiative—look for forcing moves that prevent your opponent from consolidating.' }
+          { tag: 'sacrifice', title: 'Tactical Sacrifices', lookFor: 'What do you get if you give up a piece? Look for a check or a big win right after.' },
+          { tag: 'deflection', title: 'Deflection', lookFor: 'Which enemy piece is doing an important job? Force it to leave.' },
+          { tag: 'attraction', title: 'Decoy & Attraction', lookFor: 'Can you pull the king or queen onto a bad square? Sometimes you give up a piece to do it.' },
+          { tag: 'smotheredMate', title: 'Smothered Mate', lookFor: 'The king is boxed in by its own pieces. A knight check can end the game.' },
+          { tag: 'backRankMate', title: 'Back-Rank Overloads', lookFor: 'Which piece guards the last row? If it is busy with two jobs, the last row falls.' },
+          { tag: 'crushing', title: 'Crushing Attacks', lookFor: 'Keep making threats at their king. Checks first, then captures.' }
         ),
         tiers: new Array(
           { label: 'Tier 1 · Aggressor (1350)', min: 1300, max: 1460 },
@@ -352,12 +288,12 @@
       {
         id: 'combinations', icon: '🧠', name: '4. Master Combos', range: '1650–2200',
         topics: new Array(
-          { tag: 'clearance', title: 'Clearance Sacrifices', lookFor: 'Notice if one of your own pieces is blocking a vital square, rank, or diagonal for a stronger follow-up.' },
-          { tag: 'interference', title: 'Interference', lookFor: 'Find the intersection square between two defending enemy pieces and drop a piece right between them.' },
-          { tag: 'quietMove', title: 'Deadly Quiet Moves', lookFor: 'If immediate checks fail, look for a calm move that threatens unstoppable mate or traps a piece.' },
-          { tag: 'mateIn3', title: 'Mate in 3 Calculation', lookFor: 'Map out all forced king replies 3 moves deep—don’t stop calculating after move 1.' },
-          { tag: 'mateIn4', title: 'Deep Mate in 4+', lookFor: 'Follow the forcing chain move-by-move until the enemy king runs out of squares.' },
-          { tag: 'middlegame', title: 'Complex Middlegames', lookFor: 'Spot the hidden tactical flaw in a crowded tournament position.' }
+          { tag: 'clearance', title: 'Clearance Sacrifices', lookFor: 'Is one of your own pieces in the way? Move it with a threat, then use the open line.' },
+          { tag: 'interference', title: 'Interference', lookFor: 'Put a piece between two enemy pieces that protect each other, so they stop helping.' },
+          { tag: 'quietMove', title: 'Deadly Quiet Moves', lookFor: 'No good check? Look for a calm move that makes a threat they cannot stop.' },
+          { tag: 'mateIn3', title: 'Mate in 3 Calculation', lookFor: 'Check every answer they have after your first move, and keep the king in the net.' },
+          { tag: 'mateIn4', title: 'Deep Mate in 4+', lookFor: 'One forcing move at a time. After each one, count the squares the king has left.' },
+          { tag: 'middlegame', title: 'Complex Middlegames', lookFor: 'Look for the loose piece or the weak king first. Then find the move that uses it.' }
         ),
         tiers: new Array(
           { label: 'Tier 1 · Candidate Master (1700)', min: 1650, max: 1820 },
@@ -369,12 +305,12 @@
       {
         id: 'endgames', icon: '👑', name: '5. Endgame Mastery', range: '1000–2200',
         topics: new Array(
-          { tag: 'pawnEndgame', title: 'King & Pawn Endgames', lookFor: 'Activate your king immediately—seize the opposition and key squares ahead of your passed pawn.' },
-          { tag: 'rookEndgame', title: 'Rook Endgames', lookFor: 'Place your rook actively behind passed pawns or cut off the enemy king along a rank or file.' },
-          { tag: 'promotion', title: 'Promotion Races', lookFor: 'Count the exact tempi to queen—check if your pawn promotes with check or covers the queening square.' },
-          { tag: 'zugzwang', title: 'Zugzwang', lookFor: 'Look for a waiting or restricting move that leaves your opponent with only losing legal moves.' },
-          { tag: 'endgame', title: 'Minor Piece Endgames', lookFor: 'Coordinate your king and minor piece to target fixed pawns on the same color.' },
-          { tag: 'crushing', title: 'Converting Wins', lookFor: 'Simplify into a risk-free winning endgame while shutting down counterplay.' }
+          { tag: 'pawnEndgame', title: 'King & Pawn Endgames', lookFor: 'Use your king like a fighter. Get it in front of your pawn, or stop theirs.' },
+          { tag: 'rookEndgame', title: 'Rook Endgames', lookFor: 'Keep your rook active. Put it behind the passed pawn, or cut off their king.' },
+          { tag: 'promotion', title: 'Promotion Races', lookFor: 'Count the moves: who makes a queen first? Look for a check that wins you a move.' },
+          { tag: 'zugzwang', title: 'Zugzwang', lookFor: 'Find the move after which anything they play makes things worse for them.' },
+          { tag: 'endgame', title: 'Minor Piece Endgames', lookFor: 'Work together with your king, and aim your bishop or knight at pawns that cannot run.' },
+          { tag: 'crushing', title: 'Converting Wins', lookFor: 'You are winning. Take the safe route: win more, or trade down to an easy endgame.' }
         ),
         tiers: new Array(
           { label: 'Tier 1 · Endgame Basics (1050)', min: 950, max: 1250 },
@@ -393,6 +329,7 @@
     var activeSecIdx = 0;
     var sandboxMode = localStorage.getItem('cfaLessonsSandbox') === '1';
     var selectedCoachId = localStorage.getItem('cfaLessonCoach') || 'magnus';
+    if (!GM_COACHES[selectedCoachId]) selectedCoachId = 'magnus';
     var completedLessons = {};
     var passedExams = {};
     var puzzlePool = new Array();
@@ -602,81 +539,65 @@ return rows.join('/') + ' ' + st.turn + ' ' + st.cas + ' ' + st.ep + ' 0 1';
       return true;
     }
 
-    function buildCoachWhyCorrect(prevSt, m, san, afterSt) {
-      var c = GM_COACHES[selectedCoachId] || GM_COACHES.magnus;
-      var pNames = { P:'pawn', N:'knight', B:'bishop', R:'rook', Q:'queen', K:'king' };
-      var movedCode = prevSt.b[m.from].toUpperCase();
-      var movedName = pNames[movedCode] || 'piece';
-      var capturedPc = prevSt.b[m.to];
-      var reasons = new Array();
-      var myWhite = isW(prevSt.b[m.from]);
-      var destRank = myWhite ? (8 - Math.floor(m.to / 8)) : (Math.floor(m.to / 8) + 1);
+    // The coach reads the real position, so the reasons always match what is on the board
+    var WHY = window.cfaCoach.explainer({ legal: legalMoves, pseudo: pseudo, step: stepMove, check: inCheck, san: toSan, sq: sqN });
+    var drillStart = null;
 
-      if (san.indexOf('#') !== -1) {
-        reasons.push('<strong>' + san + '</strong> delivers <strong>checkmate</strong>—every escape square around the enemy king is covered.');
-      } else if (san.indexOf('+') !== -1) {
-        reasons.push('<strong>' + san + '</strong> hits the enemy king with <strong>check</strong>, winning vital tempo so the opponent cannot defend.');
-      }
-      if (m.promo) {
-        reasons.push('Promoting on ' + sqN(m.to) + ' brings a new <strong>' + pNames[m.promo.toUpperCase()] + '</strong> into the attack.');
-      } else if (capturedPc) {
-        reasons.push('Your ' + movedName + ' eliminates the enemy <strong>' + pNames[capturedPc.toUpperCase()] + '</strong> on ' + sqN(m.to) + ', removing a key piece.');
-      }
+    function coachLine(what) { return '<p class="ls-say">“' + window.cfaCoach.say(selectedCoachId, what) + '”</p>'; }
 
-      var probe = { b: afterSt.b.slice(), turn: prevSt.turn, cas: '-', ep: '-' };
-      var threats = pseudo(probe).filter(function(x) {
-        return x.from === m.to && afterSt.b[x.to] && isW(afterSt.b[x.to]) !== myWhite && afterSt.b[x.to].toLowerCase() !== 'p';
-      });
-      if (threats.length >= 2) {
-        var targets = threats.slice(0, 2).map(function(t) { return pNames[afterSt.b[t.to].toUpperCase()] + ' on ' + sqN(t.to); });
-        reasons.push('From <strong>' + sqN(m.to) + '</strong>, your ' + movedName + ' forks the <strong>' + targets.join('</strong> and <strong>') + '</strong> simultaneously.');
-      } else if (threats.length === 1 && !capturedPc && san.indexOf('+') === -1) {
-        var tOne = threats.at(0);
-        reasons.push('Moving to <strong>' + sqN(m.to) + '</strong> creates a direct threat against the enemy <strong>' + pNames[afterSt.b[tOne.to].toUpperCase()] + '</strong> on ' + sqN(tOne.to) + '.');
-      }
-
-      if (!reasons.length && (movedCode === 'B' || movedCode === 'R' || movedCode === 'Q')) {
-        var enemyKingSq = afterSt.b.indexOf(myWhite ? 'k' : 'K');
-        if (enemyKingSq !== -1) {
-          var kr = Math.floor(enemyKingSq / 8), kc = enemyKingSq % 8;
-          var mr = Math.floor(m.to / 8), mc = m.to % 8;
-          if (kr === mr || kc === mc || Math.abs(kr - mr) === Math.abs(kc - mc)) {
-            reasons.push('Your ' + movedName + ' aligns along the file, rank, or diagonal toward the enemy king on <strong>' + sqN(enemyKingSq) + '</strong>, pinning or skewering the defense.');
-          }
-        }
-      }
-      if (!reasons.length && movedCode === 'R' && destRank === 7) {
-        reasons.push('Invading the <strong>7th rank (' + sqN(m.to) + ')</strong> traps the enemy king on the back rank and attacks unmoved pawns.');
-      }
-      if (!reasons.length && movedCode === 'P' && destRank >= 6) {
-        reasons.push('Pushing your passed pawn to <strong>' + sqN(m.to) + '</strong> creates an unstoppable promotion threat.');
-      }
-      
-      if (!reasons.length && movedCode === 'K') {
-        reasons.push('Activating your King to <strong>' + sqN(m.to) + '</strong> seizes key endgame squares and outflanks the opponent.');
-      }
-      if (!reasons.length) {
-        reasons.push('<strong>' + san + '</strong> seizes control of <strong>' + sqN(m.to) + '</strong>, restricting enemy counterplay and executing the <strong>' + activeLesson.name + '</strong> idea.');
-      }
-      return '<strong style="color:#69f0ae;">✓ Why ' + san + ' works:</strong> ' + reasons.join(' ') +
-        '<div style="color:#b8c0d0;font-size:11.5px;margin-top:4px;">' + c.avatar + ' <em>"' + c.right + '"</em></div>';
+    function buildCoachWhyCorrect(prevSt, m, san, more) {
+      var d = activeDrills.at(drillIdx) || {};
+      return '<p><strong style="color:#69f0ae;">✓ ' + san + '</strong></p><p>' +
+        WHY.right(prevSt, m, { more: more, start: drillStart, game: d.isDirectMove }) + '</p>' + (more ? '<p class="ls-say">Now watch their reply.</p>' : coachLine('right'));
     }
-    var TAG_ALIASES = {
-      promotion: ['promotion', 'advancedPawn', 'pawnEndgame', 'endgame'],
-      hangingPiece: ['hangingPiece', 'capturingDefender', 'fork', 'advantage'],
-      trappedPiece: ['trappedPiece', 'hangingPiece', 'quietMove', 'advantage'],
-      smotheredMate: ['smotheredMate', 'mateIn2', 'mateIn3', 'fork'],
-      backRankMate: ['backRankMate', 'mateIn1', 'mateIn2', 'deflection'],
-      clearance: ['clearance', 'discoveredAttack', 'sacrifice', 'attraction'],
-      interference: ['interference', 'deflection', 'pin', 'skewer'],
-      quietMove: ['quietMove', 'zugzwang', 'mateIn2', 'crushing'],
-      pawnEndgame: ['pawnEndgame', 'endgame', 'promotion', 'zugzwang'],
-      rookEndgame: ['rookEndgame', 'endgame', 'skewer', 'promotion'],
-      zugzwang: ['zugzwang', 'pawnEndgame', 'endgame', 'quietMove'],
-      middlegame: ['middlegame', 'fork', 'pin', 'discoveredAttack', 'crushing'],
-      endgame: ['endgame', 'pawnEndgame', 'rookEndgame', 'promotion']
-    };
 
+    function currentIdea() {
+      var d = activeDrills.at(drillIdx);
+      return d ? WHY.idea(boardSt, d.moves.at(moveStep), d.moves.slice(moveStep + 1)) : '';
+    }
+
+    // Every topic only takes puzzles that really are about it. "any": one of these themes. "all": every one. "not": none of these.
+    var TOPICS = {
+      hangingPiece: { any: ['hangingPiece'], not: ['mateIn1'] },
+      pin: { any: ['pin'], not: ['mateIn1'] },
+      'Knight Forks': { any: ['fork'], knightFork: true },
+      mateIn4: { any: ['mateIn4', 'mateIn5'] },
+      sacrifice: { any: ['sacrifice'] },
+      'Crushing Attacks': { any: ['kingsideAttack', 'queensideAttack', 'exposedKing', 'attackingF2F7'], not: ['mateIn1', 'endgame'] },
+      quietMove: { any: ['quietMove'] },
+      middlegame: { any: ['middlegame'], all: ['long'], not: ['endgame', 'mate'] },
+      'Promotion Races': { any: ['promotion', 'advancedPawn'], all: ['endgame'] },
+      'Minor Piece Endgames': { any: ['bishopEndgame', 'knightEndgame'] },
+      'Converting Wins': { any: ['crushing'], all: ['endgame'], not: ['mate'] }
+    };
+    var topicPools = {};
+
+    function themesOf(p) { return p.themeSet || (p.themeSet = new Set(String(p.themes || '').split(/[\s,]+/))); }
+
+    // Does one of the winning moves have a knight hitting two things at once?
+    function hasKnightFork(p) {
+      var st = parseF(p.fen);
+      for (var i = 0; i < p.moves.length; i++) {
+        var m = WHY.find(st, p.moves[i]);
+        if (!m) return false;
+        if (i % 2 && String(st.b[m.from]).toLowerCase() === 'n' && WHY.look(st, m).hits.length > 1) return true;
+        st = stepMove(st, m);
+      }
+      return false;
+    }
+
+    function topicPool(node) {
+      var key = TOPICS[node.name] ? node.name : node.tag, from = puzzlePool.length ? puzzlePool : BUILTIN_DRILLS;
+      var saved = topicPools[key];
+      if (saved && saved.from === from) return saved.list;
+      var rule = TOPICS[key] || { any: [node.tag] };
+      var list = from.filter(function(p) {
+        var th = themesOf(p), has = function(t) { return th.has(t); };
+        return rule.any.some(has) && (rule.all || []).every(has) && !(rule.not || []).some(has) && (!rule.knightFork || hasKnightFork(p));
+      });
+      topicPools[key] = { from: from, list: list };
+      return list;
+    }
     var BUILTIN_DRILLS = [
       { id:'bi_1', rating:700, themes:'mateIn1 backRankMate', fen:'6k1/5ppp/8/8/8/8/5PPP/3R2K1 b - - 0 1', moves:['g8h8','d1d8'] },
       { id:'bi_2', rating:800, themes:'fork hangingPiece', fen:'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 0 1', moves:['f8c5','f3e5'] },
@@ -750,53 +671,38 @@ return rows.join('/') + ' ' + st.turn + ' ' + st.cas + ' ' + st.ep + ' 0 1';
       return drills;
     }
 
-    function pickDrillsForNode(node, count) {
+    // Puzzles seen lately on this device go to the back of the line
+    var seenDrills = [];
+    try { seenDrills = JSON.parse(localStorage.getItem('cfaLessonSeen') || '[]') || []; } catch (e) {}
+
+    // "used" remembers ids and positions, so one lesson or exam never shows the same thing twice
+    function pickDrillsForNode(node, count, used) {
+      used = used || new Set();
+      var picked = [];
+      function take(p) {
+        var pos = String(p.fen).split(' ').slice(0, 2).join(' ') + (p.isDirectMove ? '' : ' ' + p.moves[0]);
+        if ((p.id && used.has(p.id)) || used.has(pos) || (!p.isDirectMove && !validatePuzzleObj(p))) return;
+        if (p.id) used.add(p.id);
+        used.add(pos);
+        picked.push(p);
+      }
       if (node.gmGame) {
-        var gmList = buildGmDrills(node.gmGame);
-        if (gmList.length) return gmList;
+        var gm = buildGmDrills(node.gmGame);
+        if (count < gm.length) gm.sort(function() { return Math.random() - 0.5; });
+        for (var g = 0; g < gm.length && picked.length < Math.max(count, 1); g++) take(gm[g]);
+        return picked;
       }
-      var aliases = TAG_ALIASES[node.tag] || [node.tag];
-      var pool = puzzlePool.length ? puzzlePool : BUILTIN_DRILLS;
-      var picked = new Array(), used = new Set();
-
-      function collectFrom(list) {
-        for (var tries = 0; tries < 140 && picked.length < count && list.length > 0; tries++) {
-          var cand = list.at(Math.floor(Math.random() * list.length));
-          if (!used.has(cand.id) && validatePuzzleObj(cand)) {
-            used.add(cand.id);
-            picked.push(cand);
-          }
-        }
-      }
-
-      for (var a = 0; a < aliases.length && picked.length < count; a++) {
-        var tagA = aliases[a];
-        var bandMatches = pool.filter(function(p) {
-          var r = p.rating || 1200;
-          var th = Array.isArray(p.themes) ? p.themes.join(',') : String(p.themes || '');
-          return r >= node.minR && r <= node.maxR && th.indexOf(tagA) !== -1;
-        });
-        collectFrom(bandMatches);
-      }
-      for (var a2 = 0; a2 < aliases.length && picked.length < count; a2++) {
-        var tagB = aliases[a2];
-        var anyRatingMatches = pool.filter(function(p) {
-          var th = Array.isArray(p.themes) ? p.themes.join(',') : String(p.themes || '');
-          return th.indexOf(tagB) !== -1;
-        });
-        collectFrom(anyRatingMatches);
-      }
-      if (picked.length < count) {
-        var fallbackPool = pool.filter(function(p) {
-          var r = p.rating || 1200;
-          return r >= (node.minR - 250) && r <= (node.maxR + 250);
-        });
-        collectFrom(fallbackPool.length ? fallbackPool : pool);
-      }
-      if (picked.length < count) collectFrom(BUILTIN_DRILLS);
+      // Closest to this level first. A topic with few puzzles reaches further up or down instead of changing topic.
+      var order = topicPool(node).map(function(p) {
+        var r = p.rating || 1200, off = r < node.minR ? node.minR - r : (r > node.maxR ? r - node.maxR : 0);
+        return { p: p, s: off + (seenDrills.indexOf(p.id) !== -1 ? 160 : 0) + Math.random() * 60 };
+      }).sort(function(a, b) { return a.s - b.s; });
+      for (var i = 0; i < order.length && picked.length < count; i++) take(order[i].p);
+      picked.sort(function(a, b) { return (a.rating || 0) - (b.rating || 0); });
+      seenDrills = seenDrills.concat(picked.map(function(p) { return p.id; })).slice(-150);
+      try { localStorage.setItem('cfaLessonSeen', JSON.stringify(seenDrills)); } catch (e) {}
       return picked;
-    }
-    var activeLesson = null;
+    }    var activeLesson = null;
     var activeDrills = new Array();
     var drillIdx = 0;
     var drillGenId = 0;
@@ -814,21 +720,21 @@ return rows.join('/') + ' ' + st.turn + ' ' + st.cas + ' ' + st.ep + ' 0 1';
 
     function renderCoachHeader() {
       var c = GM_COACHES[selectedCoachId] || GM_COACHES.magnus;
-      document.getElementById('ls-coach-av').textContent = c.avatar;
+      document.getElementById('ls-coach-av').innerHTML = window.cfaCoach.face(selectedCoachId);
       document.getElementById('ls-coach-name').textContent = c.name;
       document.getElementById('ls-coach-style').textContent = c.style;
-      document.getElementById('ls-coach-select').value = selectedCoachId;
     }
 
+    window.openCoachPicker = function() { window.cfaCoach.open(selectedCoachId, window.changeLessonCoach); };
+
     window.changeLessonCoach = function(id) {
-      if (!GM_COACHES[id]) return;
+      if (!GM_COACHES[id] || id === selectedCoachId) return;
       selectedCoachId = id;
       localStorage.setItem('cfaLessonCoach', id);
       syncLessonsToCloud(getCurrentUserKey());
       renderCoachHeader();
-      if (activeDrills.length) setCoachPrompt(false);
+      if (activeDrills.length && document.getElementById('ls-next-btn').style.display === 'none') setCoachPrompt();
     };
-
     function setCoachState(state, html) {
       var card = document.getElementById('ls-coach-card');
       card.classList.remove('is-wrong', 'is-right');
@@ -837,25 +743,14 @@ return rows.join('/') + ' ' + st.turn + ' ' + st.cas + ' ' + st.ep + ' 0 1';
       document.getElementById('ls-coach-box').innerHTML = html;
     }
 
-    function setCoachPrompt(isWrong) {
+    function setCoachPrompt() {
       var c = GM_COACHES[selectedCoachId] || GM_COACHES.magnus;
       var d = activeDrills.at(drillIdx);
-      var turnTxt = (solverSide === 'w' ? '♔ White' : '♚ Black') + ' to move';
-      if (isWrong) {
-        setCoachState('wrong',
-          '<strong style="color:#ff6b6b;font-size:13.5px;">Not quite!</strong> ' + c.wrong +
-          '<br><span style="color:#ffd54f;font-size:11.5px;"><strong>Pattern (' + activeLesson.name + '):</strong> ' + activeLesson.lookFor + '</span>'
-        );
-        return;
-      }
-      var extraNote = (d && d.isDirectMove && d.note) ? ('<div style="color:#b8c0d0;font-size:11.5px;margin-top:3px;"><em>Master Context:</em> ' + d.note + '</div>') : '';
       setCoachState('neutral',
-        '<div style="margin-bottom:4px;"><span style="background:rgba(127,255,212,0.14);color:#7fffd4;padding:2px 7px;border-radius:6px;font-weight:900;font-size:11px;">Tactic: ' + activeLesson.name + '</span> <strong style="color:#ffd54f;font-size:11.5px;">· ' + turnTxt + '</strong></div>' +
-        '<div><strong>What to look for:</strong> ' + activeLesson.lookFor + '</div>' +
-        '<div style="color:#9aa0a6;font-size:11.5px;margin-top:3px;">"' + c.intro + '"</div>' + extraNote
-      );
+        '<p><strong style="color:#ffd54f;">' + (solverSide === 'w' ? 'White' : 'Black') + ' to move.</strong> ' + activeLesson.lookFor + '</p>' +
+        (d && d.isDirectMove && d.note ? '<p>' + d.note + '</p>' : '') +
+        (d && d.isDirectMove ? '<p><strong>Ask yourself:</strong> ' + c.habit + '</p>' + coachLine('intro') : ''));
     }
-
     function updateHeaderStats() {
       var doneCount = Object.keys(completedLessons).length;
       var examCount = Object.keys(passedExams).length;
@@ -867,7 +762,7 @@ return rows.join('/') + ' ' + st.turn + ' ' + st.cas + ' ' + st.ep + ' 0 1';
     window.toggleSandboxUnlock = function() {
       sandboxMode = !sandboxMode;
       localStorage.setItem('cfaLessonsSandbox', sandboxMode ? '1' : '0');
-      document.getElementById('ls-sandbox-btn').textContent = sandboxMode ? '🔓 Sandbox: On' : '🔒 Sandbox: Off';
+      document.getElementById('ls-sandbox-btn').textContent = sandboxMode ? '🔓 All unlocked' : '🔓 Unlock all';
       renderSkillTree();
     };
 
@@ -876,16 +771,26 @@ return rows.join('/') + ' ' + st.turn + ' ' + st.cas + ' ' + st.ep + ' 0 1';
       wrap.innerHTML = SECTIONS.map(function(sec, idx) {
         var nodes = buildSectionNodes(sec);
         var done = nodes.filter(function(n) { return completedLessons[n.id]; }).length;
-        var crest = passedExams[sec.id] ? ' 🏅' : '';
-        return '<button type="button" class="ls-tab' + (idx === activeSecIdx ? ' active' : '') + '" onclick="selectLessonSection(' + idx + ')">' +
-          '<span class="ls-tab-title">' + sec.icon + ' ' + sec.name + crest + '</span>' +
-          '<span class="ls-tab-sub">' + done + '/' + nodes.length + ' · ' + sec.range + '</span>' +
+        return '<button type="button" class="ls-tab' + (idx === activeSecIdx ? ' active' : '') + '" aria-pressed="' + (idx === activeSecIdx) + '" onclick="selectLessonSection(' + idx + ')">' +
+          '<span class="ls-tab-title">' + sec.icon + ' ' + sec.name.replace(/^\d+\.\s*/, '') + (passedExams[sec.id] ? ' 🏅' : '') + '</span>' +
+          '<span class="ls-tab-bar"><i style="width:' + Math.round(done / Math.max(1, nodes.length) * 100) + '%"></i></span>' +
         '</button>';
       }).join('');
+      var act = wrap.querySelector('.active');
+      if (act && wrap.scrollWidth > wrap.clientWidth) wrap.scrollLeft = act.getBoundingClientRect().left - wrap.getBoundingClientRect().left + wrap.scrollLeft - 40;
     }
 
+    var openTier = null; // the level the player tapped; otherwise the one with their next lesson
+
+    function isUnlocked(nodes, i) {
+      return sandboxMode || nodes[i].tierIdx === 0 || !!completedLessons[nodes[i - 1].id] || !!completedLessons[nodes[i].id];
+    }
+    function nextLesson(nodes) {
+      return nodes.find(function(n, i) { return !completedLessons[n.id] && isUnlocked(nodes, i); }) || null;
+    }
     window.selectLessonSection = function(idx) {
       activeSecIdx = idx;
+      openTier = null;
       renderSectionTabs();
       renderSkillTree();
     };
@@ -894,73 +799,54 @@ return rows.join('/') + ' ' + st.turn + ' ' + st.cas + ' ' + st.ep + ' 0 1';
       var sec = SECTIONS.at(activeSecIdx);
       var nodes = buildSectionNodes(sec);
       var doneCnt = nodes.filter(function(n) { return completedLessons[n.id]; }).length;
-      document.getElementById('ls-tree-title').textContent = sec.icon + ' ' + sec.name + ' Skill Tree';
+      document.getElementById('ls-tree-title').textContent = sec.icon + ' ' + sec.name.replace(/^\d+\.\s*/, '');
       document.getElementById('ls-tree-prog').textContent = doneCnt + ' / ' + nodes.length + ' ✓' + (passedExams[sec.id] ? ' · 🏅 Exam Passed' : '');
 
       var tierLabels = sec.isMasterclass
-        ? new Array('Act I · Immortal Classics (1–25)', 'Act II · Romantic Sacrifices (26–50)', 'Act III · World Champions (51–75)', 'Act IV · Modern Masterpieces (76–100)')
-        : sec.tiers.map(function(t) { return t.label; });
+        ? ['Games 1–25', 'Games 26–50', 'Games 51–75', 'Games 76–100']
+        : sec.tiers.map(function(t) { return t.label.replace(/^.*·\s*/, '').replace(/\s*\(.*$/, ''); });
+      var next = nextLesson(nodes);
+      var tier = openTier !== null ? openTier : (activeLesson && !isExamMode && nodes.some(function(n) { return n.id === activeLesson.id; }) ? activeLesson.tierIdx : (next ? next.tierIdx : 0));
 
       var bodyEl = document.getElementById('ls-tree-body');
-      bodyEl.innerHTML = '';
-      for (var t = 0; t < tierLabels.length; t++) {
-        var tierNodes = nodes.filter(function(n) { return n.tierIdx === t; });
-        if (!tierNodes.length) continue;
+      bodyEl.innerHTML = '<div class="ls-levels">' + tierLabels.map(function(name, t) {
+        var inTier = nodes.filter(function(n) { return n.tierIdx === t; });
+        var all = inTier.length && inTier.every(function(n) { return completedLessons[n.id]; });
+        return inTier.length ? '<button type="button" class="ls-level' + (t === tier ? ' active' : '') + '" aria-pressed="' + (t === tier) + '" data-t="' + t + '">' + (all ? '✓ ' : '') + (sec.isMasterclass ? name.replace('Games ', '') : 'Level ' + (t + 1)) + '</button>' : '';
+      }).join('') + '</div><div class="ls-level-name">' + tierLabels[tier] + '</div><ol class="ls-path"></ol>';
+      Array.prototype.forEach.call(bodyEl.querySelectorAll('.ls-level'), function(b) {
+        b.onclick = function() { openTier = Number(b.getAttribute('data-t')); renderSkillTree(); };
+      });
 
-        var tierDiv = document.createElement('div');
-        tierDiv.className = 'ls-tier';
-        var lblDiv = document.createElement('div');
-        lblDiv.className = 'ls-tier-lbl';
-        lblDiv.textContent = tierLabels.at(t);
-        tierDiv.appendChild(lblDiv);
-
-        var gridDiv = document.createElement('div');
-        gridDiv.className = 'ls-nodes';
-
-        tierNodes.forEach(function(n) {
-          var globalIdx = nodes.indexOf(n);
-          var isDone = !!completedLessons[n.id];
-          var unlocked = sandboxMode || globalIdx === 0 || !!completedLessons[nodes.at(globalIdx - 1).id] || t === 0;
-          var isAct = activeLesson && activeLesson.id === n.id && !isExamMode;
-
-          var btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'ls-node' + (isDone ? ' done' : '') + (isAct ? ' active' : '') + (!unlocked ? ' locked' : '');
-          if (unlocked) btn.onclick = function() { window.launchLessonNode(n.id); };
-          else btn.disabled = true;
-
-          var topRow = document.createElement('div');
-          topRow.className = 'ls-node-top';
-          var iconSp = document.createElement('span');
-          iconSp.textContent = isDone ? '✅' : (unlocked ? '▶' : '🔒');
-          var badgeSp = document.createElement('span');
-          badgeSp.style.color = '#7fffd4';
-          badgeSp.textContent = n.gmGame ? 'GM' : '5 Drills';
-          topRow.appendChild(iconSp);
-          topRow.appendChild(badgeSp);
-
-          var nameDiv = document.createElement('div');
-          nameDiv.className = 'ls-node-name';
-          nameDiv.textContent = n.name;
-
-          var subDiv = document.createElement('div');
-          subDiv.style.cssText = 'font-size:10.5px;color:#9aa0a6;margin-top:3px;';
-          subDiv.textContent = n.sub;
-
-          btn.appendChild(topRow);
-          btn.appendChild(nameDiv);
-          btn.appendChild(subDiv);
-          gridDiv.appendChild(btn);
-        });
-
-        tierDiv.appendChild(gridDiv);
-        bodyEl.appendChild(tierDiv);
-      }
-
-      document.getElementById('ls-exam-title').textContent = '🎓 ' + sec.name + ' Mastery Final Exam';
+      var path = bodyEl.querySelector('.ls-path');
+      nodes.forEach(function(n, i) {
+        if (n.tierIdx !== tier) return;
+        var isDone = !!completedLessons[n.id], unlocked = isUnlocked(nodes, i);
+        var isAct = activeLesson && activeLesson.id === n.id && !isExamMode, isNext = next === n;
+        var li = document.createElement('li');
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'ls-step' + (isDone ? ' done' : '') + (isAct ? ' active' : '') + (isNext ? ' next' : '') + (unlocked ? '' : ' locked');
+        if (unlocked) btn.onclick = function() { window.launchLessonNode(n.id); };
+        else { btn.disabled = true; btn.title = 'Finish the lesson before this one first'; }
+        var dot = document.createElement('span'), txt = document.createElement('span'), tag = document.createElement('span');
+        dot.className = 'ls-step-num';
+        dot.textContent = isDone ? '✓' : (unlocked ? (i % (sec.isMasterclass ? 25 : 6)) + 1 : '🔒');
+        txt.className = 'ls-step-name';
+        txt.textContent = n.name;
+        tag.className = 'ls-step-tag';
+        var few = n.gmGame || !puzzlePool.length ? 0 : topicPool(n).length;
+        tag.textContent = isAct ? 'Playing' : (isNext ? 'Next' : (few && few < 5 ? few + ' puzzles' : ''));
+        btn.appendChild(dot); btn.appendChild(txt); btn.appendChild(tag);
+        li.appendChild(btn);
+        path.appendChild(li);
+      });
+      var focus = path.querySelector('.active') || path.querySelector('.next');
+      if (focus && path.scrollHeight > path.clientHeight) path.scrollTop = Math.max(0, focus.offsetTop - path.offsetTop - 60);
+      document.getElementById('ls-exam-title').textContent = '🎓 Final exam';
       document.getElementById('ls-exam-desc').textContent = passedExams[sec.id]
-        ? '🏅 Passed! Retake anytime to sharpen your tournament vision.'
-        : 'Score 8/10 across mixed drills from ' + sec.name + ' to earn your Section Crest!';
+        ? '🏅 Passed! Take it again any time.'
+        : '10 mixed puzzles. Get 8 right to win the crest.';
     }
     window.launchLessonNode = function(nodeId) {
       var sec = SECTIONS.at(activeSecIdx);
@@ -969,6 +855,7 @@ return rows.join('/') + ' ' + st.turn + ' ' + st.cas + ' ' + st.ep + ' 0 1';
       var drills = pickDrillsForNode(node, 5);
       if (!drills.length) return;
       isExamMode = false;
+      openTier = null;
       activeLesson = node;
       activeDrills = drills;
       stepWrongFlags = activeDrills.map(function() { return false; });
@@ -978,13 +865,22 @@ return rows.join('/') + ' ' + st.turn + ' ' + st.cas + ' ' + st.ep + ' 0 1';
       loadCurrentDrill();
     };
 
+    // Start where the player left off
+    function openNextLesson() {
+      for (var s = 0; s < SECTIONS.length; s++) {
+        var n = nextLesson(buildSectionNodes(SECTIONS[s]));
+        if (n) { activeSecIdx = s; renderSectionTabs(); window.launchLessonNode(n.id); return; }
+      }
+      window.launchLessonNode('foundations_t0_0');
+    }
+
     window.startSectionExam = function() {
       var sec = SECTIONS.at(activeSecIdx);
       var nodes = buildSectionNodes(sec);
-      var examDrills = new Array();
-      for (var i = 0; i < 10; i++) {
-        var rndNode = nodes.at(Math.floor(Math.random() * nodes.length));
-        var d = pickDrillsForNode(rndNode, 1);
+      var examDrills = new Array(), used = new Set(), left = [];
+      for (var i = 0; i < 60 && examDrills.length < 10; i++) {
+        if (!left.length) left = nodes.slice().sort(function() { return Math.random() - 0.5; });
+        var d = pickDrillsForNode(left.pop(), 1, used);
         if (d.length) examDrills.push(d.at(0));
       }
       if (!examDrills.length) return;
@@ -1021,7 +917,7 @@ return rows.join('/') + ' ' + st.turn + ' ' + st.cas + ' ' + st.ep + ' 0 1';
       hintStage = 0;
       hintSq = -1;
       document.getElementById('ls-arrow-svg').innerHTML = '';
-      document.getElementById('ls-hint-btn').textContent = '💡 Hint 1: Piece';
+      document.getElementById('ls-hint-btn').textContent = '💡 Hint';
     }
 
     function loadCurrentDrill() {
@@ -1041,17 +937,19 @@ return rows.join('/') + ' ' + st.turn + ' ' + st.cas + ' ' + st.ep + ' 0 1';
       var myGen = ++drillGenId;
       if (d.isDirectMove) {
         solverSide = boardSt.turn;
+        drillStart = boardSt;
         moveStep = 1;
-        setCoachPrompt(false);
+        setCoachPrompt();
         renderLessonBoard();
       } else {
         solverSide = boardSt.turn === 'w' ? 'b' : 'w';
         moveStep = 0;
-        setCoachPrompt(false);
+        setCoachPrompt();
         renderLessonBoard();
         setTimeout(function() {
           if (myGen !== drillGenId) return;
           applyDrillUci(d.moves.at(0));
+          drillStart = boardSt;
           moveStep = 1;
           renderLessonBoard();
         }, 280);
@@ -1105,31 +1003,34 @@ return rows.join('/') + ' ' + st.turn + ' ' + st.cas + ' ' + st.ep + ' 0 1';
       var exp = d.moves.at(moveStep);
       if (!exp || exp === '0000') return;
       var fSq = nSq(exp.slice(0, 2)), tSq = nSq(exp.slice(2, 4));
-      var pNames = { P:'Pawn', N:'Knight', B:'Bishop', R:'Rook', Q:'Queen', K:'King' };
-      var pcName = boardSt.b[fSq] ? (pNames[boardSt.b[fSq].toUpperCase()] || 'piece') : 'piece';
-
-      if (hintStage === 0) {
-        hintStage = 1;
-        hintSq = fSq;
-        selSq = fSq;
+      if (boardSt.turn !== solverSide || !boardSt.b[fSq]) return;
+      var pcName = { P: 'pawn', N: 'knight', B: 'bishop', R: 'rook', Q: 'queen', K: 'king' }[boardSt.b[fSq].toUpperCase()];
+      var btn = document.getElementById('ls-hint-btn');
+      hintStage++;
+      if (hintStage === 1) {
+        // 1: the idea, 2: which piece, 3: the move and the reason
+        btn.textContent = '💡 Which piece?';
+        setCoachState('neutral', '<p>' + currentIdea() + '</p>');
+      } else if (hintStage === 2) {
         stepHintedFlags[drillIdx] = true;
         renderStepDots();
-        document.getElementById('ls-hint-btn').textContent = '🏹 Hint 2: Show Arrow';
-        setCoachState('neutral', '💡 <strong>Hint 1:</strong> Look at your <strong>' + pcName + ' on ' + sqN(fSq) + '</strong> (highlighted in gold). Where does it create the strongest threat?');
-        renderLessonBoard();
-      } else {
-        hintStage = 2;
         hintSq = fSq;
         selSq = fSq;
+        btn.textContent = '🏹 Show the move';
+        setCoachState('neutral', '<p>It is your <strong>' + pcName + ' on ' + sqN(fSq) + '</strong>. The dots show where it can go.</p><p>' + currentIdea() + '</p>');
+        renderLessonBoard();
+      } else {
         stepWrongFlags[drillIdx] = true;
         renderStepDots();
+        hintSq = fSq;
+        selSq = fSq;
         renderLessonBoard();
         drawLessonArrow(fSq, tSq);
-        document.getElementById('ls-hint-btn').textContent = '🏹 Arrow Shown (' + sqN(fSq) + ' → ' + sqN(tSq) + ')';
-        setCoachState('wrong', '🏹 <strong>Hint 2:</strong> Move your <strong>' + pcName + ' from ' + sqN(fSq) + ' to ' + sqN(tSq) + '</strong> (follow the glowing mint arrow).');
+        btn.textContent = '🏹 Follow the arrow';
+        var hm = WHY.find(boardSt, exp);
+        setCoachState('neutral', '<p>Move your <strong>' + pcName + ' from ' + sqN(fSq) + ' to ' + sqN(tSq) + '</strong>.</p>' + (hm ? '<p>Why: ' + WHY.right(boardSt, hm, { more: moveStep + 1 < d.moves.length, start: null, game: d.isDirectMove }) + '</p>' : ''));
       }
     };
-
     window.retryLessonStep = function() {
       if (activeDrills.length) loadCurrentDrill();
     };
@@ -1150,7 +1051,6 @@ return rows.join('/') + ' ' + st.turn + ' ' + st.cas + ' ' + st.ep + ' 0 1';
 
     function finishLessonOrExam() {
       var sec = SECTIONS.at(activeSecIdx);
-      var c = GM_COACHES[selectedCoachId] || GM_COACHES.magnus;
       var nextBtn = document.getElementById('ls-next-btn');
       if (isExamMode) {
         var passed = examScore >= 8;
@@ -1182,7 +1082,7 @@ return rows.join('/') + ' ' + st.turn + ' ' + st.cas + ' ' + st.ep + ' 0 1';
         saveProgress();
         renderSectionTabs();
         renderSkillTree();
-        setCoachState('right', '✅ <strong>Lesson Mastered (' + activeDrills.length + '/' + activeDrills.length + ' Green)!</strong> ' + c.avatar + ' <em>"' + c.right + '"</em> Pick the next node in ' + sec.name + '!');
+        setCoachState('right', '<p>✅ <strong>Lesson done! All ' + activeDrills.length + ' steps right.</strong></p><p>Pick the next lesson in ' + sec.name + '.</p>' + coachLine('right'));
         nextBtn.style.display = 'none';
       }
     }
@@ -1254,10 +1154,10 @@ return rows.join('/') + ' ' + st.turn + ' ' + st.cas + ' ' + st.ep + ' 0 1';
               if (dotEl && !stepWrongFlags.at(drillIdx)) {
                 dotEl.className = stepHintedFlags.at(drillIdx) ? 'ls-step-dot hinted' : 'ls-step-dot done';
               }
-              setCoachState('right', buildCoachWhyCorrect(prevSnapshot, m, sanStr, boardSt));
+              setCoachState('right', buildCoachWhyCorrect(prevSnapshot, m, sanStr, false));
               document.getElementById('ls-next-btn').style.display = 'inline-block';
             } else {
-              setCoachState('right', '✓ <strong>' + sanStr + '</strong> is right! Watch the reply and finish the combination...');
+              setCoachState('right', buildCoachWhyCorrect(prevSnapshot, m, sanStr, true));
               setTimeout(function() {
                 if (myGen !== drillGenId) return;
                 applyDrillUci(d.moves.at(moveStep));
@@ -1275,11 +1175,12 @@ return rows.join('/') + ' ' + st.turn + ' ' + st.cas + ' ' + st.ep + ' 0 1';
             var wrongEl = document.getElementById('ls-board').children[solverSide === 'b' ? 63 - idx : idx];
             if (wrongEl) wrongEl.classList.add('ls-wrong');
             if (isExamMode) {
-              setCoachState('wrong', '<strong>Wrong!</strong> Missed this exam question—click Next Step ➔ to continue.');
+              var em = WHY.find(prevSnapshot, exp);
+              setCoachState('wrong', '<p><strong style="color:#ff8a80;">Not this one.</strong> ' + WHY.wrong(prevSnapshot, m, exp) + '</p>' + (em ? '<p><strong>The answer was ' + toSan(prevSnapshot, em, allLegal) + '.</strong> ' + WHY.right(prevSnapshot, em, {}) + '</p>' : ''));
               moveStep = d.moves.length;
               document.getElementById('ls-next-btn').style.display = 'inline-block';
             } else {
-              setCoachPrompt(true);
+              setCoachState('wrong', '<p><strong style="color:#ff8a80;">Not quite.</strong> ' + WHY.wrong(prevSnapshot, m, exp) + '</p><p><strong>Try this:</strong> ' + WHY.idea(prevSnapshot, exp, d.moves.slice(moveStep + 1)) + '</p>' + coachLine('wrong'));
               setTimeout(function() { if (wrongGen === drillGenId) renderLessonBoard(); }, 420);
             }
             return;
@@ -1291,11 +1192,12 @@ return rows.join('/') + ' ' + st.turn + ' ' + st.cas + ' ' + st.ep + ' 0 1';
       renderLessonBoard();
     }
 
-    document.getElementById('ls-sandbox-btn').textContent = sandboxMode ? '🔓 Sandbox: On' : '🔒 Sandbox: Off';
+    document.getElementById('ls-sandbox-btn').textContent = sandboxMode ? '🔓 All unlocked' : '🔓 Unlock all';
     renderCoachHeader();
     renderSectionTabs();
     renderSkillTree();
     updateHeaderStats();
+    window.addEventListener('cfa-account-updated', function() { loadProgress(); renderCoachHeader(); renderSectionTabs(); renderSkillTree(); updateHeaderStats(); });
 
     setTimeout(function() {
       loadProgress();
@@ -1310,12 +1212,14 @@ return rows.join('/') + ' ' + st.turn + ' ' + st.cas + ' ' + st.ep + ' 0 1';
       .then(function(data) {
         puzzlePool = Array.isArray(data) ? data : new Array();
         updateHeaderStats();
-        launchLessonNode('foundations_t0_0');
+        openNextLesson();
+        // More puzzles for every topic, added once the first lesson is on screen
+        if (window.CfaPuzzles) window.CfaPuzzles.topics().then(function(more) { puzzlePool = puzzlePool.concat(more); });
       })
       .catch(function() {
         puzzlePool = BUILTIN_DRILLS.slice();
         updateHeaderStats();
-        launchLessonNode('foundations_t0_0');
+        openNextLesson();
       });
   })();
   </script>

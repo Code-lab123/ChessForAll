@@ -16,6 +16,8 @@
   <meta name="twitter:card" content="summary_large_image" />
 
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <link rel="manifest" href="manifest.json" />
   <link href="Style.css" rel="stylesheet" />
 
   <style>
@@ -34,7 +36,7 @@
       margin: 0 auto;
       display: flex;
       flex-direction: column;
-      gap: 30px;
+      gap: 18px;
     }
 
     /* Centered Brand Header */
@@ -49,12 +51,12 @@
     .home-brand-left {
       display: flex;
       align-items: center;
-      justify-content: center;
-      gap: 14px;
+      gap: 10px;
+      margin-bottom: 14px;
     }
     .home-brand-left h1 {
       margin: 0;
-      font-size: clamp(32px, 4.5vw, 46px);
+      font-size: 24px;
       font-weight: 900;
       letter-spacing: -0.9px;
       color: #ffffff;
@@ -108,7 +110,7 @@
     }
 
     .home-hero h2 {
-      font-size: clamp(28px, 4.2vw, 44px) !important;
+      font-size: clamp(26px, 3.4vw, 38px) !important;
       font-weight: 900 !important;
       letter-spacing: -0.7px;
       margin: 0 0 12px 0 !important;
@@ -130,7 +132,7 @@
       grid-template-columns: repeat(3, 1fr);
       gap: 10px;
     }
-    @media (max-width: 600px) { .home-hero-btns { grid-template-columns: 1fr; } }
+    @media (max-width: 600px) { .home-hero-btns { grid-template-columns: 1fr 1fr; } .home-hero-btns .home-btn-primary { grid-column: 1 / -1; } .home-perks-bar { display: none !important; } .home-hero p { margin-bottom: 14px !important; } }
 
     .home-btn-primary, .home-btn-secondary {
       display: flex;
@@ -208,7 +210,7 @@
     }
     #heroMiniBoard {
       width: 100%;
-      max-width: 280px;
+      max-width: 380px;
       aspect-ratio: 1 / 1;
       margin: 0 auto 10px auto;
       display: grid;
@@ -222,12 +224,19 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: clamp(20px, 3vw, 27px);
+      min-width: 0;
+      min-height: 0;
+      font-size: clamp(20px, 3vw, 34px);
       cursor: pointer;
       position: relative;
       user-select: none;
     }
-    #heroMiniStatus {
+    /* Phones: swipe the page from an empty square, drag from your own piece */
+    #heroMiniBoard { touch-action: pan-y !important; }
+    .hm-own { touch-action: none; }
+    .hm-co { position: absolute; font-size: 9px; font-weight: 900; opacity: 0.8; pointer-events: none; }
+    .hm-rk { top: 1px; left: 3px; }
+    .hm-fl { bottom: 1px; right: 3px; }    #heroMiniStatus {
       font-size: 13px;
       font-weight: 800;
       color: #7fffd4;
@@ -467,14 +476,45 @@
     .home-card-title { font-size: 16px; font-weight: 900; color: #7fffd4; }
     .home-card-desc { font-size: 13px; color: #b8becb; line-height: 1.45; }
 
+    .do-section h2 { margin: 0 0 12px; font-size: 20px; font-weight: 900; }
+    .do-tabs { display: none; }
+    .do-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; align-items: start; }
+    .do-group { background: #1e1e24; border: 1px solid #3c4043; border-radius: 14px; padding: 14px 8px 8px; }
+    .do-group h3 { margin: 0 8px 6px; font-size: 16px; font-weight: 900; color: #7fffd4; }
+    .do-item { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 8px; border-radius: 9px; color: #fff; text-decoration: none; }
+    .do-item:hover { background: #2b2b36; }
+    .do-ic { width: 26px; flex-shrink: 0; font-size: 19px; text-align: center; }
+    .do-item b { display: block; font-size: 14px; }
+    .do-item small { display: block; font-size: 12px; line-height: 1.35; color: #aab0bd; }
+    .compare-fold summary { cursor: pointer; font-weight: 800; color: #7fffd4; padding: 8px 0; }
+    .home-live { display: inline-flex; align-items: center; gap: 6px; }
+    @media (max-width: 1000px) { .do-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 680px) {
+      .do-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 4px; margin-bottom: 8px; background: #121319; border-radius: 10px; }
+      .do-tabs button { min-height: 42px; border: 0; border-radius: 8px; background: transparent; color: #cfd4e0; font: inherit; font-size: 12.5px; font-weight: 800; padding: 0 2px; }
+      .do-tabs button[aria-pressed="true"] { background: #7fffd4; color: #16161b; }
+      .do-grid { display: block; }
+      .do-group { display: none; padding-top: 6px; }
+      .do-group.show { display: block; }
+      .do-group h3 { display: none; }
+    }
+    .wel-back { position: fixed; inset: 0; z-index: 9000; background: rgba(0, 0, 0, 0.72); display: flex; align-items: center; justify-content: center; padding: 16px; }
+    .wel-box { position: relative; width: 100%; max-width: 460px; box-sizing: border-box; background: #1e1e24; border: 1px solid #7fffd4; border-radius: 16px; padding: 22px; }
+    .wel-box h2 { margin: 0 40px 4px 0; font-size: 22px; font-weight: 900; color: #7fffd4; }
+    .wel-box p { margin: 0 0 14px; color: #cfd4e0; font-size: 14px; }
+    .wel-x { position: absolute; top: 10px; right: 10px; width: 42px; height: 42px; border: 0; border-radius: 9px; background: transparent; color: #cfd4e0; font-size: 20px; cursor: pointer; }
+    .wel-no { display: block; width: 100%; min-height: 42px; margin-top: 12px; border: 1px solid #3c4043; border-radius: 9px; background: transparent; color: #cfd4e0; font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; }
+    .wel-no:hover { border-color: #7fffd4; color: #7fffd4; }
+    .wel-x:hover { background: #2b2b36; }
+    .wel-box .do-item { border: 1px solid #3c4043; margin-top: 8px; padding: 10px 12px; }
+    .wel-box .do-item:hover { border-color: #7fffd4; }
+
     .home-footer {
       text-align: center;
       padding-top: 12px;
-      border-top: 1px solid #2b2b36;
       font-size: 13px;
-      color: #9aa0ad;
-    }
-    .home-footer a { color: #7fffd4; text-decoration: none; font-weight: 700; }
+      color: #aab0bd;
+    }    .home-footer a { color: #7fffd4; text-decoration: none; font-weight: 700; }
 
     @media (max-width: 680px) {
       body { padding: 66px 12px 36px 12px !important; }
@@ -487,24 +527,12 @@
   <script src="sidebar.js"></script>
 
   <main class="home-wrap">
-    <!-- Centered Brand Header -->
-    <header class="home-brand-bar">
-      <div class="home-brand-left">
-        <img src="favicon.svg" width="48" height="48" alt="Chess For All" style="filter:drop-shadow(0 4px 14px rgba(127,255,212,0.35)); flex-shrink:0;" />
-        <h1>Chess <span>For All</span></h1>
-      </div>
-      <div class="home-live-pill">
-        <span class="live-dot"></span>
-        <span><strong id="homeClubCount" style="color:#7fffd4;">Active</strong> Club Players &middot; 100% Free</span>
-      </div>
-    </header>
-
     <!-- Hero Section with Real Archive Puzzle -->
     <section class="home-hero">
       <div>
-        <span class="home-pill">&#9818; Zero Paywalls &bull; Instant Guest Play &bull; Self-Contained</span>
+        <div class="home-brand-left"><img src="favicon.svg" width="40" height="40" alt=""><h1>Chess <span>For All</span></h1></div>
         <h2>Every Chess Tool Unlocked. <span>Forever Free.</span></h2>
-        <p>Play live multiplayer, grind unlimited Puzzle Rush, turn your own game blunders into custom drills, and analyze every match—completely self-contained with zero subscriptions or daily limits.</p>
+        <p>Play real people or bots, solve puzzles, learn with a coach and review every game. No paywalls and no daily limits.</p>
         <div class="home-hero-btns">
           <a class="home-btn-primary" href="Play-Online.html">&#9876;&#65039; Play Live Online</a>
           <a class="home-btn-secondary" href="Puzzle-Rush.html">&#9889; Unlimited Puzzle Rush</a>
@@ -513,8 +541,8 @@
                 <div class="home-perks-bar">
           <span><strong>&infin;</strong> Stockfish 19 + Syzygy 7-Piece</span>
           <span><strong>60</strong> Chess Variants</span>
-          <span><strong>380+</strong> Interactive Lessons</span>
-          <span><strong>$0</strong> Zero Paywalls Forever</span>
+          <span><strong>220</strong> Interactive Lessons</span>
+          <span class="home-live"><span class="live-dot"></span><strong id="homeClubCount">Active</strong> Club Players</span>
         </div>
 
       </div>
@@ -562,6 +590,52 @@
         </div>
         <div class="home-lb-list" id="homeTopLbList">
           <div class="home-lb-row"><span><span class="home-lb-rank">#1</span> Loading club rankings...</span><span class="home-lb-elo">&mdash;</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Everything on the site, in four groups -->
+    <section id="everything" class="do-section">
+      <h2>Everything you can do here</h2>
+      <div class="do-tabs" role="group" aria-label="Choose a group"><button type="button" data-g="play" aria-pressed="true">♞ Play</button><button type="button" data-g="puzzles" aria-pressed="false">🧩 Puzzles</button><button type="button" data-g="learn" aria-pressed="false">🎓 Learn</button><button type="button" data-g="club" aria-pressed="false">👥 Club</button></div>
+      <div class="do-grid">
+        <div class="do-group show" data-g="play">
+          <h3>♞ Play</h3>
+          <a class="do-item" href="Play-Online.html"><span class="do-ic" aria-hidden="true">⚔️</span><span><b>Play Online</b><small>Play a real person right now</small></span></a>
+          <a class="do-item" href="Play-Bot.html"><span class="do-ic" aria-hidden="true">🤖</span><span><b>Play a Bot</b><small>Beginner to unbeatable, plus themed bots</small></span></a>
+          <a class="do-item" href="Arena.html"><span class="do-ic" aria-hidden="true">🏆</span><span><b>Tournaments</b><small>Join or start a club tournament</small></span></a>
+          <a class="do-item" href="Variants.html"><span class="do-ic" aria-hidden="true">🎲</span><span><b>Variants</b><small>60 fun versions of chess</small></span></a>
+          <a class="do-item" href="Bot-Maker.html"><span class="do-ic" aria-hidden="true">🔧</span><span><b>Bot Maker</b><small>Build your own bot and play it</small></span></a>
+          <a class="do-item" href="Guess-Elo.html"><span class="do-ic" aria-hidden="true">🎭</span><span><b>Guess the Elo</b><small>Watch a game and guess how good they are</small></span></a>
+        </div>
+        <div class="do-group" data-g="puzzles">
+          <h3>🧩 Puzzles</h3>
+          <a class="do-item" href="Puzzle.html"><span class="do-ic" aria-hidden="true">🧩</span><span><b>Puzzles</b><small>Solve puzzles at your level</small></span></a>
+          <a class="do-item" href="Puzzle-Rush.html"><span class="do-ic" aria-hidden="true">⚡</span><span><b>Puzzle Rush</b><small>Solve as many as you can in time</small></span></a>
+          <a class="do-item" href="Daily-Puzzle.html"><span class="do-ic" aria-hidden="true">📅</span><span><b>Daily Puzzle</b><small>One new puzzle every day</small></span></a>
+          <a class="do-item" href="Blunder-Dojo.html"><span class="do-ic" aria-hidden="true">🥋</span><span><b>Blunder Dojo</b><small>Fix mistakes from your own games</small></span></a>
+          <a class="do-item" href="Puzzle-Maker.html"><span class="do-ic" aria-hidden="true">🛠️</span><span><b>Puzzle Studio</b><small>Make puzzles for others to solve</small></span></a>
+        </div>
+        <div class="do-group" data-g="learn">
+          <h3>🎓 Learn</h3>
+          <a class="do-item" href="Lessons.html"><span class="do-ic" aria-hidden="true">🎓</span><span><b>Lessons</b><small>Step by step, with a coach</small></span></a>
+          <a class="do-item" href="Train.html"><span class="do-ic" aria-hidden="true">🎯</span><span><b>Training</b><small>Practice openings, traps and endgames</small></span></a>
+          <a class="do-item" href="Practice-Plan.html"><span class="do-ic" aria-hidden="true">🧭</span><span><b>Practice Plan</b><small>What to work on today</small></span></a>
+          <a class="do-item" href="Openings.html"><span class="do-ic" aria-hidden="true">📖</span><span><b>Openings</b><small>Learn how to start a game</small></span></a>
+          <a class="do-item" href="Opening-Explorer.html"><span class="do-ic" aria-hidden="true">🌍</span><span><b>Opening Explorer</b><small>See what masters play</small></span></a>
+          <a class="do-item" href="Repertoire-Builder.html"><span class="do-ic" aria-hidden="true">📚</span><span><b>My Repertoire</b><small>Save and practice your own openings</small></span></a>
+          <a class="do-item" href="Analysis.html"><span class="do-ic" aria-hidden="true">🔍</span><span><b>Game Analysis</b><small>Find out where a game was won or lost</small></span></a>
+          <a class="do-item" href="Chess-Rules.html"><span class="do-ic" aria-hidden="true">📜</span><span><b>Chess Rules</b><small>New to chess? Start here</small></span></a>
+          <a class="do-item" href="History-of-Chess.html"><span class="do-ic" aria-hidden="true">🏛️</span><span><b>Chess History</b><small>Where the game came from</small></span></a>
+        </div>
+        <div class="do-group" data-g="club">
+          <h3>👥 Club</h3>
+          <a class="do-item" href="Friends.html"><span class="do-ic" aria-hidden="true">💬</span><span><b>Friends and Chat</b><small>Add friends, talk and challenge them</small></span></a>
+          <a class="do-item" href="Classroom.html"><span class="do-ic" aria-hidden="true">🏫</span><span><b>Classrooms</b><small>For teachers, teams and clubs</small></span></a>
+          <a class="do-item" href="Leaderboard.html"><span class="do-ic" aria-hidden="true">🥇</span><span><b>Leaderboard</b><small>See who is on top</small></span></a>
+          <a class="do-item" href="Watch.html"><span class="do-ic" aria-hidden="true">🎬</span><span><b>Watch</b><small>Live games and famous ones</small></span></a>
+          <a class="do-item" href="Insights.html"><span class="do-ic" aria-hidden="true">📊</span><span><b>My Stats</b><small>See your strong and weak spots</small></span></a>
+          <a class="do-item" href="Account.html"><span class="do-ic" aria-hidden="true">🏅</span><span><b>Account and Badges</b><small>Your badges, board and pieces</small></span></a>
         </div>
       </div>
     </section>
@@ -620,6 +694,7 @@
         </div>
       </div>
 
+      <details class="compare-fold"><summary>See how we compare with other chess sites</summary>
       <div class="compare-table-wrap">
         <table class="compare-table">
           <thead>
@@ -658,32 +733,7 @@
           </tbody>
         </table>
       </div>
-    </section>
-
-    <!-- All 12 Modes Grid -->
-        <!-- All 16 Modes Grid -->
-    <section>
-      <div class="section-title-row">
-        <h2>Explore Every Mode &amp; Training Tool</h2>
-      </div>
-      <div class="home-grid">
-        <a class="home-card" href="Play-Online.html"><div class="home-card-title">&#9876;&#65039; Play Live Online</div><div class="home-card-desc">Challenge friends or clubmates in real-time rated matches with premoves, arrows, and live clocks.</div></a>
-        <a class="home-card" href="Play-Bot.html"><div class="home-card-title">&#129302; Stockfish 19 &amp; Club Bots</div><div class="home-card-desc">Battle calibrated 200–3200 Elo bots with Blunder Radar or create custom personalities in Bot Studio.</div></a>
-        <a class="home-card" href="Variants.html"><div class="home-card-title">&#127922; 60 Chess Variants Studio</div><div class="home-card-desc">Play 60 variants including Chess960, Atomic, Horde, Monster, Circe, Berolina, Fog of War &amp; Omega960.</div></a>
-        <a class="home-card" href="Practice-Plan.html"><div class="home-card-title">&#129517; Adaptive Practice Plan</div><div class="home-card-desc">Personalized daily training roadmap with a 4-Pillar Skill Radar and interactive blunder warm-up board.</div></a>
-        <a class="home-card" href="Puzzle.html"><div class="home-card-title">&#129513; Rated Tactics Trainer</div><div class="home-card-desc">Climb your Puzzle Elo across Easy, Normal, and Hard tiers with theme filters and SVG hint arrows.</div></a>
-        <a class="home-card" href="Puzzle-Rush.html"><div class="home-card-title">&#9889; Unlimited Puzzle Rush</div><div class="home-card-desc">Race against the clock in 3-Minute, 5-Minute, or Survival mode with live streak combos and 3 strikes.</div></a>
-        <a class="home-card" href="Daily-Puzzle.html"><div class="home-card-title">&#128197; Daily Challenge</div><div class="home-card-desc">Solve a fresh tactical puzzle every single day to keep your daily flame streak alive.</div></a>
-        <a class="home-card" href="Blunder-Dojo.html"><div class="home-card-title">&#129355; FSRS Blunder Dojo</div><div class="home-card-desc">Spaced-repetition memory engine that drills your own game mistakes until every pattern sticks.</div></a>
-        <a class="home-card" href="Repertoire-Builder.html"><div class="home-card-title">&#128218; Opening Repertoire</div><div class="home-card-desc">Build White &amp; Black opening lines, import PGNs, and drill variations with FSRS spaced repetition.</div></a>
-        <a class="home-card" href="Opening-Explorer.html"><div class="home-card-title">&#127758; Master Opening Explorer</div><div class="home-card-desc">Explore 2.5M+ master games with live Stockfish 19 best-move arrows and 1-click Repertoire saving.</div></a>
-        <a class="home-card" href="Lessons.html"><div class="home-card-title">&#127891; 380+ Interactive Lessons</div><div class="home-card-desc">6 structured skill trees with GM coaches, tactical explanations, and Section Mastery Crests.</div></a>
-        <a class="home-card" href="Train.html"><div class="home-card-title">&#127919; Training Center</div><div class="home-card-desc">Master 41 openings, 12 traps, 32 Stockfish-defended endgames, and Blindfold Coordinate Sprints.</div></a>
-        <a class="home-card" href="Analysis.html"><div class="home-card-title">&#128269; Stockfish 19 + Syzygy Review</div><div class="home-card-desc">CAPS accuracy, 7-piece Syzygy tablebases, eval sparklines, and 1-click export to Blunder Dojo.</div></a>
-        <a class="home-card" href="Puzzle-Maker.html"><div class="home-card-title">&#128736;&#65039; Club Puzzle Studio</div><div class="home-card-desc">Build custom Mate-in-6 puzzles, verify solutions with Stockfish 19, and challenge your clubmates.</div></a>
-        <a class="home-card" href="Watch.html"><div class="home-card-title">&#127916; Live Broadcast &amp; Theater</div><div class="home-card-desc">Spectate live club games with a Stockfish 19 eval bar &amp; live cheers—or watch 66,000+ GM classics.</div></a>
-        <a class="home-card" href="Insights.html"><div class="home-card-title">&#128202; Deep Chess Insights</div><div class="home-card-desc">Track win streaks, White vs. Black performance, blunder piece radars, and Elo growth curves.</div></a>
-      </div>
+      </details>
     </section>
 
     <footer class="home-footer">
@@ -698,6 +748,36 @@
     </footer>
   </main>
   <script>
+    (function() {
+      var tabs = document.querySelectorAll('.do-tabs button'), groups = document.querySelectorAll('.do-group');
+      tabs.forEach(function(b) {
+        b.onclick = function() {
+          tabs.forEach(function(x) { x.setAttribute('aria-pressed', String(x === b)); });
+          groups.forEach(function(g) { g.classList.toggle('show', g.getAttribute('data-g') === b.getAttribute('data-g')); });
+        };
+      });
+
+      // Say hello once, only to someone who is new here
+      var known = ['cfaWelcomed', 'chessSiteCurrentUser', 'clubPuzSolvedPersistent', 'cfaGuestGames', 'chessDailySolved_global', 'cfaLessonsDone_guest'];
+      try { if (known.some(function(k) { return localStorage.getItem(k); })) return; } catch (e) { return; }
+      var item = function(h, i, n, d) { return '<a class="do-item" href="' + h + '"><span class="do-ic" aria-hidden="true">' + i + '</span><span><b>' + n + '</b><small>' + d + '</small></span></a>'; };
+      var back = document.createElement('div');
+      back.className = 'wel-back';
+      back.innerHTML = '<div class="wel-box" role="dialog" aria-modal="true" aria-labelledby="welTitle"><button type="button" class="wel-x" aria-label="Close">✕</button>' +
+        '<h2 id="welTitle">Welcome to Chess For All</h2><p>Everything is free, and you don’t need an account. What do you want to do?</p>' +
+        item('Play-Bot.html', '♞', 'Play a game', 'Start with a bot at your level') +
+        item('Lessons.html', '🎓', 'Learn chess', 'Short lessons with a coach') +
+        item('Puzzle.html', '🧩', 'Solve puzzles', 'Find the best move') +
+        item('#everything', '👀', 'Show me everything', 'See all the pages in one place') +
+        '<button type="button" class="wel-no">Don’t show me again</button></div>';
+      function close() { back.remove(); document.removeEventListener('keydown', onKey); }
+      function onKey(e) { if (e.key === 'Escape') close(); }
+      back.onclick = function(e) { if (e.target === back || e.target.closest('.wel-x, .wel-no, a')) close(); };
+      document.addEventListener('keydown', onKey);
+      document.body.appendChild(back);
+      back.querySelector('.wel-x').focus();
+      localStorage.setItem('cfaWelcomed', '1');
+    })();
     // 1. Opening Spotlight Switcher + Daily Quote Rotator
     (function initOpeningSpotlight() {
             var OPS = {
@@ -865,7 +945,9 @@
           if (item.moves[i + 1]) mObj.reply = uciMove(item.moves[i + 1]);
           moves.push(mObj);
         }
-        var rawThemes = Array.isArray(item.themes) ? item.themes : String(item.themes || 'Tactics').split(/\s+/);
+        var rawThemes = String(item.themes || 'Tactics').split(/[\s,]+/);
+        // Leave out words that only describe size or length
+        rawThemes = rawThemes.filter(function(t) { return t && !/^(crushing|advantage|equality|short|long|veryLong|oneMove|master|masterVsMaster|superGM|middlegame|mate)$/.test(t); });
         var themeStr = rawThemes.slice(0, 2).map(function(t) { return String(t).replace(/([A-Z])/g, ' $1').replace(/^./, function(c) { return c.toUpperCase(); }).trim(); }).join(' · ');
         return { elo: parseInt(item.rating || 1000, 10), theme: themeStr || 'Tactics', startBd: bd, blunder: blunderMv, moves: moves, playerIsWhite: !turnW };
       }
@@ -907,18 +989,24 @@
         render();
       }
 
+      function coord(cls, txt, isLight) {
+        var el = document.createElement('span');
+        el.className = 'hm-co ' + cls;
+        el.textContent = txt;
+        el.style.color = isLight ? 'var(--board-dark, #769656)' : 'var(--board-light, #eeeed2)';
+        return el;
+      }
+
       function render() {
         brd.innerHTML = '';
         if (!curBd || !curPuz) return;
-        var lCol = getComputedStyle(document.documentElement).getPropertyValue('--board-light').trim() || '#eeeed2';
-        var dCol = getComputedStyle(document.documentElement).getPropertyValue('--board-dark').trim() || '#769656';
         var flip = !curPuz.playerIsWhite;
         for (var vr = 0; vr < 8; vr++) {
           var r = flip ? 7 - vr : vr;
           for (var vc = 0; vc < 8; vc++) {
             var c = flip ? 7 - vc : vc, sq = document.createElement('div'), isLight = (r + c) % 2 === 0;
             sq.className = 'hm-sq';
-            var bg = isLight ? lCol : dCol;
+            var bg = isLight ? 'var(--board-light, #eeeed2)' : 'var(--board-dark, #769656)';
             if (lastHl && ((lastHl.fr === r && lastHl.fc === c) || (lastHl.tr === r && lastHl.tc === c))) bg = isLight ? '#f6f669' : '#baca2b';
             if (sel && sel.r === r && sel.c === c) bg = '#7fffd4';
             sq.style.backgroundColor = bg;
@@ -926,7 +1014,9 @@
             if (!solved && !busy && sel && (sel.r !== r || sel.c !== c) && isFullyLegal(curBd, sel.r, sel.c, r, c, 'Q')) {
               sq.classList.add((p && p !== '.') ? 'legal-capture-ring' : 'legal-move-dot');
             }
-            if (p && p !== '.') sq.textContent = syms[p];
+            if (p && p !== '.') { sq.textContent = syms[p]; if (!!whiteMap[p] === curPuz.playerIsWhite) sq.classList.add('hm-own'); }
+            if (vc === 0) sq.appendChild(coord('hm-rk', 8 - r, isLight));
+            if (vr === 7) sq.appendChild(coord('hm-fl', 'abcdefgh'.charAt(c), isLight));
             (function(row, col) {
               sq.onclick = function() {
                 if (solved || busy || !curPuz) return;

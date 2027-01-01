@@ -72,6 +72,7 @@
 
 
   <script src="auth.js"></script>
+  <script src="puzzle-packs.js"></script>
 
 <div id="rushWidget" style="width: 100% !important; max-width: 1220px !important; min-height: calc(100vh - 104px) !important; margin: 0 auto !important; background-color: #1e1e24 !important; color: #ffffff !important; font-family: system-ui, -apple-system, sans-serif !important; border: 1px solid #3c4043 !important; border-radius: 12px !important; padding: 24px !important; box-sizing: border-box !important; display: grid !important; grid-template-columns: 560px 1fr !important; gap: 28px !important; align-items: center !important; clear: both !important; position: relative !important;">
 
@@ -318,7 +319,12 @@ function isCheckmate(bd, forWhite) { return isKingInCheck(bd, forWhite) && getAl
                     if (Array.isArray(raw) && raw.length > 0) {
                         RUSH_POOL = raw.map(parseRushItem).filter(Boolean).sort(function(a, b) { return a.elo - b.elo; });
                         if (RUSH_POOL.length > 0) {
-                            byId('rushSourceLabel').innerText = 'Lichess Archive (' + RUSH_POOL.length + ' puzzles)';
+                            byId('rushSourceLabel').innerText = 'Lichess puzzle library' + (window.CfaPuzzles && window.CfaPuzzles.total ? ' (' + window.CfaPuzzles.total.toLocaleString('en-US') + ' puzzles)' : '');
+                            if (window.CfaPuzzles) window.CfaPuzzles.later(function(list) {
+                                var have = {};
+                                RUSH_POOL.forEach(function(p) { have[p.id] = true; });
+                                RUSH_POOL = RUSH_POOL.concat(list.filter(function(p) { return !have[p.id]; }).map(function(p) { return { id: p.id, elo: p.rating, raw: p }; }));
+                            });
                             return;
                         }
                     }
@@ -367,6 +373,7 @@ function isCheckmate(bd, forWhite) { return isKingInCheck(bd, forWhite) && getAl
         var src = avail.length > 0 ? avail : RUSH_POOL;
         var band = src.filter(function(p) { return Math.abs(p.elo - targetElo) <= 220; });
         var chosen = pick(band.length > 0 ? band : src);
+        if (chosen.raw) chosen = parseRushItem(chosen.raw);
         runUsedIds.push(chosen.id);
 
         curRushPuz = chosen;
@@ -438,7 +445,7 @@ var box = byId('rushBoard'); if (!box) return;
 box.innerHTML = '';
 var bd = curRushBd || parseFEN('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR');
 var flip = curRushPuz ? !curRushPuz.playerIsWhite : false;
-var th = RUSH_THEMES[localStorage.getItem('chessSiteBoardTheme') || 'classic'] || (window.CFA_BOARD_THEMES || {})[localStorage.getItem('chessSiteBoardTheme')] || RUSH_THEMES.classic;
+var th = RUSH_THEMES[localStorage.getItem('chessSiteBoardTheme') || 'green'] || (window.CFA_BOARD_THEMES || {})[localStorage.getItem('chessSiteBoardTheme')] || RUSH_THEMES.classic;
 var pc = RUSH_PIECES[localStorage.getItem('chessSitePieceStyle') || 'classic'] || RUSH_PIECES.classic;
 for (var vr = 0; vr < 8; vr++) {
 var r = flip ? 7 - vr : vr;

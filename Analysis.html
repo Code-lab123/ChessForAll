@@ -113,6 +113,8 @@
 <body style="margin:0; padding:74px 20px 28px 84px; background:#16161b; color:#ffffff; font-family:system-ui,-apple-system,sans-serif; min-height:100vh; box-sizing:border-box;">
   <script src="auth.js"></script>
   <script src="sidebar.js"></script>
+  <script src="chess-core.js"></script>
+  <script src="game-stats.js"></script>
 
   <section class="ca-box">
     <div class="ca-stage">
@@ -1414,15 +1416,37 @@
     else caDraw();
   };
 
-    function caSendToBlunderDojo() {
-    var namesTxt = (document.getElementById('ca-player-names') ? document.getElementById('ca-player-names').textContent : '').toLowerCase();
-    var skipWhite = namesTxt.indexOf('club bot') === 0;
-    var skipBlack = namesTxt.indexOf('vs. club bot') !== -1;
-    var pushed = 0;
-        for (var i = 7; i < caHist.length; i++) {
-      var isWhiteMove = (i % 2 === 1);
-      if ((isWhiteMove && skipWhite) || (!isWhiteMove && skipBlack)) continue;
-      var cur = caHist.at(i), prev = caHist.at(i - 1);
+    // 'w' or 'b' when this is the player's own game, '' when nobody can tell
+  function caMySide(line) {
+    if (window.CfaGames && line.length > 1) {
+      var found = window.CfaGames.sideOfGame(line[line.length - 1].fen, line.length - 1);
+      if (found) return found;
+    }
+    var names = (document.getElementById('ca-player-names') || {}).textContent || '', two = names.toLowerCase().split(' vs. ');
+    var acct = (window.CfaGames && window.CfaGames.account()) || {}, guest = '';
+    try { guest = sessionStorage.getItem('cfaGuestName') || ''; } catch (e) {}
+    var me = ['club player', acct.username, acct.displayName, guest].filter(Boolean).map(function(x) { return String(x).toLowerCase(); });
+    var w = me.indexOf(two[0]) !== -1, b = me.indexOf(two[1]) !== -1;
+    return w === b ? '' : (w ? 'w' : 'b');
+  }
+
+  function caSendToBlunderDojo(auto) {
+    var dojoBtn = document.getElementById('ca-dojo-btn');
+    var line = (caMainLine || caHist).filter(function(x) { return !x.isVariation; }), mySide = caMySide(line);
+    if (!mySide) {
+      if (auto) return;
+      // Not one of the saved games: ask once, and take the side shown at the bottom of the board
+      if (!window.caSideAsked) {
+        window.caSideAsked = true;
+        document.getElementById('ca-note').innerHTML = '<b>Which side were you?</b> Flip the board (⇅) so your side is at the bottom, then press the Dojo button again.';
+        return;
+      }
+      mySide = caFlip ? 'b' : 'w';
+    }
+    window.caSideAsked = false;    var pushed = 0;
+    for (var i = 7; i < line.length; i++) {
+      var cur = line[i], prev = line[i - 1], isWhiteMove = prev.fen.split(' ')[1] !== 'b';
+      if ((isWhiteMove ? 'w' : 'b') !== mySide) continue;
       if (cur.cls && (cur.cls.k === 'blunder' || cur.cls.k === 'mistake') && prev.best) {
 
         if (typeof window.recordClubBlunder === 'function') {
@@ -1434,14 +1458,14 @@
             bestSan: prev.best,
             whyFailed: whyFail.charAt(0).toUpperCase() + whyFail.slice(1),
             whyBest: 'Play ' + prev.best + ' to keep the initiative and avoid tactical loss.',
-            source: 'Game Review'
+            source: 'Game Review · Move ' + Math.ceil(i / 2)
           });
           pushed++;
         }
       }
     }
 
-    var btn = document.getElementById('ca-dojo-btn');
+    var btn = dojoBtn;
     if (btn) { btn.textContent = pushed ? ('✓ Sent ' + pushed + ' to Dojo!') : 'No Blunders Found'; setTimeout(function() { btn.textContent = '🥋 Send Blunders to Dojo'; }, 2200); }
     if (typeof window.refreshCfaSidebarAlerts === 'function') window.refreshCfaSidebarAlerts();
   }
@@ -1549,7 +1573,7 @@
     }
     if (localStorage.getItem('chessAutoSyncBlunders') === '1') {
       localStorage.removeItem('chessAutoSyncBlunders');
-      caSendToBlunderDojo();
+      caSendToBlunderDojo(true);
     }
     caDraw();
   }

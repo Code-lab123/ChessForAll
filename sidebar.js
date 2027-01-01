@@ -43,7 +43,7 @@
         });
       }
       // 2. Wrap 4-column stat/bot grids to 2 columns on phones
-      if (isMobile && gtc.includes('repeat(4')) {
+      if (isMobile && gtc.includes('repeat(4') && !el.closest('#tacticsTrainerWidget')) {
         if (!el.dataset.origGtc4) el.dataset.origGtc4 = gtc;
         el.style.setProperty('grid-template-columns', 'repeat(2, minmax(0, 1fr))', 'important');
       } else if (!isMobile && el.dataset.origGtc4) {
@@ -98,6 +98,109 @@
   window.addEventListener('resize', applyResponsiveOverrides);
 })();
 
+/* One look for every page: same width, same spacing, same title bar, same cards and buttons.
+   It is added last, so it wins over the older styles inside each page. */
+(function oneLook() {
+  var PAGE = (location.pathname.split('/').pop() || 'index').replace(/\.html$/i, '').toLowerCase() || 'index';
+  // Small nudges so the first thing on every page starts at the same height, below the log in button
+  var TOPS = { index: -10, variants: 10, 'bot-maker': 10, 'blunder-dojo': 10, 'puzzle-maker': -16, train: 8, 'practice-plan': 44, openings: -16, 'opening-explorer': 6, 'repertoire-builder': 6, 'chess-rules': 44, 'history-of-chess': -16, friends: 48, classroom: 6, legal: 48, account: 48, leaderboard: -28, analysis: 62, watch: 62, puzzle: 62, 'puzzle-rush': 62, 'play-bot': 30, 'play-online': 30 };
+  var HEADS = '.ar-hero,.bd-top,.bm-header,.rules-hero,.cl-header,.hoc-hero,.in-hero,.legal-hero,.co-hero,.oe-header,.pp-hero,.pm-header,.rb-top,.tr-hero,.vr-header,.ls-hero';
+  var each = function(list, add) { return list.split(',').map(function(s) { return s + add; }).join(','); };
+  var WRAPS = '.ar-wrap,.bd-wrap,.bm-wrap,.co-wrap,.cl-wrap,.dp-wrap,.ge-wrap,.hoc-wrap,.in-wrap,.oe-wrap,.online-wrap,.pp-wrap,.pm-wrap,.rb-wrap,.tr-wrap,.vr-wrap,.ls-wrap,.home-wrap,.theater-wrap,.ca-box';
+  var READ = '.rules-wrap,.legal-wrap,.account-wrap,.friends-wrap,.lb-wrap,.opening-wrapper';
+  var CARDS = '.ar-card,.bd-card,.bm-card,.rules-card,.rules-toc,.cl-card,.card,.hoc-card,.in-card,.lb-card,.legal-card,.oe-board-card,.oe-panel,.online-card,.pp-focus,.pp-card,.pp-metric,.pm-card,.rb-card,.vr-card,.account-card,.dp-wrap,.ge-wrap,.ca-box,.theater-wrap,.ls-tree-card,.ls-stage-card';
+  var BTNS = '.ar-btn,.bd-btn,.bm-btn-mint,.bm-btn-dark,.bm-btn-danger,.cl-btn,.dp-btn,.btn,.btn-sm,.btn-danger-sm,.ge-btn,.oe-btn,.pm-btn,.rb-btn,.tr-btn,.vr-btn,.ca-btn,.th-btn,.ls-btn,.co-filter-btn,.btn-find,.btn-resign,.view-btn,.btn-primary,.btn-secondary,.btn-danger,.btn-review-game,.pp-btn,.in-btn';
+  var css =
+    WRAPS + '{max-width:1220px !important;margin-left:auto !important;margin-right:auto !important;}' +
+    READ + '{max-width:960px !important;margin-left:auto !important;margin-right:auto !important;}' +
+    HEADS + '{background:linear-gradient(135deg,#1b1d26 0%,#161820 100%) !important;border:1px solid rgba(127,255,212,0.24) !important;border-radius:14px !important;padding:12px 18px !important;margin:0 0 14px !important;box-shadow:none !important;box-sizing:border-box;}' +
+    each(HEADS + ',.lb-header,.online-header', ' h1') + ',.bd-title,.cl-title,.pm-title,.vr-title,.lb-title,.online-title,.profile-title{font-size:22px !important;line-height:1.25 !important;font-weight:900 !important;color:#7fffd4 !important;margin:0 !important;letter-spacing:0 !important;}' +
+    each(HEADS, ' p') + '{margin:3px 0 0 !important;font-size:13px !important;line-height:1.45 !important;color:#aab0bd !important;max-width:none !important;}' +
+    CARDS + '{border-radius:14px !important;}' +
+    BTNS + '{border-radius:9px !important;min-height:40px;font-family:inherit;}' +
+    '.opening-wrapper{font-family:inherit !important;margin-top:0 !important;margin-bottom:0 !important;line-height:1.55 !important;padding-left:0 !important;padding-right:0 !important;}' +
+    '.opening-wrapper .openings{font-size:22px !important;font-weight:900 !important;color:#7fffd4 !important;letter-spacing:0 !important;margin:0 0 10px !important;}' +
+    '.opening-wrapper .openings::before{color:#ffd54f !important;}' +
+    '.opening-wrapper .intro-box{border-left-color:#7fffd4 !important;background:#1e1e24 !important;padding:12px 16px !important;margin-bottom:14px !important;}' +
+    '.opening-wrapper .SubTitle1{font-size:17px !important;font-weight:800 !important;color:#ffd54f !important;margin:16px 0 8px !important;padding-bottom:5px !important;}' +
+    '.opening-wrapper ol.move-list{gap:6px !important;}' +
+    '.opening-wrapper ol.move-list li{background:#1e1e24 !important;border-color:#3c4043 !important;padding:8px 14px !important;}' +
+    '.opening-wrapper ol.move-list li:hover{border-color:#7fffd4 !important;}' +
+    '.opening-wrapper .move-badge{background:rgba(127,255,212,0.14) !important;color:#7fffd4 !important;}' +
+    '.opening-wrapper .objectives-grid{gap:12px !important;margin-top:12px !important;}' +
+    '.opening-wrapper .obj-card{background:#1e1e24 !important;border-color:#3c4043 !important;border-radius:14px !important;padding:14px 16px !important;}' +
+    '@media (min-width:681px){' +
+      Object.keys(TOPS).map(function(p) { return 'html[data-page="' + p + '"] :is(' + WRAPS + ',' + READ + ',#tacticsTrainerWidget,#rushWidget,#botWidget){margin-top:' + TOPS[p] + 'px !important;}'; }).join('') +
+      '.opening-wrapper{margin-top:64px !important;}' +
+    '}' +
+    /* The same small contact line at the bottom of every page */
+    '#contact{text-align:center !important;color:#888 !important;font-size:12px !important;line-height:1.5;margin:14px auto !important;padding:0 12px !important;}' +
+    /* Openings: a tidy list instead of big picture cards */
+    '.co-hero{margin-bottom:12px !important;} .co-filters{margin-bottom:10px !important;}' +
+    '.co-deck{grid-template-columns:repeat(auto-fill,minmax(265px,1fr)) !important;gap:10px !important;}' +
+    '.co-item{flex-direction:row !important;align-items:stretch;border-radius:12px !important;}' +
+    '.co-art{width:72px !important;height:auto !important;min-height:72px;flex-shrink:0;border-bottom:0 !important;border-right:1px solid #3c4043;background-size:36px 36px !important;background-position:0 0,0 18px,18px -18px,-18px 0 !important;}' +
+    '.co-emblem{width:44px !important;height:44px !important;font-size:1.7rem !important;border-width:2px !important;}' +
+    '.co-meta{flex:1;min-width:0;position:relative;padding:9px 12px !important;gap:2px !important;justify-content:center;}' +
+    '.co-title{font-size:14.5px !important;line-height:1.25;} .co-pill{margin-top:3px !important;padding:1px 7px !important;}' +
+    /* Long reading pages: tap a heading to open it */
+    '.cfa-fold h2{cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;box-sizing:border-box;}' +
+    '.cfa-fold h2::after{content:"+";font-size:24px;line-height:1;color:#ffd54f;flex-shrink:0;}' +
+    '.cfa-fold.cfa-open h2::after{content:"\\2212";}' +
+    '.cfa-fold:not(.cfa-open){padding-top:4px !important;padding-bottom:4px !important;margin-bottom:8px !important;}' +
+    '.cfa-fold:not(.cfa-open) h2{margin:0 !important;padding:0 !important;border-bottom:0 !important;}' +
+    '.cfa-fold:not(.cfa-open)>:not(h2){display:none !important;}' +
+    '.rules-hero{margin-bottom:12px !important;} .rules-toc{margin-bottom:12px !important;}' +
+    '@media (max-width:680px){' +
+      ':is(' + WRAPS + ',' + READ + '){margin-top:6px !important;padding-top:0 !important;}' +
+      '.online-wrap{margin-top:0 !important;} .ca-box,.dp-wrap,.ge-wrap,.theater-wrap{padding-top:10px !important;}' +
+      '.rules-toc,.cfa-hide-phone{display:none !important;}' +
+      '.pp-metrics,.pp-metric-grid{grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:6px !important;}' +
+      '.co-deck{grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:8px !important;}' +
+      '.co-art{width:34px !important;background-size:17px 17px !important;background-position:0 0,0 8.5px,8.5px -8.5px,-8.5px 0 !important;} .co-emblem{width:28px !important;height:28px !important;font-size:1.1rem !important;}' +
+      '.co-meta{padding:8px !important;} .co-title{font-size:13px !important;} .co-sub{font-size:11px !important;}' +
+      HEADS + '{padding:10px 12px !important;margin-bottom:10px !important;gap:8px !important;}' +
+      each(HEADS, ' h1') + ',.bd-title,.cl-title,.pm-title,.vr-title,.lb-title,.online-title,.profile-title,.opening-wrapper .openings{font-size:19px !important;}' +
+      each(HEADS, ' p') + '{display:none !important;} .legal-hero p{display:block !important;}' +
+    '}';
+  document.documentElement.setAttribute('data-page', PAGE);
+
+  // Fold long reading pages. The first part stays open, and links to a part open it.
+  function fold() {
+    var parts = document.querySelectorAll(PAGE === 'legal' && window.innerWidth > 680 ? '.none' : '.rules-card,.legal-card');
+    if (parts.length < 3 || document.querySelector('.cfa-fold')) return;
+    var set = function(p, open) { p.classList.toggle('cfa-open', open); p.querySelector('h2').setAttribute('aria-expanded', String(open)); };
+    parts.forEach(function(p, i) {
+      var h = p.querySelector(':scope > h2');
+      if (!h) return;
+      p.classList.add('cfa-fold');
+      h.setAttribute('role', 'button');
+      h.tabIndex = 0;
+      set(p, i === 0);
+      h.addEventListener('click', function() { set(p, !p.classList.contains('cfa-open')); });
+      h.addEventListener('keydown', function(e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); h.click(); } });
+    });
+    function openTarget() {
+      var id = decodeURIComponent(location.hash.slice(1)), t = id && document.getElementById(id), p = t && t.closest('.cfa-fold');
+      if (p) { set(p, true); p.scrollIntoView(); }
+    }
+    window.addEventListener('hashchange', openTarget);
+    document.addEventListener('click', function(e) { var a = e.target.closest && e.target.closest('a[href^="#"]'); if (a) setTimeout(openTarget, 0); });
+    openTarget();
+  }
+
+  function add() {
+    fold();
+    var st = document.getElementById('cfa-one-look') || document.createElement('style');
+    st.id = 'cfa-one-look';
+    st.textContent = css;
+    (document.body || document.documentElement).appendChild(st);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', add);
+  else add();
+  if (document.head) { var early = document.createElement('style'); early.textContent = css; document.head.appendChild(early); }
+})();
+
 (function injectKingFavicon() {
   document.querySelectorAll('link[rel*="icon"]').forEach(function(el) { el.remove(); });
   var lk = document.createElement('link');
@@ -105,6 +208,11 @@
   lk.type = 'image/svg+xml';
   lk.href = 'favicon.svg?v=5';
   (document.head || document.documentElement).appendChild(lk);
+  // iPhones and iPads want a picture file for the Home Screen
+  var ap = document.createElement('link');
+  ap.rel = 'apple-touch-icon';
+  ap.href = 'apple-touch-icon.png';
+  (document.head || document.documentElement).appendChild(ap);
 })();
 (function injectPWAManifest() {
   var head = document.head || document.documentElement;
@@ -266,9 +374,9 @@
   window.cfaSeasonArt = seasonArt;
   var seasonStyle = document.createElement('style');
   seasonStyle.textContent =
-    'html[data-cfa-board] :is(#tbl td,#onlineBoard .o-sq,#tr-board .tr-sq,#puzBoard>div[style*="64px"],#rushBoard>div[style*="64px"]){background-image:var(--cfa-board-art) !important;background-position:center !important;background-repeat:no-repeat !important;background-size:64% !important;}' +
-    'html[data-cfa-pieces] :is(td,.o-sq,.tr-sq,.square,.sq,.vr-sq,.pm-sq,.r-sq,[data-square],#puzBoard>div,#rushBoard>div)>.cfa-svg-wrap{position:relative;}' +
-    'html[data-cfa-pieces] :is(td,.o-sq,.tr-sq,.square,.sq,.vr-sq,.pm-sq,.r-sq,[data-square],#puzBoard>div,#rushBoard>div)>.cfa-svg-wrap::after{content:"";position:absolute;right:2%;bottom:4%;width:34%;height:34%;background:var(--cfa-piece-art) center/contain no-repeat;pointer-events:none;}';
+    'html[data-cfa-board] :is(.hm-sq,.ls-sq,:is(#ca-board,#dp-board,#dailyBoard,#theaterBoard,#cfaOpBoard,#bmBoard,.pm-board,.vr-board)>div,#tbl td,#onlineBoard .o-sq,#tr-board .tr-sq,#puzBoard>div[style*="64px"],#rushBoard>div[style*="64px"]){background-image:var(--cfa-board-art) !important;background-position:center !important;background-repeat:no-repeat !important;background-size:64% !important;}' +
+    'html[data-cfa-pieces] :is(td,.o-sq,.tr-sq,.hm-sq,.ls-sq,.square,.sq,.vr-sq,.pm-sq,.r-sq,[data-square],#puzBoard>div,#rushBoard>div)>.cfa-svg-wrap{position:relative;}' +
+    'html[data-cfa-pieces] :is(td,.o-sq,.tr-sq,.hm-sq,.ls-sq,.square,.sq,.vr-sq,.pm-sq,.r-sq,[data-square],#puzBoard>div,#rushBoard>div)>.cfa-svg-wrap::after{content:"";position:absolute;right:2%;bottom:4%;width:34%;height:34%;background:var(--cfa-piece-art) center/contain no-repeat;pointer-events:none;}';
   (document.head || document.documentElement).appendChild(seasonStyle);
   window.cfaSetSeasonArt = function(attr, cssVar, id, faint) {
     var el = document.documentElement, art = seasonArt(id, faint);
@@ -814,7 +922,7 @@ var html = '';
 
   function applyMobileBoardFix() {
     var mob = window.innerWidth <= 680;
-    var boardPx = Math.min(window.innerWidth - 36, 380);
+    var boardPx = Math.min(window.innerWidth - 48, 400);
     var sqPx = Math.floor((boardPx - 18) / 8);
     var finalBoardPx = sqPx * 8 + 18;
 
@@ -875,7 +983,7 @@ var html = '';
        // 8x8 Training Center board (Train.html)
     var trb = document.getElementById('tr-board');
     if (trb) {
-      var trSize = mob ? Math.min(window.innerWidth - 36, 380) + 'px' : '480px';
+      var trSize = mob ? Math.min(window.innerWidth - 48, 400) + 'px' : '480px';
       trb.style.setProperty('width', trSize, 'important');
       trb.style.setProperty('height', trSize, 'important');
       trb.style.setProperty('grid-template-columns', 'repeat(8, 1fr)', 'important');
@@ -891,12 +999,16 @@ var html = '';
 
     window.addEventListener('resize', applyMobileBoardFix);
   var puzObs = new MutationObserver(function() { applyMobileBoardFix(); });
-  setTimeout(function() {
+  // Watch from the start, so a board that is drawn very quickly is sized too
+  function watchBoards() {
     ['puzBoard', 'rushBoard'].forEach(function(id) {
       var el = document.getElementById(id);
       if (el) puzObs.observe(el, { childList: true });
     });
-  }, 300);
+    applyMobileBoardFix();
+  }
+  watchBoards();
+  setTimeout(watchBoards, 300);
   applyMobileBoardFix();
 
 })();
@@ -1187,7 +1299,7 @@ var html = '';
   var lastMateAlertAt = 0;
 
   setInterval(function() {
-    var boards = document.querySelectorAll('#tbl, #puzBoard, #rushBoard, #tr-board, .ca-board, #theaterBoard, .pm-board, .vr-board, #onlineBoard');
+    var boards = document.querySelectorAll('#tbl, #puzBoard, #rushBoard, #tr-board, .ca-board, #theaterBoard, .pm-board, .vr-board, #onlineBoard, #heroMiniBoard, #ls-board');
     for (var b = 0; b < boards.length; b++) {
            var brd = boards[b];
       var cells = brd.querySelectorAll('td, :scope > div');
@@ -1265,7 +1377,7 @@ boardSnapshots.set(brd, curMap);
   st.textContent =
     '.cfa-svg-wrap{display:inline-flex;align-items:center;justify-content:center;width:1.15em;height:1.15em;max-width:100%;max-height:100%;vertical-align:-0.18em;pointer-events:none;flex-shrink:0;}' +
     '.cfa-svg-piece{width:100%;height:100%;display:block;pointer-events:none;user-select:none;filter:var(--cfa-fx,none);}' +
-        'td .cfa-svg-wrap,.square .cfa-svg-wrap,.sq .cfa-svg-wrap,.vr-sq .cfa-svg-wrap,.pm-sq .cfa-svg-wrap,.r-sq .cfa-svg-wrap,#puzBoard>div .cfa-svg-wrap,#rushBoard>div .cfa-svg-wrap,[data-square] .cfa-svg-wrap,#studioMiniBoard>div .cfa-svg-wrap{width:82%;height:82%;max-width:52px;max-height:52px;vertical-align:middle;}' +
+        'td .cfa-svg-wrap,.hm-sq .cfa-svg-wrap,.ls-sq .cfa-svg-wrap,.square .cfa-svg-wrap,.sq .cfa-svg-wrap,.vr-sq .cfa-svg-wrap,.pm-sq .cfa-svg-wrap,.r-sq .cfa-svg-wrap,#puzBoard>div .cfa-svg-wrap,#rushBoard>div .cfa-svg-wrap,[data-square] .cfa-svg-wrap,#studioMiniBoard>div .cfa-svg-wrap{width:82%;height:82%;max-width:52px;max-height:52px;vertical-align:middle;}' +
     '#puzBoard,#rushBoard{box-sizing:border-box !important;} #puzBoard>div,#rushBoard>div{box-sizing:border-box !important;overflow:hidden !important;min-width:0 !important;min-height:0 !important;}' +
 
     '#piecesGrid .cfa-svg-wrap{width:26px;height:26px;}' +
@@ -1944,7 +2056,7 @@ boardSnapshots.set(brd, curMap);
   if (window.__cfaProBoardErgoInstalled) return;
   window.__cfaProBoardErgoInstalled = true;
 
-    var BOARD_SEL = '#onlineBoard, #tbl, #puzBoard, #rushBoard, #dailyBoard, #dp-board, #tr-board, #ca-board, #ls-board, #theaterBoard, #cfaOpBoard, #bmBoard, .pm-board, .vr-board, #board';
+    var BOARD_SEL = '#onlineBoard, #tbl, #puzBoard, #rushBoard, #dailyBoard, #dp-board, #tr-board, #ca-board, #ls-board, #theaterBoard, #cfaOpBoard, #bmBoard, #heroMiniBoard, .pm-board, .vr-board, #board';
 
   var PREMOVE_BOARDS = '#onlineBoard, #tbl, .vr-board';
   var SVG_NS = new Array('http:', '', 'www.w3.org', '2000', 'svg').join('/');

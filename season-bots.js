@@ -49,21 +49,22 @@
 
   var st = document.createElement('style');
   st.textContent =
-    '#seasonBots{background:linear-gradient(180deg,rgba(127,255,212,.12),rgba(127,255,212,.05));border:1px solid rgba(127,255,212,.38);border-radius:10px;padding:10px;}' +
-    '#seasonBots .sb-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12.5px;font-weight:900;color:#fff;}' +
-    '#seasonBots .sb-top b{color:#7fffd4;font-size:11.5px;white-space:nowrap;}' +
-    '#seasonBots .sb-bar{height:8px;border-radius:99px;background:#16161b;overflow:hidden;margin:7px 0 9px;}' +
+    '#seasonBots{background:linear-gradient(180deg,rgba(127,255,212,.1),rgba(127,255,212,.04));border:1px solid rgba(127,255,212,.32);border-radius:9px;padding:7px 8px;}' +
+    '#seasonBots .sb-top{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:11.5px;font-weight:900;color:#fff;white-space:nowrap;}' +
+    '#seasonBots .sb-top b{color:#7fffd4;font-size:10.5px;}' +
+    '#seasonBots .sb-bar{flex:1;height:5px;border-radius:99px;background:#16161b;overflow:hidden;}' +
     '#seasonBots .sb-fill{height:100%;border-radius:99px;background:#7fffd4;transition:width .5s ease;}' +
-    '#seasonBots .sb-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;}' +
-    '#seasonBots .sb-bot{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;padding:8px 4px;border-radius:8px;border:1px solid #3c4043;background:#16161b;color:#fff;font-family:inherit;cursor:pointer;text-align:center;}' +
+    '#seasonBots .sb-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;}' +
+    '#seasonBots .sb-bot{position:relative;display:grid;grid-template-columns:28px minmax(0,1fr);align-items:center;column-gap:7px;min-width:0;padding:5px 7px;border-radius:7px;border:1px solid #3c4043;background:#16161b;color:#fff;font-family:inherit;cursor:pointer;text-align:left;}' +
     '#seasonBots .sb-bot:hover{border-color:#7fffd4;}' +
     '#seasonBots .sb-bot.on{border-color:#7fffd4;box-shadow:0 0 0 1px #7fffd4;background:#1d2b2b;}' +
-    '#seasonBots .sb-pic{width:46px;height:46px;margin-bottom:3px;}' +
-    '#seasonBots .sb-name{font-size:11.5px;font-weight:800;line-height:1.2;}' +
-    '#seasonBots .sb-lvl{font-size:10px;font-weight:700;color:#ffd54f;}' +
-    '#seasonBots .sb-quip{font-size:10px;line-height:1.25;color:#b8b8c2;font-style:italic;}' +
-    '#seasonBots .sb-tick{position:absolute;top:5px;right:6px;width:17px;height:17px;border-radius:50%;background:#7fffd4;color:#16161b;font-size:11px;font-weight:900;line-height:17px;}' +
-    '#seasonBots .sb-foot{margin-top:8px;font-size:11px;color:#b8b8c2;text-align:center;}' +
+    '#seasonBots .sb-pic{width:28px;height:28px;grid-row:1 / 3;}' +
+    '#seasonBots .sb-name{font-size:11px;font-weight:800;line-height:1.15;}' +
+    '#seasonBots .sb-lvl{font-size:9.5px;font-weight:700;color:#ffd54f;line-height:1.2;}' +
+    '#seasonBots .sb-quip{grid-column:1 / -1;margin-top:3px;font-size:9.5px;line-height:1.2;color:#b8b8c2;font-style:italic;}' +
+    '#seasonBots .sb-tick{position:absolute;top:3px;right:3px;width:14px;height:14px;border-radius:50%;background:#7fffd4;color:#16161b;font-size:9px;font-weight:900;line-height:14px;text-align:center;}' +
+    '#seasonBots .sb-foot{margin-top:5px;font-size:10px;color:#b8b8c2;text-align:center;}' +
+    '@media (max-width:680px){#seasonBots .sb-bot{grid-template-columns:24px minmax(0,1fr);column-gap:5px;padding:5px;}#seasonBots .sb-pic{width:24px;height:24px;}#seasonBots .sb-name{font-size:10px;}#seasonBots .sb-quip{font-size:9px;}}' +
     '.sb-prize{padding:8px 14px;border-radius:8px;border:0;background:#7fffd4;color:#16161b;font-weight:900;font-size:12.5px;font-family:inherit;cursor:pointer;}' +
     '.sb-prize.off{background:#2b2b36;color:#7fffd4;border:1px solid #3c4043;}';
   document.head.appendChild(st);
@@ -82,8 +83,8 @@
   function render() {
     var t = theme(), n = count(), total = BOTS[seasonId].length;
     root.innerHTML =
-      '<div class="sb-top"><span>' + t.icon + ' ' + t.title + '</span><b>' + n + ' / ' + total + ' beaten</b></div>' +
-      '<div class="sb-bar" role="progressbar" aria-label="Seasonal bots beaten" aria-valuemin="0" aria-valuemax="' + total + '" aria-valuenow="' + n + '"><div class="sb-fill" style="width:' + (n / total * 100) + '%"></div></div>' +
+      '<div class="sb-top"><span>' + t.icon + ' ' + t.title + '</span>' +
+      '<div class="sb-bar" role="progressbar" aria-label="Seasonal bots beaten" aria-valuemin="0" aria-valuemax="' + total + '" aria-valuenow="' + n + '"><div class="sb-fill" style="width:' + (n / total * 100) + '%"></div></div><b>' + n + ' / ' + total + ' beaten</b></div>' +
       '<div class="sb-row">' + BOTS[seasonId].map(function(b, i) {
         return '<button type="button" class="sb-bot' + (i === picked ? ' on' : '') + '" aria-pressed="' + (i === picked) + '" onclick="cfaSeasonBots.pick(' + i + ')">' +
           (done(i) ? '<span class="sb-tick" title="Beaten">✓</span>' : '') +

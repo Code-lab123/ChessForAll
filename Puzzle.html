@@ -72,6 +72,7 @@
 
 
     <script src="auth.js"></script>
+    <script src="puzzle-packs.js"></script>
 <div id="tacticsTrainerWidget" style="width: 100% !important; max-width: 1220px !important; min-height: calc(100vh - 104px) !important; margin: 0 auto !important; background-color: #1e1e24 !important; color: #ffffff !important; font-family: system-ui, -apple-system, sans-serif !important; border: 1px solid #3c4043 !important; border-radius: 12px !important; padding: 24px !important; box-sizing: border-box !important; display: grid !important; grid-template-columns: 560px 1fr !important; gap: 28px !important; align-items: center !important;">
     <!-- Left Column: Full-Height 534x534 Chessboard -->
         <!-- Left Column: Full-Height 534x534 Chessboard -->
@@ -393,6 +394,16 @@
 
     var LOCAL_JSON_CACHE = null;
     var seenPuzzleIds = [];
+    try { seenPuzzleIds = JSON.parse(localStorage.getItem('cfaPuzSeen') || '[]'); } catch (e) {}
+    if (!Array.isArray(seenPuzzleIds)) seenPuzzleIds = [];
+    // The rest of the library joins in the background. Each one is only worked out when it is picked.
+    function addMorePuzzles(list) {
+        var have = {};
+        LOCAL_JSON_CACHE.forEach(function(p) { have[p.id] = true; });
+        LOCAL_JSON_CACHE = LOCAL_JSON_CACHE.concat(list.filter(function(p) { return !have[p.id]; }).map(function(p) {
+            return { id: p.id, elo: p.rating, theme: '', rawThemesLow: p.themes.join(' ').toLowerCase(), raw: p };
+        }));
+    }
 
     async function fetchRealChessPuzzle(tier) {
         if (!LOCAL_JSON_CACHE) {
@@ -412,6 +423,7 @@ if (one && one.moves && one.moves.length > 0) parsedAll.push(one);
 }
 if (parsedAll.length > 0) {
 LOCAL_JSON_CACHE = parsedAll;
+if (window.CfaPuzzles) window.CfaPuzzles.later(addMorePuzzles);
 break;
 }
 }
@@ -435,8 +447,11 @@ var avail = basePool.filter(function(p) { return seenPuzzleIds.indexOf(p.id) ===
 var pickPool = tierPool.length > 0 ? tierPool : (avail.length > 0 ? avail : basePool);
 
 var chosen = pick(pickPool);
+for (var tries = 0; chosen.raw && tries < 9; tries++) chosen = parseLichessJsonItem(chosen.raw) || pick(pickPool);
+if (chosen.raw) chosen = LOCAL_JSON_CACHE[0];
 seenPuzzleIds.push(chosen.id);
-if (seenPuzzleIds.length > 80) seenPuzzleIds.shift();
+if (seenPuzzleIds.length > 400) seenPuzzleIds.shift();
+try { localStorage.setItem('cfaPuzSeen', JSON.stringify(seenPuzzleIds)); } catch (e3) {}
 return {
 elo: chosen.elo,
 theme: chosen.theme,
@@ -445,7 +460,7 @@ startBd: cloneBd(chosen.startBd),
 blunder: chosen.blunder,
 moves: chosen.moves,
 playerIsWhite: chosen.playerIsWhite,
-source: 'Lichess Archive (' + LOCAL_JSON_CACHE.length + ' puzzles)'
+source: 'Lichess puzzle library' + (window.CfaPuzzles && window.CfaPuzzles.total ? ' (' + window.CfaPuzzles.total.toLocaleString('en-US') + ' puzzles)' : '')
 };
 }
 var item = pick(VERIFIED_MATES[tier] || VERIFIED_MATES.easy);
@@ -557,7 +572,7 @@ return { elo: item.elo, theme: item.theme, goal: 'Checkmate', startBd: parseFEN(
         function renderBoard() {
         var box = byId('puzBoard'); if (!box || !currentBd || !currentPuz) return;
         box.innerHTML = '';
-        var th = PUZ_THEMES[localStorage.getItem('chessSiteBoardTheme') || 'classic'] || (window.CFA_BOARD_THEMES || {})[localStorage.getItem('chessSiteBoardTheme')] || PUZ_THEMES.classic;
+        var th = PUZ_THEMES[localStorage.getItem('chessSiteBoardTheme') || 'green'] || (window.CFA_BOARD_THEMES || {})[localStorage.getItem('chessSiteBoardTheme')] || PUZ_THEMES.classic;
         var pc = PUZ_PIECES[localStorage.getItem('chessSitePieceStyle') || 'classic'] || PUZ_PIECES.classic;
         var flip = !currentPuz.playerIsWhite;
         for (var vr = 0; vr < 8; vr++) {
