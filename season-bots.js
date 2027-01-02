@@ -45,13 +45,18 @@
     ]
   };
 
-  var seasonId = window.cfaSeasonNow(), picked = -1;
+  Object.assign(BOTS, window.CFA_HOLIDAY_BOTS || {});
+  var holiday = window.cfaHolidayNow ? window.cfaHolidayNow() : '', season = window.cfaSeasonNow(), picked = -1;
+  if (!BOTS[holiday]) holiday = '';
+  var seasonId = holiday || season;
 
   var st = document.createElement('style');
   st.textContent =
     '#seasonBots{background:linear-gradient(180deg,rgba(127,255,212,.1),rgba(127,255,212,.04));border:1px solid rgba(127,255,212,.32);border-radius:9px;padding:7px 8px;}' +
     '#seasonBots .sb-top{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:11.5px;font-weight:900;color:#fff;white-space:nowrap;}' +
     '#seasonBots .sb-top b{color:#7fffd4;font-size:10.5px;}' +
+    '#seasonBots .sb-sets{display:flex;gap:4px;}#seasonBots .sb-sets button{border:1px solid #3c4043;background:#16161b;color:#b8b8c2;border-radius:99px;padding:5px 9px;font:800 11px system-ui;cursor:pointer;touch-action:manipulation;white-space:nowrap;}#seasonBots .sb-sets button.on{border-color:#7fffd4;color:#7fffd4;}' +
+    '#seasonBots .sb-row.two{grid-template-columns:repeat(2,minmax(0,1fr));}' +
     '#seasonBots .sb-bar{flex:1;height:5px;border-radius:99px;background:#16161b;overflow:hidden;}' +
     '#seasonBots .sb-fill{height:100%;border-radius:99px;background:#7fffd4;transition:width .5s ease;}' +
     '#seasonBots .sb-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;}' +
@@ -83,14 +88,14 @@
   function render() {
     var t = theme(), n = count(), total = BOTS[seasonId].length;
     root.innerHTML =
-      '<div class="sb-top"><span>' + t.icon + ' ' + t.title + '</span>' +
+      '<div class="sb-top">' + (holiday ? '<span class="sb-sets">' + [holiday, season].map(function(id) { var s = window.CFA_SEASONS[id]; return '<button type="button" class="' + (id === seasonId ? 'on' : '') + '" aria-pressed="' + (id === seasonId) + '" onclick="cfaSeasonBots.show(\'' + id + '\')">' + s.icon + ' ' + s.title.replace(' Bots', '') + '</button>'; }).join('') + '</span>' : '<span>' + t.icon + ' ' + t.title + '</span>') +
       '<div class="sb-bar" role="progressbar" aria-label="Seasonal bots beaten" aria-valuemin="0" aria-valuemax="' + total + '" aria-valuenow="' + n + '"><div class="sb-fill" style="width:' + (n / total * 100) + '%"></div></div><b>' + n + ' / ' + total + ' beaten</b></div>' +
-      '<div class="sb-row">' + BOTS[seasonId].map(function(b, i) {
+      '<div class="sb-row' + (total === 2 ? ' two' : '') + '">' + BOTS[seasonId].map(function(b, i) {
         return '<button type="button" class="sb-bot' + (i === picked ? ' on' : '') + '" aria-pressed="' + (i === picked) + '" onclick="cfaSeasonBots.pick(' + i + ')">' +
           (done(i) ? '<span class="sb-tick" title="Beaten">✓</span>' : '') +
           '<span class="sb-pic">' + b.pic + '</span><span class="sb-name">' + b.name + '</span><span class="sb-lvl">' + b.level + '</span><span class="sb-quip">' + b.quip + '</span></button>';
       }).join('') + '</div>' +
-      '<div class="sb-foot">' + (n === total ? prizeButton() : 'Beat all ' + total + ' to win the ' + t.prize + ' board and pieces ' + t.icon) + '</div>';
+      '<div class="sb-foot">' + (n === total ? prizeButton() : 'Beat ' + (total === 2 ? 'both' : 'all ' + total) + ' to win the ' + t.prize + ' board and pieces ' + t.icon) + '</div>';
   }
 
   function refreshLabel() { if (typeof updateBotCapturedUI === 'function') updateBotCapturedUI(); }
@@ -104,8 +109,32 @@
 
   window.cfaSeasonBots = {
     render: render,
+    // Switch between the holiday bots and the bots of the season
+    show: function(id) {
+      if (id === seasonId || !BOTS[id]) return;
+      var playing = document.getElementById('diff').disabled && (typeof gameResult === 'undefined' || gameResult === '' || gameResult === '*');
+      if (picked >= 0) { if (playing) return; var sel = document.getElementById('diff'); this.clear(); window.pickBotTier(sel.selectedIndex); }
+      seasonId = id; render();
+    },
     paint: paint,
     label: function() { return picked < 0 ? '' : BOTS[seasonId][picked].name + ' (' + BOTS[seasonId][picked].level + ')'; },
+    level: function() { return picked < 0 ? '' : BOTS[seasonId][picked].level; },
+    // Says something in the bot's own style for what just happened in the game
+    say: function(what, score, swing) {
+      var box = document.getElementById('trashTalkBox');
+      if (picked < 0 || !box || !window.cfaSeasonBrain || what === 'repeatDraw' || what === 'undo') return;
+      var over = typeof gameResult !== 'undefined' && gameResult !== '' && gameResult !== '*', kind = 'move';
+      if (what === 'mateWin' || (over && score > 90000)) kind = 'win';
+      else if (what === 'mateLose') kind = 'lose';
+      else if (over) return;
+      else if (swing >= 180 && score > -100) kind = 'slip';
+      else if (what === 'check') kind = 'check';
+      else if (what === 'capture') kind = 'take';
+      else if (score >= 250) kind = 'up';
+      else if (score <= -200) kind = 'down';
+      var words = window.cfaSeasonBrain.line(BOTS[seasonId][picked].name, kind);
+      if (words) box.textContent = words;
+    },
     clear: function() {
       if (picked < 0) return;
       picked = -1;
@@ -133,7 +162,7 @@
       if (picked < 0) return '';
       if (outcome === 'win') { window.cfaSeasonMarkWin(seasonId, picked); render(); }
       var n = count(), total = BOTS[seasonId].length, name = BOTS[seasonId][picked].name;
-      if (n === total) return '<div style="font-weight:900;color:#ffd54f;margin-bottom:8px;">' + theme().icon + ' All ' + total + ' beaten! You won the ' + theme().prize + ' board and pieces.</div>' + prizeButton();
+      if (n === total) return '<div style="font-weight:900;color:#ffd54f;margin-bottom:8px;">' + theme().icon + (total === 2 ? ' Both' : ' All ' + total) + ' beaten! You won the ' + theme().prize + ' board and pieces.</div>' + prizeButton();
       if (outcome === 'win') return '<div style="font-weight:800;color:#7fffd4;">' + theme().icon + ' ' + name + ' beaten! ' + n + ' / ' + total + ' done.</div>';
       return '';
     },

@@ -1270,10 +1270,11 @@ if (!sel) { if (isOwn) { sel = { r: row, c: col }; moves = getLegal(row, col, bd
 var m = moves.find(function(x) { return x.r === row && x.c === col; });
 if (m) {
 var mvPc = bd.at(sel.r).at(sel.c), san = buildSAN(sel.r, sel.c, row, col, m);
+var beforeMove = JSON.stringify(bd);
 if (m.isENPassant) bd.at(sel.r).splice(col, 1, '');
 bd.at(row).splice(col, 1, mvPc); bd.at(sel.r).splice(sel.c, 1, '');
 if ((mvPc === 'P' && row === 0) || (mvPc === 'p' && row === 7)) {
-window._bmPromo = { r: row, c: col, san: san };
+window._bmPromo = { r: row, c: col, san: san, undo: beforeMove };
 byId('bmPromoModal').style.display = 'flex';
 sel = null; moves = new Array(); drawBoard(); return;
 }
@@ -1307,6 +1308,22 @@ box.appendChild(sq);
 }
 }
 }
+window.cfaUndoPromo = function() {
+if (!window._bmPromo) return;
+bd = JSON.parse(window._bmPromo.undo); window._bmPromo = null; sel = null; moves = new Array(); drawBoard();
+};
+window.cfaBoard = {
+el: function() { return byId('bmBoard'); },
+info: function() { var v = byId('bmBoard'); return { on: gameResult === '*' && !window._bmPromo && !!v && v.offsetParent !== null, mine: turn === playerColor, me: playerColor.toLowerCase(), flip: playerColor === 'B' }; },
+play: function(a, b) {
+var fr = a >> 3, fc = a & 7, tr = b >> 3, tc = b & 7, p = bd.at(fr).at(fc);
+if (!p || getColor(p) !== playerColor || !getLegal(fr, fc, bd, false).some(function(m) { return m.r === tr && m.c === tc; })) return false;
+sel = { r: fr, c: fc }; moves = getLegal(fr, fc, bd, false);
+byId('bmBoard').children[playerColor === 'B' ? 63 - b : b].onclick();
+if (window._bmPromo) window.finishBmPromo('Q');
+return true;
+}
+};
 window.finishBmPromo = function(ch) {
 if (!window._bmPromo) return;
 var pr = window._bmPromo;

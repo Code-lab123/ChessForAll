@@ -151,7 +151,7 @@
         </div>
 
         <div style="padding-top: 8px !important; border-top: 1px solid #3c4043 !important; display: flex !important; justify-content: space-between !important; align-items: center !important; font-size: 11px !important; color: #888 !important;">
-            <span id="rushSourceLabel">Lichess 996-Puzzle Engine</span>
+            <span id="rushSourceLabel">Lichess puzzle library</span>
             <button type="button" onclick="resetRushBest()" style="background: transparent !important; border: none !important; color: #ff7f7f !important; cursor: pointer !important; font-size: 11px !important; text-decoration: underline !important;">Reset Best</button>
         </div>
     </div>
@@ -241,8 +241,8 @@ function isFullyLegal(bd, fr, fc, tr, tc, promoChar) {
 var p = getSq(bd, fr, fc);
 if (!p || p === '.') return false;
 var isW = !!whiteMap[p];
-var isEp = (p.toUpperCase() === 'P' && Math.abs(tc - fc) === 1 && (tr - fr) === (isW ? -1 : 1) && getSq(bd, tr, tc) === '.');
-var isCastle = (p.toUpperCase() === 'K' && fr === tr && Math.abs(tc - fc) === 2 && ((isW && fr === 7) || (!isW && fr === 0)));
+var isEp = (p.toUpperCase() === 'P' && Math.abs(tc - fc) === 1 && (tr - fr) === (isW ? -1 : 1) && getSq(bd, tr, tc) === '.' && fr === (isW ? 3 : 4) && getSq(bd, fr, tc) === (isW ? 'p' : 'P'));
+var isCastle = (p.toUpperCase() === 'K' && fr === tr && fc === 4 && Math.abs(tc - fc) === 2 && ((isW && fr === 7) || (!isW && fr === 0)));
 if (isCastle) {
 if (isKingInCheck(bd, isW)) return false;
 var step = tc > fc ? 1 : -1, rookCol = tc > fc ? 7 : 0;
@@ -258,6 +258,14 @@ return !isKingInCheck(sim, isW);
 }
 
 
+// En passant only right after the double step, castling only if the puzzle still allows it
+function canGo(bd, s, r, c, last, cas) {
+        if (!isFullyLegal(bd, s.r, s.c, r, c, 'Q')) return false;
+        var p = bd[s.r][s.c], up = p.toUpperCase();
+        if (up === 'P' && c !== s.c && bd[r][c] === '.') return !!last && last.tr === s.r && last.tc === c && Math.abs(last.tr - last.fr) === 2;
+        if (up === 'K' && Math.abs(c - s.c) === 2) { var side = c > s.c ? 'K' : 'Q'; return (cas || '').indexOf(p === 'K' ? side : side.toLowerCase()) !== -1; }
+        return true;
+    }
 function getAllLegalMoves(bd, forWhite) {
 var list = [];
 for (var fr = 0; fr < 8; fr++) for (var fc = 0; fc < 8; fc++) {
@@ -291,7 +299,7 @@ function isCheckmate(bd, forWhite) { return isKingInCheck(bd, forWhite) && getAl
     };
     window.addEventListener('storage', function(e) { if (e.key === 'chessSiteBoardTheme' || e.key === 'chessSitePieceStyle') renderRushBoard(); });
 
-       var RUSH_POOL = [], runUsedIds = [], rushRunId = 0, rushMoveGenId = 0, rushActive = false, rushActiveMode = '3min', rushScore = 0, rushCombo = 0, rushStrikes = 0, rushSeconds = 180, rushTimer = null;
+       var RUSH_POOL = [], runUsedIds = [], rushRunId = 0, rushMoveGenId = 0, rushActive = false, rushActiveMode = '3min', rushScore = 0, rushCombo = 0, rushStrikes = 0, rushSeconds = 180, rushTimer = null, rushEndAt = 0;
     var curRushPuz = null, curRushBd = null, rushMoveStep = 0, rushSel = null, rushLastHl = null, rushBusy = false, rushHistory = [];
 
 
@@ -305,7 +313,7 @@ function isCheckmate(bd, forWhite) { return isKingInCheck(bd, forWhite) && getAl
             if (item.moves[i + 1]) m.reply = uciMove(item.moves[i + 1]);
             mvs.push(m);
         }
-        return { id: item.id, elo: parseInt(item.rating || 1000, 10), startBd: bd, blunder: bl, moves: mvs, playerIsWhite: !turnW };
+        return { id: item.id, elo: parseInt(item.rating || 1000, 10), startBd: bd, blunder: bl, moves: mvs, playerIsWhite: !turnW, cas: item.fen.split(' ')[2] || '' };
     }
 
     async function ensureRushPool() {
@@ -332,8 +340,8 @@ function isCheckmate(bd, forWhite) { return isKingInCheck(bd, forWhite) && getAl
             } catch (e) {}
         }
         RUSH_POOL = [
-            parseRushItem({ id: 'fb1', rating: 750, fen: '6k1/5ppp/8/8/8/8/5PPP/3R2K1 b - - 0 1', moves: ['h7h6', 'd1d8'] }),
-            parseRushItem({ id: 'fb2', rating: 850, fen: '7k/8/5N2/8/8/2R5/5PPP/6K1 b - - 0 1', moves: ['g8h8', 'c3g7'] })
+            parseRushItem({ id: 'fb1', rating: 750, fen: '6k1/p4ppp/8/8/8/8/5PPP/3R2K1 b - - 0 1', moves: ['a7a6', 'd1d8'] }),
+            parseRushItem({ id: 'fb2', rating: 850, fen: '6k1/2R5/5N2/8/8/8/5PPP/6K1 b - - 0 1', moves: ['g8h8', 'c7h7'] })
         ];
     }
 
@@ -385,16 +393,22 @@ function isCheckmate(bd, forWhite) { return isKingInCheck(bd, forWhite) && getAl
         renderRushBoard();
     }
 
+    function keepRushBest() {
+        var key = 'clubRushBest_' + rushActiveMode;
+        if (rushScore <= parseInt(localStorage.getItem(key) || '0', 10)) return;
+        localStorage.setItem(key, String(rushScore));
+        if (window.ChessAuth && window.ChessAuth.saveWidgetStatsToUser) window.ChessAuth.saveWidgetStatsToUser();
+    }
+    // Leaving in the middle of a run still keeps a new best score
+    window.addEventListener('pagehide', function() { if (rushActive) keepRushBest(); });
+
     function endPuzzleRush(reason) {
         rushRunId++; rushMoveGenId++; rushActive = false; rushBusy = true;
         byId('rushPromoModal').style.display = 'none';
         byId('rushModeSel').disabled = false;
         if (rushTimer) { clearInterval(rushTimer); rushTimer = null; }
-        var key = getBestKey(), prevBest = parseInt(localStorage.getItem(key) || '0', 10);
-        if (rushScore > prevBest) {
-            localStorage.setItem(key, String(rushScore));
-            if (window.ChessAuth && window.ChessAuth.saveWidgetStatsToUser) window.ChessAuth.saveWidgetStatsToUser();
-        }
+        var key = 'clubRushBest_' + rushActiveMode;
+        keepRushBest();
         updateRushUI();
         byId('rushStartBtn').innerText = '↻ Play Again';
         byId('rushPassBtn').disabled = true; byId('rushPassBtn').style.opacity = '0.5';
@@ -408,10 +422,12 @@ function isCheckmate(bd, forWhite) { return isKingInCheck(bd, forWhite) && getAl
         await ensureRushPool();
         if (runSnap !== rushRunId) return;
         if (rushTimer) { clearInterval(rushTimer); rushTimer = null; }
+        if (rushActive) keepRushBest();
         rushActiveMode = byId('rushModeSel').value || '3min';
         byId('rushModeSel').disabled = true;
         rushScore = 0; rushCombo = 0; rushStrikes = 0; runUsedIds = []; rushHistory = [];
         rushSeconds = rushActiveMode === '5min' ? 300 : 180;
+        rushEndAt = Date.now() + rushSeconds * 1000;
         rushActive = true;
         byId('rushStartBtn').innerText = '↻ Restart Rush';
         byId('rushPassBtn').disabled = false; byId('rushPassBtn').style.opacity = '1';
@@ -420,10 +436,13 @@ function isCheckmate(bd, forWhite) { return isKingInCheck(bd, forWhite) && getAl
         if (rushActiveMode !== 'survival') {
             rushTimer = setInterval(function() {
                 if (!rushActive || runSnap !== rushRunId) return;
-                rushSeconds--;
+                // Real time, so the clock stays right when the phone locks or the tab is in the background
+                var left = Math.max(0, Math.ceil((rushEndAt - Date.now()) / 1000));
+                if (left === rushSeconds) return;
+                rushSeconds = left;
                 updateRushUI();
                 if (rushSeconds <= 0) endPuzzleRush("Time's Up!");
-            }, 1000);
+            }, 250);
         }
     };
 
@@ -437,7 +456,15 @@ function isCheckmate(bd, forWhite) { return isKingInCheck(bd, forWhite) && getAl
     };
 
 window.resetRushBest = function() {
+if (!confirm('Clear your best score for this mode? This cannot be undone.')) return;
+var field = { '3min': 'rush3', '5min': 'rush5', survival: 'rushSurv' }[getBestKey().slice(13)];
 localStorage.removeItem(getBestKey());
+// The account keeps the higher score, so clear it there too
+var who = (localStorage.getItem('chessSiteCurrentUser') || '').trim().toLowerCase();
+if (who && window.ChessAuth && window.ChessAuth.getUsers) {
+    var db = window.ChessAuth.getUsers();
+    if (db[who]) { db[who][field] = 0; window.ChessAuth.saveUsers(db); }
+}
 updateRushUI();
 };
 function renderRushBoard() {
@@ -458,7 +485,7 @@ if (rushSel && rushSel.r === r && rushSel.c === c) bg = '#7fffd4';
 var p = bd[r][c], isW = !!whiteMap[p];
 sq.style.cssText = 'position:relative; display:flex; align-items:center; justify-content:center; width:64px; height:64px; font-size:42px; line-height:64px; font-family:' + pc.font + '; background:' + bg + '; color:' + (isW ? pc.wCol : pc.bCol) + '; text-shadow:' + (isW ? pc.wSh : pc.bSh) + '; cursor:' + (rushActive ? 'pointer' : 'default') + ';';
 
-if (rushActive && !rushBusy && rushSel && (rushSel.r !== r || rushSel.c !== c) && isFullyLegal(bd, rushSel.r, rushSel.c, r, c, 'Q')) {
+if (rushActive && !rushBusy && rushSel && (rushSel.r !== r || rushSel.c !== c) && canGo(bd, rushSel, r, c, rushLastHl, curRushPuz.cas)) {
     if (p && p !== '.') sq.classList.add('legal-capture-ring');
     else sq.classList.add('legal-move-dot');
 }
@@ -496,6 +523,7 @@ rushLastHl = { fr: fr, fc: fc, tr: tr, tc: tc }; rushSel = null;
             if (window.ClubFX) window.ClubFX.playSound('mate');
             rushScore++; rushCombo++;
             if (rushCombo % 10 === 0 && rushActiveMode !== 'survival') {
+                rushEndAt += 3000;
                 rushSeconds += 3;
                 byId('rushStatusBox').innerText = '🔥 ' + rushCombo + ' Combo! +3s Bonus Time!';
             }
@@ -527,7 +555,7 @@ if (!rushActive || rushBusy || !curRushPuz) return;
 var p = curRushBd[r][c], isOwn = p && p !== '.' && (!!whiteMap[p] === curRushPuz.playerIsWhite);
 if (!rushSel) { if (isOwn) { rushSel = { r: r, c: c }; renderRushBoard(); } return; }
 if (rushSel.r === r && rushSel.c === c) { rushSel = null; renderRushBoard(); return; }
-if (!isFullyLegal(curRushBd, rushSel.r, rushSel.c, r, c, 'Q')) {
+if (!canGo(curRushBd, rushSel, r, c, rushLastHl, curRushPuz.cas)) {
 if (isOwn) { rushSel = { r: r, c: c }; renderRushBoard(); }
 return;
 }

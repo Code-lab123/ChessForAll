@@ -981,6 +981,8 @@ var BUNKER_FEN = "nnqqkqqn/pppppppp/8/8/8/8/PPPPPPPP/RRRRKRRR w - - 0 1";
         activeVariant = room.variant;
         var tabs = document.querySelectorAll('.vr-tab');
         for (var i = 0; i < tabs.length; i++) tabs[i].classList.toggle('active', tabs[i].getAttribute('data-var') === activeVariant);
+        var nameEl = document.getElementById('vr-active-var-label');
+        if (nameEl && VARIANT_GUIDES[activeVariant]) nameEl.textContent = VARIANT_GUIDES[activeVariant].title;
         updateGuideUI();
       }
       var inActiveMatch = Boolean(room.whiteName && room.blackName && !room.result && !gameOver);
@@ -1029,28 +1031,53 @@ var BUNKER_FEN = "nnqqkqqn/pppppppp/8/8/8/8/PPPPPPPP/RRRRKRRR w - - 0 1";
       }
     }
 
+    var variantHb = null, variantRetry = null;
+    // Asks for the newest version of the room, for anything missed while the phone was locked or offline
+    async function catchUpVariantRoom(tellFriend) {
+      var code = onlineRoomCode;
+      if (!code || gameOver) return;
+      var room = null;
+      try { room = await fetchVariantRoomState(code); } catch (e) {}
+      if (!room || code !== onlineRoomCode) return;
+      if (room.ply >= lastSyncedPly) applyOnlineRoomSnapshot(room);
+      if (tellFriend && room.ply >= lastSyncedPly) broadcastVariantRoom(room);
+    }
+
     function connectVariantRealtime(code) {
-      if (variantRtSocket) { try { variantRtSocket.close(); } catch (e) {} variantRtSocket = null; }
+      clearInterval(variantHb); clearTimeout(variantRetry);
+      if (variantRtSocket) { var old = variantRtSocket; variantRtSocket = null; try { old.onclose = null; old.close(); } catch (e) {} }
       if (!code || !window.SUPABASE_URL || !window.SUPABASE_ANON_KEY) return;
       var wsUrl = window.SUPABASE_URL.replace(/^http/, 'ws') + '/realtime/v1/websocket?apikey=' + encodeURIComponent(window.SUPABASE_ANON_KEY) + '&vsn=1.0.0';
       try {
-        variantRtSocket = new WebSocket(wsUrl);
-        variantRtSocket.onopen = function() {
-          variantRtSocket.send(JSON.stringify({ topic: 'realtime:club_var_' + code, event: 'phx_join', payload: { config: { broadcast: { self: false } } }, ref: '1' }));
+        var ws = variantRtSocket = new WebSocket(wsUrl);
+        ws.onopen = function() {
+          ws.send(JSON.stringify({ topic: 'realtime:club_var_' + code, event: 'phx_join', payload: { config: { broadcast: { self: false } } }, ref: '1' }));
+          variantHb = setInterval(function() { if (ws.readyState === 1) ws.send(JSON.stringify({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(Date.now()) })); }, 25000);
+          // Once connected, catch up, and let the other player know you are here
+          setTimeout(function() { if (ws === variantRtSocket) catchUpVariantRoom(true); }, 600);
         };
-        variantRtSocket.onmessage = function(ev) {
+        ws.onmessage = function(ev) {
           try { var msg = JSON.parse(ev.data); if (msg.event === 'broadcast' && msg.payload && msg.payload.payload) applyOnlineRoomSnapshot(msg.payload.payload); } catch (e) {}
+        };
+        ws.onclose = function() {
+          if (ws !== variantRtSocket) return;
+          clearInterval(variantHb);
+          if (!gameOver) variantRetry = setTimeout(function() { connectVariantRealtime(onlineRoomCode); }, 4000);
         };
       } catch (e) {}
     }
+    document.addEventListener('visibilitychange', function() {
+      if (document.hidden || !onlineRoomCode || gameOver) return;
+      if (variantRtSocket && variantRtSocket.readyState === 1) catchUpVariantRoom(false); else connectVariantRealtime(onlineRoomCode);
+    });
 
     function startOnlineRoomPolling() {
       if (onlinePollTimer) { clearInterval(onlinePollTimer); onlinePollTimer = null; }
       if (onlineRoomCode) connectVariantRealtime(onlineRoomCode);
     }
 
-    async function createOnlineVariantRoom() {
-      var code = Math.random().toString(36).substring(2, 7).toUpperCase();
+    async function createOnlineVariantRoom(withCode) {
+      var code = typeof withCode === 'string' ? withCode : Math.random().toString(36).substring(2, 7).toUpperCase();
       onlineRoomCode = code; userSide = 'w'; lastSyncedPly = 0;
       startVariantGame(activeVariant === 'chess960');
       var me = localStorage.getItem('chessSiteCurrentUser') || window.cfaGuestName();
@@ -1325,6 +1352,19 @@ room.updatedAt = Date.now(); await pushVariantRoomState(room); applyOnlineRoomSn
       else { document.getElementById('vr-status').textContent = 'Variant Bot thinking...'; setTimeout(playVariantBot, 240); }
     }
 
+    window.cfaBoard = {
+      el: function() { return document.querySelector('.vr-board'); },
+      info: function() { return { on: !!state && !gameOver && (opponentMode !== 'online' || !!onlineRoomCode), mine: !!state && state.turn === userSide, me: userSide, flip: userSide === 'b', any: true }; },
+      play: function(a, b) {
+        var all = legalMoves(state), fit = all.filter(function(m) { return m.from === a && m.to === b; });
+        var mv = fit.find(function(m) { return !m.promo || /q/i.test(m.promo); }) || fit[0];
+        if (!mv) return false;
+        selSq = null; executeVariantMove(mv, all);
+        return true;
+      }
+    };
+    window.cfaUndoPromo = function() { selSq = null; renderBoard(); };
+
         function handleVariantClick(idx) {
       if (gameOver || state.turn !== userSide) return;
       if (selSq !== null) {
@@ -1421,7 +1461,15 @@ window.refreshOpenVariantLobby = refreshOpenVariantLobby;
 var params = new URLSearchParams(window.location.search);
 var roomParam = params.get('room');
 selectVariant('chess960');
-if (roomParam) {
+var createParam = params.get('create'), createCode = String(params.get('code') || '').toUpperCase();
+if (createParam && Object.prototype.hasOwnProperty.call(VARIANT_GUIDES, createParam) && /^[A-Z0-9]{5}$/.test(createCode)) {
+  // A challenge sent from Friends or Play Online: open the room the friend was invited to
+  setOpponentMode('online');
+  selectVariant(createParam);
+  createOnlineVariantRoom(createCode);
+  // Refreshing the page goes back to this room instead of starting it again
+  history.replaceState(null, '', window.location.pathname + '?room=' + createCode);
+} else if (roomParam) {
 setOpponentMode('online');
 document.getElementById('vr-room-input').value = roomParam.toUpperCase();
 joinOnlineVariantRoom(roomParam.toUpperCase());

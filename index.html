@@ -906,8 +906,8 @@
         var p = getSq(bd, fr, fc);
         if (!p || p === '.') return false;
         var isW = !!whiteMap[p];
-        var isEp = (p.toUpperCase() === 'P' && Math.abs(tc - fc) === 1 && (tr - fr) === (isW ? -1 : 1) && getSq(bd, tr, tc) === '.');
-        var isCastle = (p.toUpperCase() === 'K' && fr === tr && Math.abs(tc - fc) === 2 && ((isW && fr === 7) || (!isW && fr === 0)));
+        var isEp = (p.toUpperCase() === 'P' && Math.abs(tc - fc) === 1 && (tr - fr) === (isW ? -1 : 1) && getSq(bd, tr, tc) === '.' && fr === (isW ? 3 : 4) && getSq(bd, fr, tc) === (isW ? 'p' : 'P'));
+        var isCastle = (p.toUpperCase() === 'K' && fr === tr && fc === 4 && Math.abs(tc - fc) === 2 && ((isW && fr === 7) || (!isW && fr === 0)));
         if (isCastle) {
           if (isKingInCheck(bd, isW)) return false;
           var step = tc > fc ? 1 : -1, rookCol = tc > fc ? 7 : 0;
@@ -923,6 +923,14 @@
       }
 
 
+      // En passant only right after the double step, castling only if the puzzle still allows it
+      function canGo(bd, s, r, c, last, cas) {
+        if (!isFullyLegal(bd, s.r, s.c, r, c, 'Q')) return false;
+        var p = bd[s.r][s.c], up = p.toUpperCase();
+        if (up === 'P' && c !== s.c && bd[r][c] === '.') return !!last && last.tr === s.r && last.tc === c && Math.abs(last.tr - last.fr) === 2;
+        if (up === 'K' && Math.abs(c - s.c) === 2) { var side = c > s.c ? 'K' : 'Q'; return (cas || '').indexOf(p === 'K' ? side : side.toLowerCase()) !== -1; }
+        return true;
+    }
       function getAllLegalMoves(bd, forWhite) {
         var list = [];
         for (var fr = 0; fr < 8; fr++) for (var fc = 0; fc < 8; fc++) {
@@ -948,8 +956,8 @@
         var rawThemes = String(item.themes || 'Tactics').split(/[\s,]+/);
         // Leave out words that only describe size or length
         rawThemes = rawThemes.filter(function(t) { return t && !/^(crushing|advantage|equality|short|long|veryLong|oneMove|master|masterVsMaster|superGM|middlegame|mate)$/.test(t); });
-        var themeStr = rawThemes.slice(0, 2).map(function(t) { return String(t).replace(/([A-Z])/g, ' $1').replace(/^./, function(c) { return c.toUpperCase(); }).trim(); }).join(' · ');
-        return { elo: parseInt(item.rating || 1000, 10), theme: themeStr || 'Tactics', startBd: bd, blunder: blunderMv, moves: moves, playerIsWhite: !turnW };
+        var themeStr = rawThemes.slice(0, 2).map(function(t) { return String(t).replace(/^mateIn/, 'mate in ').replace(/([A-Z])/g, ' $1').replace(/^./, function(c) { return c.toUpperCase(); }).trim(); }).join(' · ');
+        return { elo: parseInt(item.rating || 1000, 10), theme: themeStr || 'Tactics', startBd: bd, blunder: blunderMv, moves: moves, playerIsWhite: !turnW, cas: item.fen.split(' ')[2] || '' };
       }
 
             var PUZZLE_POOL = [], heroGenId = 0, curPuz = null, curBd = null, moveStep = 0, sel = null, lastHl = null, solved = false, busy = false;
@@ -972,7 +980,7 @@
           } catch (e) {}
         }
         if (PUZZLE_POOL.length === 0) {
-          PUZZLE_POOL = [parsePuzzleItem({ rating: 750, themes: 'backRankMate', fen: '6k1/5ppp/8/8/8/8/5PPP/3R2K1 b - - 0 1', moves: ['h7h6', 'd1d8'] })].filter(Boolean);
+          PUZZLE_POOL = [parsePuzzleItem({ rating: 750, themes: 'backRankMate', fen: '6k1/p4ppp/8/8/8/8/5PPP/3R2K1 b - - 0 1', moves: ['a7a6', 'd1d8'] })].filter(Boolean);
         }
         pickNextPuzzle();
       }
@@ -1011,7 +1019,7 @@
             if (sel && sel.r === r && sel.c === c) bg = '#7fffd4';
             sq.style.backgroundColor = bg;
             var p = curBd[r][c];
-            if (!solved && !busy && sel && (sel.r !== r || sel.c !== c) && isFullyLegal(curBd, sel.r, sel.c, r, c, 'Q')) {
+            if (!solved && !busy && sel && (sel.r !== r || sel.c !== c) && canGo(curBd, sel, r, c, lastHl, curPuz.cas)) {
               sq.classList.add((p && p !== '.') ? 'legal-capture-ring' : 'legal-move-dot');
             }
             if (p && p !== '.') { sq.textContent = syms[p]; if (!!whiteMap[p] === curPuz.playerIsWhite) sq.classList.add('hm-own'); }
@@ -1024,7 +1032,8 @@
                 if (!sel) { if (isOwn) { sel = { r: row, c: col }; render(); } return; }
                 if (sel.r === row && sel.c === col) { sel = null; render(); return; }
                 var isAltMate = false;
-                if (isFullyLegal(curBd, sel.r, sel.c, row, col, 'Q')) {
+                var okMove = canGo(curBd, sel, row, col, lastHl, curPuz.cas);
+                if (okMove) {
                   var test = cloneBd(curBd); applyFullMove(test, { fr: sel.r, fc: sel.c, tr: row, tc: col, promo: 'Q' });
                   if (isCheckmate(test, !curPuz.playerIsWhite)) isAltMate = true;
                 }
@@ -1045,6 +1054,7 @@
                     render();
                   }
                 } else if (isOwn) { sel = { r: row, c: col }; render(); }
+                else if (!okMove) { sel = null; render(); }
                 else { sel = null; status.style.color = '#ff7f7f'; status.textContent = '❌ Not the best move! Try again.'; render(); }
               };
             })(r, c);

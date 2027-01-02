@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Watch Chess — Chess For All</title>
-  <meta name="description" content="Watch chess games for free on Chess For All.">
+  <meta name="description" content="Watch live chess games and the most famous games ever played, move by move, for free on Chess For All.">
   <link rel="canonical" href="https://chessf0rall.com/Watch.html">
   <style>
     .theater-wrap {
@@ -155,23 +155,24 @@
       cursor: pointer;
     }
     .th-cheer-btn:hover { border-color: #7fffd4; transform: scale(1.06); }
-    @keyframes thFloatUp { 0% { opacity: 1; transform: translateY(0) scale(0.8); } 100% { opacity: 0; transform: translateY(-75px) scale(1.35); } }
-    .th-float-cheer {
-      position: absolute;
-      bottom: 54px;
-      right: 26px;
-      background: rgba(22,22,27,0.92);
-      border: 1.5px solid #7fffd4;
-      color: #fff;
-      font-size: 12px;
-      font-weight: 900;
-      padding: 5px 10px;
-      border-radius: 999px;
-      pointer-events: none;
-      z-index: 40;
-      animation: thFloatUp 1.8s ease-out forwards;
+    @keyframes thFloatUp {
+      0% { opacity: 0; transform: translateY(18px) scale(0.5); }
+      12% { opacity: 1; transform: translateY(0) scale(1.15); }
+      22% { transform: translateY(-14px) scale(1); }
+      60% { opacity: 1; }
+      100% { opacity: 0; transform: translateY(-170px) translateX(var(--sway, 0)) scale(0.95); }
     }
-
+    .th-float-cheer {
+      position: absolute; bottom: 34px; display: flex; flex-direction: column; align-items: center;
+      width: 84px; margin-left: -42px; pointer-events: none; z-index: 40;
+      font-size: 34px; line-height: 1.15; filter: drop-shadow(0 3px 6px rgba(0,0,0,0.5));
+      animation: thFloatUp 2.6s ease-out forwards;
+    }
+    .th-float-cheer small {
+      max-width: 84px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; box-sizing: border-box;
+      background: rgba(22,22,27,0.9); color: #fff; font-size: 11px; font-weight: 800; line-height: 1.5; padding: 1px 8px; border-radius: 999px;
+    }
+    .th-cheer-btn:active { transform: scale(0.9); }
     .theater-player-bar {
       width: 100%;
       display: flex;
@@ -317,37 +318,80 @@
     .th-btn:hover { background: #363644; }
     .th-btn-accent { background: #7fffd4; color: #16161b; border-color: #7fffd4; font-weight: 800; }
     .th-btn-accent:hover { background: #64e8bc; }
-    @media (max-width: 680px) { .theater-board-row #theaterBoard { width: min(calc(100vw - 90px), 380px) !important; height: min(calc(100vw - 90px), 380px) !important; } }
-        @media (max-width: 900px) {
-      body { padding: 62px 10px 84px 10px !important; overflow-x: hidden !important; }
-      .theater-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
-      .theater-grid > * { min-width: 0; } .theater-board-box { width: min(100%, 420px); }
-      #theaterBoard { width: calc(min(94vw, 420px) - 28px); height: calc(min(94vw, 420px) - 28px); }
-      .theater-moves, .switcher-list { height: 220px; }
-      .th-sq { font-size: clamp(24px, 7.2vw, 34px); }
+    .th-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .th-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+    .th-cap { flex: 1; text-align: right; color: #9aa1b0; font-size: 12px; margin: 0 8px; white-space: nowrap; overflow: hidden; }
+    .th-clock { font-variant-numeric: tabular-nums; font-weight: 900; color: #9aa1b0; }
+    .th-clock.on { color: #7fffd4; }
+    .theater-callout-move { display: flex; justify-content: space-between; gap: 8px; }
+    #thMoveCounter { color: #9aa1b0; font-weight: 700; font-size: 12px; white-space: nowrap; }
+    .th-mv-chip { background: none; border: 0; text-align: left; font: inherit; font-weight: 700; justify-self: start; }
+    .theater-controls .th-btn { flex: 1; min-height: 40px; }
+    .theater-controls #thPlayPauseBtn { flex: 2; }
+    .theater-moves { height: 300px; }
+    .is-live .theater-moves { height: 150px; }
+    .switcher-list { height: auto; max-height: 300px; }
+    .switcher-item { font-family: inherit; min-height: 44px; }
+    .switcher-item span:first-child { min-width: 0; }
+    .switcher-item b { display: block; }
+    .switcher-item small { color: #9aa1b0; font-size: 12px; font-weight: 600; }
+    .th-list-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 14px; }
+    .theater-wrap .th-list-head .th-btn, .th-picker .th-list-head .th-btn { flex: none !important; }
+    .th-pick-note { margin: 6px 4px; color: #b0b5c0; font-size: 13px; line-height: 1.45; }
+    .th-picker { display: none; position: fixed; inset: 0; z-index: 100000; background: rgba(0,0,0,0.7); align-items: center; justify-content: center; padding: 14px; box-sizing: border-box; }
+    .th-picker.open { display: flex; }
+    .th-picker-card { width: min(520px, 100%); max-height: min(640px, 92vh); display: flex; flex-direction: column; gap: 10px; background: #1e1e24; border: 1px solid #3c4043; border-radius: 14px; padding: 14px; box-sizing: border-box; }
+    .th-picker .switcher-list { max-height: none; flex: 1; min-height: 0; }
+    .th-picker .switcher-item { flex-shrink: 0; }
+    .switcher-search { font-size: 16px; min-height: 44px; }
+    @media (max-width: 900px) {
+      .theater-grid { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+      .theater-grid > * { min-width: 0; }
+      .theater-board-box { width: min(100%, 460px); }
+      .theater-board-row { justify-content: center; }
+      #theaterBoard { width: min(calc(100vw - 58px), 420px, calc(100dvh - 376px)); min-width: 240px; height: auto; aspect-ratio: 1; }
+      .th-sq { font-size: clamp(24px, 7.6vw, 36px); }
     }
-
+    @media (max-width: 680px) {
+      body { padding: 58px 8px 14px !important; }
+      .theater-wrap { padding: 8px; }
+      .watch-tabs { margin-bottom: 6px; padding-bottom: 6px; flex-wrap: nowrap; }
+      .watch-tab { flex: 1; justify-content: center; min-height: 40px; }
+      .theater-top { margin-bottom: 6px; padding-bottom: 0; border: 0; gap: 6px; }
+      .theater-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .theater-wrap { display: flex; flex-direction: column; } .theater-top { display: contents; }
+      .theater-wrap .theater-top > div.th-actions { order: 5; display: flex !important; flex-wrap: nowrap; gap: 6px; margin-top: 6px; }
+      .theater-wrap .theater-board-row > #theaterBoard { --b: clamp(240px, calc(100dvh - 430px), min(calc(100vw - 76px), 420px)); width: var(--b) !important; height: var(--b) !important; flex: none; }
+      .theater-wrap .theater-controls { flex-wrap: nowrap !important; }
+      .theater-wrap .theater-controls .th-btn { padding: 0 4px; }
+      .th-actions .th-btn { flex: 1 1 auto; padding: 6px 3px; font-size: 12px !important; letter-spacing: -0.2px; white-space: nowrap; }
+      .theater-side { gap: 6px; }
+      .theater-moves, .is-live .theater-moves { height: 32px; display: flex; overflow-x: auto; overflow-y: hidden; white-space: nowrap; scrollbar-width: none; padding: 2px 6px; }
+      .th-mv-row { display: inline-flex; flex-shrink: 0; background: none !important; padding: 0 4px 0 0; }
+      .theater-callout { height: 58px; padding: 6px 10px; }
+      .theater-wrap .theater-player-bar { padding: 3px 10px; }
+    }
   </style>
 </head>
 <body style="margin:0; padding:64px 20px 12px 84px; background:#16161b; color:#ffffff; font-family:system-ui,-apple-system,sans-serif; min-height:100vh; box-sizing:border-box;">
-  <script src="immortal-games.js"></script>
+  <script src="famous-games.js"></script>
   <script src="auth.js"></script>
   <script src="sidebar.js"></script>
 
-  <section class="theater-wrap" aria-label="Chess For All Broadcast Hub">
+  <section class="theater-wrap" aria-label="Watch chess games">
     <div class="watch-tabs" role="tablist">
-      <button type="button" class="watch-tab active" id="tabImmortal" onclick="switchWatchTab('immortal')">🎬 Immortal Showdowns</button>
-      <button type="button" class="watch-tab" id="tabClub" onclick="switchWatchTab('club')"><span class="live-dot"></span> Live Matches</button>
+      <button type="button" class="watch-tab active" id="tabImmortal" onclick="switchWatchTab('immortal')">🎬 Famous games</button>
+      <button type="button" class="watch-tab" id="tabClub" onclick="switchWatchTab('club')"><span class="live-dot"></span> Live now</button>
     </div>
 
     <div class="theater-top">
-      <div>
-        <span class="theater-badge" id="thSourceBadge">🎬 Immortal Game Theater</span>
-        <div class="theater-title" id="thGameTitle">Loading Masterpiece...</div>
-        <div class="theater-sub" id="thGameMeta">Watch legendary grandmaster sacrifices &amp; checkmates live</div>
+      <div style="min-width:0;">
+        <div class="theater-title" id="thGameTitle">Loading…</div>
+        <div class="theater-sub" id="thGameMeta"></div>
       </div>
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <button type="button" class="th-btn th-btn-accent" id="thPrimaryActionBtn" onclick="handlePrimaryTopAction()">🎲 Next Master Game</button>
+      <div class="th-actions">
+        <button type="button" class="th-btn th-btn-accent" id="thPrimaryActionBtn" onclick="handlePrimaryTopAction()">📚 Pick a game</button>
+        <button type="button" class="th-btn" id="thSurpriseBtn" onclick="loadRandomMasterGame()">🎲 Surprise me</button>
         <button type="button" class="th-btn" onclick="sendWatchedGameToAnalysis()">🔍 Analyze</button>
         <button type="button" class="th-btn" onclick="flipTheaterBoard()">⇅ Flip</button>
       </div>
@@ -356,12 +400,12 @@
     <div class="theater-grid">
       <div class="theater-board-box" id="theaterBoardBox">
         <div class="theater-player-bar">
-          <span id="thTopPlayer">♚ Black Master</span>
-          <span id="thTopCap" style="color:#ff7f7f;font-size:12px;"></span>
-          <span id="thResultPill" style="color:#7fffd4;"></span>
+          <span id="thTopPlayer" class="th-name"></span>
+          <span id="thTopCap" class="th-cap"></span>
+          <span id="thTopClock" class="th-clock"></span>
         </div>
         <div class="theater-board-row">
-          <div class="th-eval-wrap" title="Live Stockfish 19 Evaluation">
+          <div class="th-eval-wrap" id="thEvalWrap" title="Who is winning, by Stockfish">
             <span class="th-eval-lbl" id="thEvalTop" style="top:4px;color:#aaa;"></span>
             <div class="th-eval-fill" id="thEvalFill"></div>
             <span class="th-eval-lbl" id="thEvalBot" style="bottom:4px;color:#16161b;">0.0</span>
@@ -369,45 +413,49 @@
           <div id="theaterBoard" style="margin:0;"></div>
         </div>
         <div class="theater-player-bar">
-          <span id="thBottomPlayer">♔ White Master</span>
-          <span id="thBottomCap" style="color:#7fffd4;font-size:12px;"></span>
-          <span id="thMoveCounter" style="color:#aaa;">Ply 0</span>
+          <span id="thBottomPlayer" class="th-name"></span>
+          <span id="thBottomCap" class="th-cap"></span>
+          <span id="thBottomClock" class="th-clock"></span>
         </div>
       </div>
 
       <div class="theater-side">
-        <div class="theater-callout">
-          <div class="theater-callout-move" id="thCalloutMove">Ready to Watch</div>
-          <div class="theater-callout-text" id="thCalloutText">Watch history's greatest games unfold move by move—or click any move to jump right to it!</div>
+        <div class="theater-controls">
+          <button type="button" class="th-btn" onclick="jumpTheaterStep(0)" aria-label="First move">⏮</button>
+          <button type="button" class="th-btn" onclick="theaterStep(-1)" aria-label="Back one move">◀</button>
+          <button type="button" class="th-btn th-btn-accent" id="thPlayPauseBtn" onclick="toggleTheaterPlay()">⏸ Pause</button>
+          <button type="button" class="th-btn" onclick="theaterStep(1)" aria-label="Next move">▶</button>
+          <button type="button" class="th-btn" onclick="jumpTheaterStep(9999)" aria-label="Last move">⏭</button>
+          <button type="button" class="th-btn" id="thSpeedBtn" onclick="cycleTheaterSpeed()" aria-label="Speed">1×</button>
         </div>
-
+        <div class="theater-callout" aria-live="off">
+          <div class="theater-callout-move"><span id="thCalloutMove"></span><span id="thMoveCounter"></span></div>
+          <div class="theater-callout-text" id="thCalloutText"></div>
+        </div>
         <div class="th-cheer-bar" id="clubCheerBar">
-          <span style="font-size:11px;font-weight:900;color:#7fffd4;margin-right:2px;">LIVE CHEER:</span>
+          <span style="font-size:12px;font-weight:800;color:#b0b5c0;">Cheer:</span>
           <button type="button" class="th-cheer-btn" onclick="sendSpectatorCheer('🔥')">🔥</button>
           <button type="button" class="th-cheer-btn" onclick="sendSpectatorCheer('👏')">👏</button>
           <button type="button" class="th-cheer-btn" onclick="sendSpectatorCheer('😱')">😱</button>
           <button type="button" class="th-cheer-btn" onclick="sendSpectatorCheer('🧠')">🧠</button>
           <button type="button" class="th-cheer-btn" onclick="sendSpectatorCheer('👑')">👑</button>
-          <span id="thSpectatorCount" style="margin-left:auto;font-size:11px;color:#aaa;font-weight:800;">● Live Feed</span>
-        </div>
-
-        <div class="theater-controls" id="immortalControls">
-          <button type="button" class="th-btn" onclick="theaterStep(-1)">⏮ Prev</button>
-          <button type="button" class="th-btn th-btn-accent" id="thPlayPauseBtn" onclick="toggleTheaterPlay()">⏸ Pause</button>
-          <button type="button" class="th-btn" onclick="theaterStep(1)">⏭ Next</button>
-          <button type="button" class="th-btn" id="thSpeedBtn" onclick="cycleTheaterSpeed()">⚡ 1x Speed</button>
         </div>
         <div class="theater-moves" id="thMovesList"></div>
-
         <div class="switcher-box" id="clubSwitcherBox">
-          <input type="text" class="switcher-search" id="clubSearchInput" placeholder="🔍 Search player name, variant, or room code..." oninput="renderClubRoomsList()">
+          <div class="th-list-head"><b>Games being played</b><button type="button" class="th-btn" onclick="refreshLiveGames()">🔄 Refresh</button></div>
           <div class="switcher-list" id="clubSwitcherList"></div>
         </div>
       </div>
-
     </div>
   </section>
-  <script>
+
+  <div class="th-picker" id="thPicker" role="dialog" aria-modal="true" aria-label="Pick a game">
+    <div class="th-picker-card">
+      <div class="th-list-head"><b>📚 Pick a game</b><button type="button" class="th-btn" onclick="closeGamePicker()" aria-label="Close">✕</button></div>
+      <input type="text" class="switcher-search" id="thPickSearch" placeholder="Search a player or a year, like Carlsen 2016" oninput="renderGamePicker()" autocomplete="off">
+      <div class="switcher-list" id="thPickList"></div>
+    </div>
+  </div>  <script>
 
   (function() {
     var THEMES = {
@@ -423,7 +471,7 @@
       k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟'
     };
 
-    var BUILTIN_IMMORTALS = (window.IMMORTAL_GAMES_LIBRARY || []).slice();
+    var FAMOUS = window.FAMOUS_GAMES || [];
     var activeTab = 'immortal';
 
     function getActiveBoardColors() {
@@ -645,7 +693,7 @@
     var theaterGenId = 0;
     var playing = true;
     var flipped = false;
-    var lastWatchedBd = null;
+    var lastWatchedBd = null, lastWatchedPly = 0;
     var speeds = new Array(1400, 750, 350, 2600);
 
     var speedLabels = ['⚡ 1x Speed', '🚀 2x Speed', '🔥 4x Speed', '🐢 0.5x Speed'];
@@ -660,10 +708,10 @@
         thSfWorker.onmessage = function(ev) {
           var line = String(ev.data || '');
           if (line.indexOf('uciok') !== -1) { thSfWorker.postMessage('isready'); return; }
-          if (line.indexOf('readyok') !== -1) { thSfReady = true; return; }
+          if (line.indexOf('readyok') !== -1) { thSfReady = true; if (lastWatchedBd) evaluateWatchedBoard(lastWatchedBd, lastWatchedPly); return; }
           var m = line.match(/\bscore\s+(cp|mate)\s+(-?\d+)/);
           if (m && thSfWorker._sideSign) {
-            var rawVal = parseInt(m[2], 10) * thSfWorker._sideSign;
+            var rawVal = (parseInt(m[2], 10) || (m[1] === 'mate' ? -0.5 : 0)) * thSfWorker._sideSign;
             updateWatchEvalBar(m[1], rawVal);
           }
         };
@@ -693,7 +741,7 @@
       var pct = 50, txt = '0.0';
       if (type === 'mate') {
         pct = whiteCpOrMate >= 0 ? 96 : 4;
-        txt = 'M' + Math.abs(whiteCpOrMate);
+        txt = Math.abs(whiteCpOrMate) < 1 ? '#' : 'M' + Math.abs(whiteCpOrMate);
       } else {
         pct = Math.max(5, Math.min(95, 50 + (50 * (2 / (1 + Math.exp(-0.004 * whiteCpOrMate)) - 1))));
         txt = (Math.abs(whiteCpOrMate) / 100).toFixed(1);
@@ -705,7 +753,7 @@
     }
 
     function evaluateWatchedBoard(bd, plyCount) {
-      lastWatchedBd = bd;
+      lastWatchedBd = bd; lastWatchedPly = plyCount;
       updateWatchCaptured(bd);
       if (!thSfWorker || !thSfReady || !bd) return;
       clearTimeout(thEvalTimer);
@@ -768,506 +816,471 @@
       boardEl.innerHTML = html;
     }
 
+    var $ = function(id) { return document.getElementById(id); };
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+    // "Carlsen,Magnus" reads better as "Magnus Carlsen"
+    function nice(n) {
+      var m = /^([^,]+),\s*(.+)$/.exec(String(n || '').trim());
+      return m ? (m[2].trim().replace(/^([A-Z][a-z]?)$/, '$1.') + ' ' + m[1].trim()) : String(n || '');
+    }
+
     function renderMoveChips(frameList) {
-      var box = document.getElementById('thMovesList');
       var html = '';
       for (var i = 1; i < frameList.length; i += 2) {
-        var moveNum = Math.ceil(i / 2);
-        var wSan = frameList[i] ? frameList[i].san : '';
-        var bSan = frameList[i + 1] ? frameList[i + 1].san : '';
-        html += '<div class="th-mv-row">' +
-          '<span class="th-mv-num">' + moveNum + '.</span>' +
-          '<span class="th-mv-chip" id="thChip_' + i + '" onclick="jumpTheaterStep(' + i + ')">' + wSan + '</span>' +
-          (bSan ? '<span class="th-mv-chip" id="thChip_' + (i + 1) + '" onclick="jumpTheaterStep(' + (i + 1) + ')">' + bSan + '</span>' : '<span></span>') +
-        '</div>';
+        html += '<div class="th-mv-row"><span class="th-mv-num">' + Math.ceil(i / 2) + '.</span>' +
+          '<button type="button" class="th-mv-chip" id="thChip_' + i + '" onclick="jumpTheaterStep(' + i + ')">' + esc(frameList[i].san) + '</button>' +
+          (frameList[i + 1] ? '<button type="button" class="th-mv-chip" id="thChip_' + (i + 1) + '" onclick="jumpTheaterStep(' + (i + 1) + ')">' + esc(frameList[i + 1].san) + '</button>' : '<span></span>') + '</div>';
       }
-      box.innerHTML = html || '<div style="padding:12px; color:#7b8190;">Waiting for moves...</div>';
+      $('thMovesList').innerHTML = html || '<div style="padding:8px;color:#9aa1b0;">Moves show up here.</div>';
     }
 
     function updatePlayerLabels(whiteName, blackName) {
-      document.getElementById('thTopPlayer').textContent = flipped ? ('♔ ' + whiteName) : ('♚ ' + blackName);
-      document.getElementById('thBottomPlayer').textContent = flipped ? ('♚ ' + blackName) : ('♔ ' + whiteName);
+      $('thTopPlayer').textContent = flipped ? ('♔ ' + whiteName) : ('♚ ' + blackName);
+      $('thBottomPlayer').textContent = flipped ? ('♚ ' + blackName) : ('♔ ' + whiteName);
     }
 
-    function loadGameObject(gObj, sourceLabel) {
+    function resultWords(res, white, black) {
+      return res === '1-0' ? nice(white) + ' won' : (res === '0-1' ? nice(black) + ' won' : 'It was a draw');
+    }
+
+    function showStep(f, quiet) {
+      renderBoardMatrix(f.bd, f.from, f.to);
+      evaluateWatchedBoard(f.bd, f.ply == null ? stepIdx : f.ply);
+      if (!quiet && stepIdx > 0 && window.ClubFX) window.ClubFX.playSound(/#/.test(f.san) ? 'mate' : (/x/.test(f.san) ? 'capture' : 'move'));
+      document.querySelectorAll('.th-mv-chip.active').forEach(function(el) { el.classList.remove('active'); });
+      var chip = $('thChip_' + stepIdx), list = $('thMovesList');
+      if (chip) {
+        chip.classList.add('active');
+        // On phones the moves are one line that slides sideways, on computers a list
+        list.scrollTop = chip.offsetTop - list.offsetTop - list.clientHeight / 2 + chip.clientHeight / 2;
+        list.scrollLeft = chip.offsetLeft - list.offsetLeft - list.clientWidth / 2 + chip.clientWidth / 2;
+      }
+    }
+
+    function moveName(i) { return Math.ceil(i / 2) + (i % 2 === 1 ? '. ' : '… ') + frames[i].san; }
+
+    // ---------- Famous games ----------
+    function loadGameObject(gObj) {
       currentGame = gObj;
       frames = buildFramesFromMoves(gObj.moves || []);
       stepIdx = 0;
-      var badge = document.getElementById('thSourceBadge');
-      badge.className = 'theater-badge';
-      badge.textContent = sourceLabel || '🎬 Immortal Game Theater';
-      document.getElementById('thGameTitle').textContent = gObj.title;
-      document.getElementById('thGameMeta').textContent = gObj.event + ' • Result: ' + gObj.result;
-      updatePlayerLabels(gObj.white, gObj.black);
-      document.getElementById('thResultPill').textContent = gObj.result;
+      playing = true;
+      $('thGameTitle').textContent = gObj.famous ? gObj.title : nice(gObj.white) + ' vs. ' + nice(gObj.black);
+      $('thGameMeta').textContent = gObj.famous ? nice(gObj.white) + ' vs. ' + nice(gObj.black) + ' · ' + gObj.event : gObj.event.replace(' • Full Tournament Game', '') + ((/\((\d{4})\)/.exec(gObj.title) || [])[1] ? ' · ' + /\((\d{4})\)/.exec(gObj.title)[1] : '');
+      $('thTopClock').textContent = $('thBottomClock').textContent = '';
+      $('thEvalWrap').style.visibility = '';
+      updatePlayerLabels(nice(gObj.white), nice(gObj.black));
       renderMoveChips(frames);
       renderFrame();
       restartTimer();
     }
 
-        function renderFrame() {
-      if (!frames[stepIdx]) return;
-      var f = frames[stepIdx];
-      renderBoardMatrix(f.bd, f.from, f.to);
-      evaluateWatchedBoard(f.bd, stepIdx);
-      if (stepIdx > 0 && window.ClubFX) {
-        var isMate = f.san && f.san.indexOf('#') !== -1;
-        var isCap = f.san && f.san.indexOf('x') !== -1;
-        window.ClubFX.playSound(isMate ? 'mate' : (isCap ? 'capture' : 'move'));
-      }
-
-      document.getElementById('thMoveCounter').textContent = 'Ply ' + stepIdx + ' / ' + (frames.length - 1);
-
-      var note = (currentGame && currentGame.notes && currentGame.notes[stepIdx]) || '';
-      if (stepIdx === 0) {
-        document.getElementById('thCalloutMove').textContent = 'Opening Position';
-        document.getElementById('thCalloutText').textContent = currentGame.white + ' vs. ' + currentGame.black + ' (' + currentGame.event + ')';
-      } else {
-        var moveNum = Math.ceil(stepIdx / 2) + (stepIdx % 2 === 1 ? '. ' : '... ');
-        document.getElementById('thCalloutMove').textContent = moveNum + f.san + (f.san.indexOf('#') !== -1 ? ' — CHECKMATE!' : (note ? ' !!' : ''));
-        document.getElementById('thCalloutText').textContent = note || (stepIdx === frames.length - 1 ? ('Game Over (' + currentGame.result + ') — loading next master game shortly...') : ('Watch how ' + (stepIdx % 2 === 1 ? currentGame.white : currentGame.black) + ' builds the attack.'));
-      }
-
-      document.querySelectorAll('.th-mv-chip.active').forEach(function(el) { el.classList.remove('active'); });
-      var activeChip = document.getElementById('thChip_' + stepIdx);
-      if (activeChip) {
-        activeChip.classList.add('active');
-        const list = document.getElementById('thMovesList');
-if (list && activeChip) {
-  list.scrollTop = activeChip.offsetTop - list.offsetTop - (list.clientHeight / 2) + (activeChip.clientHeight / 2);
-}
-
-
-      }
+    function paintPlayBtn() {
+      var atEnd = stepIdx >= frames.length - 1;
+      $('thPlayPauseBtn').textContent = activeTab === 'club' ? (shown && shown.over ? '🏁 Final' : (follow ? '● Live' : '⏩ Go live')) : (atEnd ? '↻ Again' : (playing ? '⏸ Pause' : '▶ Play'));
     }
 
-        function restartTimer() {
+    function renderFrame(quiet) {
+      var f = frames[stepIdx];
+      if (!f) return;
+      showStep(f, quiet);
+      var last = frames.length - 1;
+      $('thMoveCounter').textContent = stepIdx ? 'Move ' + Math.ceil(stepIdx / 2) + ' of ' + Math.ceil(last / 2) : Math.ceil(last / 2) + ' moves';
+      if (activeTab === 'club') { renderLiveWords(); paintPlayBtn(); return; }
+      var note = (currentGame.notes && currentGame.notes[stepIdx]) || '';
+      if (stepIdx === 0) {
+        $('thCalloutMove').textContent = 'The game is about to start';
+        $('thCalloutText').textContent = currentGame.about || (resultWords(currentGame.result, currentGame.white, currentGame.black) + '. Watch how.');
+      } else {
+        $('thCalloutMove').textContent = moveName(stepIdx) + (/#/.test(f.san) ? ' Checkmate!' : '');
+        $('thCalloutText').textContent = (note ? note + ' ' : '') + (stepIdx === last
+          ? resultWords(currentGame.result, currentGame.white, currentGame.black) + (/#/.test(f.san) || currentGame.result === '1/2-1/2' ? '.' : ' when the other side gave up or ran out of time.')
+          : (note ? '' : sayMove(f, stepIdx)));
+      }
+      paintPlayBtn();
+    }
+
+    // A few plain words about any move
+    function sayMove(f, i) {
+      var who = i % 2 === 1 ? 'White' : 'Black', names = { K: 'king', Q: 'queen', R: 'rook', B: 'bishop', N: 'knight' };
+      if (/^O-O-O/.test(f.san)) return who + ' castles on the queen side.';
+      if (/^O-O/.test(f.san)) return who + ' castles to keep the king safe.';
+      var pc = names[f.san.charAt(0)] || 'pawn', took = '';
+      if (f.san.indexOf('x') !== -1 && frames[i - 1]) {
+        var t = frames[i - 1].bd[f.to.r][f.to.c];
+        took = names[String(t || 'p').toUpperCase()] || 'pawn';
+      }
+      var sq = 'abcdefgh'.charAt(f.to.c) + (8 - f.to.r);
+      return who + (took ? ' takes a ' + took + ' on ' + sq + ' with the ' + pc : ' moves the ' + pc + ' to ' + sq) + (/=/.test(f.san) ? ' and gets a new ' + (names[f.san.split('=')[1].charAt(0)] || 'queen') : '') + (/\+/.test(f.san) ? '. Check!' : '.');
+    }
+
+    function restartTimer() {
       var genSnap = ++theaterGenId;
       clearInterval(timer);
       if (!playing || activeTab !== 'immortal') return;
       timer = setInterval(function() {
         if (genSnap !== theaterGenId) { clearInterval(timer); return; }
-        if (stepIdx < frames.length - 1) {
-          stepIdx++;
-          renderFrame();
-        } else {
-          clearInterval(timer);
-          setTimeout(function() {
-            if (genSnap === theaterGenId && playing && activeTab === 'immortal') window.loadRandomMasterGame();
-          }, 3500);
-        }
+        if (stepIdx < frames.length - 1) { stepIdx++; renderFrame(); }
+        if (stepIdx >= frames.length - 1) { clearInterval(timer); playing = false; paintPlayBtn(); }
       }, speeds[speedIdx]);
     }
 
-    function refillShuffleBag() {
-      shuffleBag = [];
-      for (var i = 0; i < BUILTIN_IMMORTALS.length; i++) shuffleBag.push(i);
-      for (var j = shuffleBag.length - 1; j > 0; j--) {
-        var r = Math.floor(Math.random() * (j + 1));
-        var tmp = shuffleBag[j]; shuffleBag[j] = shuffleBag[r]; shuffleBag[r] = tmp;
-      }
+    // The big library (8,500+ games) is only fetched when somebody wants it
+    var libWait = null;
+    function loadLibrary() {
+      if (!libWait) libWait = new Promise(function(res) {
+        var s = document.createElement('script');
+        s.src = 'immortal-games.js';
+        s.onload = function() { res((window.IMMORTAL_GAMES_LIBRARY || []).filter(function(g) { return g.moves && g.moves.length > 20; })); };
+        s.onerror = function() { libWait = null; s.remove(); res([]); };
+        document.head.appendChild(s);
+      });
+      return libWait;
     }
 
-    window.loadRandomMasterGame = function() {
-      if (!BUILTIN_IMMORTALS.length) return;
-      if (!shuffleBag.length) refillShuffleBag();
-      var idx = shuffleBag.pop();
-      loadGameObject(BUILTIN_IMMORTALS[idx], '🎬 World Championship & GM Archive (' + BUILTIN_IMMORTALS.length + ' Full Games)');
+    window.loadRandomMasterGame = async function() {
+      var btn = $('thSurpriseBtn'), was = btn.textContent;
+      btn.disabled = true; btn.textContent = '⏳ Loading…';
+      var lib = FAMOUS.concat(Math.random() < 0.35 ? [] : await loadLibrary());
+      btn.disabled = false; btn.textContent = was;
+      if (lib.length && activeTab === 'immortal') { var g; do { g = lib[Math.floor(Math.random() * lib.length)]; } while (g === currentGame && lib.length > 1); loadGameObject(g); }
     };
 
-    var clubSocket = null;
-    var clubHeartbeatTimer = null;
-    var activeClubRooms = [];
-    var selectedRoomCode = null;
-    var lastUserActivity = Date.now();
-    var clubIdlePaused = false;
-    var IDLE_LIMIT_MS = 15 * 60 * 1000;
+    var picked = [];
+    window.openGamePicker = function() {
+      $('thPicker').classList.add('open');
+      $('thPickSearch').value = '';
+      renderGamePicker();
+      loadLibrary().then(renderGamePicker);
+    };
+    window.closeGamePicker = function() { $('thPicker').classList.remove('open'); };
+    $('thPicker').addEventListener('click', function(e) { if (e.target === this) window.closeGamePicker(); });
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') window.closeGamePicker();
+      if (/INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || '') || $('thPicker').classList.contains('open')) return;
+      if (e.key === 'ArrowLeft') window.theaterStep(-1);
+      if (e.key === 'ArrowRight') window.theaterStep(1);
+    });
+    window.renderGamePicker = function() {
+      var q = $('thPickSearch').value.toLowerCase().split(/[\s,.]+/).filter(Boolean), lib = window.IMMORTAL_GAMES_LIBRARY;
+      var fits = function(g) { var hay = (g.title + ' ' + g.white + ' ' + g.black + ' ' + g.event).toLowerCase(); return q.every(function(w) { return hay.indexOf(w) !== -1; }); };
+      picked = FAMOUS.filter(fits);
+      var n = picked.length;
+      if (q.length && lib) picked = picked.concat(lib.filter(fits));
+      var total = picked.length;
+      picked = picked.slice(0, 80);
+      $('thPickList').innerHTML = picked.map(function(g, i) {
+        return '<button type="button" class="switcher-item" onclick="pickGame(' + i + ')"><span><b>' + esc(g.famous ? g.title : nice(g.white) + ' vs. ' + nice(g.black)) + '</b><small>' +
+          esc(g.famous ? g.about : g.event.replace(' • Full Tournament Game', '') + ' · ' + Math.ceil(g.moves.length / 2) + ' moves') + '</small></span><span class="switcher-tag">' + esc(g.famous ? g.year : (/\((\d{4})\)/.exec(g.title) || [])[1] || '') + '</span></button>';
+      }).join('') + '<p class="th-pick-note">' + (q.length ? (!lib ? 'Loading the rest of the library…' : total ? (total > 80 ? 'Showing 80 of ' + total.toLocaleString() + '. Type more to narrow it down.' : total + (total === 1 ? ' game' : ' games')) : 'No games found. Try just a last name.')
+        : 'Search to find thousands more, mostly games of Magnus Carlsen, Viswanathan Anand, and Alexander Alekhine.') + '</p>';
+    };
+    window.pickGame = function(i) { window.closeGamePicker(); if (picked[i]) loadGameObject(picked[i]); };
+
+    // ---------- Live games ----------
+    var clubSocket = null, beat = null, retry = null, clockTick = null, joinedTopic = '', follow = true, rooms = [], selectedRoomCode = null, shown = null, liveKey = '';
+    var gotRows = false, lastUserActivity = Date.now(), clubIdlePaused = false, IDLE_LIMIT_MS = 60 * 60 * 1000, roomTitles = {};
 
     function markUserActive() {
       lastUserActivity = Date.now();
-      if (clubIdlePaused && activeTab === 'club') {
-        clubIdlePaused = false;
-        startClubBroadcastListener();
+      if (clubIdlePaused && activeTab === 'club') { clubIdlePaused = false; startLive(); }
+    }
+    ['mousemove', 'mousedown', 'keydown', 'touchstart'].forEach(function(evt) { window.addEventListener(evt, markUserActive, { passive: true }); });
+
+    // Turns "e2-e4" style moves into boards with normal move names
+    function liveFrames(moves) {
+      var cur = makeStartBoard(), out = [{ bd: cur, san: 'Start', from: null, to: null }];
+      for (var i = 0; i < moves.length; i++) {
+        var raw = String(moves[i] || ''), w = i % 2 === 0, m = /^([a-h])([1-8])[-x]?([a-h])([1-8])(?:=?([QRBNqrbn]))?/.exec(raw), step;
+        if (!m) { step = applySanMove(cur, raw, w); if (!step) return null; out.push({ bd: cur = step.bd, san: raw, from: step.from, to: step.to }); continue; }
+        var f = { r: 8 - m[2], c: 'abcdefgh'.indexOf(m[1]) }, t = { r: 8 - m[4], c: 'abcdefgh'.indexOf(m[3]) }, p = cur[f.r][f.c];
+        if (!p || isWhite(p) !== w) return null;
+        var nb = cloneBd(cur), up = p.toUpperCase(), cap = !!cur[t.r][t.c], san;
+        if (up === 'K' && Math.abs(t.c - f.c) === 2) {
+          san = t.c > f.c ? 'O-O' : 'O-O-O'; step = applySanMove(cur, san, w); nb = step.bd;
+        } else {
+          if (up === 'P' && f.c !== t.c && !cap) { nb[f.r][t.c] = ''; cap = true; }
+          var pr = up === 'P' && (t.r === 0 || t.r === 7) ? (m[5] || 'Q').toUpperCase() : '';
+          nb[t.r][t.c] = pr ? (w ? pr : pr.toLowerCase()) : p; nb[f.r][f.c] = '';
+          var same = '';
+          if (up !== 'P' && up !== 'K') {
+            var rival = [];
+            for (var r = 0; r < 8; r++) for (var c = 0; c < 8; c++) if (cur[r][c] === p && (r !== f.r || c !== f.c) && canPieceReach(cur, r, c, t.r, t.c)) rival.push({ r: r, c: c });
+            if (rival.length) same = !rival.some(function(x) { return x.c === f.c; }) ? m[1] : (!rival.some(function(x) { return x.r === f.r; }) ? m[2] : m[1] + m[2]);
+          }
+          san = (up === 'P' ? (cap ? m[1] : '') : up + same) + (cap ? 'x' : '') + m[3] + m[4] + (pr ? '=' + pr : '');
+        }
+        out.push({ bd: cur = nb, san: san + (isKingAttacked(nb, !w) ? '+' : ''), from: f, to: t });
       }
+      return out;
     }
 
-    ['mousemove', 'mousedown', 'keydown', 'touchstart'].forEach(function(evt) {
-      window.addEventListener(evt, markUserActive, { passive: true });
-    });
-
-    function getSupabaseCreds() {
-      var url = window.SUPABASE_URL || (window.ClubDB && window.ClubDB.url) || '';
-      var key = window.SUPABASE_ANON_KEY || (window.ClubDB && window.ClubDB.key) || '';
-      return { url: String(url).replace(/\/+$/, ''), key: String(key) };
+    function tidyRoom(code, raw) {
+      code = String(code || '').trim();
+      if (!raw || typeof raw !== 'object' || !/^(CLUB|QUEUE|REMATCH|VAR|DUEL|MATCH|ROOM|[A-Z0-9]+)-?/i.test(code) || /^(file_|GAME-|ARENA-|GLOBAL_)/i.test(code)) return null;
+      var variant = /^VAR-/.test(code);
+      var w = raw.whiteName || raw.hostName, b = raw.blackName || raw.guestName;
+      if (!w || !b) return null;
+      var r = { code: code, isVariant: variant, white: String(w), black: String(b), baseSec: Number(raw.baseSec) || 0, incSec: Number(raw.incSec) || 0, hostKey: raw.hostKey };
+      r.label = roomTitles[code] || (variant ? (window.cfaTc && window.cfaTc.variantName && window.cfaTc.variantName(raw.variant)) || raw.variant || 'Variant' : (r.baseSec && window.cfaTc ? window.cfaTc.label(r.baseSec + '|' + r.incSec) : 'Chess'));
+      return takePatch(r, raw, true);
     }
 
-        var arenaRoomTitles = {};
+    // Adds news about a game. Old news never undoes newer moves.
+    function takePatch(r, p, first) {
+      var mv = Array.isArray(p.moveLog) ? p.moveLog : (Array.isArray(p.moves) ? p.moves : null);
+      if (mv && r.moves && mv.length < r.moves.length) return r;
+      if (mv) { if (!r.moves || mv.length !== r.moves.length) r.seenAt = first ? Number(p.lastMoveAt) || Date.now() : Date.now(); r.moves = mv; }
+      if (!r.moves) r.moves = [];
+      if (Array.isArray(p.b) && p.b.length === 64) { r.b = p.b; r.lastMove = p.lastMove; r.turn = p.turn; }
+      if (typeof p.wTimeSec === 'number') { r.w = p.wTimeSec; r.bk = p.bTimeSec; }
+      if (r.w == null && r.baseSec) { r.w = r.bk = r.baseSec; }
+      if (p.status) r.over = /^(ended|finished|expired)$/.test(p.status);
+      if (p.reason) r.reason = String(p.reason);
+      if (p.endResult) { r.endResult = p.endResult; r.endedBy = p.endedBy; }
+      if (p.blackName || p.guestName) r.black = String(p.blackName || p.guestName);
+      return r;
+    }
 
-    function normalizeLiveRoom(code, raw) {
-      if (!raw || typeof raw !== 'object') return null;
-      var c = String(code || raw.code || raw.room_code || '').trim();
-      var lowC = c.toLowerCase();
-      if (!c || lowC.indexOf('file_') === 0 || lowC.indexOf('queue-') === 0 || lowC.indexOf('queue_') === 0 || lowC.indexOf('arena-') === 0 || c === 'GLOBAL_MATCH_QUEUE') return null;
-      var w = raw.whiteName || raw.hostName || raw.white_user || raw.white || 'Club White';
-      var b = raw.blackName || raw.guestName || raw.black_user || raw.black || '';
-      var mvs = Array.isArray(raw.moveLog) ? raw.moveLog : (Array.isArray(raw.moves) ? raw.moves : []);
-      var varLabel = arenaRoomTitles[c] ? ('🏟️ ' + arenaRoomTitles[c]) : (raw.variant ? raw.variant.toUpperCase() : 'LIVE');
+    function endWords(r) {
+      var how = /checkmate/i.test(r.reason) ? ' by checkmate' : (/resign/i.test(r.reason) ? ' because the other player resigned' : (/time|clock/i.test(r.reason) ? ' on time' : ''));
+      if (r.endResult === 'win' || r.endResult === 'loss') return ((r.endResult === 'win') === (r.endedBy === r.hostKey) ? r.white : r.black) + ' won' + how + '.';
+      return r.endResult === 'draw' ? 'The game ended in a draw.' : 'This game is over.';
+    }
 
+    function showRoom(r, fresh) {
+      var key = r.code;
+      if (key !== liveKey) { liveKey = key; follow = true; frames = []; stepIdx = 0; $('thMovesList').innerHTML = ''; fresh = true; }
+      shown = r;
+      var made = r.isVariant ? null : liveFrames(r.moves);
+      if (!made) {
+        // Variants have their own rules, so keep the boards we saw go by
+        var sq = function(n) { return typeof n === 'number' && n >= 0 ? { r: n >> 3, c: n % 8 } : null; };
+        var f = { bd: r.b ? boardFromAny({ b: r.b }) : makeStartBoard(), san: String(r.moves[r.moves.length - 1] || 'Start'), from: r.lastMove && sq(r.lastMove.from), to: r.lastMove && sq(r.lastMove.to), ply: r.turn === 'b' ? 1 : 0 };
+        made = [];
+        for (var i = 0; i < r.moves.length; i++) made.push(frames[i] || Object.assign({}, f, { san: i ? String(r.moves[i - 1]) : 'Start' }));
+        made.push(f);
+      }
+      var grew = made.length !== frames.length;
+      frames = made;
+      if (grew || fresh) renderMoveChips(frames);
+      if (follow || stepIdx > frames.length - 1) stepIdx = frames.length - 1;
+      $('thGameTitle').textContent = r.white + ' vs. ' + r.black;
+      $('thGameMeta').textContent = (r.over ? '🏁 Finished' : '🔴 Live') + ' · ' + r.label;
+      $('thEvalWrap').style.visibility = r.isVariant ? 'hidden' : '';
+      updatePlayerLabels(r.white, r.black);
+      renderFrame(!grew || fresh);
+      paintClocks();
+    }
 
-      return {
-        code: c,
-        white: w,
-        black: b || 'Waiting for opponent...',
-        hasOpponent: Boolean(b),
-        variant: varLabel,
-        moves: mvs,
-        fen: raw.fen || '',
-        b: raw.b || null,
-        bd: raw.bd || null,
-        lastMove: raw.lastMove || null,
-        result: raw.result || null,
-        status: raw.status || (raw.result ? 'finished' : 'active'),
-        updatedAt: raw.updatedAt || Date.now()
+    function renderLiveWords() {
+      var r = shown, f = frames[stepIdx];
+      if (!r) return;
+      var atEnd = stepIdx === frames.length - 1;
+      $('thCalloutMove').textContent = stepIdx ? moveName(stepIdx) : 'The game is about to start';
+      $('thCalloutText').textContent = atEnd && r.over ? endWords(r) : (!atEnd ? (r.over ? 'You are looking back. Press Final to see how it ended.' : 'You are looking back. Press Go live to catch up.') : (stepIdx && !r.isVariant ? sayMove(f, stepIdx) + ' ' : '') + (stepIdx ? '' : 'New moves show up right away.'));
+    }
+
+    function clockText(s) { s = Math.max(0, Math.round(s)); var h = Math.floor(s / 3600); return (h ? h + ':' + String(Math.floor(s % 3600 / 60)).padStart(2, '0') : Math.floor(s / 60)) + ':' + String(s % 60).padStart(2, '0'); }
+    function paintClocks() {
+      var r = shown, top = $('thTopClock'), bot = $('thBottomClock');
+      if (activeTab !== 'club' || !r || r.w == null) { top.textContent = bot.textContent = ''; return; }
+      var gone = r.over || !r.moves.length ? 0 : (Date.now() - r.seenAt) / 1000, whiteGoes = r.moves.length % 2 === 0;
+      var w = clockText(r.w - (whiteGoes ? gone : 0)), b = clockText(r.bk - (whiteGoes ? 0 : gone));
+      if (r.over && /time|clock/i.test(r.reason || '')) { if (whiteGoes) w = '0:00'; else b = '0:00'; }
+      top.textContent = flipped ? w : b; bot.textContent = flipped ? b : w;
+      top.classList.toggle('on', !r.over && whiteGoes === flipped); bot.classList.toggle('on', !r.over && whiteGoes !== flipped);
+    }
+
+    function paintRooms() {
+      $('clubSwitcherList').innerHTML = rooms.length ? rooms.map(function(r) {
+        return '<button type="button" class="switcher-item' + (r.code === selectedRoomCode ? ' active' : '') + '" data-room="' + esc(r.code) + '"><span><b>♔ ' + esc(r.white) + ' vs. ♚ ' + esc(r.black) + '</b><small>' +
+          esc(r.label) + ' · ' + (r.moves.length ? 'move ' + Math.ceil(r.moves.length / 2) : 'just started') + '</small></span><span class="switcher-tag">' + (r.over ? '🏁 Over' : '🔴 Live') + '</span></button>';
+      }).join('') : '<p class="th-pick-note">Nobody is playing right now. Games show up here by themselves as soon as they start.</p><a class="th-btn th-btn-accent" style="text-align:center;text-decoration:none;" href="Play-Online.html">⚔️ Start a game</a>';
+    }
+    $('clubSwitcherList').addEventListener('click', function(e) { var b = e.target.closest('[data-room]'); if (b) window.selectClubRoom(b.getAttribute('data-room')); });
+
+    function emptyLive() {
+      shown = null; liveKey = ''; frames = [{ bd: makeStartBoard(), san: 'Start', from: null, to: null }]; stepIdx = 0;
+      renderBoardMatrix(frames[0].bd); evaluateWatchedBoard(frames[0].bd, 0); renderMoveChips(frames);
+      $('thGameTitle').textContent = 'No live games right now';
+      $('thGameMeta').textContent = 'This page is watching for the next one';
+      $('thTopPlayer').textContent = '♚ Black'; $('thBottomPlayer').textContent = '♔ White';
+      $('thCalloutMove').textContent = 'Waiting for a game'; $('thMoveCounter').textContent = '';
+      $('thCalloutText').textContent = 'Start one yourself, or watch a famous game while you wait.';
+      paintClocks(); paintPlayBtn();
+    }
+
+    window.selectClubRoom = function(code) {
+      selectedRoomCode = code;
+      joinTopic(code);
+      var r = rooms.find(function(x) { return x.code === code; });
+      if (r) showRoom(r, true);
+      paintRooms();
+    };
+
+    async function loadRooms() {
+      if (!window.ClubDB || !window.ClubDB.ready) return;
+      var since = new Date(Date.now() - 25 * 60 * 1000).toISOString();
+      try {
+        if (window.ClubDB.ensureSession) await window.ClubDB.ensureSession();
+        var res = await fetch(window.ClubDB.url + '/rest/v1/live_rooms?updated_at=gte.' + encodeURIComponent(since) + '&code=not.like.GAME-*&select=code,data&order=updated_at.desc&limit=25', { headers: window.ClubDB.getHeaders('') });
+        if (!res.ok || activeTab !== 'club') return;
+        var rows = await res.json();
+        rows.forEach(function(row) {
+          if (/^ARENA-/i.test(row.code) && row.data && Array.isArray(row.data.matches)) row.data.matches.forEach(function(m) { if (m && m.roomCode) roomTitles[m.roomCode] = '🏟️ ' + (row.data.title || 'Tournament') + ', round ' + (m.round || 1); });
+        });
+        var list = rows.map(function(row) { return tidyRoom(row.code, row.data); }).filter(function(r) { return r && (!r.over || r.code === selectedRoomCode); });
+        // A link to one game opens that game, even if it is over
+        if (selectedRoomCode && !list.some(function(r) { return r.code === selectedRoomCode; })) {
+          var one = tidyRoom(selectedRoomCode, await window.ClubDB.getRoom(selectedRoomCode));
+          if (one) list.unshift(one); else if (!shown) selectedRoomCode = null;
+        }
+        rooms = list.map(function(r) { var old = rooms.find(function(o) { return o.code === r.code; }); return old && old.moves.length > r.moves.length ? old : r; });
+        if (!selectedRoomCode && rooms.length) selectedRoomCode = rooms[0].code;
+        var cur = rooms.find(function(r) { return r.code === selectedRoomCode; });
+        if (cur) { showRoom(cur); joinTopic(cur.code); } else if (!shown) emptyLive();
+        paintRooms();
+      } catch (e) { if (!shown) { emptyLive(); $('thGameTitle').textContent = 'Could not load live games'; $('thGameMeta').textContent = 'Check your internet, then press Refresh'; } }
+    }
+    window.refreshLiveGames = function() { markUserActive(); startLive(); };
+
+    function send(msg) { if (clubSocket && clubSocket.readyState === 1) { msg.ref = String(Date.now()); clubSocket.send(JSON.stringify(msg)); } }
+    function joinTopic(code) {
+      var topic = 'realtime:' + (/^VAR-/.test(code) ? 'club_var_' + code.slice(4) : 'chess_room_' + code);
+      if (joinedTopic === topic || !clubSocket || clubSocket.readyState !== 1) return;
+      if (joinedTopic) send({ topic: joinedTopic, event: 'phx_leave', payload: {} });
+      joinedTopic = topic;
+      send({ topic: topic, event: 'phx_join', payload: { config: { broadcast: { self: false } } } });
+    }
+
+    function stopLive() {
+      clearInterval(beat); clearInterval(clockTick); clearTimeout(retry); joinedTopic = '';
+      if (clubSocket) { var s = clubSocket; clubSocket = null; s.onclose = null; try { s.close(); } catch (e) {} }
+    }
+
+    async function startLive() {
+      stopLive();
+      clockTick = setInterval(paintClocks, 1000);
+      await loadRooms();
+      if (activeTab !== 'club' || clubSocket || !window.ClubDB || !window.ClubDB.ready) return;
+      var ws, beats = 0;
+      try { ws = clubSocket = new WebSocket(window.ClubDB.url.replace(/^http/, 'ws') + '/realtime/v1/websocket?apikey=' + encodeURIComponent(window.ClubDB.key) + '&vsn=1.0.0'); } catch (e) { return; }
+      ws.onopen = function() {
+        send({ topic: 'realtime:public:live_rooms', event: 'phx_join', payload: { config: { postgres_changes: [{ event: '*', schema: 'public', table: 'live_rooms' }] } } });
+        if (selectedRoomCode) joinTopic(selectedRoomCode);
+        beat = setInterval(function() {
+          if (Date.now() - lastUserActivity > IDLE_LIMIT_MS) { clubIdlePaused = true; stopLive(); $('thGameMeta').textContent = '⏸ Paused. Tap anywhere to keep watching.'; return; }
+          send({ topic: 'phoenix', event: 'heartbeat', payload: {} });
+          // If new games do not get announced, look for them once in a while
+          if (++beats % 3 === 0 && !gotRows && !document.hidden) loadRooms();
+        }, 25000);
+      };
+      ws.onclose = function() { if (ws === clubSocket) { stopLive(); if (activeTab === 'club') retry = setTimeout(startLive, 4000); } };
+      ws.onmessage = function(ev) {
+        try {
+          var pkt = JSON.parse(ev.data), news = pkt.payload || {};
+          if (pkt.event === 'broadcast') {
+            var body = news.payload || {}, cur = rooms.find(function(r) { return r.code === selectedRoomCode; });
+            if (pkt.topic && pkt.topic !== joinedTopic) return;
+            if (news.event === 'spectator_cheer') { if (body.emoji) showFloatingCheer(String(body.emoji).slice(0, 4), String(body.sender || '').slice(0, 24)); return; }
+            var p = news.event === 'room_patch' ? body.patch : (news.event === 'state' ? body : null);
+            if (cur && p) { takePatch(cur, p); showRoom(cur); paintRooms(); }
+            return;
+          }
+          var rec = news.data && news.data.record;
+          if (rec && rec.code && rec.data) {
+            gotRows = true;
+            var at = rooms.findIndex(function(r) { return r.code === rec.code; });
+            var r = at >= 0 ? takePatch(rooms[at], rec.data) : tidyRoom(rec.code, rec.data);
+            if (!r) return;
+            if (at < 0) { if (r.over) return; rooms.unshift(r); }
+            else if (r.over && r.code !== selectedRoomCode) rooms.splice(at, 1);
+            if (!selectedRoomCode || !shown) { selectedRoomCode = r.code; joinTopic(r.code); }
+            if (selectedRoomCode === r.code) showRoom(r);
+            paintRooms();
+          }
+        } catch (e) {}
       };
     }
+    document.addEventListener('visibilitychange', function() {
+      if (document.hidden || activeTab !== 'club' || clubIdlePaused) return;
+      if (clubSocket && clubSocket.readyState === 1) loadRooms(); else startLive();
+    });
 
-    function stopClubPolling() {
-      clearInterval(clubHeartbeatTimer);
-      if (clubSocket) {
-        try { clubSocket.close(); } catch (e) {}
-        clubSocket = null;
-      }
-    }
-
-    window.renderClubRoomsList = function() {
-      var listEl = document.getElementById('clubSwitcherList');
-      if (!listEl) return;
-      var q = (document.getElementById('clubSearchInput').value || '').toLowerCase().trim();
-      var filtered = activeClubRooms.filter(function(r) {
-        var hay = (r.white + ' ' + r.black + ' ' + r.code + ' ' + r.variant).toLowerCase();
-        return !q || hay.indexOf(q) !== -1;
-      });
-      if (!filtered.length) {
-        listEl.innerHTML = '<div style="padding:12px; font-size:12px; color:#b0b5c0;">No live games active right now. Start a match in <b>Play Online</b> or <b>Variants</b> to appear here!</div>';
-        return;
-      }
-      listEl.innerHTML = filtered.map(function(r) {
-        var isSel = r.code === selectedRoomCode;
-        var plyCnt = r.moves ? r.moves.length : 0;
-        return '<button type="button" class="switcher-item' + (isSel ? ' active' : '') + '" onclick="selectClubRoom(\'' + r.code + '\')">' +
-          '<div><div>♔ ' + r.white + ' vs ♚ ' + r.black + '</div>' +
-          '<div style="font-size:11px; color:#9aa1b0; font-weight:600;">' + r.variant + ' • ' + plyCnt + ' plies</div></div>' +
-          '<span class="switcher-tag">#' + r.code.replace(/^VAR-/, '') + '</span>' +
-        '</button>';
-      }).join('');
-    };
-
-        var joinedRoomTopic = '';
-
-    function joinSelectedRoomTopic(code) {
-      if (!clubSocket || clubSocket.readyState !== 1 || !code) return;
-      var topic = 'realtime:chess_room_' + code;
-      if (joinedRoomTopic === topic) return;
-      if (joinedRoomTopic) {
-        try { clubSocket.send(JSON.stringify({ topic: joinedRoomTopic, event: 'phx_leave', payload: {}, ref: String(Date.now()) })); } catch (e) {}
-      }
-      joinedRoomTopic = topic;
-      clubSocket.send(JSON.stringify({ topic: topic, event: 'phx_join', payload: { config: { broadcast: { self: true } } }, ref: String(Date.now()) }));
-    }
-
+    var cheerSpot = 0;
     function showFloatingCheer(emoji, sender) {
-      var box = document.getElementById('theaterBoardBox');
-      if (!box) return;
       var tag = document.createElement('div');
       tag.className = 'th-float-cheer';
-      tag.textContent = emoji + ' ' + (sender || 'Spectator');
+      tag.textContent = emoji;
+      var who = document.createElement('small'); who.textContent = sender || 'Guest'; tag.appendChild(who);
+      // Each one rises from its own spot, so a lot of cheering does not pile up
+      cheerSpot = (cheerSpot + 1) % 5;
+      tag.style.left = (30 + cheerSpot * 2 % 5 * 13) + '%';
+      tag.style.setProperty('--sway', (Math.random() * 40 - 20) + 'px');
+      var box = $('theaterBoardBox');
+      if (box.querySelectorAll('.th-float-cheer').length > 15) return;
       box.appendChild(tag);
-      setTimeout(function() { if (tag.parentNode) tag.remove(); }, 1850);
+      setTimeout(function() { tag.remove(); }, 2600);
     }
-
     window.sendSpectatorCheer = function(emoji) {
-      markUserActive();
-      var me = (localStorage.getItem('chessSiteCurrentUser') || 'Fan').trim();
+      var me = (localStorage.getItem('chessSiteCurrentUser') || 'Guest').trim();
       showFloatingCheer(emoji, me);
-      if (clubSocket && clubSocket.readyState === 1 && joinedRoomTopic) {
-        try {
-          clubSocket.send(JSON.stringify({
-            topic: joinedRoomTopic,
-            event: 'broadcast',
-            payload: { type: 'broadcast', event: 'spectator_cheer', payload: { emoji: emoji, sender: me } },
-            ref: String(Date.now())
-          }));
-        } catch (e) {}
-      }
+      if (joinedTopic) send({ topic: joinedTopic, event: 'broadcast', payload: { type: 'broadcast', event: 'spectator_cheer', payload: { emoji: emoji, sender: me } } });
     };
 
+    // ---------- Buttons ----------
     window.sendWatchedGameToAnalysis = function() {
-      var pgn = '';
-      if (activeTab === 'immortal' && currentGame) {
-        var mvLines = [];
-        for (var i = 0; i < currentGame.moves.length; i += 2) {
-          mvLines.push((i / 2 + 1) + '. ' + currentGame.moves[i] + (currentGame.moves[i + 1] ? ' ' + currentGame.moves[i + 1] : ''));
-        }
-        pgn = '[Event "' + currentGame.event + '"]\n[White "' + currentGame.white + '"]\n[Black "' + currentGame.black + '"]\n[Result "' + currentGame.result + '"]\n\n' + mvLines.join(' ');
-      } else if (activeTab === 'club') {
-        var rm = activeClubRooms.find(function(r) { return r.code === selectedRoomCode; });
-        if (rm && rm.moves && rm.moves.length) {
-          var liveLines = [];
-          for (var j = 0; j < rm.moves.length; j += 2) {
-            liveLines.push((j / 2 + 1) + '. ' + rm.moves[j] + (rm.moves[j + 1] ? ' ' + rm.moves[j + 1] : ''));
-          }
-          pgn = '[Event "Live Club Match"]\n[White "' + rm.white + '"]\n[Black "' + rm.black + '"]\n\n' + liveLines.join(' ');
-        }
-      }
-      if (!pgn) return;
-      localStorage.setItem('chessPendingAnalysisPgn', pgn);
+      var g = activeTab === 'immortal' ? currentGame : shown, out = [];
+      if (!g || frames.length < 2 || g.isVariant) return;
+      for (var i = 1; i < frames.length; i += 2) out.push(Math.ceil(i / 2) + '. ' + frames[i].san + (frames[i + 1] ? ' ' + frames[i + 1].san : ''));
+      localStorage.setItem('chessPendingAnalysisPgn', '[Event "' + (g.event || 'Chess For All live game') + '"]\n[White "' + g.white + '"]\n[Black "' + g.black + '"]\n[Result "' + (g.result || '*') + '"]\n\n' + out.join(' '));
       window.location.href = 'Analysis.html';
     };
 
-    window.selectClubRoom = function(code) {
-      markUserActive();
-      selectedRoomCode = code;
-      joinSelectedRoomTopic(code);
-      var room = activeClubRooms.find(function(r) { return r.code === code; });
-      if (room) renderClubRoom(room);
-      window.renderClubRoomsList();
-    };
-
-    function renderClubRoom(room) {
-      document.getElementById('thGameTitle').textContent = room.white + ' vs. ' + room.black;
-      document.getElementById('thGameMeta').textContent = room.variant + ' • Room #' + room.code.replace(/^VAR-/, '') + ' • Live Spectator';
-      document.getElementById('thResultPill').textContent = room.status === 'finished' ? 'FINAL' : 'LIVE';
-      updatePlayerLabels(room.white, room.black);
-
-      var bd = boardFromAny(room);
-      var fromSq = null, toSq = null;
-      if (room.lastMove && typeof room.lastMove.from === 'number') {
-        fromSq = { r: Math.floor(room.lastMove.from / 8), c: room.lastMove.from % 8 };
-        toSq = { r: Math.floor(room.lastMove.to / 8), c: room.lastMove.to % 8 };
-      } else if (room.lastMove && room.lastMove.fr !== undefined) {
-        fromSq = { r: room.lastMove.fr, c: room.lastMove.fc };
-        toSq = { r: room.lastMove.tr, c: room.lastMove.tc };
-      }
-      renderBoardMatrix(bd, fromSq, toSq);
-      evaluateWatchedBoard(bd, (room.moves || []).length);
-
-
-      var mvs = room.moves || [];
-      var lastSan = mvs.length ? mvs[mvs.length - 1] : '';
-      document.getElementById('thMoveCounter').textContent = 'Ply ' + mvs.length;
-      document.getElementById('thCalloutMove').textContent = lastSan ? ('Last Move: ' + Math.ceil(mvs.length / 2) + (mvs.length % 2 === 1 ? '. ' : '... ') + lastSan) : ('Room #' + room.code.replace(/^VAR-/, ''));
-      document.getElementById('thCalloutText').textContent = room.status === 'finished' ? 'Match finished!' : 'Watching live via Supabase Realtime (0 KB polling egress).';
-    }
-
-    async function loadActiveRoomsSnapshot() {
-      var creds = getSupabaseCreds();
-      if (!creds.url || !creds.key) return;
-      var hdrs = (window.ClubDB && typeof window.ClubDB.getHeaders === 'function')
-        ? window.ClubDB.getHeaders('')
-        : { 'apikey': creds.key, 'Content-Type': 'application/json' };
-      var cutoffIso = new Date(Date.now() - 25 * 60 * 1000).toISOString();
-      try {
-        var res = await fetch(creds.url + '/rest/v1/live_rooms?updated_at=gte.' + encodeURIComponent(cutoffIso) + '&select=code,data&order=updated_at.desc&limit=25', { headers: hdrs });
-        if (!res.ok) return;
-                var rows = await res.json();
-        arenaRoomTitles = {};
-        rows.forEach(function(row) {
-          if (row && String(row.code || '').toUpperCase().indexOf('ARENA-') === 0 && row.data && Array.isArray(row.data.matches)) {
-            row.data.matches.forEach(function(m) {
-              if (m && m.roomCode && !m.result) {
-                arenaRoomTitles[m.roomCode] = (row.data.title || 'Tournament') + ' · R' + (m.round || 1);
-              }
-            });
-          }
-        });
-        var list = [];
-        rows.forEach(function(row) {
-          var norm = normalizeLiveRoom(row.code, row.data);
-          if (norm && norm.status !== 'finished' && norm.status !== 'ended' && norm.status !== 'expired') list.push(norm);
-        });
-
-
-        list.sort(function(a, b) { return (b.hasOpponent ? 1 : 0) - (a.hasOpponent ? 1 : 0) || b.updatedAt - a.updatedAt; });
-        activeClubRooms = list;
-        if (activeClubRooms.length && (!selectedRoomCode || !activeClubRooms.some(function(r) { return r.code === selectedRoomCode; }))) {
-          selectedRoomCode = activeClubRooms[0].code;
-        }
-        window.renderClubRoomsList();
-        var cur = activeClubRooms.find(function(r) { return r.code === selectedRoomCode; });
-        if (cur) renderClubRoom(cur);
-      } catch (e) {}
-    }
-
-    async function startClubBroadcastListener() {
-      stopClubPolling();
-      var badge = document.getElementById('thSourceBadge');
-      badge.className = 'theater-badge coral';
-      badge.textContent = '🏫 Live Club Broadcasts';
-      await loadActiveRoomsSnapshot();
-
-      var creds = getSupabaseCreds();
-      if (!creds.url || !creds.key) return;
-      var wsUrl = creds.url.replace(/^http/, 'ws') + '/realtime/v1/websocket?apikey=' + encodeURIComponent(creds.key) + '&vsn=1.0.0';
-      try { clubSocket = new WebSocket(wsUrl); } catch (e) { return; }
-
-      clubSocket.onopen = function() {
-        if (!clubSocket || clubSocket.readyState !== 1) return;
-                clubSocket.send(JSON.stringify({
-          topic: 'realtime:public:live_rooms',
-          event: 'phx_join',
-          payload: { config: { postgres_changes: [{ event: '*', schema: 'public', table: 'live_rooms' }] } },
-          ref: '1'
-        }));
-        if (selectedRoomCode) joinSelectedRoomTopic(selectedRoomCode);
-
-        clubHeartbeatTimer = setInterval(function() {
-          if (Date.now() - lastUserActivity > IDLE_LIMIT_MS) {
-            clubIdlePaused = true;
-            stopClubPolling();
-            return;
-          }
-          if (clubSocket && clubSocket.readyState === 1) {
-            clubSocket.send(JSON.stringify({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(Date.now()) }));
-          }
-        }, 25000);
-      };
-
-            clubSocket.onmessage = function(ev) {
-        if (activeTab !== 'club') return;
-        try {
-          var pkt = JSON.parse(ev.data);
-          if (pkt.event === 'broadcast' && pkt.payload && pkt.payload.event === 'spectator_cheer') {
-            var ch = pkt.payload.payload || {};
-            if (ch.emoji) showFloatingCheer(ch.emoji, ch.sender);
-            return;
-          }
-          if (pkt.event === 'broadcast' && pkt.payload && pkt.payload.event === 'room_patch') {
-            var pObj = pkt.payload.payload && pkt.payload.payload.patch;
-            var curRm = activeClubRooms.find(function(r) { return r.code === selectedRoomCode; });
-            if (curRm && pObj) {
-              if (Array.isArray(pObj.moves)) curRm.moves = pObj.moves;
-              if (pObj.lastMoveObj) curRm.lastMove = pObj.lastMoveObj;
-              if (pObj.status) curRm.status = pObj.status;
-              renderClubRoom(curRm);
-              window.renderClubRoomsList();
-              if (window.ClubFX) window.ClubFX.playSound('move');
-            }
-            return;
-          }
-          var rec = pkt.payload && pkt.payload.data && pkt.payload.data.record;
-
-          if (rec && rec.code && rec.data) {
-            var norm = normalizeLiveRoom(rec.code, rec.data);
-            if (!norm) return;
-            if (norm.status === 'finished') {
-              activeClubRooms = activeClubRooms.filter(function(r) { return r.code !== norm.code; });
-            } else {
-              var idx = activeClubRooms.findIndex(function(r) { return r.code === norm.code; });
-              if (idx >= 0) activeClubRooms[idx] = norm;
-              else activeClubRooms.unshift(norm);
-              if (!selectedRoomCode) selectedRoomCode = norm.code;
-            }
-            window.renderClubRoomsList();
-            if (selectedRoomCode === norm.code) renderClubRoom(norm);
-          }
-        } catch (e) {}
-      };
-    }
-
     window.switchWatchTab = function(tab) {
       activeTab = tab;
-      markUserActive();
-      document.getElementById('tabImmortal').classList.toggle('active', tab === 'immortal');
-      document.getElementById('tabClub').classList.toggle('active', tab === 'club');
-
-      var primaryBtn = document.getElementById('thPrimaryActionBtn');
-            var immortalCtrls = document.getElementById('immortalControls');
-      var movesList = document.getElementById('thMovesList');
-      var clubBox = document.getElementById('clubSwitcherBox');
-      var cheerBar = document.getElementById('clubCheerBar');
-
-      theaterGenId++;
-      clearInterval(timer);
-      stopClubPolling();
-
-      if (tab === 'immortal') {
-        primaryBtn.textContent = '🎲 Next Master Game';
-        immortalCtrls.style.display = 'flex';
-        movesList.style.display = 'block';
-        clubBox.style.display = 'none';
-        if (cheerBar) cheerBar.style.display = 'none';
-        if (currentGame) loadGameObject(currentGame, '🎬 World Championship & GM Archive (' + BUILTIN_IMMORTALS.length + ' Full Games)');
-        else window.loadRandomMasterGame();
-      } else {
-        primaryBtn.textContent = '🔄 Refresh Live';
-        immortalCtrls.style.display = 'none';
-        movesList.style.display = 'none';
-        clubBox.style.display = 'flex';
-        if (cheerBar) cheerBar.style.display = 'flex';
-        startClubBroadcastListener();
-      }
-
+      var live = tab === 'club';
+      $('tabImmortal').classList.toggle('active', !live); $('tabClub').classList.toggle('active', live);
+      theaterGenId++; clearInterval(timer); stopLive();
+      $('thPrimaryActionBtn').style.display = $('thSurpriseBtn').style.display = $('thSpeedBtn').style.display = live ? 'none' : '';
+      $('clubSwitcherBox').style.display = $('clubCheerBar').style.display = live ? 'flex' : 'none';
+      document.querySelector('.theater-wrap').classList.toggle('is-live', live);
+      if (live) { shown = null; liveKey = ''; startLive(); }
+      else loadGameObject(currentGame || FAMOUS[Math.floor(Math.random() * FAMOUS.length)]);
     };
-
-    window.handlePrimaryTopAction = function() {
-      markUserActive();
-      if (activeTab === 'immortal') window.loadRandomMasterGame();
-      else startClubBroadcastListener();
-    };
+    window.handlePrimaryTopAction = window.openGamePicker;
 
     window.toggleTheaterPlay = function() {
-      playing = !playing;
-      document.getElementById('thPlayPauseBtn').textContent = playing ? '⏸ Pause' : '▶ Play';
-      if (playing) restartTimer();
-      else clearInterval(timer);
+      if (activeTab === 'club') { follow = true; stepIdx = frames.length - 1; renderFrame(true); return; }
+      if (stepIdx >= frames.length - 1) { stepIdx = 0; playing = true; renderFrame(true); }
+      else playing = !playing;
+      paintPlayBtn();
+      restartTimer();
     };
-
-    window.theaterStep = function(dir) {
-      playing = false;
-      document.getElementById('thPlayPauseBtn').textContent = '▶ Play';
-      clearInterval(timer);
-      stepIdx = Math.max(0, Math.min(frames.length - 1, stepIdx + dir));
-      renderFrame();
-    };
-
     window.jumpTheaterStep = function(idx) {
-      playing = false;
-      document.getElementById('thPlayPauseBtn').textContent = '▶ Play';
-      clearInterval(timer);
-      stepIdx = idx;
+      playing = false; clearInterval(timer); theaterGenId++;
+      stepIdx = Math.max(0, Math.min(frames.length - 1, idx));
+      if (activeTab === 'club') follow = stepIdx === frames.length - 1;
       renderFrame();
     };
-
+    window.theaterStep = function(dir) { window.jumpTheaterStep(stepIdx + dir); };
     window.cycleTheaterSpeed = function() {
       speedIdx = (speedIdx + 1) % speeds.length;
-      document.getElementById('thSpeedBtn').textContent = speedLabels[speedIdx];
+      $('thSpeedBtn').textContent = ['1×', '2×', '4×', '½×'][speedIdx];
       if (playing) restartTimer();
     };
-
     window.flipTheaterBoard = function() {
       flipped = !flipped;
-      if (activeTab === 'immortal' && currentGame) {
-        updatePlayerLabels(currentGame.white, currentGame.black);
-        renderFrame();
-      } else if (activeTab === 'club') {
-        var room = activeClubRooms.find(function(r) { return r.code === selectedRoomCode; });
-        if (room) renderClubRoom(room);
-      }
+      var g = activeTab === 'immortal' ? currentGame : shown;
+      if (g) updatePlayerLabels(nice(g.white), nice(g.black));
+      if (frames.length) renderFrame(true);
+      paintClocks();
     };
 
-        var urlRoom = new URLSearchParams(window.location.search).get('room');
-    if (urlRoom) {
-      selectedRoomCode = urlRoom.toUpperCase();
-      window.switchWatchTab('club');
-    } else if (BUILTIN_IMMORTALS.length) {
-      var initialIdx = Math.floor(Math.random() * BUILTIN_IMMORTALS.length);
-      loadGameObject(BUILTIN_IMMORTALS[initialIdx], '🎬 Immortal Masterpiece');
-    } else {
-      renderBoardMatrix(makeStartBoard(), null, null);
-    }
-
-
-  })();
+    var urlRoom = new URLSearchParams(window.location.search).get('room');
+    if (urlRoom) selectedRoomCode = urlRoom.toUpperCase();
+    window.switchWatchTab(urlRoom || location.hash === '#live' ? 'club' : 'immortal');  })();
   </script>
 </body>
 </html>

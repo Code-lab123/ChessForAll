@@ -249,7 +249,7 @@
 <style id="cfa-mobile-play">
 /* Phones: opponent, full-width board, you, moves, then controls. Computer layout is unchanged. */
 @media (max-width: 680px) {
-  :root { --play-board: min(100vw, max(280px, calc(100vh - 190px))); }
+  :root { --play-board: min(100vw, max(280px, calc(100vh - 306px))); --play-board: min(100vw, max(280px, calc(100dvh - 306px))); }
   html:root body { padding: 60px 0 calc(84px + env(safe-area-inset-bottom, 0px)) 0 !important; }
   .online-wrap { max-width: none; }
   .online-card { display: flex; flex-direction: column; padding: 0; border: 0; border-radius: 0; background: transparent; }
@@ -259,11 +259,14 @@
   .my-bar { order: 3; }
   .mid-controls { order: 4; background: transparent; border: 0; border-radius: 0; padding: 10px 12px; gap: 10px; }
   #liveLobbyStrip { order: 5; margin: 4px 12px 10px !important; }
-  .online-header { order: 6; margin: 0 12px; border-bottom: 0; }
+  .online-header { order: 0; margin: 0 12px; border-bottom: 0; }
+  body:not(.in-match):not(.has-moves) :is(.opp-bar, .board-col, .my-bar) { display: none !important; }
 
   .player-bar { background: #1e1e24; border: 0; border-radius: 0; padding: 6px 12px; min-height: 46px; box-sizing: border-box; }
   .player-info > div > div { line-height: 1.25; }
   #oppCaptured:empty, #myCaptured:empty { display: none; }
+  #oppRating, #myRating, #oppCaptured, #myCaptured { display: inline-block; min-height: 0 !important; line-height: 15px !important; }
+  #oppCaptured, #myCaptured { margin-left: 8px; }
   .clock-box { font-size: 20px; min-width: 78px; padding: 6px 10px; box-sizing: border-box; }
   .clock-box.active { background: #7fffd4; color: #16161b; }
   .clock-box.active.low { background: #ff7f7f; border-color: #ff7f7f; color: #16161b; }
@@ -285,6 +288,10 @@
 
   body.in-match .tc-select, body.in-match .btn-find, body.in-match #roomCodeRow,
   body.in-match #liveLobbyStrip, body.in-match .online-header { display: none !important; }
+  html:root body.in-match { padding-bottom: calc(66px + env(safe-area-inset-bottom, 0px)) !important; }
+  body.in-match .mid-controls { padding: 6px 12px; gap: 6px; }
+  body.in-match .mid-controls .cfa-tc-btn { display: none !important; }
+  body.in-match #onlineStatusBox { padding: 5px 10px; }
   body.in-match #gameBtnRow { position: fixed; left: 0; right: 0; bottom: 0; z-index: 900; padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px)); background: #1e1e24; border-top: 1px solid #3c4043; }
   body.in-match #gameBtnRow button { min-height: 48px; font-size: 15px !important; border-radius: 10px !important; }
 }
@@ -296,14 +303,7 @@
   <script src="sidebar.js"></script>
 <script>
   window.addEventListener('error', function(e) {
-    var box = document.getElementById('liveErrorBanner');
-    if (!box) {
-      box = document.createElement('div');
-      box.id = 'liveErrorBanner';
-      box.style.cssText = 'position:fixed; top:10px; left:80px; right:16px; z-index:99999; background:#3b1010; color:#ff7f7f; border:2px solid #ff7f7f; border-radius:8px; padding:12px 16px; font-family:monospace; font-size:13px; font-weight:700; box-shadow:0 6px 20px rgba(0,0,0,0.7);';
-      document.body.appendChild(box);
-    }
-    box.innerHTML += '<div>❌ Error: ' + (e.message || 'Script error') + ' (Line ' + (e.lineno || '?') + ')</div>';
+    console.error('Play Online:', e.message, e.lineno);
   });
 </script>
 
@@ -383,7 +383,7 @@
               <option value="300|0">🔥 5 + 0 Blitz</option>
               <option value="600|0" selected>⏱️ 10 + 0 Rapid</option>
               <option value="900|10">⏱️ 15 + 10 Rapid</option>
-            </select>
+            </select><script src="time-picker.js"></script>
 
                         <div id="roomCodeRow" style="display:flex; gap:6px;">
               <input type="text" id="roomCodeInp" placeholder="Room code (e.g. CLUB-1234)" style="flex:1; padding:7px 9px; background:#22222a; color:#fff; border:1px solid #3c4043; border-radius:6px; font-size:12px; outline:none;" />
@@ -1024,7 +1024,7 @@
 
       var card = document.createElement('div');
       card.id = 'onlineGameOverCard';
-      card.style.cssText = 'position:fixed; bottom:24px; right:24px; width:340px; max-width:92vw; background:#1e1e24; border:2px solid ' + accent + '; border-radius:16px; padding:20px; box-shadow:0 20px 50px rgba(0,0,0,0.85); z-index:9999; font-family:system-ui,-apple-system,sans-serif; color:#fff;';
+      card.style.cssText = 'position:fixed; box-sizing:border-box; bottom:max(16px, env(safe-area-inset-bottom)); right:max(16px, calc(50vw - 560px)); width:360px; max-width:calc(100vw - 32px); background:#1e1e24; border:2px solid ' + accent + '; border-radius:16px; padding:20px; box-shadow:0 20px 50px rgba(0,0,0,0.85); z-index:9999; font-family:system-ui,-apple-system,sans-serif; color:#fff;';
 
       card.innerHTML =
         '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; background:transparent !important; border:none !important; padding:0 !important;">' +
@@ -1274,7 +1274,7 @@
       var nextRoom = 'REMATCH-' + Math.floor(10000 + Math.random() * 90000);
       lastFinishedRoom = null;
       await updateRoomInCloud(oldCode, { rematchBy: null, rematchRoom: nextRoom });
-      await window.joinOrHostRoom(nextRoom);
+      await joinRematchWhenReady(nextRoom);
     };
 
 
@@ -1341,6 +1341,18 @@
       var drawMsg = recordPositionDrawCheck(turn);
       if (drawMsg) finishOnlineGame('draw', drawMsg, true);
     }
+
+    window.cfaBoard = {
+      el: function() { return document.getElementById('onlineBoard'); },
+      info: function() { return { on: gameActive, mine: turn === (playerIsWhite ? 'W' : 'B'), me: playerIsWhite ? 'w' : 'b', flip: !playerIsWhite }; },
+      play: function(a, b) {
+        var fr = a >> 3, fc = a & 7, tr = b >> 3, tc = b & 7, p = bd[fr][fc];
+        if (!p || isWhitePiece(p) !== playerIsWhite || !getSafeMoves(fr, fc, bd, true).some(function(m) { return m.r === tr && m.c === tc; })) return false;
+        commitPlayerMove(fr, fc, tr, tc, p === 'P' && tr === 0 ? 'Q' : (p === 'p' && tr === 7 ? 'q' : ''));
+        return true;
+      }
+    };
+    window.cfaUndoPromo = function() { sel = null; legalMoves = []; renderBoard(); };
 
     function handleSqClick(r, c) {
       if (!gameActive || turn !== (playerIsWhite ? 'W' : 'B')) return;
@@ -1511,8 +1523,9 @@
     }
 
     // After a rematch is accepted, wait until the other player has created the new room
+    // Colors swap in a rematch. Whoever opens the room plays White, so the last White waits for the other player to open it.
     async function joinRematchWhenReady(newCode) {
-      for (var i = 0; i < 12; i++) {
+      for (var i = 0, tries = playerIsWhite ? 14 : 2; i < tries; i++) {
         var rm = await fetchLiveRoomDirect(newCode);
         if (rm && rm.status === 'waiting') break;
         await new Promise(function(res) { setTimeout(res, 400); });
@@ -1788,6 +1801,9 @@
       oppTimeSec = baseSec;
       gameActive = true;
       oppProfile = opponentObj;
+      // Show this game's clock in the list, so a rematch uses it too
+      var tcPick = document.getElementById('timeControlSelect'), tcNow = baseSec + '|' + incSec;
+      if (window.cfaTc) tcPick.value = tcNow;
 
       var oldCard = document.getElementById('onlineGameOverCard');
       if (oldCard) oldCard.remove();
@@ -1915,7 +1931,7 @@
       var isFreshWaiting = existing && existing.status === 'waiting' && existing.hostKey && existing.hostKey !== me.key && (Date.now() - (existing.updatedAt || 0) < freshMs);
 
       // Never take over a room where two other people are playing
-      if (existing && existing.status === 'active' && existing.guestKey && existing.hostKey !== me.key && existing.guestKey !== me.key && (Date.now() - (existing.updatedAt || 0) < 600000)) {
+      if (existing && existing.status === 'active' && existing.guestKey && existing.hostKey !== me.key && existing.guestKey !== me.key && (Date.now() - (existing.updatedAt || 0) < Math.max(600000, (existing.baseSec || 600) * 1000))) {
         if (code.indexOf('QUEUE-') === 0) { window.startMatchmaking(); return; }
         document.getElementById('onlineStatusBox').textContent = '⚠️ Room ' + code + ' already has two players. Ask your friend for a new code.';
         return;
@@ -1934,6 +1950,7 @@
 
       if (isFreshWaiting) {
         await clearQueueSlotIfOwned(code);
+        incSec = Number(existing.incSec) || 0; // the room's clock counts, not the one picked on this screen
         activeRoomCode = code;
         subscribeToRoomRealtime(code, existing.baseSec || baseSec);
         await updateRoomInCloud(code, {
@@ -1982,9 +1999,22 @@
     };
 
     window.challengeLobbyPlayer = function(targetKey, targetName) {
-      var code = 'CLUB-' + Math.floor(1000 + Math.random() * 9000);
-      document.getElementById('roomCodeInp').value = code;
-      window.joinOrHostRoom(code);
+      if (gameActive) return;
+      var tcSelNow = document.getElementById('timeControlSelect');
+      window.cfaTc.challenge(targetName || targetKey, tcSelNow.value, function(tc, variant) {
+        if (!variant) tcSelNow.value = tc;
+        previewClock();
+        sendLobbyChallenge(targetKey, tc, variant);
+      });
+    };
+
+    function sendLobbyChallenge(targetKey, tc, variant) {
+      var code = variant ? Math.random().toString(36).substring(2, 7).toUpperCase().padEnd(5, 'X') : 'CLUB-' + Math.floor(1000 + Math.random() * 9000);
+      var what = variant ? window.cfaTc.variantName(variant) : window.cfaTc.label(tc);
+      if (!variant) {
+        document.getElementById('roomCodeInp').value = code;
+        window.joinOrHostRoom(code);
+      }
       var auth = window.ChessAuth || {};
       var me = getMyIdentity();
       if (auth.getUsers && auth.saveUsers) {
@@ -1996,8 +2026,10 @@
             id: 'msg_' + Date.now(),
             from: me.name,
             fromKey: me.key,
-            text: '⚔️ Live Lobby Challenge! Room: ' + code,
+            text: '⚔️ ' + what + ' challenge! Room: ' + code,
             challengeCode: code,
+            challengeTc: what,
+            challengeVariant: variant || '',
             ts: Date.now(),
             reactions: {}
           });
@@ -2011,7 +2043,8 @@
           if (typeof window.broadcastClubPulse === 'function') window.broadcastClubPulse({ targets: [targetKey] });
         }
       }
-    };
+      if (variant) window.location.href = 'Variants.html?create=' + encodeURIComponent(variant) + '&code=' + code;
+    }
 
     window.cancelMatchmaking = async function(statusMsg) {
       clearTimeout(searchTimer);
@@ -2240,7 +2273,8 @@ previewClock();
     var rawSaved = localStorage.getItem('cfaActiveOnlineMatch');
     if (!rawSaved) return;
     var saved = JSON.parse(rawSaved);
-    if (!saved || !saved.roomCode || (Date.now() - (saved.savedAt || 0) > 1800000)) {
+    // Long games stay open for as long as both clocks could last
+    if (!saved || !saved.roomCode || (Date.now() - (saved.savedAt || 0) > Math.max(1800000, ((saved.baseSec || 600) * 2 + (saved.incSec || 0) * 160) * 1000))) {
       localStorage.removeItem('cfaActiveOnlineMatch');
       return;
     }

@@ -147731,6 +147731,7 @@
 16.g5 hxg5 17.Rdg1 b4 18.Na4 Nd6 19.Nxg5 Re8 20.Qh5 Qxf2 21.Qh7+ Kf8 22.Kb1 Nf6
 23.Ne6+ Bxe6 24.Qxg7+ Ke7 25.Rf1 Qh4 26.Qg2 Nfe4 27.Qc2 Rg8 28.Qxc6 Rac8
 29.Qa6 Nd2+ 30.Ka1 Nxf1 31.Qxa7+ Bd7 32.Rxf1 Ra8  0-1
+
 [Event "Earl tourn"]
 [Site "?"]
 [Date "1906.??.??"]

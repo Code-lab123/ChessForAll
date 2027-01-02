@@ -30,7 +30,10 @@
     // 1. Stack 2-column board + sidebar layouts on <= 1040px (beats inline !important)
     document.querySelectorAll('[style*="grid-template-columns"]').forEach((el) => {
       const gtc = el.style.gridTemplateColumns || '';
-      if (/^(4|5|6)\d\dpx\s+1fr/.test(gtc.trim())) {
+      if (el.id === 'botWidget' && !isTablet) {
+        ['grid-template-columns', 'min-height', 'padding', 'gap'].forEach((k) => el.style.removeProperty(k));
+        Array.from(el.children).forEach((c) => { if (c.id !== 'promoModal') ['width', 'max-width', 'margin'].forEach((k) => c.style.removeProperty(k)); });
+      } else if (/^(4|5|6)\d\dpx\s+1fr/.test(gtc.trim())) {
         if (!el.dataset.origGtc) el.dataset.origGtc = gtc;
         el.style.setProperty('grid-template-columns', isTablet ? '1fr' : el.dataset.origGtc, 'important');
         el.style.setProperty('min-height', isTablet ? 'auto' : 'calc(100vh - 104px)', 'important');
@@ -73,16 +76,16 @@
         [tbl, tbl.parentElement].forEach((el) => { el.style.removeProperty('width'); el.style.removeProperty('height'); });
         return;
       }
-      tbl.style.setProperty('width', isMobile ? 'min(90vw, 400px)' : '512px', 'important');
-      tbl.style.setProperty('height', isMobile ? 'min(90vw, 400px)' : '512px', 'important');
+      tbl.style.setProperty('width', isMobile ? 'min(90vw, 400px)' : 'var(--bd, 512px)', 'important');
+      tbl.style.setProperty('height', isMobile ? 'min(90vw, 400px)' : 'var(--bd, 512px)', 'important');
       if (tbl.parentElement) {
-        tbl.parentElement.style.setProperty('width', isMobile ? 'min(90vw, 400px)' : '518px', 'important');
+        tbl.parentElement.style.setProperty('width', isMobile ? 'min(90vw, 400px)' : 'calc(var(--bd, 512px) + 6px)', 'important');
       }
     });
 
     // 5. Mobile body clearance
     if (isMobile) {
-      document.body.style.setProperty('padding', '62px 10px 84px 10px', 'important');
+      document.body.style.setProperty('padding', '62px 10px 18px 10px', 'important');
       document.body.style.setProperty('overflow-x', 'hidden', 'important');
     } else {
       document.body.style.removeProperty('padding');
@@ -103,13 +106,17 @@
 (function oneLook() {
   var PAGE = (location.pathname.split('/').pop() || 'index').replace(/\.html$/i, '').toLowerCase() || 'index';
   // Small nudges so the first thing on every page starts at the same height, below the log in button
-  var TOPS = { index: -10, variants: 10, 'bot-maker': 10, 'blunder-dojo': 10, 'puzzle-maker': -16, train: 8, 'practice-plan': 44, openings: -16, 'opening-explorer': 6, 'repertoire-builder': 6, 'chess-rules': 44, 'history-of-chess': -16, friends: 48, classroom: 6, legal: 48, account: 48, leaderboard: -28, analysis: 62, watch: 62, puzzle: 62, 'puzzle-rush': 62, 'play-bot': 30, 'play-online': 30 };
+  var TOPS = { index: -24, variants: -4, 'bot-maker': -4, 'blunder-dojo': -4, 'puzzle-maker': -30, train: -6, 'practice-plan': 30, openings: -30, 'opening-explorer': -8, 'repertoire-builder': -8, 'chess-rules': 30, 'history-of-chess': -30, friends: 34, classroom: -8, legal: 34, account: 34, leaderboard: -42, analysis: 58, watch: 58, puzzle: 58, 'puzzle-rush': 58, 'play-bot': 58, 'play-online': 40, arena: -14, insights: -14, 'daily-puzzle': -14, 'guess-elo': -14 };
+  // Pages with a title bar: on computers the bar sits beside the account button, which saves a lot of room
+  var BESIDE = 'variants,bot-maker,blunder-dojo,puzzle-maker,train,practice-plan,openings,opening-explorer,repertoire-builder,history-of-chess,classroom,arena,insights'.split(',');
   var HEADS = '.ar-hero,.bd-top,.bm-header,.rules-hero,.cl-header,.hoc-hero,.in-hero,.legal-hero,.co-hero,.oe-header,.pp-hero,.pm-header,.rb-top,.tr-hero,.vr-header,.ls-hero';
   var each = function(list, add) { return list.split(',').map(function(s) { return s + add; }).join(','); };
   var WRAPS = '.ar-wrap,.bd-wrap,.bm-wrap,.co-wrap,.cl-wrap,.dp-wrap,.ge-wrap,.hoc-wrap,.in-wrap,.oe-wrap,.online-wrap,.pp-wrap,.pm-wrap,.rb-wrap,.tr-wrap,.vr-wrap,.ls-wrap,.home-wrap,.theater-wrap,.ca-box';
   var READ = '.rules-wrap,.legal-wrap,.account-wrap,.friends-wrap,.lb-wrap,.opening-wrapper';
   var CARDS = '.ar-card,.bd-card,.bm-card,.rules-card,.rules-toc,.cl-card,.card,.hoc-card,.in-card,.lb-card,.legal-card,.oe-board-card,.oe-panel,.online-card,.pp-focus,.pp-card,.pp-metric,.pm-card,.rb-card,.vr-card,.account-card,.dp-wrap,.ge-wrap,.ca-box,.theater-wrap,.ls-tree-card,.ls-stage-card';
   var BTNS = '.ar-btn,.bd-btn,.bm-btn-mint,.bm-btn-dark,.bm-btn-danger,.cl-btn,.dp-btn,.btn,.btn-sm,.btn-danger-sm,.ge-btn,.oe-btn,.pm-btn,.rb-btn,.tr-btn,.vr-btn,.ca-btn,.th-btn,.ls-btn,.co-filter-btn,.btn-find,.btn-resign,.view-btn,.btn-primary,.btn-secondary,.btn-danger,.btn-review-game,.pp-btn,.in-btn';
+  // The board's size on one page: the screen height minus everything above and below the board
+  var fit = function(page, rest, most) { return 'html[data-page="' + page + '"]{--bd:max(340px,min(' + most + 'px,calc(100vh - ' + rest + 'px)));}'; };
   var css =
     WRAPS + '{max-width:1220px !important;margin-left:auto !important;margin-right:auto !important;}' +
     READ + '{max-width:960px !important;margin-left:auto !important;margin-right:auto !important;}' +
@@ -129,12 +136,42 @@
     '.opening-wrapper .move-badge{background:rgba(127,255,212,0.14) !important;color:#7fffd4 !important;}' +
     '.opening-wrapper .objectives-grid{gap:12px !important;margin-top:12px !important;}' +
     '.opening-wrapper .obj-card{background:#1e1e24 !important;border-color:#3c4043 !important;border-radius:14px !important;padding:14px 16px !important;}' +
+    '.friends-wrap{padding-top:0 !important;}' +
     '@media (min-width:681px){' +
-      Object.keys(TOPS).map(function(p) { return 'html[data-page="' + p + '"] :is(' + WRAPS + ',' + READ + ',#tacticsTrainerWidget,#rushWidget,#botWidget){margin-top:' + TOPS[p] + 'px !important;}'; }).join('') +
-      '.opening-wrapper{margin-top:64px !important;}' +
+      'html:is([data-page="play-bot"],[data-page="puzzle"],[data-page="puzzle-rush"],[data-page="watch"],[data-page="analysis"]) body{padding-right:18px !important;}' +
+      '.online-header{margin-bottom:8px !important;padding-bottom:8px !important;} #liveLobbyStrip{margin-bottom:8px !important;}' +
+      Object.keys(TOPS).map(function(p) { return 'html[data-page="' + p + '"] :is(' + WRAPS + ',' + READ + '),html[data-page="' + p + '"] :is(#tacticsTrainerWidget,#rushWidget,#botWidget){margin-top:' + TOPS[p] + 'px !important;}'; }).join('') +
+      '.opening-wrapper{margin-top:50px !important;}' +
+    '}' +
+    '@media (min-width:961px){' +
+      BESIDE.map(function(p) { var h = 'html[data-page="' + p + '"] '; return h + ':is(' + WRAPS + '){margin-top:' + (TOPS[p] - 46) + 'px !important;}' + h + ':is(' + HEADS + '){margin:0 var(--pill) 12px 0 !important;padding-top:8px !important;padding-bottom:8px !important;min-height:54px;}'; }).join('') +
+      // Room for the account button (the log in button is wider), less whatever space is already free at the side
+      ':root{--pill:max(0px,calc(190px - max(0px,(100vw - 1326px) / 2)));} :root:has(#chessUserBadge){--pill:max(0px,calc(112px - max(0px,(100vw - 1326px) / 2)));}' +
+      'html[data-page="practice-plan"] #cfaClassAssignBanner{margin:0 var(--pill) 12px 0 !important;}' +
+      'html:is([data-page="opening-explorer"],[data-page="repertoire-builder"]) :is(.oe-header,.rb-top) p{display:none;}' +
+      '.tr-wrap{gap:12px !important;} html[data-page="train"] .tr-hero{margin-bottom:0 !important;}' +
+      'html[data-page="variants"] .vr-header{flex-direction:row !important;align-items:center !important;gap:20px !important;} .vr-header>:first-child{flex:0 1 auto;} .vr-picker-wrap{flex:1;width:auto !important;min-width:300px;}' +
+      '.watch-tabs{margin:-58px 0 26px !important;}' +
+    '}' +
+    /* Computers: boards are as tall as the screen allows, so you can see the whole board without scrolling */
+    '@media (min-width:1041px){' +
+      fit('play-bot', 190, 512) + fit('variants', 212, 512) + fit('train', 202, 480) + fit('watch', 252, 480) + fit('daily-puzzle', 192, 560) + fit('analysis', 212, 560) + fit('guess-elo', 180, 520) + fit('blunder-dojo', 160, 440) + fit('opening-explorer', 212, 520) + fit('repertoire-builder', 200, 520) + fit('play-online', 232, 600) +
+      '#botWidget#botWidget{grid-template-columns:calc(var(--bd) + 10px) 1fr !important;padding:18px 20px !important;min-height:0 !important;align-items:start !important;gap:22px !important;}' +
+      '#botWidget .bot-side-col{gap:9px !important;} #botWidget .bot-profile{padding-bottom:8px !important;} #botWidget #trashTalkBox{min-height:42px !important;padding:8px 12px !important;} #botWidget #botSelectorCard{gap:6px !important;padding:8px 10px !important;}' +
+      'body.bot-pregame #botWidget #pgnBox{display:none;} #botWidget #reportOverlay{width:var(--bd) !important;height:var(--bd) !important;}' +
+      '#botWidget #tbl td{width:calc(var(--bd) / 8) !important;height:calc((var(--bd) - 6px) / 8) !important;line-height:1 !important;font-size:calc(var(--bd) * 0.082) !important;}' +
+      '#onlineBoard{width:var(--bd) !important;height:var(--bd) !important;grid-template-columns:repeat(8,1fr) !important;grid-template-rows:repeat(8,1fr) !important;} #onlineBoard .o-sq{width:auto !important;height:auto !important;min-width:0;min-height:0;font-size:calc(var(--bd) * 0.082) !important;} .board-col{flex:0 0 calc(var(--bd) + 6px) !important;}' +
+      '.vr-side{max-width:none !important;} .vr-card{flex-wrap:nowrap !important;}' +
+      '.tr-grid{grid-template-columns:auto 1fr !important;}' +
+      '.theater-grid{grid-template-columns:calc(var(--bd) + 28px) 1fr !important;} .theater-board-box{width:calc(var(--bd) + 28px) !important;} #theaterBoard{width:var(--bd) !important;height:var(--bd) !important;}' +
+      '.dp-board-col,.dp-board-wrap,.ca-board-col,.ca-board-wrap,.ge-board-col,.ge-board,.bd-board-box{width:var(--bd) !important;} .dp-board-wrap,.ca-board-wrap,.ge-board,.bd-board-box{height:var(--bd) !important;}' +
+      '.oe-main{grid-template-columns:calc(var(--bd) + 66px) 1fr !important;} .oe-board{max-width:var(--bd) !important;} .rb-main{grid-template-columns:calc(var(--bd) + 34px) 1fr !important;} .rb-board{max-width:var(--bd) !important;}' +
     '}' +
     /* The same small contact line at the bottom of every page */
+    'body>hr,body>br{display:none !important;}' +
     '#contact{text-align:center !important;color:#888 !important;font-size:12px !important;line-height:1.5;margin:14px auto !important;padding:0 12px !important;}' +
+    '@media (min-width:961px){html[data-page=\"lessons\"] body{padding-top:12px !important;padding-bottom:0 !important;}' +
+      'html[data-page=\"lessons\"] .ls-hero{margin:0 var(--pill) 10px 0 !important;padding:5px 16px !important;min-height:48px;}}' +
     /* Openings: a tidy list instead of big picture cards */
     '.co-hero{margin-bottom:12px !important;} .co-filters{margin-bottom:10px !important;}' +
     '.co-deck{grid-template-columns:repeat(auto-fill,minmax(265px,1fr)) !important;gap:10px !important;}' +
@@ -151,11 +188,35 @@
     '.cfa-fold:not(.cfa-open) h2{margin:0 !important;padding:0 !important;border-bottom:0 !important;}' +
     '.cfa-fold:not(.cfa-open)>:not(h2){display:none !important;}' +
     '.rules-hero{margin-bottom:12px !important;} .rules-toc{margin-bottom:12px !important;}' +
+    '#clFeedback:empty{display:none;} #chessUserBadge button{min-height:0 !important;} .theater-board-box,.ca-stage{min-width:0;}' +
     '@media (max-width:680px){' +
+      // No button, dropdown or number left alone on its own line
+      '.dp-btn-row:has(#dp-share-btn){display:grid !important;grid-template-columns:1fr 1fr;}' +
+      '.ca-board-col .ca-row{flex-wrap:nowrap !important;} .ca-board-col .ca-row .ca-btn{flex:1 1 0 !important;min-width:0 !important;}' +
+      '.theater-top>div:last-child{display:grid !important;grid-template-columns:1fr 1fr;gap:6px;width:100%;} .theater-top>div:last-child>.th-btn-accent{grid-column:1 / -1;}' +
+      '#immortalControls{display:grid !important;grid-template-columns:1fr 1.1fr 1fr 1.35fr;} #immortalControls .th-btn{white-space:nowrap;padding:0 2px !important;font-size:12px !important;}' +
+      'div:has(>#puzDiff){flex:1 1 100% !important;min-width:0 !important;width:100%;display:flex !important;flex-wrap:nowrap !important;} #puzDiff,#puzThemeFilter{min-width:0 !important;width:0 !important;padding:6px 4px !important;} #puzDiff{flex:1.08 1 0 !important;} #puzThemeFilter{flex:1 1 0 !important;} #nextPuzBtn{white-space:nowrap;font-size:12px !important;}' +
+      '.stats-grid>.stat-box:last-child:nth-child(odd),.in-kpi:last-child:nth-child(odd){grid-column:1 / -1;}' +
+      '.bm-wrap #bmRosterSearch,.pm-feed-bar #feed-search-inp{width:100% !important;flex:1 1 100% !important;max-width:none !important;} .pm-feed-bar>div{width:100%;} .pm-feed-bar .pm-select{flex:1 1 40%;min-width:0;}' +
+      '.in-hero>div:last-child{display:grid !important;grid-template-columns:1fr 1fr;gap:6px;width:100%;} .in-hero .in-filter{width:100%;min-width:0;min-height:40px;}' +
+      '.pp-hero>:last-child{display:grid !important;grid-template-columns:repeat(3,1fr);gap:6px !important;width:100%;} .pp-hero>:last-child>*{padding:0 2px !important;font-size:11.5px !important;white-space:nowrap;justify-content:center;text-align:center;}' +
+      '.pm-header>div:last-child{display:flex;gap:6px;width:100%;} .pm-header>div:last-child>.pm-tab{flex:1;padding:0 4px !important;white-space:nowrap;}' +
+      '.friends-wrap .heading{font-size:15px;flex-wrap:nowrap;} .friends-wrap .heading .btn-sm{white-space:nowrap;flex-shrink:0;} .cl-header{flex-wrap:nowrap !important;} .cl-header .cl-btn{flex-shrink:0;} #avatarUrlInput,#avatarUrlInput+button{min-height:36px !important;} #bd-filter{min-height:36px;}' +
+      '#ls-overall-sub,.vr-header h1+div,.cl-header h1+div,.bd-top h1+div,.ar-hero>div>div+div{display:none !important;}' +
+      '.lb-controls{display:grid !important;grid-template-columns:repeat(3,1fr);gap:6px !important;} .lb-controls .lb-tab{padding:0 4px !important;font-size:12px !important;justify-content:center;} .lb-header{position:relative;} .lb-controls .lb-tab:last-child{position:absolute;top:0;right:0;width:36px;min-height:36px;}' +
       ':is(' + WRAPS + ',' + READ + '){margin-top:6px !important;padding-top:0 !important;}' +
       '.online-wrap{margin-top:0 !important;} .ca-box,.dp-wrap,.ge-wrap,.theater-wrap{padding-top:10px !important;}' +
-      '.rules-toc,.cfa-hide-phone{display:none !important;}' +
-      '.pp-metrics,.pp-metric-grid{grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:6px !important;}' +
+      '.rules-toc,.cfa-hide-phone,#contact{display:none !important;}' +
+      '.acc-tabs{flex-wrap:nowrap !important;overflow-x:auto;scrollbar-width:none;} .acc-tabs::-webkit-scrollbar{display:none;} .acc-tabs>*{flex:none !important;white-space:nowrap;}' +
+      '.bot-showcase-card .bsc-bars{display:none !important;}' +
+      '.opening-wrapper .move-list>li{min-height:0 !important;padding-top:10px !important;padding-bottom:10px !important;margin-bottom:6px !important;}' +
+      '.ge-wrap{padding-bottom:10px !important;margin-bottom:0 !important;} .cfa-op-clickable{position:relative;} .cfa-op-eye{position:absolute !important;top:9px;right:10px;margin:0 !important;}' +
+      '.co-item .co-sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;} .why-header p{display:none;} .why-pillar{padding:12px 14px !important;} .why-pillars{gap:8px !important;}' +
+      '.co-item,.co-art{min-height:46px !important;} .co-item .co-pill{display:none !important;} .co-item .co-meta{padding:6px 8px !important;}' +
+      '.cl-wrap:has(.cl-table){display:flex;flex-direction:column;} .cl-wrap:has(.cl-table)>#clStage{order:-1;} .cl-wrap:has(.cl-table)>.cl-header{order:-2;} .ar-grid{gap:0 !important;}' +
+      '.opening-wrapper hr{display:none;} html:not(:has(#cfa-mobile-play)) body{padding-bottom:calc(18px + env(safe-area-inset-bottom, 0px)) !important;min-height:0 !important;}' +
+      '.home-hero>div>p{display:none;} .home-hero{padding-top:14px !important;padding-bottom:14px !important;}' +
+      '.pp-metrics,.pp-metric-grid{grid-template-columns:repeat(6,minmax(0,1fr)) !important;gap:6px !important;} .pp-metrics>*{grid-column:span 2;} .pp-metrics>:nth-child(n+4):nth-last-child(-n+2){grid-column:span 3;}' +
       '.co-deck{grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:8px !important;}' +
       '.co-art{width:34px !important;background-size:17px 17px !important;background-position:0 0,0 8.5px,8.5px -8.5px,-8.5px 0 !important;} .co-emblem{width:28px !important;height:28px !important;font-size:1.1rem !important;}' +
       '.co-meta{padding:8px !important;} .co-title{font-size:13px !important;} .co-sub{font-size:11px !important;}' +
@@ -176,7 +237,7 @@
       p.classList.add('cfa-fold');
       h.setAttribute('role', 'button');
       h.tabIndex = 0;
-      set(p, i === 0);
+      set(p, i === 0 && window.innerWidth > 680);
       h.addEventListener('click', function() { set(p, !p.classList.contains('cfa-open')); });
       h.addEventListener('keydown', function(e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); h.click(); } });
     });
@@ -199,6 +260,70 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', add);
   else add();
   if (document.head) { var early = document.createElement('style'); early.textContent = css; document.head.appendChild(early); }
+})();
+
+/* Phones: long pages show one part at a time, with a row of tabs to switch. Computers are unchanged. */
+(function phoneTabs() {
+  var page = (location.pathname.split('/').pop() || 'index').replace(/\.html$/i, '').toLowerCase() || 'index';
+  var PAGES = {
+    'index': { after: '.home-hero>div:first-child', tabs: [['🧩 Puzzle', '.hero-puzzle-card'], ['✨ Everything', '#everything'], ['📊 You', '.home-dash-row'], ['📖 Openings', '.op-spotlight'], ['💡 About', '.why-section']] },
+    'account': { inside: '#sec-overview', tabs: [['📈 Stats', '#sec-overview>:not(:has(#accCrestsShelf)):not(:has(#impVerifyBox)):not(:has(#gameHistoryList)):not(.cfa-tabs)'], ['🕘 Games', '#sec-overview>:has(#gameHistoryList)'], ['🎓 Medals', '#sec-overview>:has(#accCrestsShelf)'], ['📥 Import', '#sec-overview>:has(#impVerifyBox)']] },
+    'practice-plan': { after: '.pp-hero', tabs: [['🎯 Today', '.pp-focus,.pp-card:has(#pp-week-strip)'], ['📌 Drills', '.pp-card:has(#pp-recommendations)'], ['📈 Progress', '.pp-metrics,#pp-pillars']] },
+    'insights': { after: '.in-hero', tabs: [['📊 Overview', '.in-grid-4,.in-wrap>.in-grid-2:nth-child(6 of :not(.cfa-tabs))'], ['⚔️ Results', '.in-wrap>.in-grid-2:nth-child(3 of :not(.cfa-tabs))'], ['💥 Mistakes', '.in-wrap>.in-grid-2:nth-child(4 of :not(.cfa-tabs))'], ['📖 Openings', '.in-wrap>.in-grid-2:nth-child(5 of :not(.cfa-tabs))']] },
+    'lessons': { after: '#ls-sec-tabs', tabs: [['🎓 Lesson', '.ls-stage-card'], ['🗺️ All lessons', '.ls-tree-card']], go: { 0: '.ls-path li,.ls-path button,.ls-exam-banner button', 1: '#ls-sec-tabs button' } },
+    'variants': { after: '.vr-header', tabs: [['♟️ Play', '.vr-card'], ['📖 Rules', '.vr-guide-card']] },
+    'opening-explorer': { before: '.oe-panel', tabs: [['📊 Moves', '.oe-crumbs,.oe-sf-box,.oe-views,.oe-table-wrap'], ['🏛️ Games', '.oe-sample-games']] },
+    'repertoire-builder': { before: '.rb-panel', tabs: [['🌿 Build', '#rb-status,#rb-crumbs,#rb-branches-box,#rb-build-box'], ['📚 Saved lines', '.rb-panel>.rb-card:last-of-type:not(#rb-build-box)']] },
+    'daily-puzzle': { before: '.dp-turn-banner', tabs: [['🧩 Puzzle', '.dp-turn-banner,.dp-side>.dp-btn-row:has(#dp-share-btn)'], ['📅 Calendar', '.dp-cal,.dp-side>.dp-btn-row:not(:has(#dp-share-btn))']] },
+    'friends': { first: '.friends-wrap', tabs: [['👥 Friends', '.friends-wrap>.card:not(:has(#chatMessagesBox))'], ['💬 Chat', '.friends-wrap>.card:has(#chatMessagesBox)']] },
+    'blunder-dojo': { after: '.bd-top', tabs: [['🥋 Drill', '.bd-studio'], ['🗃️ My mistakes', '.bd-vault']] },
+    'arena': { after: '.ar-hero', tabs: [['📡 Live now', '.ar-grid>:first-child>.ar-card:not(:has(#ar-title-inp))'], ['🛠️ Create', '.ar-card:has(#ar-title-inp)'], ['🏆 My event', '.ar-grid>:last-child']] },
+    'guide': { after: '.opening-wrapper .openings', tabs: [['♟️ Moves', '.opening-wrapper .move-list,.opening-wrapper h1:has(+.move-list)'], ['🎯 Plans', '.opening-wrapper .intro-box,.objectives-grid,.opening-wrapper h1:has(+.objectives-grid)'], ['🌿 Lines', '.opening-wrapper>.card-list:not(.trap-list),.opening-wrapper h1:has(+.card-list:not(.trap-list))'], ['🪤 Traps', '.trap-list,.opening-wrapper h1:has(+.trap-list)']] }
+  };
+  var root = document.documentElement, cur = 0, bar = null, list = [];
+  function pick(i) {
+    cur = i; root.setAttribute('data-cfa-tab', i);
+    if (!bar) return;
+    Array.prototype.forEach.call(bar.children, function(b, n) { b.setAttribute('aria-selected', String(n === i)); });
+    var b = bar.children[i]; if (b) bar.scrollLeft = b.offsetLeft - bar.offsetLeft - (bar.clientWidth - b.offsetWidth) / 2;
+    window.dispatchEvent(new Event('resize'));
+  }
+  // Other code can open a part by its name, like cfaTab('Chat')
+  window.cfaTab = function(name) { for (var i = 0; i < list.length; i++) if (list[i][0].indexOf(name) !== -1) pick(i); };
+  function build() {
+    var conf = PAGES[page] || (document.querySelector('.opening-wrapper .move-list') && PAGES.guide);
+    if (!conf || bar) return;
+    var spot = document.querySelector(conf.after || conf.before || conf.inside || conf.first);
+    list = conf.tabs.filter(function(t) { return document.querySelector(t[1]); });
+    if (!spot || list.length < 2) return;
+    var st = document.createElement('style');
+    st.textContent = '.cfa-tabs{display:none;}@media (max-width:680px){' +
+      '.cfa-tabs{display:flex;gap:6px;margin:0 0 8px;min-width:0;max-width:100%;overflow-x:auto;scrollbar-width:none;} .home-hero .cfa-tabs{margin:0;} .cfa-tabs::-webkit-scrollbar{display:none;}' +
+      '.cfa-tabs button{flex:1 0 auto;min-height:40px;padding:0 12px;border:1px solid #3c4043;border-radius:999px;background:#1e1e24;color:#ccc;font-family:inherit;font-size:13px;font-weight:800;white-space:nowrap;cursor:pointer;touch-action:manipulation;}' +
+      '.cfa-tabs button[aria-selected="true"]{background:#7fffd4;border-color:#7fffd4;color:#16161b;}' +
+      list.map(function(t, i) { return 'html:root[data-cfa-tab]:not([data-cfa-tab="' + i + '"]) :is(' + t[1] + '){display:none !important;}'; }).join('') + '}';
+    document.head.appendChild(st);
+    bar = document.createElement('div'); bar.className = 'cfa-tabs'; bar.setAttribute('role', 'tablist');
+    list.forEach(function(t, i) {
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = t[0]; b.setAttribute('role', 'tab');
+      b.onclick = function() { pick(i); }; bar.appendChild(b);
+    });
+    if (conf.after) spot.after(bar); else if (conf.before) spot.before(bar); else spot.prepend(bar);
+    pick(0);
+    // Links to a part, and buttons that change a part, open it
+    function toHash() {
+      var t = null; try { t = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1))); } catch (e) {}
+      if (t) list.forEach(function(x, i) { if (t.closest(x[1]) || t.querySelector(x[1])) { if (!list[cur] || !t.closest(list[cur][1])) pick(i); } });
+      if (t && window.innerWidth <= 680) t.scrollIntoView();
+    }
+    window.addEventListener('hashchange', toHash); toHash();
+    document.addEventListener('click', function(e) {
+      var a = e.target.closest && e.target.closest('a[href*="#"]');
+      if (a && a.hash && a.pathname === location.pathname) setTimeout(toHash, 0);
+      for (var k in conf.go || {}) if (e.target.closest && e.target.closest(conf.go[k])) { pick(Number(k)); if (window.innerWidth <= 680) window.scrollTo(0, 0); }
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build); else build();
 })();
 
 (function injectKingFavicon() {
@@ -225,7 +350,7 @@
   var metas = [
     ['theme-color', '#16161b'],
     ['apple-mobile-web-app-capable', 'yes'],
-    ['apple-mobile-web-app-status-bar-style', 'black-translucent'],
+    ['apple-mobile-web-app-status-bar-style', 'black'],
     ['apple-mobile-web-app-title', 'Chess For All']
   ];
   metas.forEach(function(pair) {
@@ -335,7 +460,16 @@
     snowfall:     { light: '#e3f2fd', dark: '#3a6ea5' },
     blossom:      { light: '#fff6da', dark: '#7fb069' },
     beachday:     { light: '#ffe8a3', dark: '#1f9bb3' },
-    spooky:       { light: '#ffb45c', dark: '#5a3570' }
+    spooky:       { light: '#ffb45c', dark: '#5a3570' },
+    midnightgold: { light: '#f4e3b2', dark: '#474b8f' },
+    sweetheart:   { light: '#ffe3ec', dark: '#d1577c' },
+    shamrock:     { light: '#eaf7dc', dark: '#2e8b57' },
+    easteregg:    { light: '#fdf3c7', dark: '#a98bd0' },
+    jester:       { light: '#ffe98a', dark: '#8a5fd6' },
+    firework:     { light: '#f3f6ff', dark: '#4468b0' },
+    witchnight:   { light: '#cfe8a6', dark: '#6b4a9c' },
+    harvest:      { light: '#fbe3b5', dark: '#b0653a' },
+    gingerbread:  { light: '#fff3e0', dark: '#b8484c' }
   };
   window.CFA_BOARD_THEMES = THEMES;
 
@@ -343,17 +477,60 @@
     winter: { board: 'snowfall', icon: '❄️', title: 'Winter Bots', prize: 'Snowfall', when: 'December to February' },
     spring: { board: 'blossom', icon: '🌸', title: 'Spring Bots', prize: 'Blossom', when: 'March to May' },
     summer: { board: 'beachday', icon: '☀️', title: 'Summer Bots', prize: 'Beach Day', when: 'June to August' },
-    autumn: { board: 'spooky', icon: '🎃', title: 'Spooky Bots', prize: 'Spooky Night', when: 'September to November' }
+    autumn: { board: 'spooky', icon: '🎃', title: 'Spooky Bots', prize: 'Spooky Night', when: 'September to November' },
+    // Holidays: two bots each, only around that day
+    newyear:      { holiday: true, bots: 2, board: 'midnightgold', icon: '🎆', title: 'New Year Bots', prize: 'Midnight Gold', when: 'around New Year' },
+    valentine:    { holiday: true, bots: 2, board: 'sweetheart', icon: '💘', title: 'Valentine Bots', prize: 'Sweetheart', when: 'around Valentine’s Day' },
+    stpatrick:    { holiday: true, bots: 2, board: 'shamrock', icon: '☘️', title: 'St. Patrick’s Bots', prize: 'Shamrock', when: 'around St. Patrick’s Day' },
+    easter:       { holiday: true, bots: 2, board: 'easteregg', icon: '🥚', title: 'Easter Bots', prize: 'Easter Egg', when: 'around Easter' },
+    aprilfools:   { holiday: true, bots: 2, board: 'jester', icon: '🤡', title: 'April Fools Bots', prize: 'Jester', when: 'around April 1' },
+    july4:        { holiday: true, bots: 2, board: 'firework', icon: '🎇', title: '4th of July Bots', prize: 'Firework', when: 'around July 4' },
+    halloween:    { holiday: true, bots: 2, board: 'witchnight', icon: '🦇', title: 'Halloween Bots', prize: 'Witch Night', when: 'around Halloween' },
+    thanksgiving: { holiday: true, bots: 2, board: 'harvest', icon: '🦃', title: 'Thanksgiving Bots', prize: 'Harvest', when: 'around Thanksgiving' },
+    christmas:    { holiday: true, bots: 2, board: 'gingerbread', icon: '🎄', title: 'Christmas Bots', prize: 'Gingerbread', when: 'around Christmas' }
+  };
+  // The holiday going on today, or ''
+  window.cfaHolidayNow = function(day) {
+    var d = day || new Date(), y = d.getFullYear(), t = new Date(y, d.getMonth(), d.getDate()).getTime();
+    function within(m, a, m2, b) { return t >= new Date(y, m - 1, a).getTime() && t <= new Date(y, m2 - 1, b).getTime(); }
+    // Easter Sunday (the usual calendar rule)
+    var a = y % 19, b = Math.floor(y / 100), c = y % 100, h = (19 * a + b - (b >> 2) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30;
+    var l = (32 + 2 * (b % 4) + 2 * (c >> 2) - h - c % 4) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), n = h + l - 7 * m + 114, em = Math.floor(n / 31), ed = n % 31 + 1;
+    var turkey = 22 + (11 - new Date(y, 10, 1).getDay()) % 7; // fourth Thursday of November
+    if (within(12, 30, 12, 31) || within(1, 1, 1, 7)) return 'newyear';
+    if (within(2, 7, 2, 16)) return 'valentine';
+    if (within(3, 10, 3, 18)) return 'stpatrick';
+    if (within(4, 1, 4, 2)) return 'aprilfools';
+    if (within(em, ed - 9, em, ed + 2)) return 'easter';
+    if (within(6, 27, 7, 7)) return 'july4';
+    if (within(10, 18, 11, 1)) return 'halloween';
+    if (within(11, turkey - 9, 11, turkey + 3)) return 'thanksgiving';
+    if (within(12, 12, 12, 29)) return 'christmas';
+    return '';
   };
   window.cfaSeasonNow = function() {
     return ['winter', 'winter', 'spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter'][new Date().getMonth()];
   };
+  // Some browsers refuse the modern way of copying. Then copy the old way, so "Copied" is true.
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    var copyNew = navigator.clipboard.writeText.bind(navigator.clipboard);
+    navigator.clipboard.writeText = function(text) {
+      return copyNew(text).catch(function(err) {
+        var box = document.createElement('textarea'), had = document.activeElement;
+        box.value = text; box.readOnly = true; box.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px;';
+        document.body.appendChild(box); box.select(); box.setSelectionRange(0, box.value.length);
+        var ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+        box.remove(); if (had && had.focus) had.focus();
+        if (!ok) window.prompt('Copy this:', text);
+      });
+    };
+  }
   function readAchievements() {
     try { return JSON.parse(localStorage.getItem('clubUnlockedAchievements') || '{}') || {}; } catch (e) { return {}; }
   }
   window.cfaSeasonWins = function(id) {
     var a = readAchievements();
-    return [0, 1, 2].map(function(i) { return !!a['season_' + id + '_' + i]; });
+    return [0, 1, 2].slice(0, (window.CFA_SEASONS[id] || {}).bots || 3).map(function(i) { return !!a['season_' + id + '_' + i]; });
   };
   window.cfaSeasonMarkWin = function(id, i) {
     var a = readAchievements();
@@ -367,6 +544,15 @@
       snowfall: '<path d="M12 3v18M4.200 7.500l15.600 9M19.800 7.500l-15.600 9M9.500 4.500L12 7l2.500-2.500M9.500 19.500L12 17l2.500 2.500" fill="none" stroke="' + (c || '#5bb8f5') + '" stroke-width="2.200" stroke-linecap="round"/>',
       blossom: '<g fill="' + (c || '#ff8fb3') + '"><circle cx="12" cy="6.500" r="4"/><circle cx="17.200" cy="10.300" r="4"/><circle cx="15.200" cy="16.400" r="4"/><circle cx="8.800" cy="16.400" r="4"/><circle cx="6.800" cy="10.300" r="4"/></g>' + (c ? '' : '<circle cx="12" cy="12" r="3" fill="#ffd54f"/>'),
       beachday: '<path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2" stroke="' + (c || '#ff9f1c') + '" stroke-width="2.400" stroke-linecap="round"/><circle cx="12" cy="12" r="5" fill="' + (c || '#ffc62e') + '"/>',
+      midnightgold: '<path d="M12 2l2.200 7.300L21.500 12l-7.300 2.700L12 22l-2.200-7.300L2.500 12l7.300-2.700z" fill="' + (c || '#ffcf3f') + '"/>',
+      sweetheart: '<path d="M12 21C4 15 2 11 2 8a5 5 0 0 1 10-1.500A5 5 0 0 1 22 8c0 3-2 7-10 13z" fill="' + (c || '#f0325e') + '"/>',
+      shamrock: '<g fill="' + (c || '#35b866') + '"><circle cx="12" cy="6.500" r="4.500"/><circle cx="6.800" cy="13" r="4.500"/><circle cx="17.200" cy="13" r="4.500"/><path d="M11 11h2l2 11h-4z"/></g>',
+      easteregg: '<path d="M12 2c5 5 7.500 9 7.500 13a7.500 7.500 0 0 1-15 0C4.500 11 7 7 12 2z" fill="' + (c || '#ff9ebb') + '"/>' + (c ? '' : '<path d="M5 13l2.300-2 2.400 2 2.300-2 2.300 2 2.400-2L19 13" fill="none" stroke="#fff" stroke-width="1.800"/>'),
+      jester: '<path d="M4 19h16v2H4zM4 17L1.500 6 8 11l4-8 4 8 6.500-5L20 17z" fill="' + (c || '#f2545b') + '"/>' + (c ? '' : '<circle cx="12" cy="3.500" r="2" fill="#ffd54f"/><circle cx="2.300" cy="6" r="2" fill="#ffd54f"/><circle cx="21.700" cy="6" r="2" fill="#ffd54f"/>'),
+      firework: '<path d="M12 2l3 6.600 7.200.8-5.400 4.800 1.500 7.100L12 17.700l-6.300 3.600 1.500-7.100L1.800 9.400 9 8.600z" fill="' + (c || '#e63946') + '"/>',
+      witchnight: '<path d="M12 9l1.500-2 .5 2.500C16 7 19 6 23 7c-2 1.500-2 4-2 6-2-1-4-.5-5 1-1.500-1-3 0-4 3-1-3-2.500-4-4-3-1-1.500-3-2-5-1 0-2 0-4.500-2-6 4-1 7 0 9 2.500L10.500 7z" fill="' + (c || '#9be564') + '"/>',
+      harvest: '<path d="M12 22v-5C7 18 5 16 6 13 3 13 2 10 4 8c0 0 2 0 3 1 0-3 2-6 5-7 3 1 5 4 5 7 1-1 3-1 3-1 2 2 1 5-2 5 1 3-1 5-6 4" fill="' + (c || '#f4872b') + '"/>',
+      gingerbread: '<path d="M12 2l5 6h-2.500l4 5H16l4.500 6h-17L8 13H5.500l4-5H7z" fill="' + (c || '#2f9e57') + '"/><path d="M10.500 19h3v3h-3z" fill="' + (c || '#8a5230') + '"/>',
       spooky: '<path d="M12 7l1.500-3 2 .8L14 7.200C19 6.500 22 9.500 22 13.500S18 21 12 21 2 17.500 2 13.500 6 6.500 12 7z" fill="' + (c || '#ff8f2e') + '"/>' + (c ? '' : '<path d="M7 13l1.800-3 1.700 3zM13.500 13l1.700-3 1.800 3zM6.500 15.500q5.500 3 11 0-1.500 3.500-5.500 3.500t-5.500-3.500z" fill="#2a1038"/>')
     }[id];
     return g ? 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"' + (faint ? ' opacity=".17"' : '') + '>' + g + '</svg>') + '")' : '';
@@ -374,7 +560,7 @@
   window.cfaSeasonArt = seasonArt;
   var seasonStyle = document.createElement('style');
   seasonStyle.textContent =
-    'html[data-cfa-board] :is(.hm-sq,.ls-sq,:is(#ca-board,#dp-board,#dailyBoard,#theaterBoard,#cfaOpBoard,#bmBoard,.pm-board,.vr-board)>div,#tbl td,#onlineBoard .o-sq,#tr-board .tr-sq,#puzBoard>div[style*="64px"],#rushBoard>div[style*="64px"]){background-image:var(--cfa-board-art) !important;background-position:center !important;background-repeat:no-repeat !important;background-size:64% !important;}' +
+    'html[data-cfa-board] :is(.hm-sq,.ls-sq,:is(#ca-board,#dp-board,#dailyBoard,#theaterBoard,#cfaOpBoard,#bmBoard,.pm-board,.vr-board)>div,#tbl td,#onlineBoard .o-sq,#tr-board .tr-sq,#puzBoard>.cfa-sq,#rushBoard>.cfa-sq){background-image:var(--cfa-board-art) !important;background-position:center !important;background-repeat:no-repeat !important;background-size:64% !important;}' +
     'html[data-cfa-pieces] :is(td,.o-sq,.tr-sq,.hm-sq,.ls-sq,.square,.sq,.vr-sq,.pm-sq,.r-sq,[data-square],#puzBoard>div,#rushBoard>div)>.cfa-svg-wrap{position:relative;}' +
     'html[data-cfa-pieces] :is(td,.o-sq,.tr-sq,.hm-sq,.ls-sq,.square,.sq,.vr-sq,.pm-sq,.r-sq,[data-square],#puzBoard>div,#rushBoard>div)>.cfa-svg-wrap::after{content:"";position:absolute;right:2%;bottom:4%;width:34%;height:34%;background:var(--cfa-piece-art) center/contain no-repeat;pointer-events:none;}';
   (document.head || document.documentElement).appendChild(seasonStyle);
@@ -922,9 +1108,11 @@ var html = '';
 
   function applyMobileBoardFix() {
     var mob = window.innerWidth <= 680;
-    var boardPx = Math.min(window.innerWidth - 48, 400);
-    var sqPx = Math.floor((boardPx - 18) / 8);
-    var finalBoardPx = sqPx * 8 + 18;
+    var stacked = window.innerWidth <= 1040;
+    // Phones: as wide as the screen. Computers: as tall as the screen allows, so nothing needs scrolling
+    var sqPx = mob ? Math.floor((Math.min(window.innerWidth - 48, 400) - 15) / 8)
+      : Math.max(44, Math.min(74, Math.floor((window.innerHeight - 178) / 8), stacked ? Math.floor((window.innerWidth - 160) / 8) : Math.floor((window.innerWidth - 560) / 8)));
+    var edgePx = Math.round(sqPx * 22 / 64), finalBoardPx = sqPx * 8 + edgePx;
 
     ['tacticsTrainerWidget', 'rushWidget', 'botWidget'].forEach(function(wid) {
       var w = document.getElementById(wid);
@@ -941,8 +1129,13 @@ var html = '';
         w.style.setProperty('min-height', 'auto', 'important');
       } else {
         w.style.setProperty('display', 'grid', 'important');
-        w.style.setProperty('padding', '24px', 'important');
-        w.style.setProperty('gap', '28px', 'important');
+        if (wid !== 'botWidget') {
+          w.style.setProperty('padding', '18px 24px', 'important');
+          w.style.setProperty('gap', '28px', 'important');
+          w.style.setProperty('margin', '58px auto 0', 'important');
+          w.style.setProperty('min-height', '0', 'important');
+          w.style.setProperty('grid-template-columns', stacked ? '1fr' : (finalBoardPx + 8) + 'px 1fr', 'important');
+        }
       }
     });
 
@@ -950,32 +1143,19 @@ var html = '';
     ['puzBoard', 'rushBoard'].forEach(function(bid) {
       var b = document.getElementById(bid);
       if (!b) return;
-      if (mob) {
-        b.style.setProperty('width', finalBoardPx + 'px', 'important');
-        b.style.setProperty('height', finalBoardPx + 'px', 'important');
-        b.style.setProperty('grid-template-columns', '18px repeat(8, ' + sqPx + 'px)', 'important');
-        b.style.setProperty('grid-template-rows', 'repeat(8, ' + sqPx + 'px) 18px', 'important');
-        for (var i = 0; i < b.children.length; i++) {
-          var cell = b.children[i];
-          if (cell.offsetWidth > 30 || cell.style.width === '64px') {
-            cell.style.setProperty('width', sqPx + 'px', 'important');
-            cell.style.setProperty('height', sqPx + 'px', 'important');
-            cell.style.setProperty('font-size', Math.max(20, Math.round(sqPx * 0.66)) + 'px', 'important');
-          }
-        }
-      } else {
-        b.style.setProperty('width', '534px', 'important');
-        b.style.setProperty('height', '534px', 'important');
-        b.style.setProperty('grid-template-columns', '22px repeat(8, 64px)', 'important');
-        b.style.setProperty('grid-template-rows', 'repeat(8, 64px) 22px', 'important');
-        for (var j = 0; j < b.children.length; j++) {
-          var c = b.children[j];
-          if (c.offsetWidth > 30) {
-            c.style.setProperty('width', '64px', 'important');
-            c.style.setProperty('height', '64px', 'important');
-            c.style.setProperty('font-size', '42px', 'important');
-          }
-        }
+      b.style.setProperty('width', finalBoardPx + 'px', 'important');
+      b.style.setProperty('height', finalBoardPx + 'px', 'important');
+      b.style.setProperty('grid-template-columns', edgePx + 'px repeat(8, ' + sqPx + 'px)', 'important');
+      b.style.setProperty('grid-template-rows', 'repeat(8, ' + sqPx + 'px) ' + edgePx + 'px', 'important');
+      // Each row is one number and eight squares, then a last row of letters
+      for (var i = 0; i < Math.min(72, b.children.length); i++) {
+        if (i % 9 === 0) continue;
+        var cell = b.children[i];
+        cell.classList.add('cfa-sq');
+        cell.style.setProperty('width', sqPx + 'px', 'important');
+        cell.style.setProperty('height', sqPx + 'px', 'important');
+        cell.style.setProperty('line-height', sqPx + 'px', 'important');
+        cell.style.setProperty('font-size', Math.max(20, Math.round(sqPx * 0.66)) + 'px', 'important');
       }
     });
 
@@ -983,7 +1163,7 @@ var html = '';
        // 8x8 Training Center board (Train.html)
     var trb = document.getElementById('tr-board');
     if (trb) {
-      var trSize = mob ? Math.min(window.innerWidth - 48, 400) + 'px' : '480px';
+      var trSize = mob ? Math.min(window.innerWidth - 48, 400) + 'px' : 'var(--bd, 480px)';
       trb.style.setProperty('width', trSize, 'important');
       trb.style.setProperty('height', trSize, 'important');
       trb.style.setProperty('grid-template-columns', 'repeat(8, 1fr)', 'important');
@@ -1358,7 +1538,16 @@ boardSnapshots.set(brd, curMap);
     snowfall:  ['#ffffff','#1d4e7e','#10243e','#8fd3ff','#8fd3ff','none'],
     blossom:   ['#fffafc','#b8436a','#2d5a3a','#0f2b18','#ffd1e0','none'],
     beachday:  ['#fffdf5','#c95f10','#0b3c5d','#062233','#ffd166','none'],
-    spooky:    ['#fff1dc','#7a3b00','#1d1026','#ff8c1a','#ff8c1a','none']
+    spooky:    ['#fff1dc','#7a3b00','#1d1026','#ff8c1a','#ff8c1a','none'],
+    midnightgold: ['#fffbea','#7a5a10','#171a3f','#ffcf3f','#ffcf3f','none'],
+    sweetheart:   ['#fff8fa','#a3244f','#4a0f26','#200510','#ff9ebb','none'],
+    shamrock:     ['#fbfff6','#1f6b3a','#0f3a20','#051a0d','#8ee6a8','none'],
+    easteregg:    ['#fffdf2','#7d5cae','#3b2a5c','#1b1030','#ffc2d4','none'],
+    jester:       ['#fffaf0','#b3261e','#2d1457','#10042a','#ffd54f','none'],
+    firework:     ['#ffffff','#b3262f','#14234a','#060d20','#ff8a92','none'],
+    witchnight:   ['#f8ffe9','#4c3470','#1c1030','#9be564','#9be564','none'],
+    harvest:      ['#fff8ea','#8a3f14','#3d1f0e','#1a0b04','#ffb15c','none'],
+    gingerbread:  ['#fffaf3','#a3282f','#123d26','#05190e','#ffd9b0','none']
   };
   window.CFA_SVG_THEMES = SVG_THEMES;
   window.applyCfaSvgPieceTheme = function(id) {
@@ -2058,7 +2247,6 @@ boardSnapshots.set(brd, curMap);
 
     var BOARD_SEL = '#onlineBoard, #tbl, #puzBoard, #rushBoard, #dailyBoard, #dp-board, #tr-board, #ca-board, #ls-board, #theaterBoard, #cfaOpBoard, #bmBoard, #heroMiniBoard, .pm-board, .vr-board, #board';
 
-  var PREMOVE_BOARDS = '#onlineBoard, #tbl, .vr-board';
   var SVG_NS = new Array('http:', '', 'www.w3.org', '2000', 'svg').join('/');
 
   var st = document.createElement('style');
@@ -2066,14 +2254,14 @@ boardSnapshots.set(brd, curMap);
         '.cfa-ergo-ghost { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 100050; filter: drop-shadow(0 8px 16px rgba(0,0,0,0.65)); will-change: transform; }' +
 
     '.cfa-ergo-hl { position: absolute; inset: 0; pointer-events: none; z-index: 18; }' +
-    '.cfa-pm-hl { position: absolute; inset: 0; background: rgba(235, 64, 52, 0.62); pointer-events: none; z-index: 17; }' +
+    '.cfa-pm { position: absolute; inset: 0; pointer-events: none; z-index: 17; display: flex; align-items: center; justify-content: center; }' +
+    '.cfa-pm.sel { background: rgba(235, 97, 80, 0.5); }' +
+    '.cfa-pm.dot::after { content: ""; width: 28%; height: 28%; border-radius: 50%; background: rgba(0, 0, 0, 0.28); }' +
     '.cfa-ergo-svg { position: fixed; pointer-events: none; z-index: 100040; }' +
     BOARD_SEL + ' { touch-action: none; user-select: none; -webkit-user-select: none; }';
   (document.head || document.documentElement).appendChild(st);
 
   var boardOverlays = new WeakMap();
-  var premoveState = new WeakMap();
-  var boardPieceSnapshots = new WeakMap();
   var isSyntheticEvent = false;
 
   function triggerCell(cell) {
@@ -2240,42 +2428,116 @@ boardSnapshots.set(brd, curMap);
     return (bottomWhiteScore >= 0) ? hasWhite : hasBlack;
   }
 
-  function isMyTurnNow(brd) {
-    if (brd.id === 'onlineBoard') {
-      var oppClk = document.getElementById('oppClock');
-      if (oppClk && oppClk.classList.contains('active')) return false;
-      return true;
+  // ---------- Premoves ----------
+  // A page with a game says so with window.cfaBoard = { el(), info() -> { on, mine, me, flip, any }, play(from, to) }.
+  // Squares count from a8 (0) to h1 (63). Several premoves can wait in line, like on chess.com.
+  var pmQueue = [], pmSel = null, pmObs = null, pmBoard = null;
+  var GLYPH = /[♔♕♖♗♘♙♚♛♜♝♞♟]/;
+
+  function pmInfo(brd) {
+    var a = window.cfaBoard, i = a && a.el() === brd ? a.info() : null;
+    return i && i.on && !i.mine ? i : null;
+  }
+  function pmClean(brd) { brd.querySelectorAll('.cfa-pm').forEach(function(x) { x.remove(); }); }
+  function pmCell(cells, info, sq) { return cells[info.flip ? 63 - sq : sq]; }
+
+  // The board the way it will look after the premoves that are waiting
+  function pmPieces(brd, info) {
+    var cells = getBoardCells(brd), out = [];
+    for (var sq = 0; sq < 64; sq++) {
+      var cell = pmCell(cells, info, sq), g = null, vis = null;
+      if (cell) {
+        var ov = cell.querySelector('.cfa-pm'); if (ov) ov.remove();
+        g = GLYPH.exec(getCellPieceText(cell));
+        if (g) {
+          vis = cell.querySelector('.cfa-svg-wrap');
+          if (!vis) Array.prototype.forEach.call(cell.querySelectorAll('span'), function(s) { if (!vis && GLYPH.test(s.textContent)) vis = s; });
+          if (!vis) { vis = document.createElement('span'); vis.textContent = g[0]; }
+        }
+        if (ov) cell.appendChild(ov);
+      }
+      var n = g ? '♔♕♖♗♘♙♚♛♜♝♞♟'.indexOf(g[0]) : -1;
+      out.push(g ? { t: 'KQRBNP'.charAt(n % 6), own: (n < 6) === (info.me === 'w'), vis: vis } : null);
     }
-    if (brd.id === 'tbl') {
-      var stEl = document.getElementById('statusText') || document.getElementById('botStatus');
-      if (stEl && /thinking/i.test(stEl.textContent || '')) return false;
-    }
-    return true;
+    pmQueue.forEach(function(m) {
+      var p = out[m.from], d = m.to - m.from;
+      out[m.to] = p; out[m.from] = null;
+      if (p && p.t === 'K' && !info.any && Math.abs(d) === 2) { var rk = d > 0 ? m.from + 3 : m.from - 4; out[m.from + d / 2] = out[rk]; out[rk] = null; }
+    });
+    return out;
   }
 
-  function renderPremoveHighlight(brd) {
-    var cells = getBoardCells(brd);
-    var pm = premoveState.get(brd);
-    cells.forEach(function(cell, idx) {
-      var old = cell.querySelector('.cfa-pm-hl');
-      var active = pm && (pm.selIdx === idx || pm.fromIdx === idx || pm.toIdx === idx);
-      if (!active) { if (old) old.remove(); return; }
-      if (!old) {
-        old = document.createElement('div');
-        old.className = 'cfa-pm-hl';
+  // Every square the piece could ever go to, since the board may change first
+  function pmTargets(info, pcs, from) {
+    var p = pcs[from], out = [];
+    if (!p) return out;
+    var r = from >> 3, c = from & 7, up = info.me === 'w' ? -1 : 1, home = info.me === 'w' ? 6 : 1;
+    for (var to = 0; to < 64; to++) {
+      if (to === from) continue;
+      var dr = (to >> 3) - r, dc = (to & 7) - c, ar = Math.abs(dr), ac = Math.abs(dc), line = dr === 0 || dc === 0, diag = ar === ac;
+      if (info.any || (p.t === 'N' && ar * ac === 2) || (p.t === 'K' && ((ar < 2 && ac < 2) || (ar === 0 && ac === 2 && c === 4 && r === (info.me === 'w' ? 7 : 0)))) ||
+          (p.t === 'R' && line) || (p.t === 'B' && diag) || (p.t === 'Q' && (line || diag)) ||
+          (p.t === 'P' && ((dr === up && ac < 2) || (dr === 2 * up && ac === 0 && r === home)))) out.push(to);
+    }
+    return out;
+  }
+
+  function pmRender(brd) {
+    if (!brd) return;
+    pmClean(brd);
+    var info = (pmQueue.length || pmSel !== null) && pmInfo(brd);
+    if (info) {
+      var cells = getBoardCells(brd), pcs = pmPieces(brd, info), red = {};
+      pmQueue.forEach(function(m) { red[m.from] = red[m.to] = 1; if (pcs[m.to] && pcs[m.to].t === 'K' && !info.any && Math.abs(m.to - m.from) === 2) { red[m.to > m.from ? m.from + 3 : m.from - 4] = red[(m.from + m.to) / 2] = 1; } });
+      var add = function(sq, cls) {
+        var cell = pmCell(cells, info, sq); if (!cell) return null;
+        var d = document.createElement('div'); d.className = 'cfa-pm ' + cls;
         if (getComputedStyle(cell).position === 'static') cell.style.position = 'relative';
-        cell.appendChild(old);
-      }
-    });
+        cell.appendChild(d); return d;
+      };
+      Object.keys(red).forEach(function(k) {
+        var d = add(Number(k), 'set'); if (!d) return;
+        d.style.background = ((k >> 3) + (k & 7)) % 2 ? '#d36c50' : '#eb7d6a';
+        if (pcs[k]) { var v = pcs[k].vis.cloneNode(true); v.style.opacity = ''; d.appendChild(v); }
+      });
+      if (pmSel !== null && pcs[pmSel]) { add(pmSel, 'sel'); pmTargets(info, pcs, pmSel).forEach(function(sq) { add(sq, 'dot'); }); }
+    }
+    if (pmObs) pmObs.takeRecords();
   }
 
   function clearPremove(brd) {
-    if (premoveState.has(brd)) {
-      premoveState.delete(brd);
-      renderPremoveHighlight(brd);
-    }
+    if (!pmQueue.length && pmSel === null) return false;
+    pmQueue = []; pmSel = null; pmRender(brd || pmBoard);
+    return true;
   }
 
+  function pmAdd(brd, from, to) { pmQueue.push({ from: from, to: to }); pmSel = null; pmRender(brd); }
+
+  setInterval(function() {
+    var a = window.cfaBoard, brd = a && a.el();
+    if (!brd) return;
+    if (brd !== pmBoard) {
+      pmBoard = brd;
+      if (pmObs) pmObs.disconnect();
+      // The page draws its board again and again, so put the premoves back each time
+      pmObs = new MutationObserver(function() { if (pmQueue.length || pmSel !== null) pmRender(brd); });
+      pmObs.observe(brd, { childList: true, subtree: true });
+    }
+    if (!pmQueue.length && pmSel === null) return;
+    var i = a.info();
+    if (!i.on) { clearPremove(brd); return; }
+    if (!i.mine) return;
+    if (pmQueue.length) {
+      var m = pmQueue.shift();
+      pmClean(brd);
+      if (!a.play(m.from, m.to)) { pmQueue = []; pmSel = null; }
+      pmRender(brd);
+    } else {
+      // A piece was picked up while waiting: now it is a normal move
+      var sq = pmSel; pmSel = null; pmClean(brd);
+      if (!dragState) triggerCell(pmCell(getBoardCells(brd), i, sq));
+    }
+  }, 50);
   function findCellAtPoint(brd, x, y) {
     var cells = getBoardCells(brd);
     for (var i = 0; i < cells.length; i++) {
@@ -2289,7 +2551,7 @@ boardSnapshots.set(brd, curMap);
 
   var dragState = null;
   var arrowDrag = null;
-  var suppressNextClick = false;
+  var suppressNextClick = false, pmCancelAt = 0;
 
   document.addEventListener('contextmenu', function(e) {
     var brd = e.target && e.target.closest ? e.target.closest(BOARD_SEL) : null;
@@ -2297,7 +2559,7 @@ boardSnapshots.set(brd, curMap);
     e.preventDefault();
     var hit = findCellAtPoint(brd, e.clientX, e.clientY);
     if (!hit) return;
-    clearPremove(brd);
+    if (clearPremove(brd) || Date.now() - pmCancelAt < 700) return; // like chess.com, a right click takes premoves back
     var ov = getOverlay(brd);
     var col = getErgoColor(e);
     if (ov.pendingFrom === null) {
@@ -2331,7 +2593,7 @@ boardSnapshots.set(brd, curMap);
     if (!hit) return;
 
     if (e.button === 2 || (e.button === 0 && e.shiftKey)) {
-      clearPremove(brd);
+      if (clearPremove(brd)) { pmCancelAt = Date.now(); return; }
       arrowDrag = { brd: brd, fromIdx: hit.idx, colorObj: getErgoColor(e), moved: false };
       return;
     }
@@ -2339,32 +2601,19 @@ boardSnapshots.set(brd, curMap);
     if (e.button !== 0) return;
     clearErgo(brd);
 
-    var canPremove = brd.matches && brd.matches(PREMOVE_BOARDS);
-    var ownPiece = isOwnPieceOnBoard(brd, hit.el);
-    var myTurn = isMyTurnNow(brd);
-
-    if (canPremove && !myTurn) {
-      var pm = premoveState.get(brd);
-      if (!pm || pm.selIdx === null) {
-        if (ownPiece) {
-          premoveState.set(brd, { selIdx: hit.idx, fromIdx: null, toIdx: null });
-          renderPremoveHighlight(brd);
-        } else {
-          clearPremove(brd);
-        }
-      } else if (pm.selIdx === hit.idx) {
-        clearPremove(brd);
-      } else if (ownPiece) {
-        premoveState.set(brd, { selIdx: hit.idx, fromIdx: null, toIdx: null });
-        renderPremoveHighlight(brd);
-      } else {
-        premoveState.set(brd, { selIdx: null, fromIdx: pm.selIdx, toIdx: hit.idx });
-        renderPremoveHighlight(brd);
-      }
+    var info = pmInfo(brd), pmPc = null;
+    if (info) {
+      var sq = info.flip ? 63 - hit.idx : hit.idx, pcs = pmPieces(brd, info), again = pmSel === sq;
       suppressNextClick = true;
-      setTimeout(function() { suppressNextClick = false; }, 100);
+      setTimeout(function() { suppressNextClick = false; }, 400);
+      if (pmSel !== null && !again && pmTargets(info, pcs, pmSel).indexOf(sq) !== -1) { pmAdd(brd, pmSel, sq); return; }
+      pmPc = pcs[sq] && pcs[sq].own ? pcs[sq] : null;
+      if (!pmPc) { clearPremove(brd); return; } // a tap somewhere else takes premoves back
+      pmSel = sq; pmRender(brd);
+      var box = hit.el.getBoundingClientRect();
+      dragState = { brd: brd, fromEl: hit.el, fromIdx: hit.idx, startX: e.clientX, startY: e.clientY, moved: false, ghost: null, clonedVisual: pmPc.vis.cloneNode(true), pieceTxt: '', rect: box, pmFrom: sq, again: again, isPremoveDrag: true };
+      return;
     }
-
     var pieceTxt = getCellPieceText(hit.el);
     if (!/[♔♕♖♗♘♙♚♛♜♝♞♟]/.test(pieceTxt)) return;
 
@@ -2383,7 +2632,7 @@ boardSnapshots.set(brd, curMap);
       clonedVisual: clonedVisual,
       pieceTxt: pieceTxt,
       rect: rect,
-      isPremoveDrag: Boolean(canPremove && !myTurn && ownPiece)
+      isPremoveDrag: false
     };
   }, true);
 
@@ -2471,18 +2720,26 @@ boardSnapshots.set(brd, curMap);
     var freshCells = getBoardCells(st.brd);
     if (freshCells[st.fromIdx]) freshCells[st.fromIdx].style.opacity = '';
 
+    if (st.isPremoveDrag) {
+      var end = st.moved ? findCellAtPoint(st.brd, e.clientX, e.clientY) : null, still = pmInfo(st.brd), live = window.cfaBoard && window.cfaBoard.info();
+      suppressNextClick = true;
+      setTimeout(function() { suppressNextClick = false; }, 100);
+      if (!st.moved) { if (st.again && still) { pmSel = null; pmRender(st.brd); } return; }
+      var to = end ? (live && live.flip ? 63 - end.idx : end.idx) : st.pmFrom;
+      if (to === st.pmFrom) return;
+      if (still) {
+        if (pmTargets(still, pmPieces(st.brd, still), st.pmFrom).indexOf(to) !== -1) pmAdd(st.brd, st.pmFrom, to);
+        else { pmSel = null; pmRender(st.brd); }
+      } else if (live && live.on && !pmQueue.length) { pmSel = null; pmClean(st.brd); window.cfaBoard.play(st.pmFrom, to); } // the other player moved during the drag
+      return;
+    }
     if (st.moved) {
       suppressNextClick = true;
       setTimeout(function() { suppressNextClick = false; }, 100);
       var dropHit = findCellAtPoint(st.brd, e.clientX, e.clientY);
       if (dropHit && dropHit.idx !== st.fromIdx) {
-        if (st.isPremoveDrag) {
-          premoveState.set(st.brd, { selIdx: null, fromIdx: st.fromIdx, toIdx: dropHit.idx });
-          renderPremoveHighlight(st.brd);
-        } else {
           var liveTarget = freshCells[dropHit.idx] || dropHit.el;
           triggerCell(liveTarget);
-        }
       }
     }
   }, true);
@@ -2494,30 +2751,40 @@ boardSnapshots.set(brd, curMap);
       if (ov && (ov.arrows.length || ov.marks.size)) {
         renderErgoOverlay(brd);
       }
-      if (!brd.matches || !brd.matches(PREMOVE_BOARDS)) return;
-
-      var cells = getBoardCells(brd);
-      var snap = cells.map(getCellPieceText).join('|');
-      var prevSnap = boardPieceSnapshots.get(brd);
-      boardPieceSnapshots.set(brd, snap);
-
-      var pm = premoveState.get(brd);
-      if (pm) {
-        renderPremoveHighlight(brd);
-        if (pm.fromIdx !== null && pm.toIdx !== null && prevSnap && prevSnap !== snap) {
-          premoveState.delete(brd);
-          renderPremoveHighlight(brd);
-          var fCell = cells[pm.fromIdx], tCell = cells[pm.toIdx];
-          if (fCell && tCell && isOwnPieceOnBoard(brd, fCell)) {
-            setTimeout(function() {
-              triggerCell(fCell);
-              setTimeout(function() { triggerCell(tCell); }, 30);
-            }, 40);
-          }
-        }
-           }
     });
   }, 110);
+
+  // ---------- Promotion menus: one look everywhere, and an X that takes the move back ----------
+  var PROMOS = '#promoModal,#bmPromoModal,#bd-promo-modal,#dp-promo,#pm-promo-modal,#rushPromoModal,#puzPromoModal,#vr-promo-modal';
+  function promoOpen() { return Array.prototype.find.call(document.querySelectorAll(PROMOS), function(m) { return getComputedStyle(m).display !== 'none'; }); }
+  function promoCancel(m) {
+    if (m.id === 'dp-promo') m.classList.remove('show'); else m.style.display = 'none';
+    if (window.cfaUndoPromo) window.cfaUndoPromo();
+  }
+  function dressPromos() {
+    var found = document.querySelectorAll(PROMOS);
+    if (!found.length) return;
+    var css = document.createElement('style');
+    css.textContent = ':is(' + PROMOS + '){align-items:center !important;justify-content:center !important;} .cfa-promo{position:relative;box-sizing:border-box;max-width:94%;background:#1e1e24 !important;border:2px solid #7fffd4 !important;border-radius:12px !important;padding:14px 16px 16px !important;text-align:center;box-shadow:0 14px 36px rgba(0,0,0,0.6);}' +
+      '.cfa-promo>div:first-of-type{font-size:15px !important;font-weight:800 !important;color:#7fffd4 !important;text-transform:none !important;margin:0 40px 14px !important;line-height:28px;} .cfa-promo>div:last-of-type{display:flex;gap:8px;justify-content:center;}' +
+      '.cfa-promo button:not(.cfa-promo-x){width:54px !important;height:54px !important;min-height:0;padding:0;margin:0 !important;font-size:32px !important;line-height:1;background:#2b2b36;color:#fff;border:1px solid #3c4043 !important;border-radius:10px !important;cursor:pointer;} .cfa-promo button:hover{border-color:#7fffd4 !important;}' +
+      '.cfa-promo-x{position:absolute;top:8px;right:8px;width:36px;height:36px;padding:0;border:0;border-radius:8px;background:#2b2b36;color:#ccc;font:800 16px system-ui;cursor:pointer;touch-action:manipulation;}';
+    document.head.appendChild(css);
+    found.forEach(function(m) {
+      var box = m.children.length === 1 ? m.firstElementChild : document.createElement('div');
+      if (!box.parentNode) { while (m.firstChild) box.appendChild(m.firstChild); m.appendChild(box); }
+      box.classList.add('cfa-promo');
+      if (box.firstElementChild) box.firstElementChild.textContent = 'Promote to';
+      var x = document.createElement('button');
+      x.type = 'button'; x.className = 'cfa-promo-x'; x.textContent = '✕'; x.setAttribute('aria-label', 'Take the move back');
+      x.onclick = function() { promoCancel(m); };
+      box.appendChild(x);
+      m.addEventListener('click', function(e) { if (e.target === m) promoCancel(m); });
+      m.addEventListener('contextmenu', function(e) { e.preventDefault(); promoCancel(m); });
+    });
+    document.addEventListener('keydown', function(e) { var m = e.key === 'Escape' && promoOpen(); if (m) promoCancel(m); });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', dressPromos); else dressPromos();
 
   // Universal Pro Keyboard Shortcuts across all pages
   document.addEventListener('keydown', function(e) {

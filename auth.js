@@ -1,3 +1,9 @@
+/* Dark behind every page, so no white shows at the edges of a phone */
+(function () {
+  var s = document.createElement('style'), h = document.head || document.documentElement;
+  s.textContent = 'html{background-color:#16161b}';
+  h.insertBefore(s, h.firstChild);
+})();
 window.SUPABASE_URL = "https://kpvvgyivxznpgkaymyea.supabase.co";
 window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
 
@@ -22,8 +28,48 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
   }
 
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
-    navigator.serviceWorker.register('./sw.js').catch(function() {});
+    // Wait until this page is done, so saving files for later never slows it down
+    var startSaving = function() {
+      setTimeout(function() {
+        navigator.serviceWorker.register('./sw.js' + (/[?&]saved=1/.test(location.search) ? '?saved=1' : '')).catch(function() {});
+      }, navigator.serviceWorker.controller ? 500 : 2500);
+      var net = navigator.connection || {};
+      if (!net.saveData) setTimeout(function() {
+        var sw = navigator.serviceWorker.controller;
+        if (sw && !document.hidden) sw.postMessage('cfa-save-big');
+      }, 20000);
+    };
+    if (document.readyState === 'complete') startSaving(); else window.addEventListener('load', startSaving);
+
+    // This page was changed on the website after it was saved here. If nobody touched it yet, show the new one now.
+    var touched = false, again = 0, here = location.origin + location.pathname;
+    ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(function(ev) { window.addEventListener(ev, function() { touched = true; }, { passive: true, capture: true }); });
+    navigator.serviceWorker.addEventListener('message', function(e) {
+      var file = e.data && e.data.cfaNew, last = 0;
+      if (!file || (file !== here && !/\.(js|css)$/i.test(file))) return;
+      try { last = Number(sessionStorage.getItem('cfaFreshAt')) || 0; } catch (err) {}
+      if (touched || location.search || Date.now() - last < 60000) return;
+      clearTimeout(again);
+      again = setTimeout(function() {
+        if (touched || performance.now() > 8000) return;
+        try { sessionStorage.setItem('cfaFreshAt', String(Date.now())); } catch (err) { return; }
+        location.reload();
+      }, 700);
+    });
   }
+
+  // Get a page ready as soon as someone points at its link or puts a finger on it
+  var ready = {};
+  function getReady(e) {
+    var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+    if (!a || a.origin !== location.origin || !/(\/|\.html)$/i.test(a.pathname) || a.pathname === location.pathname || ready[a.pathname]) return;
+    if (navigator.serviceWorker && navigator.serviceWorker.controller) return; // already saved
+    ready[a.pathname] = 1;
+    var l = document.createElement('link'); l.rel = 'prefetch'; l.href = a.href;
+    document.head.appendChild(l);
+  }
+  document.addEventListener('pointerover', getReady, { passive: true });
+  document.addEventListener('touchstart', getReady, { passive: true });
 })();
 
 
@@ -336,6 +382,20 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
         return Boolean(out && out.ok);
       } catch (e) { return false; }
     },
+
+    // Recovery codes need add-forgot-password.sql in Supabase. Each returns 'yes', 'no', or 'off' (not reachable or not set up).
+    recoveryCall: async function(fn, body) {
+      if (!this.ready) return 'off';
+      try {
+        await ensureAnonSession();
+        var res = await fetch(SUPABASE_URL + '/rest/v1/rpc/' + fn, { method: 'POST', headers: getAuthHeaders(''), body: JSON.stringify(body) });
+        if (!res.ok) return 'off';
+        var out = await res.json();
+        return out && out.ok ? 'yes' : 'no';
+      } catch (e) { return 'off'; }
+    },
+    setRecoveryCode: function(key, passHash, code) { return this.recoveryCall('rpc_set_recovery_code', { p_username: key, p_pass_hash: passHash, p_code: code }); },
+    resetWithCode: function(key, code, newHash) { return this.recoveryCall('rpc_reset_password_with_code', { p_username: key, p_code: code, p_new_hash: newHash }); },
 
     getUserHead: async function(key) {
       if (!this.ready || !key) return null;
@@ -1213,6 +1273,52 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
   }
 
 
+  // 16 random letters and numbers, without look-alikes (no 0, O, 1, I, L, U)
+  function newRecoveryCode() {
+    var set = '23456789ABCDEFGHJKMNPQRSTVWXYZ', out = '', box = new Uint8Array(1);
+    while (out.length < 16) { crypto.getRandomValues(box); if (box[0] < 240) out += set.charAt(box[0] % 30); }
+    return out.match(/.{4}/g).join('-');
+  }
+
+  // Makes a new code for the player who is logged in and shows it once. Returns 'yes', 'no' or 'off'.
+  async function makeRecoveryCode() {
+    var name = (localStorage.getItem(SESSION_KEY) || '').trim(), key = name.toLowerCase(), acct = getUsers()[key];
+    if (!acct || !window.ClubDB || !window.ClubDB.setRecoveryCode) return 'off';
+    var code = newRecoveryCode();
+    var ok = await window.ClubDB.setRecoveryCode(key, acct.passwordHash || localStorage.getItem('cfaSessionPassHash_' + key) || '', code);
+    if (ok === 'yes') showRecoveryCode(acct.displayName || name, code);
+    return ok;
+  }
+
+  function showRecoveryCode(name, code) {
+    var old = document.getElementById('cfaRecoveryBox'); if (old) old.remove();
+    var ov = document.createElement('div'); ov.id = 'cfaRecoveryBox';
+    ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:2147483600;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;';
+    ov.innerHTML = '<div role="dialog" aria-modal="true" aria-label="Recovery code" style="width:100%;max-width:380px;box-sizing:border-box;background:#1e1e24;border:1px solid #7fffd4;border-radius:14px;padding:20px;color:#fff;font-family:system-ui,sans-serif;text-align:center;">' +
+      '<h2 style="margin:0 0 6px;font-size:20px;color:#7fffd4;">🔑 Save your recovery code</h2>' +
+      '<p style="margin:0 0 12px;font-size:13.5px;line-height:1.45;color:#ccc;">If you forget your password, this code is the only way back in. We can’t show it again, and it works once.</p>' +
+      '<div data-code style="background:#16161b;border:1px dashed #7fffd4;border-radius:10px;padding:13px 6px;font:800 18px ui-monospace,Consolas,monospace;letter-spacing:.5px;white-space:nowrap;user-select:all;"></div>' +
+      '<div style="display:flex;gap:8px;margin-top:12px;"><button type="button" data-copy style="flex:1;min-height:42px;border-radius:8px;border:1px solid #3c4043;background:#2b2b36;color:#fff;font:800 13.5px system-ui;cursor:pointer;">📋 Copy</button>' +
+      '<button type="button" data-save style="flex:1;min-height:42px;border-radius:8px;border:1px solid #3c4043;background:#2b2b36;color:#fff;font:800 13.5px system-ui;cursor:pointer;">💾 Save file</button></div>' +
+      '<button type="button" data-done style="width:100%;min-height:44px;margin-top:8px;border:0;border-radius:8px;background:#7fffd4;color:#16161b;font:900 14.5px system-ui;cursor:pointer;">I saved it</button>' +
+      '<p style="margin:10px 0 0;font-size:12px;color:#9aa0ad;">Don’t share it. Anyone with this code can get into your account.</p></div>';
+    ov.querySelector('[data-code]').textContent = code;
+    ov.querySelector('[data-copy]').onclick = function() {
+      var b = this;
+      navigator.clipboard.writeText(code).then(function() { b.textContent = '✓ Copied'; }, function() {
+        var s = window.getSelection(), g = document.createRange(); g.selectNodeContents(ov.querySelector('[data-code]')); s.removeAllRanges(); s.addRange(g); b.textContent = 'Press and hold to copy';
+      });
+    };
+    ov.querySelector('[data-save]').onclick = function() {
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob(['Chess For All recovery code\r\n\r\nUsername: ' + name + '\r\nCode: ' + code + '\r\n\r\nTo use it: chessf0rall.com > Log In > Forgot password?\r\nKeep this private.\r\n'], { type: 'text/plain' }));
+      a.download = 'chess-for-all-recovery-code.txt'; a.click(); this.textContent = '✓ Saved';
+    };
+    ov.querySelector('[data-done]').onclick = function() { ov.remove(); };
+    document.body.appendChild(ov);
+    ov.querySelector('[data-copy]').focus();
+  }
+
   async function hashPassword(pw) {
     if (window.crypto && window.crypto.subtle) {
       var enc = new TextEncoder().encode(pw);
@@ -1586,6 +1692,33 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
     return a;
   }
 
+  // The Opening Explorer counts every normal game played here. Only the first moves and the result are saved, never a name.
+  function sharedRow(g) {
+    if (!g || g.isImported || !Array.isArray(g.moves) || g.moves.length < 8) return null;
+    var black = String(g.playerColor || 'W').toUpperCase().charAt(0) === 'B', res = String(g.result || '').toLowerCase();
+    var r = res === 'win' ? (black ? '0-1' : '1-0') : (res === 'loss' ? (black ? '1-0' : '0-1') : (res === 'draw' ? '1/2-1/2' : ''));
+    if (!r || g.moves.some(function(m) { return typeof m !== 'string' || !/^[a-hKQRBNO]/.test(m); })) return null;
+    // Both players save the same online game under the same name, so it only counts once
+    var text = g.moves.join(' ').replace(/[+#?!]/g, '') + r + new Date(Number(g.date) || Date.now()).toISOString().slice(0, 10), a = 5381, b = 52711;
+    for (var i = 0; i < text.length; i++) { a = (a * 33) ^ text.charCodeAt(i); b = (b * 31) ^ text.charCodeAt(i); }
+    return { code: 'GAME-' + (a >>> 0).toString(36) + (b >>> 0).toString(36), data: { m: g.moves.slice(0, 24).join(' ').replace(/[+#?!]/g, ''), r: r, t: g.gameType === 'online' ? 'online' : 'bot' }, updated_at: new Date().toISOString() };
+  }
+  function shareGames(list) {
+    var byCode = {}, rows;
+    list.forEach(function(g) { var row = sharedRow(g); if (row) byCode[row.code] = row; });
+    rows = Object.keys(byCode).map(function(k) { return byCode[k]; }).slice(-200);
+    if (!rows.length || !window.ClubDB || !window.ClubDB.ready) return Promise.resolve(!rows.length);
+    return window.ClubDB.ensureSession().then(function() {
+      return fetch(window.ClubDB.url + '/rest/v1/live_rooms?on_conflict=code', { method: 'POST', headers: window.ClubDB.getHeaders('resolution=ignore-duplicates,return=minimal'), body: JSON.stringify(rows), keepalive: rows.length < 5 });
+    }).then(function(res) { return res.ok; }).catch(function() { return false; });
+  }
+  // Games from before this existed are added once
+  setTimeout(function() {
+    var who = (localStorage.getItem(SESSION_KEY) || '').toLowerCase(), flag = 'cfaGamesShared_' + who, acct = who && getUsers()[who];
+    if (!acct || localStorage.getItem(flag) || !Array.isArray(acct.botGames)) return;
+    shareGames(acct.botGames).then(function(ok) { if (ok) localStorage.setItem(flag, '1'); });
+  }, 15000);
+
   window.recordBotGame = function(gameData) {    var current = localStorage.getItem(SESSION_KEY) || '';
     var game = {
       botName: gameData.botName || 'Club Bot',
@@ -1598,6 +1731,7 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
       opponentElo: Math.max(0, Number(gameData.opponentElo) || 0),
       date: Date.now()
     };
+    if (!gameData.customStart) shareGames([game]);
     if (!current) {
       countGame(game, readKey('cfaGuestGames') || []);
       // Guests keep their last games here, so a new account starts with them
@@ -1650,6 +1784,7 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
     encodePwDisplay: encodePwDisplay,
     decodePwDisplay: decodePwDisplay,
     hashPassword: hashPassword,
+    makeRecoveryCode: makeRecoveryCode,
     saveWidgetStatsToUser: saveWidgetStatsToUser
   };
 
@@ -1846,8 +1981,8 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
     }
 
     var st = getDisplayStreakState();
-        var savedPref = localStorage.getItem('chessBadgeCollapsed');
-    var collapsed = savedPref !== null ? (savedPref === '1') : (window.innerWidth <= 680);
+    // Always starts small, so the open box never covers the page
+    var collapsed = !window._cfaBadgeOpen;
 
 
     var badge = document.createElement('div');
@@ -1869,7 +2004,7 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
     toggleBtn.style.cssText = 'background:#2b2b36; border:1px solid #3c4043; color:#7fffd4; border-radius:999px; width:22px; height:22px; padding:0; font-size:11px; font-weight:900; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0;';
     toggleBtn.onclick = function(e) {
       e.stopPropagation();
-      localStorage.setItem('chessBadgeCollapsed', collapsed ? '0' : '1');
+      window._cfaBadgeOpen = collapsed;
       renderUserBadge(username);
     };
 
@@ -1975,7 +2110,7 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
     card.style.cssText = 'width:100%; max-width:520px; min-height:auto; background:#1e1e24; border:1px solid #3c4043; border-radius:16px; padding:24px 18px; box-shadow:0 24px 60px rgba(0,0,0,0.85); box-sizing:border-box; display:flex; flex-direction:column; justify-content:center;';
         var closeModalBtn = document.createElement('button');
     closeModalBtn.type = 'button';
-    closeModalBtn.textContent = 'Play as Guest ✕';
+    closeModalBtn.textContent = /(account|friends|puzzle-maker|bot-maker)\.html/i.test(window.location.pathname) ? '🏠 Back to Home' : 'Play as Guest ✕';
     closeModalBtn.style.cssText = 'align-self:flex-end; background:#2b2b36; color:#aaa; border:1px solid #3c4043; border-radius:999px; padding:5px 12px; font-size:12px; font-weight:700; cursor:pointer; margin-bottom:6px;';
        closeModalBtn.onclick = function() {
       var p = (window.location.pathname || '').toLowerCase();
@@ -2030,6 +2165,23 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
     passInp.required = true;
     passInp.placeholder = 'Enter password (min 4 chars)';
     passInp.style.cssText = 'width:100%; padding:12px 14px; margin-bottom:14px; border-radius:8px; border:1px solid #3c4043; background:#16161b; color:#fff; font-size:15px; box-sizing:border-box; outline:none;';
+
+    var cLabel = document.createElement('label');
+    cLabel.textContent = 'Recovery code';
+    cLabel.style.cssText = pLabel.style.cssText;
+    var codeInp = document.createElement('input');
+    codeInp.type = 'text';
+    codeInp.autocomplete = 'off';
+    codeInp.spellcheck = false;
+    codeInp.placeholder = 'XXXX-XXXX-XXXX-XXXX';
+    codeInp.style.cssText = passInp.style.cssText + 'text-transform:uppercase;';
+    var forgotBtn = document.createElement('button');
+    forgotBtn.type = 'button';
+    forgotBtn.style.cssText = 'display:block; margin:-6px 0 8px auto; padding:6px 0; background:none; border:0; color:#7fffd4; font:700 13px system-ui; cursor:pointer;';
+    forgotBtn.onclick = function() { setMode(mode === 'forgot' ? 'login' : 'forgot'); };
+    var forgotTip = document.createElement('p');
+    forgotTip.textContent = 'No code? If you’re still logged in on another phone or computer, open Account there and make one.';
+    forgotTip.style.cssText = 'margin:10px 0 0; font-size:12.5px; line-height:1.45; color:#9aa0ad; text-align:center;';
 
     var termsRow = document.createElement('label');
     termsRow.style.cssText = 'display:none; align-items:flex-start; gap:9px; font-size:12px; color:#ccc; margin-bottom:14px; line-height:1.4; cursor:pointer;';
@@ -2087,11 +2239,15 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
 
     form.appendChild(uLabel);
     form.appendChild(userInp);
+    form.appendChild(cLabel);
+    form.appendChild(codeInp);
     form.appendChild(pLabel);
     form.appendChild(passInp);
+    form.appendChild(forgotBtn);
     form.appendChild(termsRow);
     form.appendChild(msgEl);
     form.appendChild(submitBtn);
+    form.appendChild(forgotTip);
     form.appendChild(loadFileBtn);
     form.appendChild(fileInp);
 
@@ -2108,7 +2264,22 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
     function setMode(newMode) {
       mode = newMode;
       msgEl.textContent = '';
-      if (mode === 'signup') {
+      var lost = mode === 'forgot';
+      cLabel.style.display = codeInp.style.display = forgotTip.style.display = lost ? 'block' : 'none';
+      codeInp.required = lost;
+      uLabel.textContent = mode === 'signup' ? 'Username (Use a fun nickname, not your full real name)' : 'Username';
+      pLabel.textContent = lost ? 'New password' : 'Password';
+      passInp.autocomplete = mode === 'login' ? 'current-password' : 'new-password';
+      forgotBtn.style.display = mode === 'signup' ? 'none' : 'block';
+      forgotBtn.textContent = lost ? '← Back to Log In' : 'Forgot password?';
+      loadFileBtn.style.display = lost ? 'none' : 'block';
+      if (lost) {
+        tabLogin.style.cssText = tabSignup.style.cssText = idleTabCss;
+        heading.textContent = 'Reset Your Password';
+        submitBtn.textContent = 'Set New Password';
+        userInp.placeholder = 'Enter your username';
+        termsRow.style.display = 'none';
+      } else if (mode === 'signup') {
         tabSignup.style.cssText = activeTabCss;
         tabLogin.style.cssText = idleTabCss;
         heading.textContent = 'Create Your Chess Account';
@@ -2125,6 +2296,7 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
       }
     }
 
+    var usedCode = false;
     tabLogin.onclick = function() { setMode('login'); };
     tabSignup.onclick = function() { setMode('signup'); };
     setMode('login');
@@ -2154,6 +2326,23 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
       submitBtn.disabled = true;
       msgEl.style.color = '#7fffd4';
       msgEl.textContent = 'Connecting...';
+
+      if (mode === 'forgot') {
+        var fresh = await hashPassword(pw);
+        var back = window.ClubDB && window.ClubDB.resetWithCode ? await window.ClubDB.resetWithCode(rawU.toLowerCase(), codeInp.value, fresh) : 'off';
+        if (back !== 'yes') {
+          msgEl.style.color = '#ff7f7f';
+          msgEl.textContent = back === 'no' ? 'That username and code don’t match. Check both and try again.' : 'Couldn’t reach the server, so nothing changed. Please try again later.';
+          submitBtn.disabled = false;
+          return;
+        }
+        // An old copy on this device still has the old password
+        var stale = getUsers();
+        if (stale[rawU.toLowerCase()]) { stale[rawU.toLowerCase()].passwordHash = fresh; localStorage.setItem(USERS_KEY, JSON.stringify(stale)); }
+        codeInp.value = '';
+        setMode('login');
+        usedCode = true;
+      }
 
       // Sign-up needs the current list to see whether the name is taken. Logging in only needs one account.
       if (mode === 'signup') await syncFromCloud(true);
@@ -2196,6 +2385,7 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
         loadUserStatsIntoWidget(rawU);
         overlay.remove();
         renderUserBadge(rawU);
+        makeRecoveryCode();
            } else {
         var acct = db[key];
         if (window.ClubDB && window.ClubDB.ready) {
@@ -2257,6 +2447,7 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
         overlay.remove();
         renderUserBadge(acct.displayName || rawU);
         enforceLegalAcceptance(acct.displayName || rawU);
+        if (usedCode) makeRecoveryCode(); // the old code is used up
       }
 
     };
@@ -2475,8 +2666,8 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
       var items = (out && out.ok && Array.isArray(out.items)) ? out.items : [];
       if (!items.length) return;
       var fbBtn = document.createElement('button');
-      fbBtn.textContent = '📬 Feedback (' + items.length + ')';
-      fbBtn.style.cssText = 'position:fixed;bottom:16px;left:74px;z-index:10005;background:#ffd54f;color:#16161b;border:none;border-radius:10px;padding:9px 14px;font-weight:900;font-size:13px;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,0.5);';
+      fbBtn.textContent = '📬 ' + items.length; fbBtn.title = 'Feedback inbox';
+      fbBtn.style.cssText = 'position:fixed;bottom:12px;left:6px;z-index:10005;background:#ffd54f;color:#16161b;border:none;border-radius:10px;padding:0;width:52px;height:38px;font-weight:900;font-size:13px;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,0.5);';
       fbBtn.onclick = function() {
         var box = document.createElement('div');
         box.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.82);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;font-family:system-ui,sans-serif;';
@@ -2504,7 +2695,7 @@ window.SUPABASE_ANON_KEY = "sb_publishable__oPBEXNpwM-uhv8hdDJTfA_CMsz9nJ6";
             });
             b.parentElement.remove();
             items = items.filter(function(x) { return x.id !== id; });
-            if (items.length) fbBtn.textContent = '📬 Feedback (' + items.length + ')';
+            if (items.length) fbBtn.textContent = '📬 ' + items.length;
             else { fbBtn.remove(); box.remove(); }
           };
         });

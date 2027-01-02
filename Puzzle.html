@@ -124,12 +124,12 @@
 
                 <div style="display: flex !important; justify-content: space-between !important; align-items: center !important; gap: 6px !important; flex-wrap: wrap !important;">
             <div style="display:flex; gap:6px; flex-wrap:wrap; flex:1;">
-                <select id="puzDiff" onchange="loadNewPuzzle()" style="min-height: 40px; padding: 6px 10px !important; border-radius: 6px !important; border: 1px solid #3c4043 !important; background: #2b2b36 !important; color: #fff !important; font-weight: 700 !important; cursor: pointer !important; font-size: 16px !important;">
-                    <option value="easy" selected>Easy (600–1100)</option>
+                <select id="puzDiff" onchange="loadNewPuzzle(true)" style="min-height: 40px; padding: 6px 10px !important; border-radius: 6px !important; border: 1px solid #3c4043 !important; background: #2b2b36 !important; color: #fff !important; font-weight: 700 !important; cursor: pointer !important; font-size: 16px !important;">
+                    <option value="easy" selected>Easy (up to 1100)</option>
                     <option value="normal">Normal (1100–1600)</option>
-                    <option value="hard">Hard (1600–2200)</option>
+                    <option value="hard">Hard (1600 and up)</option>
                 </select>
-                <select id="puzThemeFilter" onchange="loadNewPuzzle()" style="min-height: 40px; padding: 6px 10px !important; border-radius: 6px !important; border: 1px solid #3c4043 !important; background: #2b2b36 !important; color: #7fffd4 !important; font-weight: 700 !important; cursor: pointer !important; font-size: 16px !important;">
+                <select id="puzThemeFilter" onchange="loadNewPuzzle(true)" style="min-height: 40px; padding: 6px 10px !important; border-radius: 6px !important; border: 1px solid #3c4043 !important; background: #2b2b36 !important; color: #7fffd4 !important; font-weight: 700 !important; cursor: pointer !important; font-size: 16px !important;">
                     <option value="all" selected>🎯 All Themes</option>
                     <option value="mate">👑 Checkmate</option>
                     <option value="fork">🍴 Fork</option>
@@ -278,8 +278,8 @@
         var p = getSq(bd, fr, fc);
         if (!p || p === '.') return false;
         var isW = !!whiteMap[p];
-        var isEp = (p.toUpperCase() === 'P' && Math.abs(tc - fc) === 1 && (tr - fr) === (isW ? -1 : 1) && getSq(bd, tr, tc) === '.');
-        var isCastle = (p.toUpperCase() === 'K' && fr === tr && Math.abs(tc - fc) === 2 && ((isW && fr === 7) || (!isW && fr === 0)));
+        var isEp = (p.toUpperCase() === 'P' && Math.abs(tc - fc) === 1 && (tr - fr) === (isW ? -1 : 1) && getSq(bd, tr, tc) === '.' && fr === (isW ? 3 : 4) && getSq(bd, fr, tc) === (isW ? 'p' : 'P'));
+        var isCastle = (p.toUpperCase() === 'K' && fr === tr && fc === 4 && Math.abs(tc - fc) === 2 && ((isW && fr === 7) || (!isW && fr === 0)));
         if (isCastle) {
             if (isKingInCheck(bd, isW)) return false;
             var step = tc > fc ? 1 : -1;
@@ -296,6 +296,14 @@
     }
 
 
+    // En passant only right after the double step, castling only if the puzzle still allows it
+    function canGo(bd, s, r, c, last, cas) {
+        if (!isFullyLegal(bd, s.r, s.c, r, c, 'Q')) return false;
+        var p = bd[s.r][s.c], up = p.toUpperCase();
+        if (up === 'P' && c !== s.c && bd[r][c] === '.') return !!last && last.tr === s.r && last.tc === c && Math.abs(last.tr - last.fr) === 2;
+        if (up === 'K' && Math.abs(c - s.c) === 2) { var side = c > s.c ? 'K' : 'Q'; return (cas || '').indexOf(p === 'K' ? side : side.toLowerCase()) !== -1; }
+        return true;
+    }
     function getAllLegalMoves(bd, forWhite) {
         var list = [];
         for (var fr = 0; fr < 8; fr++) {
@@ -356,22 +364,28 @@
             }
         }
 
-        var rawThemes = Array.isArray(item.themes) ? item.themes : String(item.themes || 'Tactics').split(/\s+/);
-        var themeStr = rawThemes.slice(0, 2).map(function(t) {
-            return String(t).replace(/([A-Z])/g, ' $1').replace(/^./, function(c) { return c.toUpperCase(); }).trim();
-        }).join(' · ');
+        var rawThemes = (Array.isArray(item.themes) ? item.themes.join(' ') : String(item.themes || 'Tactics')).split(/[\s,]+/).filter(Boolean);
+        // Leave out words that only describe size or length
+        var named = rawThemes.filter(function(t) { return !/^(crushing|advantage|equality|short|long|veryLong|oneMove|master|masterVsMaster|superGM|middlegame|mate)$/.test(t); });
+        if (!named.length) named = ['tactics'];
+        var nice = named.map(function(t) {
+            return String(t).replace(/^mateIn/, 'mate in ').replace(/([A-Z])/g, ' $1').replace(/^./, function(c) { return c.toUpperCase(); }).trim();
+        });
+        var themeStr = nice.slice(0, 2).join(' · ');
         var isMate = rawThemes.some(function(t) { return String(t).toLowerCase().indexOf('mate') !== -1; });
 
                 return {
             id: item.id || ('L_' + Math.random()),
             elo: parseInt(item.rating || 1200, 10),
             theme: themeStr,
+            allThemes: nice,
             rawThemesLow: rawThemes.join(' ').toLowerCase(),
             goal: isMate ? 'Checkmate' : 'Best Move',
             startBd: bd,
             blunder: blunderMv,
             moves: moves,
-            playerIsWhite: playerIsWhite
+            playerIsWhite: playerIsWhite,
+            cas: item.fen.split(' ')[2] || ''
         };
 
     }
@@ -379,12 +393,12 @@
     var VERIFIED_MATES = {
         easy: [
             { elo: 680, theme: "Back-Rank Mate", fen: "6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1", bl: "h7h6", seq: ["d1d8"] },
-            { elo: 800, theme: "Arabian Mate", fen: "7k/8/5N2/8/8/2R5/5PPP/6K1 w - - 0 1", bl: "g8h8", seq: ["c3g7"] },
+            { elo: 800, theme: "Arabian Mate", fen: "7k/2R5/5N2/8/8/8/5PPP/6K1 w - - 0 1", bl: "g8h8", seq: ["c7h7"] },
             { elo: 840, theme: "Smothered Mate", fen: "6rk/6pp/8/6N1/8/8/5PPP/6K1 w - - 0 1", bl: "f8g8", seq: ["g5f7"] }
         ],
         normal: [
             { elo: 1210, theme: "Anastasia's Mate", fen: "5r1k/4Nppp/8/7Q/8/7R/5PPP/6K1 w - - 0 1", bl: "g8h8", seq: ["h5h7", "h8h7", "h3h7"] },
-            { elo: 1280, theme: "Deflection Sacrifice", fen: "3r2k1/5ppp/8/8/8/3Q4/3R1PPP/6K1 w - - 0 1", bl: "c8d8", seq: ["d3d8", "d8d8", "d2d8"] }
+            { elo: 1280, theme: "Back-Rank Mate", fen: "3r2k1/5ppp/8/8/8/3Q4/3R1PPP/6K1 w - - 0 1", bl: "c8d8", seq: ["d3d8"] }
         ],
         hard: [
             { elo: 1720, theme: "Philidor Smothered Mate", fen: "5r1k/6pp/7N/8/2Q5/8/5PPP/6K1 w - - 0 1", bl: "g8h8", seq: ["c4g8", "f8g8", "h6f7"] },
@@ -439,9 +453,9 @@ return (p.rawThemesLow || p.theme.toLowerCase()).indexOf(wantTheme) !== -1;
 var basePool = themeMatched.length > 0 ? themeMatched : LOCAL_JSON_CACHE;
 var tierPool = basePool.filter(function(p) {
 if (seenPuzzleIds.indexOf(p.id) !== -1) return false;
-if (tier === 'easy') return p.elo < 1250;
-if (tier === 'hard') return p.elo >= 1650;
-return p.elo >= 1200 && p.elo < 1700;
+if (tier === 'easy') return p.elo < 1100;
+if (tier === 'hard') return p.elo >= 1600;
+return p.elo >= 1100 && p.elo < 1600;
 });
 var avail = basePool.filter(function(p) { return seenPuzzleIds.indexOf(p.id) === -1; });
 var pickPool = tierPool.length > 0 ? tierPool : (avail.length > 0 ? avail : basePool);
@@ -454,12 +468,14 @@ if (seenPuzzleIds.length > 400) seenPuzzleIds.shift();
 try { localStorage.setItem('cfaPuzSeen', JSON.stringify(seenPuzzleIds)); } catch (e3) {}
 return {
 elo: chosen.elo,
-theme: chosen.theme,
+// The theme you picked comes first in the label
+theme: (chosen.allThemes || [chosen.theme]).slice().sort(function(a, b) { return (b.toLowerCase().indexOf(wantTheme) !== -1) - (a.toLowerCase().indexOf(wantTheme) !== -1); }).slice(0, 2).join(' · '),
 goal: chosen.goal,
 startBd: cloneBd(chosen.startBd),
 blunder: chosen.blunder,
 moves: chosen.moves,
 playerIsWhite: chosen.playerIsWhite,
+cas: chosen.cas,
 source: 'Lichess puzzle library' + (window.CfaPuzzles && window.CfaPuzzles.total ? ' (' + window.CfaPuzzles.total.toLocaleString('en-US') + ' puzzles)' : '')
 };
 }
@@ -545,6 +561,8 @@ return { elo: item.elo, theme: item.theme, goal: 'Checkmate', startBd: parseFEN(
         var drawer = byId('reviewDrawer');
         if (!drawer || !currentPuz) return;
         if (drawer.style.display === 'none' || drawer.style.display === '') {
+            if (waitingReply) return;
+            if (!puzzleSolved) { streakCount = 0; applyEloResult(false); } // the review shows the answer
             var sim = cloneBd(currentPuz.startBd);
             reviewSnapshots = [{ bd: cloneBd(sim), hl: currentPuz.blunder, title: "Start (" + currentPuz.theme + ")", why: (currentPuz.playerIsWhite ? "White" : "Black") + " to move." }];
             for (var i = 0; i < currentPuz.moves.length; i++) {
@@ -588,7 +606,7 @@ return { elo: item.elo, theme: item.theme, goal: 'Checkmate', startBd: parseFEN(
                 var p = currentBd[r][c], isW = !!whiteMap[p];
                 sq.style.cssText = 'position:relative; display:flex; align-items:center; justify-content:center; width:64px; height:64px; font-size:42px; line-height:64px; font-family:' + pc.font + '; background:' + bg + '; color:' + (isW ? pc.wCol : pc.bCol) + '; text-shadow:' + (isW ? pc.wSh : pc.bSh) + '; cursor:' + (puzzleSolved ? 'default' : 'pointer') + ';';
 
-                if (!puzzleSolved && !waitingReply && selSq && (selSq.r !== r || selSq.c !== c) && isFullyLegal(currentBd, selSq.r, selSq.c, r, c, 'Q')) {
+                if (!puzzleSolved && !waitingReply && selSq && (selSq.r !== r || selSq.c !== c) && canGo(currentBd, selSq, r, c, lastMoveHighlight, currentPuz.cas)) {
                     if (p && p !== '.') sq.classList.add('legal-capture-ring');
                     else sq.classList.add('legal-move-dot');
                 }
@@ -640,7 +658,7 @@ return { elo: item.elo, theme: item.theme, goal: 'Checkmate', startBd: parseFEN(
         var p = currentBd[r][c], isOwn = p && p !== '.' && (!!whiteMap[p] === currentPuz.playerIsWhite);
         if (!selSq) { if (isOwn) { selSq = { r: r, c: c }; renderBoard(); } return; }
         if (selSq.r === r && selSq.c === c) { selSq = null; renderBoard(); return; }
-        if (!isFullyLegal(currentBd, selSq.r, selSq.c, r, c, 'Q')) {
+        if (!canGo(currentBd, selSq, r, c, lastMoveHighlight, currentPuz.cas)) {
             if (isOwn) { selSq = { r: r, c: c }; renderBoard(); }
             return;
         }
@@ -679,9 +697,10 @@ return { elo: item.elo, theme: item.theme, goal: 'Checkmate', startBd: parseFEN(
         byId('puzzleStatusBox').style.borderLeftColor = "#7fffd4"; renderBoard();
     };
 
-    window.loadNewPuzzle = async function() {
+    // free: picking another level or theme does not count as giving up
+    window.loadNewPuzzle = async function(free) {
         var genSnap = ++puzGenId;
-        if (currentPuz && !puzzleSolved && !puzzleRatedDone) applyEloResult(false);
+        if (currentPuz && !puzzleSolved && !puzzleRatedDone && !free) applyEloResult(false);
         byId('puzzleStatusBox').innerText = '⏳ Loading puzzle...';
         byId('puzzleStatusBox').style.borderLeftColor = '#ffd54f';
         var fetched = await fetchRealChessPuzzle(byId('puzDiff').value);
@@ -693,7 +712,7 @@ return { elo: item.elo, theme: item.theme, goal: 'Checkmate', startBd: parseFEN(
         retryPuzzle();
     };
 
-window.resetStats = function() { userElo = 1100; solvedCount = attemptedCount = streakCount = 0; seenPuzzleIds = []; updateStatsUI(0); loadNewPuzzle(); };
+window.resetStats = function() { if (!confirm('Set your puzzle rating back to 1100 and clear your solved count? This cannot be undone.')) return; userElo = 1100; solvedCount = attemptedCount = streakCount = 0; seenPuzzleIds = []; updateStatsUI(0); loadNewPuzzle(true); };
 updateStatsUI(0); loadNewPuzzle();
 })();
 

@@ -662,6 +662,11 @@
           <button type="submit" class="btn-primary">Update Password</button>
           <div class="feedback-msg" id="passChangeMsg"></div>
         </form>
+        <div style="border-top:1px solid #3c4043; margin-top:6px; padding-top:12px;">
+          <p style="font-size:12.5px; color:#b8b8c2; margin:0 0 10px; line-height:1.45;">In case you forget your password, save a recovery code. Making a new one turns off the old one.</p>
+          <button type="button" class="btn-secondary" id="recoveryCodeBtn">🛟 Get a recovery code</button>
+          <div class="feedback-msg" id="recoveryCodeMsg"></div>
+        </div>
       </div>
 
             <div class="account-card">
@@ -918,7 +923,7 @@
         card.onclick = function() { location.href = 'Play-Bot.html'; };
         card.style.opacity = '0.6';
         card.lastElementChild.style.color = '#ffd54f';
-        card.lastElementChild.textContent = '🔒 Beat the 3 ' + s.title + ' (' + s.when + ')';
+        card.lastElementChild.textContent = '🔒 Beat the ' + (s.bots || 3) + ' ' + s.title + ' (' + s.when + ')';
       }
 
 
@@ -1089,7 +1094,9 @@
         { id: 'stylist', cat: 'Social & Club', icon: '🎨', name: 'Board Stylist', desc: 'Customize your board theme', check: function(s) { return s.customTheme; } },
 
         // --- Added later ---
-        { id: 'season_first', cat: 'Seasonal Bots', icon: '🎉', name: 'Party Crasher', desc: 'Beat any seasonal bot', check: function(s) { return s.season.any >= 1; } },
+        { id: 'season_first', cat: 'Seasonal Bots', icon: '🎉', name: 'Party Crasher', desc: 'Beat any seasonal or holiday bot', check: function(s) { return s.season.any + s.season.holidayBots >= 1; } },
+          { id: 'holiday_one', cat: 'Seasonal Bots', icon: '🎁', name: 'Holiday Spirit', desc: 'Beat both bots of any holiday', check: function(s) { return s.season.holidays >= 1; } },
+          { id: 'holiday_five', cat: 'Seasonal Bots', icon: '🥳', name: 'Life of the Party', desc: 'Beat both bots of 5 different holidays', check: function(s) { return s.season.holidays >= 5; } },
         { id: 'season_winter', cat: 'Seasonal Bots', icon: '❄️', name: 'Snow Day', desc: 'Beat all 3 winter bots', check: function(s) { return s.season.winter >= 3; } },
         { id: 'season_spring', cat: 'Seasonal Bots', icon: '🌸', name: 'Full Bloom', desc: 'Beat all 3 spring bots', check: function(s) { return s.season.spring >= 3; } },
         { id: 'season_summer', cat: 'Seasonal Bots', icon: '☀️', name: 'Beach Champion', desc: 'Beat all 3 summer bots', check: function(s) { return s.season.summer >= 3; } },
@@ -2156,10 +2163,11 @@
 
         var badgeBox = Object.assign({}, user.unlockedAchievements || {}, savedBadges());
         var numOf = function(k) { return parseInt(localStorage.getItem(k) || '0', 10) || 0; };
-        var season = { any: 0 };
+        var season = { any: 0, holidayBots: 0, holidays: 0 };
         Object.keys(window.CFA_SEASONS || {}).forEach(function(id) {
           season[id] = [0, 1, 2].filter(function(i) { return badgeBox['season_' + id + '_' + i]; }).length;
-          season.any += season[id];
+          if (window.CFA_SEASONS[id].holiday) { season.holidayBots += season[id]; if (season[id] >= 2) season.holidays++; }
+          else season.any += season[id];
         });
         var mergedTr = Object.assign({}, tp.traps || {}, localTp.traps || {});
         var statsObj = {
@@ -2396,6 +2404,18 @@
         };
       }
 
+      var codeBtn = document.getElementById('recoveryCodeBtn');
+      if (codeBtn) {
+        codeBtn.onclick = async function() {
+          var msg = document.getElementById('recoveryCodeMsg');
+          codeBtn.disabled = true; msg.textContent = '';
+          var ok = window.ChessAuth && window.ChessAuth.makeRecoveryCode ? await window.ChessAuth.makeRecoveryCode() : 'off';
+          codeBtn.disabled = false;
+          msg.style.color = ok === 'yes' ? '#7fffd4' : '#ff7f7f';
+          msg.textContent = ok === 'yes' ? '✓ New code made. Keep it somewhere safe.' : ok === 'no' ? 'Please log out, log back in, and try again.' : 'Couldn’t make a code right now. Please try again later.';
+        };
+      }
+
       var passForm = document.getElementById('changePassForm');
       if (passForm) {
         passForm.onsubmit = async function(e) {
@@ -2547,7 +2567,8 @@
         reader.readAsDataURL(file);
       };
       function parsePgnMovesList(pgnText) {
-        var body = String(pgnText || '').replace(/\[[^\]]*\]/g, ' ').replace(/\{[^}]*\}/g, ' ').replace(/\([^)]*\)/g, ' ');
+        var body = String(pgnText || '').replace(/\{[^}]*\}/g, ' ').replace(/\[[^\]]*\]/g, ' ').replace(/;[^\n]*/g, ' ').replace(/\$\d+/g, ' ').replace(/[!?]+/g, ''), before;
+        do { before = body; body = body.replace(/\([^()]*\)/g, ' '); } while (body !== before); // side lines, also ones inside each other
         var tokens = body.split(/\s+/);
         var moves = new Array();
         for (var i = 0; i < tokens.length; i++) {
@@ -2568,14 +2589,14 @@
         if (!Array.isArray(user.botGames)) user.botGames = new Array();
         var existingSigs = {};
         user.botGames.forEach(function(g) {
-          var sig = (g.botName || '') + '_' + (g.moves ? g.moves.slice(0, 6).join(',') : '');
+          var sig = (g.botName || '') + '_' + (g.moves ? g.moves.join(',') : '');
           existingSigs[sig] = true;
         });
 
         var added = 0;
         for (var i = newGames.length - 1; i >= 0; i--) {
           var g = newGames[i];
-          var sig = (g.botName || '') + '_' + (g.moves ? g.moves.slice(0, 6).join(',') : '');
+          var sig = (g.botName || '') + '_' + (g.moves ? g.moves.join(',') : '');
           if (existingSigs[sig]) continue;
           existingSigs[sig] = true;
           g.isImported = true;
@@ -2659,7 +2680,7 @@
           var rMatch = blk.match(/\[Result\s+"([^"]+)"\]/i);
           var wName = wMatch ? wMatch[1] : 'White';
           var bName = bMatch ? bMatch[1] : 'Black';
-          var resTag = rMatch ? rMatch[1] : '*';
+          var resTag = rMatch ? rMatch[1] : ((/(1-0|0-1|1\/2-1\/2)\s*$/.exec(blk) || [])[1] || '*');
           if (['1-0', '0-1', '1/2-1/2'].indexOf(resTag) === -1) return; // not finished
           var isMe = function(n) { n = n.toLowerCase(); return n === often || (curName.length >= 2 && n.indexOf(curName) !== -1); };
           var pIsB = isMe(bName) && !isMe(wName);
@@ -2684,6 +2705,11 @@
         });
 
         var count = mergeImportedGamesIntoAccount(parsed, 0);
+        if (!count) {
+          msg.style.color = '#ffd54f';
+          msg.textContent = !curName ? 'Log in first, so your games have an account to go to.' : (parsed.length ? 'You already have ' + (parsed.length === 1 ? 'that game' : 'those games') + '.' : 'I could not find a finished game in that text. Paste the whole PGN, with the result at the end.');
+          return;
+        }
         msg.style.color = '#7fffd4';
         msg.innerHTML = '✓ Imported ' + count + ' game(s)! ' + (unsure ? 'I could not find your name in ' + unsure + ', so I counted you as White there. ' : '') + '<a href="Insights.html" style="color:#ffd54f; font-weight:800; margin-left:6px;">View Updated Insights →</a>';
         document.getElementById('impManualPgn').value = '';

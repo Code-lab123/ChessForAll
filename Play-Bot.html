@@ -76,14 +76,14 @@
 <style id="cfa-mobile-play">
 /* Phones: bot message, bot, full-width board, you, moves, then controls. Computer layout is unchanged. */
 @media (max-width: 680px) {
-  :root { --play-board: min(100vw, max(280px, calc(100vh - 230px))); }
-  html:root body { padding: 60px 0 calc(84px + env(safe-area-inset-bottom, 0px)) 0 !important; }
+  :root { --play-board: min(100vw, max(280px, calc(100vh - 306px))); --play-board: min(100vw, max(280px, calc(100dvh - 318px))); }
+  html:root body { padding: 60px 0 calc(66px + env(safe-area-inset-bottom, 0px)) 0 !important; min-height: 0 !important; }
   body #botWidget#botWidget { display: flex !important; flex-direction: column; max-width: none !important; box-shadow: none !important; gap: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; min-height: 0 !important; align-items: stretch !important; }
   body #botWidget > .bot-board-col, body #botWidget > .bot-side-col { display: contents !important; }
   #promoModal { position: fixed !important; border-radius: 0 !important; z-index: 10050 !important; }
 
-  #trashTalkBox { order: 1; margin: 0 12px 6px; min-height: 0 !important; padding: 8px 12px !important; font-size: 13px !important; line-height: 1.35 !important; border-radius: 10px !important; }
-  .bot-strip, .you-strip { max-width: none !important; border: 0 !important; border-radius: 0 !important; background: #1e1e24 !important; min-height: 42px !important; padding: 6px 12px !important; }
+  #trashTalkBox { order: 1; margin: 0 12px 6px; min-height: 0 !important; padding: 6px 12px !important; font-size: 13px !important; line-height: 1.35 !important; border-radius: 10px !important; }
+  .bot-strip, .you-strip { max-width: none !important; border: 0 !important; border-radius: 0 !important; background: #1e1e24 !important; min-height: 38px !important; padding: 4px 12px !important; }
   .bot-strip { order: 2; }
   #botBoardLabel, #playerBoardLabel { font-size: 15px !important; }
   #botBoardLabel { color: #ffffff !important; }
@@ -93,8 +93,8 @@
   #botWidget #reportOverlay { top: 0 !important; left: 0 !important; width: 100% !important; height: 100% !important; }
   .you-strip { order: 4; }
 
-  #msg { order: 5; margin: 8px 12px 0; padding: 8px 12px !important; font-size: 15px !important; }
-  #botWidget #pgnBox { order: 6; margin: 8px 12px 0; height: 34px !important; padding: 0 10px !important; line-height: 32px !important; font-size: 13px !important; white-space: nowrap; overflow-x: auto !important; overflow-y: hidden !important; box-sizing: border-box; scrollbar-width: none; }
+  #msg { order: 5; margin: 5px 12px 0; padding: 5px 12px !important; font-size: 14px !important; }
+  #botWidget #pgnBox { order: 6; margin: 5px 12px 0; height: 30px !important; padding: 0 10px !important; line-height: 28px !important; font-size: 13px !important; white-space: nowrap; overflow-x: auto !important; overflow-y: hidden !important; box-sizing: border-box; scrollbar-width: none; }
   #pgnBox::-webkit-scrollbar { display: none; }
   #pgnBox > div { display: inline-block; margin-right: 10px; }
   body.bot-pregame #botWidget #pgnBox { display: none; }
@@ -104,14 +104,22 @@
   #postGameAnalyzeRow { order: 8; margin: 10px 12px 0; }
   #exportBtnRow { order: 9; margin: 8px 12px 0; }
   .bot-profile { order: 10; margin: 12px 12px 0; border-bottom: 0 !important; }
-  #actionBtnRow { position: fixed; left: 0; right: 0; bottom: 0; z-index: 900; padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px)); background: #1e1e24; border-top: 1px solid #3c4043; }
+  body:has(#reportOverlay[style*="display: flex"]) #postGameAnalyzeRow { display: none !important; }
+  /* Choosing a bot and playing are two separate screens */
+  .bot-profile, #exportBtnRow, body > hr, body > br, #contact { display: none !important; }
+  body.bot-pregame:not(.bot-ready) #trashTalkBox, body.bot-pregame:not(.bot-ready) .bot-strip, body.bot-pregame:not(.bot-ready) .you-strip, body.bot-pregame:not(.bot-ready) #botWidget #boardOuterWrap, body.bot-pregame:not(.bot-ready) #msg { display: none !important; }
+  body.bot-pregame.bot-ready #botSelectorCard { display: none !important; }
+  body.bot-pregame #botStartRow { display: flex !important; }
+  #botStartRow button { flex: 1; min-height: 48px; border: 0; border-radius: 10px; background: #7fffd4; color: #16161b; font-family: inherit; font-size: 16px; font-weight: 900; cursor: pointer; touch-action: manipulation; }
+  body.bot-ready #botStartRow button { background: #2b2b36; color: #fff; border: 1px solid #3c4043; font-size: 15px; }
+  #botStartRow, #actionBtnRow { position: fixed; left: 0; right: 0; bottom: 0; z-index: 900; padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px)); background: #1e1e24; border-top: 1px solid #3c4043; }
   #actionBtnRow button { min-height: 48px !important; font-size: 15px !important; border-radius: 10px !important; }
 }
 </style>
 </head>
 
 
-<body style="margin:0; padding:68px 24px 36px 88px; background:#16161b; color:#ffffff; font-family:system-ui,-apple-system,sans-serif; min-height:100vh; box-sizing:border-box;">
+<body class="bot-pregame" style="margin:0; padding:68px 24px 36px 88px; background:#16161b; color:#ffffff; font-family:system-ui,-apple-system,sans-serif; min-height:100vh; box-sizing:border-box;">
 
   <script>
   (function applySavedBoardAndPieceTheme() {
@@ -303,6 +311,8 @@
             <button id="undoBtn" onclick="undo()" style="flex: 1; padding: 11px; font-weight: 800; font-size: 13px; cursor: pointer; background-color: #2b2b36; color: #fff; border: 1px solid #3c4043; border-radius: 6px;">↩ Undo Move</button>
             <button id="resignOrRestartBtn" onclick="handleResignOrRestart()" style="flex: 1.3; padding: 11px; font-weight: 800; font-size: 13px; cursor: pointer; background-color: #b71c1c; color: #fff; border: none; border-radius: 6px;">🏳️ Resign</button>
         </div>
+
+        <div id="botStartRow" style="display: none;"><button type="button" id="botStartBtn" onclick="cfaBotStart()">▶ Play</button></div>
 
         <div id="exportBtnRow" style="display: none; gap: 8px;">
             <button id="copyPgnBtn" onclick="copyExport('pgn')" style="flex: 1; padding: 8px; font-size: 12px; font-weight: 700; cursor: pointer; background: #2b2b36; color: #7fffd4; border: 1px solid #3c4043; border-radius: 6px;">Copy PGN</button>
@@ -1293,6 +1303,32 @@ td.style.cursor = 'pointer';
         }
     }
 
+    window.cfaBoard = {
+        el: function() { return document.getElementById('tbl'); },
+        info: function() {
+            var me = document.getElementById('pColor').value;
+            return { on: gameResult === '*' && !window.pendingPromo && !(window.cfaBotChoosing && window.cfaBotChoosing()), mine: turn === me, me: me.toLowerCase(), flip: me === 'B' };
+        },
+        play: function(a, b) {
+            var me = document.getElementById('pColor').value, fr = a >> 3, fc = a & 7, tr = b >> 3, tc = b & 7, p = bd[fr][fc];
+            if (!p || getColor(p) !== me) return false;
+            sel = { r: fr, c: fc }; moves = getLegal(fr, fc, bd, false, null);
+            if (!moves.some(function(m) { return m.r === tr && m.c === tc; })) { sel = null; moves = []; draw(); return false; }
+            window._radarBypassOnce = true;
+            clickSq(tr, tc);
+            if (window.pendingPromo) handlePromoSelection('Q');
+            return true;
+        }
+    };
+    // Closing the promotion menu puts the pawn back
+    window.cfaUndoPromo = function() {
+        var u = window.pendingPromo && window.pendingPromo.undo;
+        if (!u) return;
+        window.pendingPromo = null;
+        bd = JSON.parse(u.bd); lastMove = u.lastMove; halfMoves = u.halfMoves;
+        sel = null; moves = []; draw();
+    };
+
     function clickSq(r, c) {
         var playerColor = document.getElementById('pColor').value;
         if (turn !== playerColor) return;
@@ -1342,6 +1378,7 @@ td.style.cursor = 'pointer';
                 var isCapture = (bd[r][c] !== '' || m.isENPassant);
                 var sanPrefix = buildSANPrefix(sel.r, sel.c, r, c, m);
 
+                var beforeMove = { bd: JSON.stringify(bd), lastMove: lastMove, halfMoves: halfMoves };
                 if (m.isENPassant) bd[sel.r][c] = '';
                 bd[r][c] = movingPiece;
                 bd[sel.r][sel.c] = '';
@@ -1351,7 +1388,7 @@ td.style.cursor = 'pointer';
 
                 var zero = 0, two = 2, three = 3, five = 5, six = 6, seven = 7;
                 if ((bd[r][c] === 'P' && r === zero) || (bd[r][c] === 'p' && r === seven)) {
-                    window.pendingPromo = { row: r, col: c, color: playerColor, sanPrefix: sanPrefix };
+                    window.pendingPromo = { row: r, col: c, color: playerColor, sanPrefix: sanPrefix, undo: beforeMove };
                     document.getElementById('promoModal').style.display = 'flex';
                     sel = null; moves = []; draw();
                     return;
@@ -1573,7 +1610,7 @@ td.style.cursor = 'pointer';
             avatar.innerText = '🤖'; mood.innerText = 'Calculating...';
             box.innerText = pick(lines.normal);
         }
-        if (window.cfaSeasonBots) window.cfaSeasonBots.paint();
+        if (window.cfaSeasonBots) { window.cfaSeasonBots.paint(); window.cfaSeasonBots.say(eventType, perspectiveScore, swing); }
     }
 
 
@@ -1647,6 +1684,19 @@ td.style.cursor = 'pointer';
                     return;
                 }
                 if (!pbSfJob) return;
+                if (pbSfJob.season) {
+                    // Seasonal bots: collect a score for every move, then let the bot choose
+                    var sl = line.match(/\bscore (cp|mate) (-?\d+)(?! (?:lower|upper)bound).* pv ([a-h][1-8][a-h][1-8][qrbn]?)/);
+                    if (sl) pbSfJob.season[sl[3]] = sl[1] === 'mate' ? { uci: sl[3], mate: +sl[2] } : { uci: sl[3], cp: +sl[2] };
+                    if (/^bestmove /.test(line)) {
+                        var sj = pbSfJob; pbSfJob = null; clearTimeout(sj.timeout);
+                        var all = Object.keys(sj.season).map(function(k) { return sj.season[k]; });
+                        if (!all.length) { botJsFallback(); return; }
+                        var mv = window.cfaSeasonBrain.choose(sj.level, sj.fen, all, sj.own);
+                        applyStockfishBotMove(mv.uci.slice(0, 2), mv.uci.slice(2, 4), mv.uci.charAt(4), { depth: 8, score: typeof mv.mate === 'number' ? { type: 'mate', val: mv.mate } : { type: 'cp', val: mv.cp } });
+                    }
+                    return;
+                }
                 var dM = line.match(/\bdepth\s+(\d+)/);
                 if (dM) pbSfJob.depth = parseInt(dM[1], 10);
                 var sM = line.match(/\bscore\s+(cp|mate)\s+(-?\d+)/);
@@ -1781,6 +1831,23 @@ td.style.cursor = 'pointer';
 
         var cal = getStockfishCalibration(diffSetting);
 
+        var seasonLevel = window.cfaSeasonBots && window.cfaSeasonBrain ? window.cfaSeasonBots.level() : '';
+        if (seasonLevel) {
+            var sFen = getFEN(), own = Math.floor(moveHistory.length / 2), known = window.cfaSeasonBrain.book(seasonLevel, sFen, own);
+            if (known) { applyStockfishBotMove(known.slice(0, 2), known.slice(2, 4), '', { depth: 0, score: null }); return; }
+            if (pbSfReady && !pbSfFailed && pbSfWorker) {
+                pbSfJob = { season: {}, level: seasonLevel, fen: sFen, own: own, timeout: setTimeout(function() { disablePbStockfish('Move timeout'); }, 5000) };
+                try {
+                    pbSfWorker.postMessage('setoption name UCI_LimitStrength value false');
+                    pbSfWorker.postMessage('setoption name Skill Level value 20');
+                    pbSfWorker.postMessage('setoption name MultiPV value 60');
+                    pbSfWorker.postMessage('position fen ' + sFen);
+                    pbSfWorker.postMessage('go depth 8 movetime 700');
+                } catch (e) { disablePbStockfish('PostMessage error'); }
+                return;
+            }
+        }
+
         // Realistic beginner human-like slip for 200–1200 tiers so lower tiers don't play like 1400+
         if (cal.blunderRate > 0 && Math.random() < cal.blunderRate) {
             var allLegal = new Array();
@@ -1810,6 +1877,7 @@ td.style.cursor = 'pointer';
 timeout: setTimeout(function() { disablePbStockfish('Move timeout'); }, 5000)
 };
 try {
+pbSfWorker.postMessage('setoption name MultiPV value 1');
 pbSfWorker.postMessage('setoption name Skill Level value ' + cal.skill);
 if (cal.useElo) {
 pbSfWorker.postMessage('setoption name UCI_LimitStrength value true');
@@ -2755,6 +2823,7 @@ setTimeout(bot, getBotThinkDelay());
 function changeColor() {
 var choice = document.getElementById('pColor').value;
 draw();
+if (window.cfaBotChoosing && window.cfaBotChoosing()) return; // phones start with the Play button
 if (choice === 'B') {
 turn = 'W';
 document.getElementById('pColor').disabled = true;
@@ -2920,6 +2989,7 @@ document.getElementById('msg').innerText = "Your Turn (White)";
             });
             if (window.recordBotGame) {
                 window.recordBotGame({
+                customStart: /[?&]fen=/.test(location.search),
                     botName: 'Club Bot — ' + diffLabel,
                     result: outcomeStr,
                     moves: moveHistory.slice(),
@@ -3308,7 +3378,10 @@ document.getElementById('msg').innerText = "Your Turn (White)";
 <br>
   <hr>
   <script src="sidebar.js"></script>
-  <script src="season-bots.js"></script>
+  <script src="chess-core.js"></script>
+<script src="season-brain.js"></script>
+<script src="holiday-bots.js"></script>
+<script src="season-bots.js"></script>
 
          <p id="contact">If there is any errors or fixes that you would like to add, contact psmith@sageridge.org</p>
 <script>
@@ -3316,10 +3389,21 @@ document.getElementById('msg').innerText = "Your Turn (White)";
 (function initMobilePlayLayout() {
   var card = document.getElementById('botSelectorCard'), log = document.getElementById('pgnBox');
   if (!card || !log) return;
+  var body = document.body, go = document.getElementById('botStartBtn'), phone = window.matchMedia('(max-width: 680px)'), name = document.querySelector('#botAvatar + div > div:first-child');
+  function label() { go.textContent = body.classList.contains('bot-ready') ? '‹ Change bot or side' : '▶ Play ' + name.textContent; }
   function sync() {
-    document.body.classList.toggle('bot-pregame', card.style.display !== 'none');
+    body.classList.toggle('bot-pregame', card.style.display !== 'none');
     log.scrollLeft = log.scrollWidth;
+    label();
   }
+  window.cfaBotChoosing = function() { return phone.matches && body.classList.contains('bot-pregame') && !body.classList.contains('bot-ready'); };
+  window.cfaBotStart = function() {
+    var ready = body.classList.toggle('bot-ready');
+    label();
+    window.scrollTo(0, 0);
+    if (ready && document.getElementById('pColor').value === 'B') changeColor();
+  };
+  new MutationObserver(label).observe(name, { childList: true, characterData: true, subtree: true });
   new MutationObserver(sync).observe(card, { attributes: true, attributeFilter: ['style'] });
   new MutationObserver(sync).observe(log, { childList: true, characterData: true, subtree: true });
   sync();

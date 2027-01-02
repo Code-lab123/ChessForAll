@@ -48,6 +48,7 @@
 <body>
   <script src="auth.js"></script>
   <script src="sidebar.js"></script>
+<script src="time-picker.js"></script>
 
   <div class="friends-wrap">
     <div class="card">
@@ -94,7 +95,7 @@
       <div class="chat-layout">
         <div class="room-list" id="chatRoomsList"></div>
         <div>
-          <div style="font-size:13px; font-weight:800; color:#ffd54f; margin-bottom:6px;" id="activeRoomHeader">Select a friend or group on the left to start chatting</div>
+          <div style="font-size:13px; font-weight:800; color:#ffd54f; margin-bottom:6px;" id="activeRoomHeader">Pick a friend or group to start chatting</div>
           <div class="chat-box" id="chatMessagesBox"></div>
                     <form id="chatSendForm" style="display:flex; gap:6px; flex-wrap:wrap;">
             <input type="text" id="chatMsgInp" class="inp" style="flex:1;min-width:160px;" placeholder="Type a message..." maxlength="300" disabled />
@@ -234,7 +235,7 @@
         var actionHtml = '';
         if (myFriendsLow.indexOf(lowK) !== -1 || myFriendsLow.indexOf(lowD) !== -1) {
           actionHtml = '<button type="button" class="btn-sm" onclick="openDmRoom(\'' + escapeJs(k) + '\')">💬 Chat</button>' +
-            '<button type="button" class="btn-sm" style="border-color:#ffd54f;color:#ffd54f;" onclick="sendOneClickChallenge(\'' + escapeJs(k) + '\')">⚔️ Play</button>';
+            '<button type="button" class="btn-sm" style="border-color:#ffd54f;color:#ffd54f;" onclick="openFriendChallenge(\'' + escapeJs(k) + '\')">⚔️ Play</button>';
         } else if (incLow.indexOf(lowK) !== -1 || incLow.indexOf(lowD) !== -1) {
           actionHtml = '<button type="button" class="btn-sm" onclick="acceptRequest(\'' + escapeJs(k) + '\')">✅ Accept</button>';
         } else if (sentLow.indexOf(lowK) !== -1 || sentLow.indexOf(lowD) !== -1) {
@@ -508,7 +509,7 @@
           var u = ctx.db[fKey] || { displayName: fName, onlineElo: 1000 };
           makeRow(u, fName, '· Online ' + (u.onlineElo || 1000) + ' · ⚡ ' + (u.rush3 || 0), [
             makeBtn('💬 Chat', 'btn-sm', '', function() { window.openDmRoom(fKey); }),
-            makeBtn('⚔️ Challenge', 'btn-sm', 'border-color:#ffd54f; color:#ffd54f;', function() { window.sendOneClickChallenge(fKey); }),
+            makeBtn('⚔️ Challenge', 'btn-sm', 'border-color:#ffd54f; color:#ffd54f;', function() { window.openFriendChallenge(fKey); }),
             makeBtn('Remove', 'btn-danger-sm', '', function() { window.removeFriend(fKey); })
           ]);
         });
@@ -551,7 +552,7 @@
             btns.push(tag);
           } else if (myFriendsLow.indexOf(lowK) !== -1 || myFriendsLow.indexOf(lowName) !== -1) {
             btns.push(makeBtn('💬 Chat', 'btn-sm', '', function() { window.openDmRoom(k); }));
-            btns.push(makeBtn('⚔️ Play', 'btn-sm', 'border-color:#ffd54f; color:#ffd54f;', function() { window.sendOneClickChallenge(k); }));
+            btns.push(makeBtn('⚔️ Play', 'btn-sm', 'border-color:#ffd54f; color:#ffd54f;', function() { window.openFriendChallenge(k); }));
           } else if (incLow.indexOf(lowK) !== -1 || incLow.indexOf(lowName) !== -1) {
             btns.push(makeBtn('✅ Accept', 'btn-sm', '', function() { window.acceptRequest(k); }));
           } else if (sentLow.indexOf(lowK) !== -1 || sentLow.indexOf(lowName) !== -1) {
@@ -695,6 +696,7 @@
     }
 
         window.openDmRoom = function(friendKeyRaw) {
+      if (window.cfaTab) window.cfaTab('Chat');
       var ctx = getContext(true);
       if (!ctx) return;
       var fKey = findUserKey(ctx.db, friendKeyRaw) || friendKeyRaw;
@@ -711,6 +713,7 @@
     };
 
     window.openGroupRoom = function(groupId) {
+      if (window.cfaTab) window.cfaTab('Chat');
       activeRoom = { type: 'group', id: groupId };
       replyingToMsg = null;
       lastRenderedChatSig = '';
@@ -747,19 +750,32 @@
       document.getElementById('chatSendForm').dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
     };
 
-        window.sendOneClickChallenge = async function(friendKeyRaw, baseSecOpt, incSecOpt) {
+    window.openFriendChallenge = function(friendKeyRaw) {
+      var ctx = getContext(true);
+      if (!ctx) return;
+      var who = ctx.db[findUserKey(ctx.db, friendKeyRaw) || friendKeyRaw];
+      var last = '600|0';
+      try { last = localStorage.getItem('cfaLastChallengeTc') || last; } catch (e) {}
+      window.cfaTc.challenge((who && who.displayName) || friendKeyRaw, last, function(tc, variant) {
+        try { localStorage.setItem('cfaLastChallengeTc', tc); } catch (e) {}
+        var p = tc.split('|');
+        window.sendOneClickChallenge(friendKeyRaw, p[0], p[1], variant);
+      });
+    };
+
+    window.sendOneClickChallenge = async function(friendKeyRaw, baseSecOpt, incSecOpt, variant) {
       var ctx = getContext(true);
       if (!ctx) return;
       var baseSec = Number(baseSecOpt) || 600;
       var incSec = Number(incSecOpt) || 0;
-      var tcLabel = Math.round(baseSec / 60) + '+' + incSec;
+      var tcLabel = variant ? window.cfaTc.variantName(variant) : window.cfaTc.label(baseSec + '|' + incSec);
       var fKey = findUserKey(ctx.db, friendKeyRaw) || friendKeyRaw;
       var friendUser = ctx.db[fKey];
       var myDisplay = ctx.me.displayName || ctx.me.username || ctx.myKey;
-      var roomCode = 'CLUB-' + Math.floor(1000 + Math.random() * 9000);
+      var roomCode = variant ? Math.random().toString(36).substring(2, 7).toUpperCase().padEnd(5, 'X') : 'CLUB-' + Math.floor(1000 + Math.random() * 9000);
       var now = Date.now();
 
-      if (window.ClubDB && window.ClubDB.ready && typeof window.ClubDB.saveRoom === 'function') {
+      if (!variant && window.ClubDB && window.ClubDB.ready && typeof window.ClubDB.saveRoom === 'function') {
         try {
           await window.ClubDB.saveRoom(roomCode, {
             status: 'waiting', hostKey: ctx.myKey, hostName: myDisplay,
@@ -773,8 +789,8 @@
       var msgObj = {
         id: 'msg_' + now + '_' + Math.floor(Math.random() * 1000),
         from: myDisplay, fromKey: ctx.myKey,
-        text: '⚔️ ' + tcLabel + ' Chess Challenge! Room Code: ' + roomCode,
-        challengeCode: roomCode, challengeTc: tcLabel, ts: now, reactions: {}
+        text: '⚔️ ' + tcLabel + (variant ? '' : ' Chess') + ' Challenge! Room Code: ' + roomCode,
+        challengeCode: roomCode, challengeTc: tcLabel, challengeVariant: variant || '', ts: now, reactions: {}
       };
 
       ctx.me.dms = ctx.me.dms || {};
@@ -790,7 +806,9 @@
       }
 
       saveClubDb(ctx.db);
-      window.location.href = 'Play-Online.html?room=' + encodeURIComponent(roomCode);
+      window.location.href = variant
+        ? 'Variants.html?create=' + encodeURIComponent(variant) + '&code=' + roomCode
+        : 'Play-Online.html?room=' + encodeURIComponent(roomCode) + '&tc=' + encodeURIComponent(baseSec + '|' + incSec);
     };
 
     function renderRoomsList(ctx) {
@@ -908,8 +926,8 @@
 
       if (!activeRoom) {
         if (lastRenderedChatSig !== 'empty') {
-          headerEl.innerHTML = 'Select a friend or group on the left to start chatting';
-          boxEl.innerHTML = '<div style="color:#777; font-size:12px; text-align:center; margin-top:80px;">💬 Pick a conversation on the left!</div>';
+          headerEl.innerHTML = 'Pick a friend or group to start chatting';
+          boxEl.innerHTML = '<div style="color:#777; font-size:12px; text-align:center; margin-top:80px;">💬 Pick a conversation!</div>';
           lastRenderedChatSig = 'empty';
         }
         inpEl.disabled = true;
@@ -946,10 +964,7 @@
                 headerEl.innerHTML = '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">' +
           '<span>' + formatAvatarHtml(fUser, 22) + escapeHtml(fName) + (isLiveHere ? ' <span style="color:#7fffd4;font-size:11px;">● In Room</span>' : '') + '</span>' +
           '<div style="display:flex;gap:4px;align-items:center;">' +
-            '<select id="dmChalTcSel" style="background:#16161b;color:#ffd54f;border:1px solid #3c4043;border-radius:6px;padding:4px 6px;font-size:12px;font-weight:800;">' +
-              '<option value="180,0">3+0</option><option value="300,0">5+0</option><option value="600,0" selected>10+0</option><option value="900,10">15+10</option>' +
-            '</select>' +
-            '<button type="button" class="btn-sm" style="border-color:#ffd54f; color:#ffd54f; padding:4px 9px; font-size:11px;" onclick="var p=(document.getElementById(\'dmChalTcSel\').value||\'600,0\').split(\',\');sendOneClickChallenge(\'' + escapeJs(fKey) + '\',p[0],p[1])">⚔️ Challenge</button>' +
+            '<button type="button" class="btn-sm" style="border-color:#ffd54f; color:#ffd54f; padding:4px 9px; font-size:11px;" onclick="openFriendChallenge(\'' + escapeJs(fKey) + '\')">⚔️ Challenge</button>' +
           '</div>' +
         '</div>' + (!blockedByPrivacy ? quickChipsHtml : '') + replyBannerHtml;
         inpEl.disabled = blockedByPrivacy;
@@ -1033,12 +1048,12 @@
           '</div>';
         } else if (m.challengeCode) {
           var isExpired = (Date.now() - (m.ts || 0)) > 10 * 60 * 1000;
-          var playUrl = 'Play-Online.html?room=' + encodeURIComponent(m.challengeCode);
+          var playUrl = (m.challengeVariant ? 'Variants.html' : 'Play-Online.html') + '?room=' + encodeURIComponent(m.challengeCode);
           var btnHtml = isExpired
             ? '<span style="display:inline-block; padding:4px 9px; background:#2b2b36; color:#888; border-radius:5px; font-weight:800; font-size:11px;">⌛ Challenge Expired</span>'
             : '<a href="' + playUrl + '" style="display:inline-block; padding:5px 11px; background:#7fffd4; color:#16161b; border-radius:5px; font-weight:900; font-size:11px; text-decoration:none;">' + (isMe ? '▶ Re-enter Game Room' : '▶ Accept & Join Game') + '</a>';
           bodyContent = '<div style="background:#16161b; border:1px solid #ffd54f; border-radius:8px; padding:8px 10px; color:#fff; margin-top:2px;">' +
-            '<div style="font-weight:900; color:#ffd54f; font-size:12px;">⚔️ ' + escapeHtml(m.challengeTc || '10+0') + ' CHESS CHALLENGE</div>' +
+            '<div style="font-weight:900; color:#ffd54f; font-size:12px;">⚔️ ' + escapeHtml(m.challengeTc || '10+0') + (m.challengeVariant ? '' : ' CHESS') + ' CHALLENGE</div>' +
             '<div style="font-size:11px; color:#ccc; margin:3px 0 7px 0;">Room Code: <strong>' + escapeHtml(m.challengeCode) + '</strong></div>' + btnHtml +
           '</div>';
         }

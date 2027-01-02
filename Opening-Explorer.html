@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Free Master Opening Explorer powered by 66,000+ master games and Stockfish 19 WASM." />
-  <title>Master Opening Explorer — Chess For All</title>
+  <meta name="description" content="Free chess opening explorer: see what 2.5 million master games and the players on Chess For All play in every position, with win rates you can trust." />
+  <title>Opening Explorer — Chess For All</title>
   <link rel="canonical" href="https://chessf0rall.com/Opening-Explorer.html">
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
   <script>
@@ -214,6 +214,14 @@
     .oe-dr { background: #7a7e8a; color: #fff; display: flex; align-items: center; justify-content: center; }
     .oe-b { background: #22222a; color: #fff; display: flex; align-items: center; justify-content: center; }
 
+    .oe-views { display: flex; gap: 6px; }
+    .oe-view { flex: 1; min-height: 38px; background: #2b2b36; color: #c8cdd8; border: 1px solid #3c4043; border-radius: 9px; font-size: 13px; font-weight: 800; cursor: pointer; touch-action: manipulation; font-family: inherit; }
+    .oe-view.on { background: #7fffd4; color: #16161b; border-color: #7fffd4; }
+    .oe-here { display: block; font-size: 10.5px; color: #7fffd4; font-weight: 700; }
+    .oe-few { font-size: 12px; color: #9aa0ad; font-weight: 600; }
+    .oe-sum { padding: 8px 12px; border-top: 1px solid #25252e; font-size: 12px; color: #9aa0ad; }
+    .oe-move-list.wait { opacity: 0.45; }
+    [hidden] { display: none !important; }
     .oe-sample-games {
       background: #16161b;
       border: 1px solid #2e3039;
@@ -232,26 +240,44 @@
     .oe-sample-row:first-of-type { border-top: none; }
 
     @media (max-width: 860px) {
-      body { padding: 62px 10px 84px 10px !important; }
       .oe-main { grid-template-columns: 1fr; }
       .oe-board { max-width: min(82vw, 390px); }
     }
-  </style>
+    @media (max-width: 680px) {
+      .oe-wrap { gap: 8px !important; }
+      .oe-header { padding: 0 2px !important; border: 0 !important; background: none !important; box-shadow: none !important; flex-wrap: nowrap !important; }
+      .oe-header h1 { font-size: 17px !important; white-space: nowrap; }
+      #oe-sf-pill { display: none; }
+      .oe-header > div:last-child { min-width: 0; } #oe-eco-pill { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .oe-main { display: flex !important; flex-direction: column; gap: 8px !important; }
+      .oe-board-card { display: contents !important; }
+      .oe-board-stage { order: 1; justify-content: center; }
+      .oe-board-stage > div:last-child { max-width: min(100vw - 62px, 45vh) !important; max-width: min(100vw - 62px, 45dvh) !important; }
+      .oe-main > *, .oe-panel > * { width: 100%; max-width: 100%; min-width: 0; }
+      .oe-controls { order: 2; margin: 0 !important; }
+      .oe-main > .cfa-tabs, .oe-main > [role="tablist"] { order: 3; margin: 0 !important; }
+      .oe-panel { order: 4; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; gap: 8px !important; }
+      .oe-acts { order: 5; margin: 0 !important; }
+      .oe-crumbs { flex-wrap: nowrap !important; overflow-x: auto; min-height: 0 !important; padding: 5px 8px !important; }
+      .oe-crumb { flex: none; }
+      .oe-sf-box { padding: 5px 10px !important; flex-wrap: nowrap !important; }
+      .oe-move-list { max-height: none; }
+      .oe-move-row { padding: 9px 12px; }
+    }  </style>
 </head>
 <body>
   <script src="auth.js"></script>
   <script src="sidebar.js"></script>
-  <script src="immortal-games.js"></script>
 
   <div class="oe-wrap">
     <div class="oe-header">
       <div>
-        <h1>🧭 Master Opening Explorer</h1>
-        <p>Explore 66,000+ master tournament games &amp; Stockfish 19 lines—100% free, unlimited depth.</p>
+        <h1>🧭 Opening Explorer</h1>
+        <p>See what people play in every position, and how often it wins.</p>
       </div>
       <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
         <span class="oe-pill" id="oe-eco-pill">📖 Starting Position</span>
-        <span class="oe-pill" id="oe-db-pill" style="color:#7fffd4;">📚 Indexing Games…</span>
+        <span class="oe-pill" id="oe-db-pill" style="color:#7fffd4;" hidden></span>
         <span class="oe-pill" id="oe-sf-pill" style="color:#aaa;">⏳ SF19…</span>
       </div>
     </div>
@@ -276,8 +302,8 @@
           <button type="button" id="oe-flip-btn" class="oe-btn" onclick="oeFlip = !oeFlip; oeRender()" title="Flip Board (F)">⇅ Flip</button>
           <button type="button" class="oe-btn" onclick="oeReset()" title="Reset">↻ Reset</button>
         </div>
-        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:7px; margin-top:8px;">
-          <button type="button" class="oe-btn oe-btn-mint" onclick="oeSparBot()">⚔️ Spar vs. Bot</button>
+        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:7px; margin-top:8px;" class="oe-acts">
+          <button type="button" class="oe-btn oe-btn-mint" onclick="oeSparBot()">⚔️ Play a bot</button>
           <button type="button" class="oe-btn" id="oe-save-rep-btn" onclick="oeSaveToRepertoire()" style="border-color:#ffd54f; color:#ffd54f;">💾 Save Line</button>
           <button type="button" class="oe-btn" onclick="oeOpenAnalysis()">🔍 Analysis</button>
         </div>
@@ -296,18 +322,23 @@
           <a id="oe-guide-link" href="Openings.html" class="oe-btn" style="padding:4px 10px; font-size:11px;">📖 All 41 Opening Guides →</a>
         </div>
 
+        <div class="oe-views" role="group" aria-label="Which games to count">
+          <button type="button" class="oe-view on" data-view="all">All games</button>
+          <button type="button" class="oe-view" data-view="masters">👑 Masters</button>
+          <button type="button" class="oe-view" data-view="site">♟️ This site</button>
+        </div>
         <div class="oe-table-wrap">
           <div class="oe-table-head">
             <span>Move</span>
             <span>Games</span>
-            <span>White Win / Draw / Black Win</span>
+            <span>White · Draw · Black</span>
           </div>
           <div class="oe-move-list" id="oe-move-list"></div>
+          <div class="oe-sum" id="oe-sum"></div>
         </div>
-
-        <div class="oe-sample-games">
+        <div class="oe-sample-games" id="oe-sample-box">
           <div style="font-size:10.5px; font-weight:900; color:#ffd54f; text-transform:uppercase; letter-spacing:0.4px; margin-bottom:4px;">
-            🏛️ Top Master Games Reaching This Position
+            🏛️ Famous players in this position
           </div>
           <div id="oe-samples"></div>
         </div>
@@ -351,7 +382,6 @@
     var oePly = 0;
     window.oeStepBy = function(d) { window.oeStepTo(oePly + d); };
     var oeSel = null;
-    var MASTER_GAMES = new Array();
 
     function isW(p) { return p && p === p.toUpperCase(); }
     function sqN(i) { return 'abcdefgh'.charAt(i % 8) + (8 - Math.floor(i / 8)); }
@@ -517,7 +547,7 @@
       return sc;
     }
 
-    var sfWorker = null, sfReady = false, sfFailed = false, sfTimer = null, sfCur = null;
+    var sfWorker = null, sfReady = false, sfFailed = false, sfTimer = null, sfJobs = [];
 
     function initSf(paths) {
       var list = paths || Array.of(
@@ -534,6 +564,7 @@
       try {
         if (sfWorker) { try { sfWorker.terminate(); } catch (e) {} }
         sfWorker = new Worker(cur);
+        sfJobs = [];
         sfWorker.onmessage = function(ev) {
           var line = String(ev.data || '');
           if (line.indexOf('uciok') !== -1) { sfWorker.postMessage('isready'); return; }
@@ -544,13 +575,15 @@
             evalCurrentPos();
             return;
           }
+          var sfCur = sfJobs[0];
           if (!sfCur) return;
           var sM = line.match(/\bscore\s+(cp|mate)\s+(-?\d+)/);
           if (sM) sfCur.score = { type: sM.at(1), val: parseInt(sM.at(2), 10) };
           var bmM = line.match(/^bestmove\s+([a-h][1-8])([a-h][1-8])([qrbn])?/i);
           if (bmM) {
             var job = sfCur;
-            sfCur = null;
+            sfJobs.shift();
+            if (sfJobs.length || job.fen !== oeLine.at(oePly).fen) return; // an answer about an older position
             var st = parseF(job.fen), ms = legalMoves(st);
             var fSq = nSq(bmM.at(1)), tSq = nSq(bmM.at(2)), pr = bmM.at(3) ? bmM.at(3).toLowerCase() : null;
                         var mv = ms.find(function(x) { return x.from === fSq && x.to === tSq && (!pr || (x.promo && x.promo.toLowerCase() === pr)); });
@@ -633,7 +666,9 @@
       if (sfReady && !sfFailed && sfWorker) {
         try {
           sfWorker.postMessage('stop');
-          sfCur = { fen: fen, score: null };
+          sfJobs.push({ fen: fen, score: null });
+          drawOeBestArrow(null);
+          document.getElementById('oe-sf-best').textContent = '';
           sfWorker.postMessage('position fen ' + fen);
           sfWorker.postMessage('go movetime 320');
           return;
@@ -688,123 +723,149 @@
       return normalized;
     }
 
-    function initMasterLibrary() {
-      var raw = window.IMMORTAL_GAMES_LIBRARY || [];
-      var savedGames = [];
+    // ---------- Where the numbers come from ----------
+    // Masters: the free Lichess database of 2.5 million master games.
+    // This site: every normal game finished on Chess For All, saved without names (see shareGames in auth.js).
+    var oeApiCache = Object.create(null), siteGames = [], oldLibrary = null, view = 'all', askTimer = 0;
+    var SITE_KEY = 'cfaSiteGamesV1', SITE_MAX = 4000, SITE_WAIT = 20 * 60 * 1000;
+
+    // Turns "e2-e4" or "e4" into clean moves, and stops at the first one that is not legal
+    function cleanLine(words) {
+      var st = parseF(START_FEN), out = [];
+      for (var i = 0; i < words.length && i < 24; i++) {
+        var legal = legalMoves(st), word = String(words[i]).replace(/[+#?!]/g, ''), xy = /^([a-h][1-8])[-x]?([a-h][1-8])(?:=?([QRBNqrbn]))?$/.exec(word), mv;
+        if (xy) mv = legal.find(function(m) { return m.from === nSq(xy[1]) && m.to === nSq(xy[2]) && (!m.promo || m.promo.toLowerCase() === (xy[3] || 'q').toLowerCase()); });
+        else mv = legal.find(function(m) { return toSan(st, m, legal).replace(/[+#]/g, '') === word; });
+        if (!mv) return null;
+        out.push(toSan(st, mv, legal).replace(/[+#]/g, ''));
+        st = stepMove(st, mv);
+      }
+      return out.length >= 2 ? out : null;
+    }
+
+    function readSite() { try { return JSON.parse(localStorage.getItem(SITE_KEY) || '{}') || {}; } catch (e) { return {}; } }
+    function useSite(box) {
+      var have = Object.create(null);
+      siteGames = [];
+      function add(res, line) { var k = res + line.join(' '); if (!have[k]) { have[k] = 0; } have[k]++; siteGames.push({ r: res, s: line }); }
+      Object.keys(box.g || {}).forEach(function(code) { var p = box.g[code].split('|'); add(p[0], p[1].split(' ')); });
+      // Your own games on this device that have not been counted yet
       try {
-        var users = JSON.parse(localStorage.getItem('chessSiteUsersDB') || '{}');
-        if (users && typeof users === 'object') {
-          Object.keys(users).forEach(function(key) {
-            var user = users[key];
-            if (user && Array.isArray(user.botGames)) savedGames = savedGames.concat(user.botGames);
-          });
-        }
-      } catch (error) {
-        console.warn('Could not load saved Club games for the Opening Explorer.', error);
-      }
+        var users = JSON.parse(localStorage.getItem('chessSiteUsersDB') || '{}'), mine = JSON.parse(localStorage.getItem('cfaGuestGames') || '[]');
+        var me = users[(localStorage.getItem('chessSiteCurrentUser') || '').toLowerCase()];
+        if (me && Array.isArray(me.botGames)) mine = mine.concat(me.botGames);
+        mine.forEach(function(g) {
+          var res = g && !g.isImported && Array.isArray(g.moves) && g.moves.length >= 8 && normalizeGameResult(g), line = res && cleanLine(normalizeGameMoves(g.moves));
+          if (!line) return;
+          var k = res + line.join(' ');
+          if (have[k]) have[k]--; else siteGames.push({ r: res, s: line });
+        });
+      } catch (e) {}
+    }
 
-      function addGames(games, isSaved) {
-        var cleaned = [];
-        for (var i = 0; i < games.length; i++) {
-          var g = games[i];
-          if (!g || !Array.isArray(g.moves) || (!isSaved && g.moves.length < 6)) continue;
-          var norm = normalizeGameMoves(g.moves);
-          if (!norm.length) continue;
-          var result = normalizeGameResult(g);
-          if (!result && !isSaved) {
-            var lastMv = String(g.moves.at(-1) || '');
-            result = lastMv.indexOf('#') !== -1 ? (g.moves.length % 2 === 1 ? '1-0' : '0-1') : '1/2-1/2';
+    async function loadSite() {
+      var box = readSite(); box.g = box.g || {};
+      useSite(box);
+      if (!window.ClubDB || !window.ClubDB.ready || Date.now() - (box.at || 0) < SITE_WAIT) return;
+      try {
+        if (window.ClubDB.ensureSession) await window.ClubDB.ensureSession();
+        // Only ask for games that are new since last time
+        var res = await fetch(window.ClubDB.url + '/rest/v1/live_rooms?code=like.GAME-*&updated_at=gt.' + encodeURIComponent(box.last || '2020-01-01T00:00:00Z') + '&select=code,data,updated_at&order=updated_at.asc&limit=1000', { headers: window.ClubDB.getHeaders('') });
+        if (!res.ok) return;
+        var rows = await res.json();
+        for (var i = 0; i < rows.length; i++) {
+          var d = rows[i].data || {};
+          box.last = rows[i].updated_at;
+          if (/^(1-0|0-1|1\/2-1\/2)$/.test(d.r) && typeof d.m === 'string') {
+            var line = cleanLine(d.m.slice(0, 400).split(' '));
+            if (line) box.g[rows[i].code] = d.r + '|' + line.join(' ');
           }
-          if (!result && isSaved) continue;
-          if (!result) result = '1/2-1/2';
-          cleaned.push({
-            white: g.white || (g.playerColor === 'B' ? 'Club Bot' : 'Club Player'),
-            black: g.black || (g.playerColor === 'B' ? 'Club Player' : 'Club Bot'),
-            result: result,
-            norm: norm,
-            fullMoves: g.moves
-          });
+          if (i % 40 === 39) await new Promise(function(ok) { setTimeout(ok, 0); });
         }
-        return cleaned;
-      }
-
-      var masterGames = addGames(raw, false);
-      var clubGames = addGames(savedGames, true);
-      MASTER_GAMES = masterGames.concat(clubGames);
-      var pill = document.getElementById('oe-db-pill');
-      if (pill) pill.textContent = '📚 ' + MASTER_GAMES.length.toLocaleString() + ' Games (Master + Club)';
+        var codes = Object.keys(box.g);
+        codes.slice(0, Math.max(0, codes.length - SITE_MAX)).forEach(function(c) { delete box.g[c]; });
+        box.at = rows.length === 1000 ? 0 : Date.now();
+        try { localStorage.setItem(SITE_KEY, JSON.stringify(box)); } catch (e) {}
+        if (rows.length) { useSite(box); showTables(); }
+      } catch (e) {}
     }
 
-       var oeApiCache = Object.create(null);
-
-    function queryLocalExplorer(prefixCleanSans) {
-      var depth = prefixCleanSans.length;
-      var moveMap = Object.create(null);
-      var matchingGames = Array.of();
-
-      for (var i = 0; i < MASTER_GAMES.length; i++) {
-        var g = MASTER_GAMES.at(i);
-        if (g.norm.length <= depth) continue;
-        var match = true;
-        for (var k = 0; k < depth; k++) {
-          if (g.norm.at(k) !== prefixCleanSans.at(k)) { match = false; break; }
-        }
-        if (!match) continue;
-
-        if (matchingGames.length < 5) matchingGames.push(g);
-        var nextSan = g.norm.at(depth);
-        if (!nextSan) continue;
-        if (!moveMap[nextSan]) moveMap[nextSan] = { san: nextSan, total: 0, w: 0, d: 0, b: 0 };
-        var rec = moveMap[nextSan];
-        rec.total++;
-        if (g.result === '1-0') rec.w++;
-        else if (g.result === '0-1') rec.b++;
-        else rec.d++;
-      }
-
-      var rows = Object.keys(moveMap).map(function(k) { return moveMap[k]; });
-      rows.sort(function(a, b) { return b.total - a.total; });
-      return { rows: rows, samples: matchingGames, source: 'Local Archive' };
+    function countMoves(games, prefix) {
+      var by = Object.create(null), depth = prefix.length;
+      games.forEach(function(g) {
+        if (g.s.length <= depth) return;
+        for (var k = depth - 1; k >= 0; k--) if (g.s[k] !== prefix[k]) return;
+        var m = g.s[depth], rec = by[m] = by[m] || { san: m, total: 0, w: 0, d: 0, b: 0 };
+        rec.total++; rec[g.r === '1-0' ? 'w' : (g.r === '0-1' ? 'b' : 'd')]++;
+      });
+      return Object.keys(by).map(function(k) { return by[k]; });
     }
 
-    async function queryExplorerLive(fen, prefixCleanSans) {
+    async function askMasters(fen, prefix) {
       if (oeApiCache[fen]) return oeApiCache[fen];
       try {
-        var host = 'explorer.' + 'lichess' + '.ovh';
-        var url = ['https:', '', host, 'masters'].join('/') + '?fen=' + encodeURIComponent(fen) + '&moves=14&topGames=5';
-        var ctrl = new AbortController();
-        var tId = setTimeout(function() { ctrl.abort(); }, 2200);
-        var res = await fetch(url, { signal: ctrl.signal });
+        var ctrl = new AbortController(), tId = setTimeout(function() { ctrl.abort(); }, 6000);
+        var res = await fetch('https://explorer.lichess.ovh/masters?fen=' + encodeURIComponent(fen) + '&moves=14&topGames=5', { signal: ctrl.signal });
         clearTimeout(tId);
         if (!res.ok) throw new Error('HTTP ' + res.status);
         var json = await res.json();
-        var rows = (json.moves || Array.of()).map(function(m) {
-          var w = Number(m.white) || 0, d = Number(m.draws) || 0, b = Number(m.black) || 0;
-          return { san: m.san, total: w + d + b, w: w, d: d, b: b };
-        }).filter(function(r) { return r.total > 0; });
-
-        var samples = (json.topGames || Array.of()).map(function(tg) {
-          var resStr = tg.winner === 'white' ? '1-0' : (tg.winner === 'black' ? '0-1' : '1/2-1/2');
-          return {
-            white: (tg.white && tg.white.name) || 'Master',
-            black: (tg.black && tg.black.name) || 'Master',
-            result: resStr,
-            lichessId: tg.id || ''
-          };
-        });
-
-        var out = { rows: rows, samples: samples, source: '2.5M+ Masters' };
-        oeApiCache[fen] = out;
-        var pill = document.getElementById('oe-db-pill');
-        if (pill) pill.textContent = '📚 2.5M+ Master Games (Live)';
-        return out;
+        return oeApiCache[fen] = {
+          live: true,
+          rows: (json.moves || []).map(function(m) { var w = Number(m.white) || 0, d = Number(m.draws) || 0, b = Number(m.black) || 0; return { san: m.san.replace(/[+#]/g, ''), total: w + d + b, w: w, d: d, b: b }; }).filter(function(x) { return x.total; }),
+          samples: (json.topGames || []).map(function(g) { return { white: (g.white && g.white.name) || 'Master', black: (g.black && g.black.name) || 'Master', result: g.winner === 'white' ? '1-0' : (g.winner === 'black' ? '0-1' : '1/2-1/2'), year: g.year, lichessId: g.id || '' }; })
+        };
       } catch (e) {
-        var localOut = queryLocalExplorer(prefixCleanSans);
-        oeApiCache[fen] = localOut;
-        return localOut;
+        // No internet: use the master games that came with the site
+        var lib = await savedLibrary(), depth = prefix.length;
+        return { live: false, rows: countMoves(lib, prefix), samples: lib.filter(function(g) { return g.s.length > depth && prefix.every(function(m, k) { return g.s[k] === m; }); }).slice(0, 5) };
       }
     }
+    function savedLibrary() {
+      if (!oldLibrary) oldLibrary = new Promise(function(ok) {
+        var s = document.createElement('script');
+        s.src = 'immortal-games.js';
+        s.onerror = function() { oldLibrary = null; ok([]); };
+        s.onload = function() {
+          ok((window.IMMORTAL_GAMES_LIBRARY || []).map(function(g) { return { s: normalizeGameMoves(g.moves), r: normalizeGameResult(g), white: g.white, black: g.black, result: g.result, fullMoves: g.moves }; }).filter(function(g) { return g.r && g.s.length > 5; }));
+        };
+        document.head.appendChild(s);
+      });
+      return oldLibrary;
+    }
 
+    var shownData = { fen: '', masters: null };
+    function prefixNow() { return oeLine.slice(1, oePly + 1).map(function(x) { return x.san.replace(/[+#?!]/g, ''); }); }
+    function loadTables() {
+      var fen = oeLine.at(oePly).fen, prefix = prefixNow();
+      shownData = { fen: fen, masters: oeApiCache[fen] || null };
+      showTables();
+      if (shownData.masters) return;
+      clearTimeout(askTimer);
+      askTimer = setTimeout(function() {
+        askMasters(fen, prefix).then(function(data) {
+          if (shownData.fen !== fen) return; // already at another position
+          shownData.masters = data; showTables();
+        });
+      }, 120);
+    }
+
+    function showTables() {
+      var site = countMoves(siteGames, prefixNow()), masters = shownData.masters, by = Object.create(null);
+      if (view !== 'site' && masters) masters.rows.forEach(function(x) { by[x.san] = { san: x.san, total: x.total, w: x.w, d: x.d, b: x.b, here: 0 }; });
+      if (view !== 'masters') site.forEach(function(x) {
+        var y = by[x.san] = by[x.san] || { san: x.san, total: 0, w: 0, d: 0, b: 0, here: 0 };
+        y.total += x.total; y.w += x.w; y.d += x.d; y.b += x.b; y.here = x.total;
+      });
+      var rows = Object.keys(by).map(function(k) { return by[k]; }).sort(function(a, b) { return b.total - a.total; });
+      paintExplorerTables({ rows: rows, samples: view === 'site' || !masters ? [] : masters.samples, waiting: !masters && view !== 'site', offline: !!masters && !masters.live });
+    }
+    document.querySelector('.oe-views').addEventListener('click', function(e) {
+      var b = e.target.closest('[data-view]');
+      if (!b) return;
+      view = b.getAttribute('data-view');
+      document.querySelectorAll('.oe-view').forEach(function(x) { x.classList.toggle('on', x === b); });
+      showTables();
+    });
 
         window.oePlaySan = function(sanClean) {
       var st = parseF(oeLine.at(oePly).fen);
@@ -845,7 +906,7 @@
         id: 'rep_' + Date.now(),
         side: side,
         name: title,
-        note: 'Saved from Master Opening Explorer',
+        note: 'Saved from the Opening Explorer',
         sans: sans
       });
       localStorage.setItem('cfaOpeningRepertoireV1', JSON.stringify(list));
@@ -888,7 +949,7 @@
 
        window.oeOpenSampleGame = async function(sampleIdx) {
       var curFen = oeLine.at(oePly).fen;
-      var cached = oeApiCache[curFen];
+      var cached = shownData.fen === curFen ? shownData.masters : null;
       var g = cached && cached.samples ? cached.samples.at(sampleIdx) : null;
       if (!g) return;
 
@@ -992,111 +1053,64 @@
       }
 
               drawOeBestArrow(lastBestMv);
-      var renderPlySnapshot = oePly;
-      queryExplorerLive(cur.fen, cleanSeq).then(function(data) {
-        if (oePly !== renderPlySnapshot) return;
-        paintExplorerTables(data);
-      });
+      loadTables();
       return;
     };
 
 
+    var ENOUGH = 10; // with fewer games than this, a win rate means nothing
     function paintExplorerTables(data) {
-      var listEl = document.getElementById('oe-move-list');
+      var listEl = document.getElementById('oe-move-list'), all = { total: 0, w: 0, d: 0, b: 0, here: 0 };
+      data.rows.forEach(function(x) { all.total += x.total; all.w += x.w; all.d += x.d; all.b += x.b; all.here += x.here; });
+      listEl.classList.toggle('wait', data.waiting && !data.rows.length);
+      listEl.scrollTop = 0;
       listEl.innerHTML = '';
-
       if (!data.rows.length) {
-        var emptyMsg = document.createElement('div');
-        emptyMsg.style.cssText = 'padding:16px;text-align:center;color:#9aa0ad;font-size:12.5px;';
-        emptyMsg.textContent = 'End of Master Archive tree at this depth — use Stockfish 19 above or Spar vs. Bot!';
-        listEl.appendChild(emptyMsg);
-      } else {
-        data.rows.forEach(function(row) {
-          var wPct = Math.round((row.w / row.total) * 100);
-          var dPct = Math.round((row.d / row.total) * 100);
-          var bPct = Math.max(0, 100 - wPct - dPct);
-
-          var rowDiv = document.createElement('div');
-          rowDiv.className = 'oe-move-row';
-          rowDiv.onclick = function() { window.oePlaySan(row.san); };
-
-          var sanSpan = document.createElement('span');
-          sanSpan.className = 'oe-san';
-          sanSpan.textContent = row.san;
-          if (row.total < 5) {
-            var lowSample = document.createElement('span');
-            lowSample.textContent = 'Low sample';
-            lowSample.title = 'This move appears in fewer than 5 games.';
-            lowSample.style.cssText = 'display:block;width:max-content;margin-top:3px;padding:1px 4px;border:1px solid #555965;border-radius:999px;color:#9aa0ad;font-size:8px;font-weight:700;';
-            sanSpan.appendChild(lowSample);
-          }
-
-          var cntSpan = document.createElement('span');
-          cntSpan.className = 'oe-games-cnt';
-          cntSpan.textContent = row.total.toLocaleString();
-
-          var barDiv = document.createElement('div');
-          barDiv.className = 'oe-wdl-bar';
-
-          if (wPct > 0) {
-            var wSeg = document.createElement('div');
-            wSeg.className = 'oe-w';
-            wSeg.style.width = wPct + '%';
-            wSeg.textContent = wPct >= 14 ? (wPct + '%') : '';
-            barDiv.appendChild(wSeg);
-          }
-          if (dPct > 0) {
-            var dSeg = document.createElement('div');
-            dSeg.className = 'oe-dr';
-            dSeg.style.width = dPct + '%';
-            dSeg.textContent = dPct >= 14 ? (dPct + '%') : '';
-            barDiv.appendChild(dSeg);
-          }
-          if (bPct > 0) {
-            var bSeg = document.createElement('div');
-            bSeg.className = 'oe-b';
-            bSeg.style.width = bPct + '%';
-            bSeg.textContent = bPct >= 14 ? (bPct + '%') : '';
-            barDiv.appendChild(bSeg);
-          }
-
-          rowDiv.appendChild(sanSpan);
-          rowDiv.appendChild(cntSpan);
-          rowDiv.appendChild(barDiv);
-          listEl.appendChild(rowDiv);
-        });
+        var msg = document.createElement('div');
+        msg.style.cssText = 'padding:18px 14px;text-align:center;color:#9aa0ad;font-size:13px;line-height:1.5;';
+        msg.textContent = data.waiting ? 'Looking up the games…' : (view === 'site' ? 'Nobody has finished a game here with this position yet. Play it and be the first!' : 'No games reach this position. Ask Stockfish above, or try it against a bot.');
+        listEl.appendChild(msg);
       }
+      data.rows.forEach(function(row) {
+        var div = document.createElement('div');
+        div.className = 'oe-move-row';
+        div.onclick = function() { window.oePlaySan(row.san); };
+        var html = '<span class="oe-san">' + row.san + '</span><span class="oe-games-cnt">' + row.total.toLocaleString('en-US') + (row.here && view === 'all' ? '<span class="oe-here">' + (row.here === row.total ? 'from here' : '+' + row.here + ' here') + '</span>' : '') + '</span>';
+        if (row.total < ENOUGH) {
+          var parts = [];
+          if (row.w) parts.push('White won ' + row.w); if (row.d) parts.push(row.d + (row.d === 1 ? ' draw' : ' draws')); if (row.b) parts.push('Black won ' + row.b);
+          html += '<span class="oe-few" title="' + parts.join(', ') + '">Too few games to tell</span>';
+        } else {
+          // Small samples lean toward what normally happens in this position, so luck does not look like a rule
+          var lean = row.total < 200 ? 10 : 0, n = row.total + lean, pct = function(k) { return (row[k] + lean * all[k] / all.total) / n * 100; };
+          var w = Math.round(pct('w')), d = Math.round(pct('d')), b = Math.max(0, 100 - w - d);
+          html += '<div class="oe-wdl-bar">' + [['oe-w', w], ['oe-dr', d], ['oe-b', b]].map(function(x) { return x[1] ? '<div class="' + x[0] + '" style="width:' + x[1] + '%">' + (x[1] >= 14 ? x[1] + '%' : '') + '</div>' : ''; }).join('') + '</div>';
+        }
+        div.innerHTML = html;
+        listEl.appendChild(div);
+      });
+
+      var sum = document.getElementById('oe-sum'), text = '';
+      if (all.total) {
+        text = all.total.toLocaleString('en-US') + (all.total === 1 ? ' game' : ' games') + ' from this position';
+        if (view === 'all' && all.here) text += ', ' + all.here.toLocaleString('en-US') + ' of them played on Chess For All';
+        if (data.offline) text += ' (saved master games, because the big library could not be reached)';
+      }
+      sum.textContent = text; sum.hidden = !text;
 
       var sampEl = document.getElementById('oe-samples');
+      document.getElementById('oe-sample-box').hidden = !data.samples.length;
       sampEl.innerHTML = '';
-      if (!data.samples.length) {
-        var noSamp = document.createElement('div');
-        noSamp.style.cssText = 'color:#888;padding:4px 0;';
-        noSamp.textContent = 'No exact master games at this move depth.';
-        sampEl.appendChild(noSamp);
-      } else {
-        data.samples.forEach(function(g, sIdx) {
-          var sRow = document.createElement('div');
-          sRow.className = 'oe-sample-row';
-
-          var info = document.createElement('span');
-          info.style.color = '#dcdcdc';
-          info.textContent = g.white + ' vs ' + g.black + ' (' + g.result + ')';
-
-          var revBtn = document.createElement('button');
-          revBtn.type = 'button';
-          revBtn.className = 'oe-btn';
-          revBtn.style.cssText = 'padding:3px 8px;font-size:11px;color:#7fffd4;';
-          revBtn.textContent = 'Review ↗';
-          revBtn.onclick = function() { window.oeOpenSampleGame(sIdx); };
-
-          sRow.appendChild(info);
-          sRow.appendChild(revBtn);
-          sampEl.appendChild(sRow);
-        });
-      }
-    };
-
+      data.samples.forEach(function(g, sIdx) {
+        var sRow = document.createElement('div'), info = document.createElement('span'), btn = document.createElement('button');
+        sRow.className = 'oe-sample-row';
+        info.style.color = '#dcdcdc';
+        info.textContent = g.white + ' vs ' + g.black + ' (' + g.result + ')' + (g.year ? ' ' + g.year : '');
+        btn.type = 'button'; btn.className = 'oe-btn'; btn.style.cssText = 'padding:5px 10px;font-size:12px;color:#7fffd4;'; btn.textContent = 'Review ↗';
+        btn.onclick = function() { window.oeOpenSampleGame(sIdx); };
+        sRow.appendChild(info); sRow.appendChild(btn); sampEl.appendChild(sRow);
+      });
+    }
     window.oeClickSq = function(idx) {
       var st = parseF(oeLine.at(oePly).fen);
       var ms = legalMoves(st);
@@ -1126,8 +1140,9 @@
       else if (e.key === 'ArrowRight') oeStepTo(oePly + 1);
     });
 
-    initMasterLibrary();
+    useSite(readSite());
     oeRender();
+    loadSite();
     initSf();
   })();
   </script>

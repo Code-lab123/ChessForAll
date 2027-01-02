@@ -26,7 +26,7 @@
       box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
     }
 
-    .ls-tabs { display: flex; gap: 8px; margin-bottom: 14px; overflow-x: auto; scrollbar-width: none; }
+    .ls-tabs { display: flex; gap: 8px; margin-bottom: 10px; overflow-x: auto; scrollbar-width: none; }
     .ls-tabs::-webkit-scrollbar { display: none; }
     .ls-tab { flex: 1 0 auto; min-height: 44px; padding: 8px 11px; border: 1px solid #2e3240; border-radius: 10px; background: #1a1c24; color: #cfd4e0; font-family: inherit; cursor: pointer; }
     .ls-tab:hover { border-color: #7fffd4; }
@@ -37,7 +37,7 @@
     .ls-main { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 16px; align-items: start; }
     .ls-tree-card, .ls-stage-card {
       background: linear-gradient(180deg, #1b1e28 0%, #151720 100%);
-      border: 1px solid #2e3344; border-radius: 18px; padding: 18px;
+      border: 1px solid #2e3344; border-radius: 18px; padding: 14px;
       box-sizing: border-box;
       box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.04);
     }
@@ -52,11 +52,11 @@
     .ls-level { min-height: 36px; border: 0; border-radius: 7px; background: transparent; color: #aab0bd; font: 800 12px/1 inherit; font-family: inherit; cursor: pointer; }
     .ls-level:hover { color: #7fffd4; }
     .ls-level.active { background: #7fffd4; color: #16161b; }
-    .ls-level-name { font-size: 12.5px; font-weight: 800; color: #ffd54f; margin: 12px 0 6px; }
-    .ls-path { list-style: none; margin: 0; padding: 0; max-height: 348px; overflow-y: auto; }
+    .ls-level-name { font-size: 12.5px; font-weight: 800; color: #ffd54f; margin: 8px 0 4px; }
+    .ls-path { list-style: none; margin: 0; padding: 0; max-height: max(276px, calc(100dvh - 372px)); overflow-y: auto; }
     .ls-path li { position: relative; }
     .ls-path li + li::before { content: ""; position: absolute; left: 24px; top: -12px; width: 2px; height: 22px; background: #323748; }
-    .ls-step { width: 100%; min-height: 52px; display: flex; align-items: center; gap: 12px; padding: 6px 10px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: #fff; text-align: left; font-family: inherit; cursor: pointer; position: relative; }
+    .ls-step { width: 100%; min-height: 46px; display: flex; align-items: center; gap: 12px; padding: 6px 10px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: #fff; text-align: left; font-family: inherit; cursor: pointer; position: relative; }
     .ls-step:hover:not(.locked) { background: #222531; }
     .ls-step-num { width: 30px; height: 30px; flex-shrink: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 900; background: #262a38; color: #cfd4e0; }
     .ls-step-name { flex: 1; min-width: 0; font-size: 14px; font-weight: 800; line-height: 1.3; }
@@ -69,15 +69,15 @@
     .ls-step.locked { cursor: not-allowed; color: #8f96a6; }
     .ls-step.locked .ls-step-num { font-size: 11px; background: #1c1f29; }
     .ls-exam-banner {
-      margin-top: 12px;
+      margin-top: 8px;
       background: linear-gradient(135deg, rgba(255, 213, 79, 0.16), rgba(127, 255, 212, 0.07));
-      border: 1.5px solid rgba(255, 213, 79, 0.6); border-radius: 14px; padding: 13px 16px;
+      border: 1.5px solid rgba(255, 213, 79, 0.6); border-radius: 12px; padding: 8px 12px;
       display: flex; justify-content: space-between; align-items: center; gap: 12px;
       box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
     }
 
     .ls-board-wrap {
-      position: relative; box-sizing: border-box; width: 100%; max-width: max(320px, min(560px, calc(100dvh - 330px))); aspect-ratio: 1; margin: 0 auto;
+      position: relative; box-sizing: border-box; width: 100%; max-width: var(--b); aspect-ratio: 1; margin: 0 auto;
       padding: 4px; background: #121319; border-radius: 14px; border: 1px solid #323748;
       box-shadow: 0 16px 36px rgba(0, 0, 0, 0.55);
     }
@@ -112,7 +112,10 @@
     .ls-step-dot.wrong { background: #ef5350; box-shadow: 0 0 8px rgba(239, 83, 80, 0.45); }
     .ls-step-dot.cur { background: #7fffd4; box-shadow: 0 0 10px rgba(127, 255, 212, 0.55); }
 
-    .ls-stage { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(230px, 1fr); gap: 16px; align-items: start; }
+    /* Board on one side; title, progress, coach and buttons on the other, so it all fits on one screen */
+    .ls-stage-card { --b: clamp(300px, calc(100dvh - 176px), 640px); display: grid; grid-template-columns: minmax(0, var(--b)) minmax(250px, 1fr); column-gap: 18px; grid-template-rows: auto auto minmax(0, auto) auto 1fr; grid-template-areas: 'board head' 'board dots' 'board coach' 'board act' 'board .'; }
+    .ls-stage, .ls-stage > .ls-left { display: contents; }
+    .ls-head { grid-area: head; } .ls-dots { grid-area: dots; } .ls-board-wrap { grid-area: board; align-self: start; } .ls-coach-card { grid-area: coach; } .ls-actions { grid-area: act; }
     .ls-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 10px; }
     .ls-coach-card {
       background: #16161b; border: 1px solid #3c4043; border-radius: 12px; padding: 12px;
@@ -153,7 +156,7 @@
       .ls-main { grid-template-columns: minmax(0, 1fr); }
       .ls-stage-card { order: -1; }
     }
-    @media (max-width: 760px) { .ls-stage { grid-template-columns: minmax(0, 1fr); gap: 12px; } .ls-board-wrap { max-width: 440px; } }  </style>
+    @media (max-width: 760px) { .ls-stage-card { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-template-areas: 'head' 'dots' 'board' 'act' 'coach'; } .ls-board-wrap { max-width: 440px; } .ls-actions { margin-bottom: 10px; } }  </style>
 </head>
 <body>
   <script src="immortal-games.js"></script>
@@ -193,7 +196,7 @@
       </div>
 
       <div class="ls-stage-card">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+        <div class="ls-head" style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
           <div>
             <div style="font-size:15.5px;font-weight:900;color:#fff;" id="ls-lesson-title">Select a Lesson Node</div>
             <div style="font-size:11.5px;color:#9aa0a6;" id="ls-lesson-meta">Click any node in the skill tree to begin</div>
@@ -204,7 +207,7 @@
         <div class="ls-dots" id="ls-step-dots"></div>
 
         <div class="ls-stage">
-          <div>
+          <div class="ls-left">
             <div class="ls-board-wrap">
               <div class="ls-board" id="ls-board"></div>
               <svg id="ls-arrow-svg" viewBox="0 0 800 800"></svg>
@@ -574,13 +577,13 @@ return rows.join('/') + ' ' + st.turn + ' ' + st.cas + ' ' + st.ep + ' 0 1';
 
     function themesOf(p) { return p.themeSet || (p.themeSet = new Set(String(p.themes || '').split(/[\s,]+/))); }
 
-    // Does one of the winning moves have a knight hitting two things at once?
+    // Is the first winning move a knight hitting two things at once?
     function hasKnightFork(p) {
       var st = parseF(p.fen);
       for (var i = 0; i < p.moves.length; i++) {
         var m = WHY.find(st, p.moves[i]);
         if (!m) return false;
-        if (i % 2 && String(st.b[m.from]).toLowerCase() === 'n' && WHY.look(st, m).hits.length > 1) return true;
+        if (i === 1 && String(st.b[m.from]).toLowerCase() === 'n' && WHY.look(st, m).hits.length > 1) return true;
         st = stepMove(st, m);
       }
       return false;
@@ -599,14 +602,18 @@ return rows.join('/') + ' ' + st.turn + ' ' + st.cas + ' ' + st.ep + ' 0 1';
       return list;
     }
     var BUILTIN_DRILLS = [
-      { id:'bi_1', rating:700, themes:'mateIn1 backRankMate', fen:'6k1/5ppp/8/8/8/8/5PPP/3R2K1 b - - 0 1', moves:['g8h8','d1d8'] },
-      { id:'bi_2', rating:800, themes:'fork hangingPiece', fen:'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 0 1', moves:['f8c5','f3e5'] },
-      { id:'bi_3', rating:900, themes:'pin hangingPiece', fen:'r2qk2r/ppp2ppp/2n1bn2/3pp3/4P3/2NP1N2/PPP1BPPP/R1BQ1RK1 b kq - 0 1', moves:['d5e4','c3e4'] },
-      { id:'bi_4', rating:1050, themes:'promotion pawnEndgame endgame', fen:'8/2P2k2/8/8/8/8/5K2/8 b - - 0 1', moves:['f7e7','c7c8q'] },
-      { id:'bi_5', rating:1150, themes:'skewer rookEndgame endgame', fen:'3k4/8/8/8/8/8/3K4/R5r1 b - - 0 1', moves:['g1a1','a1a8'] },
-      { id:'bi_6', rating:1250, themes:'smotheredMate mateIn2 sacrifice', fen:'r1b3kr/ppp2ppp/2n5/3np1N1/2B5/8/PPPP1PPP/RNBQ1RK1 b - - 0 1', moves:['d5f4','c4f7'] },
-      { id:'bi_7', rating:1350, themes:'discoveredAttack deflection', fen:'r2q1rk1/ppp2ppp/2n1b3/3np3/2B5/2NP1N2/PPP2PPP/R1BQ1RK1 b - - 0 1', moves:['d5c3','c4e6'] },
-      { id:'bi_8', rating:1500, themes:'zugzwang quietMove endgame', fen:'8/8/1p1k4/1P1P4/2K5/8/8/8 b - - 0 1', moves:['d6e5','c4c5'] }
+      { id:'008Nz', rating:473, themes:'backRankMate mate mateIn1', fen:'6k1/2p2ppp/pnp5/B7/2P3PP/1P1bPPR1/r6r/3R2K1 b - - 1 29', moves:['d3e2','d1d8'] },
+      { id:'009YT', rating:687, themes:'backRankMate mate mateIn1', fen:'rqnr2k1/5ppp/p2p4/4Q3/8/1P5P/PBP2PP1/R2R2K1 b - - 2 23', moves:['d6e5','d1d8'] },
+      { id:'00OPi', rating:586, themes:'fork endgame', fen:'5k2/5p1p/1p1P2p1/1B6/5P2/1P3KP1/n6P/8 w - - 0 38', moves:['f3e4','a2c3','e4d4','c3b5'] },
+      { id:'oTiMh', rating:770, themes:'endgame mate mateIn1 promotion', fen:'r7/6k1/5R2/6P1/1p2P3/1P6/pKP5/7R w - - 3 35', moves:['h1h6','a2a1q'] },
+      { id:'8e8VW', rating:917, themes:'crushing endgame skewer', fen:'8/6r1/3P4/1p2pp2/1P2r3/6k1/1PPK2p1/4N1R1 b - - 7 59', moves:['e4b4','g1g2','g3h3','g2g7'] },
+      { id:'TJeYn', rating:903, themes:'discoveredAttack kingsideAttack', fen:'r1b2rk1/ppp2ppp/8/3pn3/6PP/3Bq3/PPP3K1/RN1QR3 b - - 4 17', moves:['e3d4','d3h7','g8h7','d1d4'] },
+      { id:'5LCbD', rating:910, themes:'backRankMate mate mateIn2 sacrifice', fen:'r6k/p4Qpp/3p4/2p1q3/8/3P4/PP4PP/5RK1 b - - 3 26', moves:['a8e8','f7f8','e8f8','f1f8'] },
+      { id:'00Tmr', rating:972, themes:'mate mateIn1 smotheredMate', fen:'2r2rQk/6pp/p6N/1p1p4/2pq4/P6P/1P3PP1/4R1K1 b - - 9 36', moves:['f8g8','h6f7'] },
+      { id:'Mt4xT', rating:1307, themes:'bishopEndgame deflection endgame crushing', fen:'8/6pp/2p1k3/5p2/3KPB1P/5P2/7P/1b6 w - - 5 32', moves:['f4e5','c6c5','d4c3','e6e5'] },
+      { id:'00Wqc', rating:1632, themes:'quietMove endgame crushing', fen:'4k3/5p2/3P4/p5p1/6Pp/1P1K3n/P7/2B5 w - - 0 33', moves:['d3e3','h3f4','e3f3','h4h3'] },
+      { id:'000o3', rating:959, themes:'pawnEndgame zugzwang endgame crushing', fen:'8/2p1k3/6p1/1p1P1p2/1P3P2/3K2Pp/7P/8 b - - 1 43', moves:['e7d6','d3d4','g6g5','f4g5'] },
+      { id:'9PC65', rating:1072, themes:'rookEndgame endgame mate mateIn1', fen:'r7/P7/6R1/2R5/1p6/1P4k1/r6p/7K b - - 2 41', moves:['g3h3','c5h5'] }
     ];
 
     function buildSectionNodes(sec) {
